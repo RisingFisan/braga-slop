@@ -1,0 +1,270 @@
+import {byTracks} from './incline.js';
+import * as T from 'three';
+import {rng,hash,TAU,choose,dist2,dSegment2,inside} from './math.js';
+import {S} from './surfaces.js';
+import {Batch,tint} from './geometry.js';
+import {inCentre} from './world.js';
+import {clearGround} from './addresses.js';
+import {broadleaf,clump,conifer,sprays,stem} from './foliage.js';
+import {foliageMaterials,treeInstance,uploadInstances} from './foliageScene.js';
+
+const iron=0x293736;
+const gold=0xb99b62;
+const ivory=0xf5ebce;
+export function tree(b,seed,low=false){
+  const first=b.tex.length;
+  broadleaf(b,seed,false,low?null:b);
+  b.cutaway(first);
+}
+export function cypress(b){
+  const first=b.tex.length;
+  conifer(b);
+  b.cutaway(first);
+}
+export function planter(b,x,y,z,seed=1,size=.7){
+  let r=rng(seed);
+  b.cyl(x,y+size*.38,z,size*.49,size*.34,size*.76,0xb05a3b,9);
+  b.cyl(x,y+size*.777,z,size*.544,size*.54,size*.145,0xd4794e,9);
+  b.cyl(x,y+size*.855,z,size*.456,size*.456,size*.018,0x463026,9);
+  for(let i=0;i<7;i++){
+    let a=i*TAU/7,u=x+Math.sin(a)*size*.3,v=z+Math.cos(a)*size*.3;
+    b.ell(u,y+size,v,size*.26,size*.305,size*.26,i%2?0x668634:0x426e2d,6,4);
+    b.ell(u,y+size*1.213,v,size*.13,size*.132,size*.13,choose(r,[0xd73448,0xf65562,0xffeded,0xda3053]),6,3);
+  }
+}
+export function orangeTree(b,x,y,z,seed=1,size=1,planted=false) {
+  const r=rng(seed),first=b.tex.length;
+  b.in(x,y,z,0,()=>{
+    if(!planted){
+      b.cyl(0,.35*size,0,.478*size,.331*size,.7*size,0xb9613e,12);
+      b.cyl(0,.673*size,0,.536*size,.526*size,.147*size,0xdd8851,12);
+      b.cyl(0,.754*size,0,.448*size,.448*size,.016,0x4c3826,9);
+    }
+    const root=planted?-.27:.693,H=planted?2.395:2.308;
+    stem(b,[0,root*size,0],[.062*size,1.94*size,0],.094*size,.049*size,0x745031,7);
+    clump(b,0,(H+.198)*size,0,.917*size,.989*size,.927*size,0x537c30,seed,7,5);
+    for(let i=0;i<6;i++){
+      const a=i*TAU/6,s=Math.sin(a),c=Math.cos(a);
+      const u=s*size*.618,v=c*size*.618;
+      const h=(H-.273+r()*.431)*size;
+      const tone=i%2?0x68852c:0x537d34;
+      stem(b,[0,1.391*size,0],[u,h,v],.047*size,.018*size,0x6d4d37,4);
+      clump(b,u,h,v,.564*size,.613*size,.592*size,tone,seed+i,5,3);
+      sprays(b,u,h,v,.62*size,.64*size,.642*size,tone,seed*29+i,5);
+      const R=(.071+r()*.034)*size;
+      b.ell(u*1.692,h-.232*size,v*1.692,R,R*.96,R,0xf8a038,6,3);
+      if(i%2===0)b.ell(u*1.692+c*.196*size,h+.13*size,v*1.692-s*.196*size,R,R,R,0xf99825,5,3);
+    }
+  });
+  b.cutaway(first);
+}
+export function classicLamp(b,x=0,y=0,z=0) {
+  (b.lights??=[]).push(b.xyz(x,y+4.092,z));
+  b.in(x,y,z,0,()=>{
+    b.lathe(0,0,0,[[-.14,.28],[.15,.28],[.22,.21],[.75,.16],[.88,.117],[.92,.1],[3.36,.063],[3.54,.12],[3.68,.084]],iron,8);
+    for(let v of [.25,.84,3.25,3.56])b.cyl(0,v,0,v<1?.189:.097,v<1?.189:.097,.041,gold,9);
+    b.cyl(0,3.72,0,.246,.115,.21,iron,6);
+    b.cyl(0,4.092,0,.34,.218,.574,0xffe6af,6,S.lamp);
+    for(let i=0;i<6;i++){
+      const s=Math.sin(i*TAU/6+Math.PI/6),c=Math.cos(i*TAU/6+Math.PI/6);
+      b.beam([s*.22,3.8,c*.22],[s*.34,4.403,c*.34],.048,.04,iron);
+    }
+    b.cyl(0,4.42,0,.394,.387,.096,iron,6);
+    b.cyl(0,4.569,0,.082,.395,.224,iron,6);
+    b.ell(0,4.765,0,.076,.135,.076,iron,7,4);
+  });
+}
+export function lampAngle(w,x,z){
+  const road=w.nearestRoad(x,z,{maxKind:4,limit:23});
+  return road?Math.atan2(x-road.x,road.z-z):0;
+}
+function lamp(b){
+  b.cyl(0,3.56,0,.058,.108,7.44,0x6a726e,7);
+  b.beam([0,6.6,0],[0,7.61,1.92],.083,.084,0x666d6b);
+  b.box(0,7.63,2.06,.53,.17,1.06,0x778383);b.box(0,7.52,2.06,.476,.08,.92,ivory,S.lamp);
+}
+export function bench(b,x,y,z,angle=0){
+  b.in(x,y,z,angle,()=>{
+    for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,0x945135);
+    for(let i=0;i<3;i++)b.box(0,.679+i*.143,-.246,1.94,.11,.08,0x9d5736);
+    for(let u of [-.744,.744]){
+      for(let v of [-.207,.207])b.box(u,.224,v,.085,.54,.08,iron);
+      b.box(u,.724,-.243,.053,.637,.067,iron);
+      b.box(u,.446,0,.103,.08,.62,iron);
+    }
+  });
+}
+export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
+  b.in(x,y,z,0,()=>{
+    b.cyl(0,1.287,0,.037,.047,2.764,iron,8);
+    b.cyl(0,.075,0,.3,.38,.15,0x746e64,8);
+    if(cafe)b.cyl(0,.82,0,.681,.681,.079,0xefe9dc,10);
+    for(let i=0;i<8;i++){
+      let a=i*TAU/8,s=Math.sin(a),c=Math.cos(a),u=Math.sin(a+TAU/8),v=Math.cos(a+TAU/8);
+      let col=tint(color,i%2?.94:1);
+      const p=[radius*s,2.27,radius*c],q=[radius*u,2.27,radius*v];
+      b.tri(p,[0,2.92,0],q,col);
+      b.face(p,q,[q[0],2.08,q[2]],[p[0],2.08,p[2]],tint(col,.9));
+      b.beam([0,2.87,0],p,.036,.034,0xbca887);
+    }
+    b.ell(0,2.954,0,.067,.072,.067,0xc0ad8e,6,3);
+    if(!cafe)return;
+    for(let i=0;i<4;i++){
+      let a=i*TAU/4+.14;
+      b.in(Math.sin(a)*.96,0,Math.cos(a)*.96,-a,()=>{
+        let col=i%2?0x715031:0x755137;
+        b.box(0,.45,0,.44,.077,.44,col);
+        b.box(0,.775,.213,.44,.23,.069,col);
+        for(let u of [-.166,.166]){
+          b.box(u,.432,.205,.048,.88,.044,iron);
+          b.box(u,.211,-.183,.044,.466,.044,iron);
+        }
+      });
+    }
+  });
+}
+export function bollard(b,x,y,z) {
+  b.cyl(x,y+.352,z,.083,.101,.836,iron,8);
+  b.cyl(x,y+.63,z,.093,.093,.07,0xddcd9d,8);
+  b.ell(x,y+.766,z,.086,.084,.085,iron,8,4);
+}
+function stoneFountain(b){
+  b.cyl(0,.244,0,1.55,1.7,.56,0xafa08b,12,S.granite);
+  b.cyl(0,.538,0,1.43,1.43,.04,0x80b1bb,12,S.water);
+  b.lathe(0,.42,0,[[0,.44],[.65,.18],[.79,.65],[.887,.75],[1.14,.112],[1.48,.117],[1.61,.039]],0xd0c1a8,9);
+}
+export class Scenery {
+  constructor(scene,world,mat){
+    this.world=world;this.types={};this.scene=scene;this.mat=mat;this.last=null;
+    this.tmp=new T.Object3D();
+    this.foliage=foliageMaterials(mat.main);
+    this.found=new Set();
+    this.clearings=new Map();
+    for(let i=0;i<4;i++){
+      this.types['tree'+i]=treeInstance((b,d)=>broadleaf(b,i,false,d));
+      this.types['treeStreet'+i]=treeInstance((b,d)=>broadleaf(b,i,true,d));
+    }
+    this.types.pine=treeInstance(conifer);
+    this.template('lamp',lamp);
+    this.template('classic',classicLamp);
+
+    this.template('bench',b=>bench(b,0,0,0));
+    this.template('fountain',stoneFountain);
+  }
+  template(name,fn){
+    let b=new Batch();fn(b);
+    if(name!=='fountain'&&name!=='bench')b.cutaway();
+    this.types[name]={geo:b.build(),instances:[],mesh:null};
+  }
+  add(name,x,z,scale=1,a=0){
+    const t=this.tmp,group=this.types[name];
+    if(group.detail){
+      // A stand of trees can lie inside more than one land-cover polygon.
+      const id=Math.round(x*100)*2000000+Math.round(z*100);
+      if(this.found.has(id))return;
+      this.found.add(id);
+      if(x< -730&&x> -1491&&z>124&&z<2210){
+        const clearance=2.2+scale*2.35;
+        for(const e of this.world.segments.query(x,z,clearance)){
+          if(e.road.kind===11&&dSegment2(x,z,e.ax,e.az,e.bx,e.bz)<clearance**2)return;
+        }
+      }
+      if(x>349&&x<383&&z>1047&&z<1078)return;
+      if(x>410&&x<441&&z>927&&z<967)return;
+      if(x>479&&x<505&&z>926&&z<956)return;
+      if(x>903&&x<923&&z>-127&&z<-105)return;
+      if(x>1271&&x<1301&&z>-281&&z<-263)return;
+      if(x>948&&x<957&&z>795&&z<813)return;
+      if(x>2320&&x<2368&&z<-1109&&z>-1142)return;
+      if(x>2120&&x<2153&&z<-1030&&z>-1071)return;
+      if(x>2223&&x<2244&&z<-985&&z>-1007)return;
+    }
+    if(this.world.hydro.at(x,z)||this.world.infra?.openCut(x,z))return;
+    const floor=group.detail?this.world.height(x,z):this.world.floor(x,z,null);
+    t.position.set(x,floor,z);
+    t.rotation.y=-a;t.scale.setScalar(scale);t.updateMatrix();
+    const matrix=t.matrix.clone();
+    group.instances.push(matrix);
+    if(group.detail&&dist2(x,z,this.last.x,this.last.z)<this.nearSquared)group.detail.instances.push(matrix);
+  }
+  update(x,z,low=false,forced=false,compact=false){
+    if(!forced&&this.last&&this.low===low&&this.compact===compact&&dist2(x,z,this.last.x,this.last.z)<9*9)return;
+    this.last={x,z};this.low=low;this.compact=compact;
+    const w=this.world,{radius,near}=this.foliage.limits(low,compact);
+    this.nearSquared=near*near;
+    this.found.clear();
+    for(const t of Object.values(this.types)){
+      t.instances.length=0;
+      if(t.detail)t.detail.instances.length=0;
+    }
+    for(let p of w.points.query(x,z,radius)){
+      let d=dist2(x,z,p.x,p.z);
+      if(d>radius*radius)continue;
+      if(p.kind>1&&d>145*145)continue;
+      if(p.display===false)continue;
+      const {x:X,z:Z}=p.display||p,r=rng(hash(p.x*7,p.z*17));
+      if(p.kind===0||p.kind===1) {
+        if(p.customTree)continue;
+        if(Math.abs(X+3330)<19&&Math.abs(Z+4870)<13)continue;
+        if(dist2(X,Z,900,1347)<28*28)continue;
+        if(byTracks(X,Z,19))continue;
+        if(dist2(X,Z,209,199)<9.55*9.55)continue;
+        if(Math.abs(X+75)<31&&Math.abs(Z+152)<27)continue;
+        if(Math.abs(X-3910)<80&&Math.abs(Z+510)<14)continue;
+        const c=p.kind===1?'pine':'tree'+Math.floor(r()*4);
+        this.add(c,X,Z,.78+r()*.59,r()*TAU);
+      }else if(p.kind===2){
+        this.add(inCentre(X,Z)?'classic':'lamp',X,Z,1,lampAngle(w,X,Z));
+      }else if(p.kind===7){
+        const near=w.nearestRoad(X,Z,{maxKind:4,limit:32});
+        const a=near?near.segment.dir:0;
+        this.add('bench',X,Z,1,a);
+      }else if(p.kind===8&&dist2(X,Z,406,1011)>67*67&&!inCentre(X,Z)&&Math.abs(X-3900)>85)this.add('fountain',X,Z);
+    }
+    for(let o of w.furniture?.query(x,z,radius)||[]){
+      const d=dist2(x,z,o.x,o.z);
+      if(d>radius*radius)continue;
+      if(o.kind==='tree'){
+        const seed=hash(o.x*93,o.z*7)>>>0;
+        const key='treeStreet'+(seed%4);
+        this.add(key,o.x,o.z,o.scale,(seed%90)*TAU/90);
+      }else if(o.kind==='lamp'||o.kind==='classic'){
+        if(d>180**2)continue;
+        this.add(o.kind,o.x,o.z,o.ref?.id==='circular'?1.215:1,o.a);
+      }
+    }
+    // Sample land cover deterministically, testing roads before placing woodland.
+    const spacing=12;
+    let woods=w.areas.query(x,z,radius).filter(a=>a.kind===2||a.kind===3);
+    for(let a of woods){
+      const pitch=a.kind===2?spacing:19;
+      let x0=Math.floor(Math.max(x-radius,a.minX)/pitch),x1=Math.ceil(Math.min(x+radius,a.maxX)/pitch);
+      let z0=Math.floor(Math.max(z-radius,a.minZ)/pitch),z1=Math.ceil(Math.min(z+radius,a.maxZ)/pitch);
+      for(let i=x0;i<x1;i++)for(let j=z0;j<z1;j++){
+        let r=rng(hash(i,j)),u=(i+r())*pitch,v=(j+r())*pitch,d=dist2(x,z,u,v);
+        if(d>radius*radius||inCentre(u,v)||!inside(u,v,a.rings))continue;
+        if(Math.abs(u+3326)<48&&Math.abs(v+4881)<27)continue;
+          if(dist2(u,v,900,1347)<32*32)continue;
+          if(byTracks(u,v,19))continue;
+        if(Math.abs(u+205)<16&&Math.abs(v-412)<9)continue;
+          if(Math.abs(u+406)<126&&Math.abs(v+1388)<125)continue;
+        if(u>3815&&u<4040&&v>-553&&v<-480)continue;
+
+        const id=(i+1024)*4096+(j+1024)*2+(a.kind-2);
+        let allowed=this.clearings.get(id);
+        if(allowed===undefined){
+          const road=w.nearestRoad(u,v,{maxKind:11,limit:9});
+          allowed=!w.blocked(u,v,1.6)&&(!road||road.dist>=road.road.width/2+1.15)&&clearGround(w,u,v,.325);
+          if(this.clearings.size>=8192)this.clearings.clear();
+          this.clearings.set(id,allowed);
+        }
+        if(allowed)this.add('tree'+Math.floor(r()*4),u,v,.98+r()*.85,r()*TAU);
+      }
+    }
+    for(const t of Object.values(this.types)){
+      uploadInstances(this.scene,t,t.detail?this.foliage.core:this.mat.main);
+      if(t.detail)uploadInstances(this.scene,t.detail,this.foliage.detail,true);
+    }
+  }
+}
+

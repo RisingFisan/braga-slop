@@ -1,0 +1,219 @@
+import {test} from 'node:test';
+import {strict as assert} from 'node:assert';
+import {world as w,router,simulatedCar} from './world.mjs';
+import {distance,mix,heading,clamp,angDif} from '../src/math.js';
+import {moveCar} from '../src/drive.js';
+import {MODELS} from '../src/vehicles.js';
+
+const byOsm=id=>w.infra.byOsm.get(id);
+test('each road and walking crossing has a continuous, traversable centre line',()=>{
+  let count=0;
+  for(const path of w.infra.routes){
+    if(path.rail)continue;
+    if(path.underDeck){
+      // These covered ways use the ground pavement and keep the original
+      // passage IDs. They have no second deck or excavation of their own.
+      assert.ok(path.roads.every(r=>r.underDeck&&!r.underground));
+      assert.equal(path.segments.length,0);
+      count++;
+      continue;
+    }
+    const start=path.points[0];
+    let actor={x:start.x,z:start.z,level:path.startLinks.length?path.id:null};
+    let y=w.floor(actor.x,actor.z,actor.level);
+    for(let s of path.segments){
+      const samples=Math.ceil(s.len/.42);
+      for(let j=0;j<=samples;j++){
+        const f=j/samples,x=mix(s.a.x,s.b.x,f),z=mix(s.a.z,s.b.z,f);
+        const q=w.infra.move(actor,x,z,path.walk?.31:.88,path.walk?undefined:s.dir);
+        actor={x:q.x,z:q.z,level:q.level};
+        const height=w.floor(q.x,q.z,q.level),target=mix(s.a.h,s.b.h,f);
+        if(q.wall||Math.abs(height-y)>.54||Math.abs(height-target)>.44){
+          assert.fail(path.name+' OSM '+path.osm+' near '+x+', '+z+' expected '+target+', got '+height+' after '+y);
+        }
+        if(Math.abs(q.delta)<1.07)assert.equal(w.blocked(q.x,q.z,path.walk?.31:1.034),false,
+          'Building blocks the approach to '+path.osm+' near '+q.x+', '+q.z);
+        y=height;
+      }
+    }
+    count++;
+  }
+  assert.ok(count>=470);
+});
+
+test('surface links clear the motorway bores and the lower turning ramps actually join',()=>{
+  const spec=MODELS[3];
+  for(const id of [8302,3132,3129,4760,9504]){
+    const r=w.roads[id];
+    for(let i=2;i<r.p.length;i+=2){
+      const x=r.p[i-2],z=r.p[i-1],X=r.p[i],Z=r.p[i+1];
+      const n=Math.ceil(Math.hypot(X-x,Z-z)/.3),dir=heading(X-x,Z-z);
+      for(let j=0;j<=n;j++){
+        const a=mix(x,X,j/n),b=mix(z,Z,j/n);
+        const q=w.infra.move({x:a,z:b,spec,level:null},a,b,spec.w*.49,dir);
+        assert.ok(!q.wall,'surface link '+id+' at '+a+', '+b);
+      }
+    }
+  }
+  for(const osm of [582860781,470173907]){
+    const main=byOsm(osm);
+    const branch=[...main.links].map(i=>w.infra.routes[i]).find(r=>r.fork);
+    assert.ok(branch);
+    const start=branch.points[0];
+    let actor={x:start.x,z:start.z,spec,level:main.id},previous=start.h;
+    for(const s of branch.segments){
+      const n=Math.ceil(s.len/.2);
+      for(let j=0;j<=n;j++){
+        const x=mix(s.a.x,s.b.x,j/n),z=mix(s.a.z,s.b.z,j/n);
+        const q=w.infra.move(actor,x,z,spec.w*.49,s.dir);
+        assert.ok(!q.wall&&Math.abs(q.y-previous)<.38);
+        assert.ok(Math.abs(q.y-mix(s.a.h,s.b.h,j/n))<.38);
+        previous=q.y;actor={x,z,spec,level:q.level};
+      }
+    }
+    assert.equal(actor.level,branch.id);
+    assert.ok(Math.abs(previous-w.height(actor.x,actor.z))<.1);
+  }
+});
+
+// Steer with real accelerator, steering and collision logic. No repositioning
+// after spawn. Continue onto the main carriageway at each feeder junction.
+function testDrive(osm,model,reverse=false){
+  const road=byOsm(osm),main=byOsm(153640791);
+  const pts=road.points.slice();
+  if(road.branch){
+    const join=pts.at(-1),node=main.points.findIndex(q=>distance(join,q)<.1);
+    assert.ok(node>0);
+    pts.push(...main.points.slice(node+1));
+  }
+  if(reverse)pts.reverse();
+  const start=pts[0],end=pts.at(-1);
+  const car=simulatedCar(MODELS[model]);
+  car.set(start.x,start.z,start.angle+(reverse?Math.PI:0));
+  car.level=null;car.y=w.floor(car.x,car.z,null);
+  let index=0,levels=new Set(),last=car.y;
+  for(let f=0;f<60*200&&distance(car,end)>1.65;f++){
+    while(index+1<pts.length&&distance(pts[index+1],car)<distance(pts[index],car))index++;
+    let next=index;
+    while(next+1<pts.length&&distance(car,pts[next])<3+car.speed*.28)next++;
+    const p=pts[next];
+    const angle=angDif(car.a,heading(p.x-car.x,p.z-car.z));
+    const turn=clamp(angle*4.08,-1,1);
+    const target=11.6/(1+Math.abs(angle)*1.78);
+    moveCar(w,car,{forward:car.speed<target?1:0,back:car.speed>target+1?1:0,turn,brake:0},[],1/60,{});
+    if(Number.isInteger(car.level))levels.add(car.level);
+    assert.ok(Math.abs(car.y-last)<.35,'vertical discontinuity at '+car.x+', '+car.z);
+    last=car.y;
+  }
+  assert.ok(distance(car,end)<1.76,'Stopped at '+car.x+', '+car.z+' at vertex '+index+' of '+pts.length);
+  assert.ok(levels.has(road.id),'crossed via the mapped road');
+  if(road.branch)assert.ok(levels.has(main.id),'merged onto the main line');
+  assert.ok(Math.abs(car.y-w.height(car.x,car.z))<.32,'rejoined the surface');
+}
+
+for(let [id,name] of [
+  [153640791,'Via da Liberdade'],
+  [170673608,'Praça Conde de Agrolongo feeder'],
+  [132951671,'Avenida Central feeder'],
+  [8387467,'Circular Norte northbound'],
+  [8387472,'Circular Norte southbound'],
+  [404553653,'Nova Arcada access'],
+  [20320014,'Júlio Fragata southbound'],
+  [170673581,'Júlio Fragata northbound'],
+  [220809989,'João Paulo II'],
+  [235607452,'Caires towards Avenida Conde Dom Henrique'],
+  [570488988,'Caires towards the station'],
+  [220804197,'João XXI underpass'],
+  [95453435,'Santos da Cunha underpass to Rua Cidade do Porto'],
+  [371203787,'Rua Cidade do Porto flyover to Maximinos'],
+  [144904078,'Hospital de Braga exit viaduct'],
+  [144904083,'Hospital de Braga emergency ramp'],
+  [183928085,'Palmeira circuit access']
+]){
+  test('drive the full length of '+name,()=>{
+    testDrive(id,0);
+    testDrive(id,3);
+  });
+}
+
+
+test('climb out of Rua Cidade do Porto onto Avenida Imaculada Conceição',()=>{
+  const tunnel=byOsm(95453435);
+  assert.ok(tunnel.start<=-82&&tunnel.end-tunnel.length>=71);
+  for(const car of [0,3])testDrive(95453435,car,true);
+});
+
+test('passing beneath a viaduct keeps the car and chase camera below its slab',()=>{
+  for(const [osm,x,z,a] of [
+    [20320014,1453.49,-1134.54,-1.92],
+    [151254453,934.61,25.42,-2.05],
+    [170673222,115,-868.41,.99],
+    [95460366,-444.17,-406.2,-.39]
+  ]){
+    const deck=byOsm(osm);
+    const top=w.infra.pick(x,z,deck.id);
+    assert.ok(top.delta>5.5);
+    const base=w.floor(x,z,null);
+    assert.ok(w.infra.ceiling(x,z,null,base)>base+4.4);
+    assert.ok(w.infra.ceiling(x,z,null,base)<top.y);
+    const car=simulatedCar(MODELS[3]);
+    car.set(x-Math.sin(a)*8,z+Math.cos(a)*8,a);
+    car.level=null;
+    for(let i=0;i<230;i++){
+      moveCar(w,car,{forward:car.speed<7?1:0,back:0,turn:0,brake:0},[],1/60,{});
+      assert.notEqual(car.level,deck.id);
+      assert.ok(Math.abs(car.y-w.height(car.x,car.z))<.42,'stay on lower level');
+    }
+    assert.ok(car.mileage>16);
+  }
+});
+
+test('route, camera and recovery use the correct side of the tunnel ceiling',()=>{
+  const tunnel=byOsm(153640791),p=tunnel.points[80];
+  const here={x:p.x,z:p.z,level:tunnel.id};
+  const ground=w.floor(p.x,p.z,null);
+  assert.ok(ground-w.floor(p.x,p.z,tunnel.id)>5);
+  assert.equal(w.infra.spawn(p.x,p.z,null),null);
+  assert.equal(w.infra.spawn(p.x,p.z,tunnel.id),tunnel.id);
+  const ahead=router.route(here,tunnel.points.at(-1),true);
+  assert.ok(ahead.length>7);
+  assert.ok(ahead.slice(1,7).every(t=>t.level===tunnel.id));
+  const free=w.infra.camera(here,p.x+p.rx*8,p.z+p.rz*8,1.3);
+  assert.ok(free>.16&&free<.52,'stop before the wall');
+  assert.equal(w.infra.camera(here,p.x+Math.sin(p.angle)*9,p.z-Math.cos(p.angle)*9,1.3),1);
+});
+
+
+test('camera height clears portal signs, tunnel lights and fans well before each roof',()=>{
+  let bores=0,portals=0;
+  for(const t of w.infra.routes){
+    if(!t.tunnel||t.rail||t.underDeck)continue;
+    let last;
+    const min=t.walk?1.99:3.47;
+    for(const s of t.segments){
+      const samples=Math.ceil(s.len/.12);
+      for(let j=0;j<=samples;j++){
+        const f=j/samples,y=mix(s.a.h,s.b.h,f);
+        const limit=w.infra.tunnelLimit({route:t,s,t:f,y})-y;
+        if(s.bore){
+          assert.ok(Math.abs(limit-min)<.00001,t.id+' should clear the ceiling fixtures');
+          bores++;
+        }
+        if(last!==undefined)assert.ok(Math.abs(Math.min(7,last)-Math.min(7,limit))<.094,'camera snap on '+t.id);
+        last=limit;
+      }
+      if(s.entry||s.exit)portals++;
+    }
+  }
+  assert.ok(bores>25000&&portals>100);
+  const t=byOsm(95453435);
+  for(const s of t.segments.filter(q=>q.bore)){
+    for(const sign of [-1,1]){
+      const x=s.x+sign*s.rx*1.6,z=s.z+sign*s.rz*1.6;
+      const q=w.infra.pick(x,z,t.id);
+      assert.ok(q.s.bore);
+      assert.ok(w.infra.tunnelLimit(q)-q.y<3.48);
+    }
+  }
+});
+

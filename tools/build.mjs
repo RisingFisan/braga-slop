@@ -1,0 +1,36 @@
+import {build} from 'esbuild';
+import {readFileSync,writeFileSync,watch,readdirSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
+
+const read=p=>readFileSync(p,'utf8');
+const font=(name,w,src,style='normal')=>'@font-face{font-family:"'+name+'";font-style:'+style+';font-weight:'+w+';font-display:swap;src:url(data:font/woff2;base64,'+readFileSync('node_modules/'+src).toString('base64')+') format("woff2")}';
+const fonts=[
+  font('Manrope','200 800','@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'),
+  font('Barlow Condensed',700,'@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'),
+  font('Barlow Condensed',800,'@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2'),
+  font('Barlow Condensed',900,'@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2','italic'),
+].join('\n');
+
+async function compile(){
+  const {outputFiles}=await build({
+    entryPoints:['src/main.js'],format:'iife',bundle:true,target:'es2021',
+    write:false,legalComments:'inline',minify:true,charset:'utf8',
+  });
+  const notices=[read('THIRD_PARTY_NOTICES.md'),...readdirSync('licenses').sort().map(
+    f=>'\n\n'+f+'\n\n'+read('licenses/'+f)
+  )].join('\n');
+  const result=read('src/index.html')
+    .replace('OFFLINE_NOTICES',()=>notices.replaceAll('</script','<\\/script'))
+    .replace('/*STYLES*/',()=>fonts+'\n'+read('src/style.css'))
+    .replace('CITY_DATA',()=>readFileSync('assets/city.json.gz').toString('base64'))
+    .replace('TERRAIN_DATA',()=>gzipSync(readFileSync('assets/elevation.bin'),{level:8}).toString('base64'))
+    .replace('/*BUNDLE*/',()=>outputFiles[0].text.replaceAll('</script','<\\/script'));
+  writeFileSync('index.html',result);
+  console.log('Built index.html · '+(Buffer.byteLength(result)/1048576).toFixed(2)+' MiB');
+}
+await compile();
+if(process.argv.includes('--watch')){
+  let timer;
+  watch('src',{recursive:true},()=>{clearTimeout(timer);timer=setTimeout(()=>compile().catch(console.error),100)});
+}
+

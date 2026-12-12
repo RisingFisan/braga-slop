@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bin binary
+*.gz binary
+*.zip binary
+
+# Keep the verified offline file and its verbatim CSS input byte-exact.
+/index.html -text -diff linguist-generated=true
+/src/style.css -text diff=css
+

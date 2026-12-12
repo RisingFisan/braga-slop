@@ -1,0 +1,122 @@
+import {cafe,grocery} from './retail.js';
+import {distance} from './math.js';
+import {district} from './places.js';
+
+const labels={
+  restaurant:'Restaurant', cafe:'Café', fast_food:'Fast food', supermarket:'Supermarket',
+  greengrocer:'Greengrocer', convenience:'Convenience store', ice_cream:'Ice cream',
+  confectionery:'Confectionery', bakery:'Bakery', pastry:'Pastry shop'
+};
+const names={
+  restaurant:'restaurant restaurants restaurante restaurantes comer food comida',
+  fast_food:'restaurant restaurants restaurante restaurantes fast food comida rápida takeaway comer',
+  cafe:'cafe cafes esplanada coffee coffeehouse pastelaria',
+  bakery:'padaria padarias pao bakeries cafes cafes bread',
+  pastry:'pastelaria pastelarias cakes cafés cafe pastry shop',
+  ice_cream:'gelataria sorveteria gelados gelato icecream cafe',
+  confectionery:'doces doçaria chocolataria sweets chocolates cafe',
+  supermarket:'supermarket supermarkets markets supermercado supermercados hipermercado groceries mercearia',
+  convenience:'supermarket supermercado groceries shops grocery market mercearia minimercado',
+  greengrocer:'fruit fruitaria frutaria fruit shop groceries mercearia legumes'
+};
+const index=new WeakMap();
+
+// Keep business trips separate from the civic discovery awards. Each stop
+// retains its surveyed door or a shared public entrance for tenants.
+export function foodIndex(w,places){
+  if(index.has(w))return index.get(w);
+  const byId=new Map(),hubs=new Map(),doors=new Map();
+  const addresses=new Map(places.map(p=>[p.id,p]));
+  const stops=(w.businesses||[]).map(s=>{
+    const mall=addresses.get(s.hub)?.name;
+    const branch=s.branch&&s.branch!=='Braga'?s.branch:'';
+    const area=district(s.x,s.z,w);
+    const group=grocery(s.kind)?'groceries':cafe(s.kind)?'cafes':'food';
+    const line=mall||branch||s.street;
+    const location=[...new Set([line,s.street,area].filter(Boolean))].join(' · ');
+    const category=labels[s.kind]||'Restaurant';
+    const p={...s,id:'food-'+s.id,source:s.id,business:true,category,group,info:location,line,
+      pitch:s.hub?.044:.083,keywords:[s.name,s.brand,s.street,mall,branch,area,s.cuisine,category,names[s.kind]].join(' ')};
+    byId.set(p.id,p);
+    if(s.hub){
+      if(!hubs.has(s.hub))hubs.set(s.hub,[]);
+      hubs.get(s.hub).push(p);
+    }
+    const key=s.x+','+s.z;
+    if(!doors.has(key))doors.set(key,[]);
+    p.door=key;
+    doors.get(key).push(p);
+    return p;
+  });
+  const result={stops,byId,hubs,doors};
+  index.set(w,result);
+  return result;
+}
+
+export function approach(w,food,driver,preferred){
+  if(driver.driving||driver.ride||driver.support||driver.swimming||driver.jump>.42)return null;
+  const p=driver.p;
+  if(p.level!=null&&w.infra.pick(p.x,p.z,p.level,.2)?.route.tunnel)return null;
+  let best=Infinity,at=null;
+  for(const stop of food.stops){
+    if(stop.kind==='fuel')continue;
+    if(Math.abs(stop.x-p.x)>5.5||Math.abs(stop.z-p.z)>5.5)continue;
+    const d=distance(stop,p);
+    if(d>(stop.hub?5.4:3.74)||Math.abs(w.floor(stop.x,stop.z)-p.y)>1.64)continue;
+    // Do not open a shop through a wall from the opposite pavement.
+    if(!stop.hub&&(p.x-stop.tx)*-Math.sin(stop.a)+(p.z-stop.tz)*Math.cos(stop.a)<.12)continue;
+    const back=Math.atan2(stop.tx-p.x,p.z-stop.tz);
+    const rank=d-.875*Math.cos(driver.yaw-back)-(stop.id===preferred?2.45:0);
+    if(rank>=best)continue;
+    if(d>.88&&[.23,.5,.75].some(f=>w.blocked(p.x+(stop.x-p.x)*f,p.z+(stop.z-p.z)*f,.17)))continue;
+    best=rank;at=stop;
+  }
+  return at;
+}
+
+const serviceWords={
+  fuel:'fuel refill petrol filling fuel station gas stations pumps electric charge gasoline postos de abastecimento bombas gasolina gasóleo combustível carregamento',
+  gym:'gym gyms fitness workout weights exercise health club treadmill rowing ginásios musculação treino desporto',
+  hotel:'hotel hotels motel stay room reception lodging accommodation bed sleep hotéis quartos dormir receção alojamento'
+};
+const namesForService={fuel:'Fuel station',gym:'Gym',hotel:'Hotel'};
+const mixed=new WeakMap();
+
+// The OSM objects behind two filling stations also carry a shop. Keep
+// separate discovery keys for the pump and its public shop door.
+export function cityDirectory(w,places){
+  let all=mixed.get(w);
+  if(all)return all;
+  const food=foodIndex(w,places);
+  const byId=new Map(food.byId),hubs=new Map(),doors=new Map();
+  for(const [k,v] of food.hubs)hubs.set(k,[...v]);
+  for(const [k,v] of food.doors)doors.set(k,[...v]);
+  const services=(w.services||[]).map(s=>{
+    const hub=places.find(p=>p.id===s.hub),area=district(s.x,s.z,w);
+    const category=s.type==='motel'?'Motel':namesForService[s.kind];
+    const id='service-'+s.id;
+    const address=s.street+(s.number?', '+s.number:'');
+    const line=hub?.name||s.branch||address;
+    const info=[...new Set([line,address,area].filter(Boolean))].join(' · ');
+    const door=hub?hub.x+','+hub.z:s.x+','+s.z;
+    const p={...s,id,source:id,osmId:s.id,service:true,business:true,door,info,line,category,
+      group:s.kind,pitch:s.kind==='fuel'?-.046:s.hub?.044:.083,
+      keywords:[s.name,s.brand,s.street,s.branch,s.number,s.postcode,s.aliases,s.sport,
+        hub?.name,area,category,serviceWords[s.kind]].join(' ')};
+    if(hub){
+      if(!hubs.has(s.hub))hubs.set(s.hub,[]);
+      const tenants=hubs.get(s.hub);
+      if(tenants.length)p.door=tenants[0].door;
+      tenants.push(p);
+    }
+    byId.set(id,p);
+    if(!doors.has(p.door))doors.set(p.door,[]);
+    doors.get(p.door).push(p);
+    return p;
+  });
+  const fuel=services.filter(s=>s.kind==='fuel');
+  const stops=food.stops.concat(services);
+  all={byId,hubs,doors,services,stops,fuel};
+  mixed.set(w,all);
+  return all;
+}

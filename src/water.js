@@ -1,0 +1,230 @@
+import * as T from 'three';
+import earcut from 'earcut';
+import {POOL,RESERVOIR,TANK,RIVER,CREEK} from './hydrology.js';
+import {Batch,tint} from './geometry.js';
+import {S} from './surfaces.js';
+import {rng,hash,TAU,clamp,mix} from './math.js';
+
+const vertex=[
+  'attribute float body;',
+  'varying float vKind; varying vec3 vWorld; varying vec4 vReflect;',
+  'uniform mat4 reflection;uniform float gameTime;',
+  'void main(){',
+  ' vWorld=position;vKind=body;',
+  ' vWorld.y+=.012*sin(position.x*1.72+gameTime*1.94)+.007*cos(position.z*1.42+gameTime*1.24);',
+  ' vReflect=reflection*vec4(vWorld,1.);',
+  ' gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);',
+  '}'
+].join('\n');
+const fragment=[
+  'varying float vKind; varying vec3 vWorld; varying vec4 vReflect;',
+  'uniform sampler2D reflectionMap;uniform sampler2D ripples;',
+  'uniform float gameTime;uniform float daylight;uniform float planeY;',
+  'uniform vec3 sunDirection;uniform vec3 fogCol;uniform vec4 wake;',
+  'void main(){',
+  ' float t=gameTime;float water=vKind;',
+  ' vec3 eye=cameraPosition-vWorld;float depth=length(eye);eye/=max(depth,.001);',
+  ' vec2 p=vWorld.xz;vec2 flow=water==2.||water==4.?vec2(.036,-.018):vec2(.013,.009);',
+  ' vec2 a=texture2D(ripples,p*.073+flow*t).xy-.5;',
+  ' vec2 b=texture2D(ripples,(p.yx+vec2(.5,.2))*.171-vec2(.024,.018)*t).yx-.5;',
+  ' vec2 c=texture2D(ripples,p*.317-flow.yx*t).xy-.5;',
+  ' vec2 w=p-wake.xy;float radius=length(w);',
+  ' float ring=sin(radius*15.-t*9.)*exp(-radius*.66)*wake.z;',
+  ' vec2 d=(a*.51+b*.33+c*.16)*(water==0.?.23:.49)+w/max(radius,.1)*ring*.19;',
+  ' vec3 n=normalize(vec3(d.x,1.,d.y));vec3 ray=reflect(-eye,n);',
+  ' float facing=clamp(dot(n,eye),0.,1.);',
+  ' float gloss=pow(1.-facing,3.8);',
+  ' vec3 base=water==0.?vec3(.11,.56,.67):water==1.?vec3(.07,.313,.316):water==3.?vec3(.074,.312,.35):vec3(.106,.333,.337);',
+  ' base*=.91+.26*a.y+.089*sin(dot(p,vec2(.35,.391))+t*.47);',
+  ' vec3 sky=mix(vec3(.69,.86,.92),vec3(.13,.41,.69),clamp(ray.y,0.,1.));',
+  ' vec3 refl=sky*mix(.44,1.,smoothstep(.0,.13,ray.y));',
+  ' vec2 uv=vReflect.xy/max(.001,vReflect.w);',
+  ' float border=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));',
+  ' if(abs(planeY-vWorld.y)<.22&&border>0.0){',
+  '  vec2 duv=d*(.054+.024*gloss);',
+  '  vec3 reflected=sqrt(max(texture2D(reflectionMap,clamp(uv+duv,.002,.998)).rgb,vec3(0.)));',
+  '  refl=mix(refl,reflected,smoothstep(0.,.04,border));',
+  ' }',
+  ' vec3 liquid=mix(base,refl,clamp(.19+.61*gloss,.14,.8));',
+  ' liquid*=vec3(.26,.32,.49)+vec3(.74,.68,.51)*daylight;',
+  ' float shine=max(dot(ray,sunDirection),0.);',
+  ' float caustic=smoothstep(.363,.508,abs(a.x)+abs(b.y)*.71)*(1.-smoothstep(8.,71.,depth));',
+  ' liquid+=vec3(.071,.098,.115)*(caustic+max(0.,ring))*daylight;',
+  ' liquid+=vec3(1.,.959,.799)*daylight*(pow(shine,360.)*.77+pow(shine,27.)*.119);',
+  ' float fog=1.-exp(-depth*depth*.0000017);',
+  ' gl_FragColor=vec4(mix(liquid,sqrt(fogCol),fog),1.);',
+  '}'
+].join('\n');
+
+function rippleMap(){
+  const n=192,values=new Float32Array(n*n),pixels=new Uint8Array(n*n*4);
+  const r=rng(1891);
+  // A seamless field of intersecting wave trains. Use its gradients as
+  // normals, then scroll three different scales across the surface.
+  for(let k=0;k<47;k++){
+    const angle=r()*TAU,freq=3+r()*26;
+    const dx=Math.round(Math.sin(angle)*freq),dz=Math.round(Math.cos(angle)*freq*1.672);
+    const phase=r()*TAU;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++)
+      values[i*n+j]+=Math.sin((j*dx+i*dz)/n*TAU+phase)/freq;
+  }
+  const get=(i,j)=>values[((i+n)%n)*n+(j+n)%n];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const offset=(i*n+j)*4;
+    pixels[offset]=clamp(127.5+(get(i,j+1)-get(i,j-1))*173,0,255);
+    pixels[offset+1]=clamp(127.5+(get(i+1,j)-get(i-1,j))*130,0,255);
+    pixels[offset+2]=240;pixels[offset+3]=255;
+  }
+  const tex=new T.DataTexture(pixels,n,n);
+  tex.wrapS=tex.wrapT=T.RepeatWrapping;
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
+  tex.needsUpdate=true;return tex;
+}
+
+function sharedEdge(x,z,X,Z){
+  return x===X&&Math.abs(x/96-Math.round(x/96))<.0000001||
+    z===Z&&Math.abs(z/96-Math.round(z/96))<.0000001;
+}
+function bank(w,b,area,x,z,X,Z,y,Y,detail){
+  const u=X-x,v=Z-z,d=Math.hypot(u,v);
+  if(d<.003||sharedEdge(x,z,X,Z))return;
+  const pool=area.kind===TANK;
+  const creek=area.kind===CREEK;
+  const broad=area.kind===RESERVOIR;
+  const cap=pool?.053:broad?.54:.184;
+  const dx=v/d,dz=-u/d;
+  const p=w.height(x,z),q=w.height(X,Z);
+  const color=pool?0xe8e0ca:creek?0x616d57:broad?0x99805a:0x857a66;
+  const a=[x+dx*cap,p+.056,z+dz*cap],c=[X+dx*cap,q+.056,Z+dz*cap];
+  const e=[x-dx*cap*.24,y-.32,z-dz*cap*.24],f=[X-dx*cap*.24,Y-.32,Z-dz*cap*.24];
+  const deep=tint(color,pool?.7:.45);
+  b.face(a,c,f,e,[color,color,deep,deep],pool?S.stone:S.granite,[0,0,d*.466,0,d*.466,1,0,1]);
+  // Caps and a vertical skirt hide the gap between the analytic bank
+  // and a lower resolution terrain cell at the water's edge.
+  b.face([x,p+.061,z],[X,q+.061,Z],c,a,color,S.stone,[0,0,d,0,d,.2,0,.2]);
+  b.face([x,p+.066,z],[X,q+.066,Z],[X,Y-.5,Z],[x,y-.5,z],color,S.granite);
+  if(pool||!detail||d<.61||area.kind===POOL&&Math.abs(area.x-405)<65&&Math.abs(area.z-1013)<65)return;
+  const r=rng(hash(x*100,z*100));
+  if(r()<.48){
+    const t=r(),u=mix(x,X,t),v=mix(z,Z,t),h=mix(y,Y,t);
+    if(w.nearestRoad(u,v,{maxKind:9,limit:1.55}))return;
+    b.ell(u,h+.015,v,.199+r()*.4,.116+r()*.19,.224+r()*.28,tint(0x887b62,.74+r()*.49),6,4);
+    if(r()>.44)for(let k=0;k<5;k++){
+      const ax=u+r()*.43-.215,az=v+r()*.43-.215;
+      b.beam([ax,h-.08,az],[ax+r()*.317-.158,h+.26+r()*.47,az+r()*.34-.17],.031,.049,tint(0x6a8638,.81+r()*.42));
+    }
+  }
+}
+
+export function aquaticTile(w,materials,group,tx,tz,lod){
+  const bodies=w.hydro.cell(tx,tz);
+  if(!bodies)return;
+  const p=[],kind=[],index=[],banks=new Batch();
+  for(let area of bodies){
+    const holes=[],flat=[],base=p.length/3;
+    for(let [r,ring] of area.rings.entries()){
+      if(r)holes.push(flat.length/2);
+      for(let j=0;j<ring.length;j+=2){
+        const x=ring[j],z=ring[j+1],X=ring[(j+2)%ring.length],Z=ring[(j+3)%ring.length];
+        const steps=Math.ceil(Math.hypot(X-x,Z-z)/(area.y!==undefined?5.25:3.72));
+        let ax=x,az=z,ay=w.hydro.level(area,x,z);
+        for(let i=1;i<=steps;i++){
+          const bx=mix(x,X,i/steps),bz=mix(z,Z,i/steps),by=w.hydro.level(area,bx,bz);
+          if(lod<3)bank(w,banks,area,ax,az,bx,bz,ay,by,lod===0);
+          p.push(ax,ay,az);kind.push(area.kind);flat.push(ax,az);
+          ax=bx;az=bz;ay=by;
+        }
+      }
+    }
+    const ids=earcut(flat,holes);
+    for(let i of ids)index.push(i+base);
+  }
+  if(index.length){
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setAttribute('body',new T.Float32BufferAttribute(kind,1));g.setIndex(index);
+    const surface=new T.Mesh(g,materials.water);
+    surface.layers.set(2);
+    surface.name='Water · '+tx+' '+tz;
+    group.add(surface);
+  }
+  if(banks.tex.length)group.add(banks.mesh(materials.main,false,true));
+}
+
+// One shared reflection pass, restricted to large, visible, level bodies.
+// The oblique near plane removes everything beneath the reflecting surface.
+export class WaterView{
+  constructor(g){
+    this.game=g;
+    g.camera.layers.enable(2);
+    this.cam=new T.PerspectiveCamera();
+    this.dir=new T.Vector3();this.normal=new T.Vector3(0,1,0);this.target=new T.Vector3();
+    this.plane=new T.Plane();this.clip=new T.Vector4();this.q=new T.Vector4();
+    this.uv=new T.Matrix4();this.frustum=new T.Frustum();this.m=new T.Matrix4();
+    this.box=new T.Box3();
+    const u=this.uniforms={
+      gameTime:g.mat.uniforms.gameTime,daylight:g.mat.uniforms.daylight,sunDirection:g.atmo.uniforms.sunDirection,
+      fogCol:{value:g.scene.fog.color},ripples:{value:rippleMap()},planeY:{value:-9000},
+      wake:{value:new T.Vector4(0,0,0,0)},reflection:{value:this.uv},reflectionMap:{value:null}
+    };
+    g.mat.water=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+  }
+  update(){
+    const game=this.game,{w,camera,renderer,scene,driver}=game;
+    const viewer=camera.position,p=driver.position,u=this.uniforms;
+    u.wake.value.set(p.x,p.z,driver.swimming?Math.min(1,.18+p.v*.35):0,0);
+    if(game.data.low||game.software){u.planeY.value=-9000;return}
+    const x=Math.floor(viewer.x/96),z=Math.floor(viewer.z/96);
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    let closest=96**2,level=null;
+    for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+      const areas=w.hydro.cell(i,j);
+      if(!areas)continue;
+      for(let a of areas){
+        if(a.kind!==RESERVOIR&&(a.kind!==POOL||a.lake.area<145))continue;
+        if(a.y>=viewer.y-.038||viewer.y-a.y>43)continue;
+        const d=Math.max(0,viewer.x-a.maxX,a.minX-viewer.x)**2+Math.max(0,viewer.z-a.maxZ,a.minZ-viewer.z)**2;
+        if(d>closest)continue;
+        this.box.min.set(a.minX,a.y-.06,a.minZ);this.box.max.set(a.maxX,a.y+.06,a.maxZ);
+        if(this.frustum.intersectsBox(this.box)){level=a.y;closest=d}
+      }
+    }
+    if(level===null){u.planeY.value=-9000;return}
+    if(this.last===level&&game.t-this.when<.028&&u.planeY.value===level)return;
+    this.last=level;this.when=game.t;u.planeY.value=level;
+    if(!this.buffer){
+      this.buffer=new T.WebGLRenderTarget(640,384);
+      this.buffer.texture.name='Braga water reflections';u.reflectionMap.value=this.buffer.texture;
+    }
+    const mirror=this.cam;
+    mirror.position.set(viewer.x,2*level-viewer.y,viewer.z);
+    mirror.up.set(0,1,0).applyQuaternion(camera.quaternion).reflect(this.normal);
+    camera.getWorldDirection(this.dir).reflect(this.normal);
+    mirror.lookAt(this.target.copy(mirror.position).add(this.dir));
+    mirror.far=camera.far;mirror.near=camera.near;
+    mirror.updateMatrixWorld(true);
+    mirror.projectionMatrix.copy(camera.projectionMatrix);
+    this.uv.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1);
+    this.uv.multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse);
+    const plane=this.plane.set(this.normal,-level+.025).applyMatrix4(mirror.matrixWorldInverse);
+    const clip=this.clip.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
+    const E=mirror.projectionMatrix.elements;
+    this.q.set((Math.sign(clip.x)+E[8])/E[0],(Math.sign(clip.y)+E[9])/E[5],-1,(1+E[10])/E[14]);
+    clip.multiplyScalar(2/clip.dot(this.q));
+    E[2]=clip.x;E[6]=clip.y;E[10]=clip.z+1-.000016;E[14]=clip.w;
+    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
+    const shadow=renderer.shadowMap.autoUpdate,sun=game.atmo.sun.shadow,need=sun.needsUpdate;
+    const old=renderer.getRenderTarget(),sky=game.atmo.sky;
+    renderer.shadowMap.autoUpdate=false;sun.needsUpdate=false;
+    const marked=game.markers.group.visible,guide=game.guide.mesh.visible;
+    game.markers.group.visible=false;game.guide.mesh.visible=false;
+    sky.position.copy(mirror.position);
+    try{
+      renderer.setRenderTarget(this.buffer);renderer.render(scene,mirror);
+    }finally{
+      renderer.setRenderTarget(old);sky.position.copy(viewer);
+      game.markers.group.visible=marked;game.guide.mesh.visible=guide;
+      renderer.shadowMap.autoUpdate=shadow;sun.needsUpdate=need;
+    }
+  }
+}

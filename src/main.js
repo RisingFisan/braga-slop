@@ -1,0 +1,618 @@
+import {line43} from './transit.js';
+import {restartPoint} from './tours.js';
+import {toggleFlight} from './cheats.js';
+import {setFlying} from './freeflight.js';
+import {Visits} from './visits.js';
+import {WaterView} from './water.js';
+import {carryRider,vehicleTop,stepOnVehicle} from './platforms.js';
+import {Pigeons} from './motion.js';
+import {Album} from './album.js';
+import {Football} from './football.js';
+import {NightLights} from './night.js';
+import {Guide} from './guide.js';
+import {raceway} from './circuit.js';
+import {Refuelling,positionCar} from './refuel.js';
+import {UrbanTrain} from './train.js';
+import {Elevador} from './funicular.js';
+import {inclineStart,inclineEnd} from './incline.js';
+import * as T from 'three';
+import {unpack} from './world.js';
+import {makeMaterials} from './surfaces.js';
+import {Atmosphere} from './sky.js';
+import {City} from './city.js';
+import {Driver,HOME,HOME_CAR,findParking,fits,disposeVehicle} from './drive.js';
+import {Vehicle,MODELS,PAINTS,gentleRide} from './vehicles.js';
+import {HUD} from './hud.js';
+import {Input} from './input.js';
+import {Sound} from './audio.js';
+import {Traffic} from './traffic.js';
+import {Navigator} from './navigation.js';
+import {placesFor,district} from './places.js';
+import {Jobs,profile,save} from './jobs.js';
+import {Markers} from './markers.js';
+import {disposeObject} from './geometry.js';
+import {mix,smoothstep,heading,distance,clamp,TAU} from './math.js';
+
+const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+function softwareGraphics(){
+  const query=new URL(location.href).searchParams;
+  if(query.has('lite'))return true;
+  if(query.has('full'))return false;
+  const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'});
+  if(!gl)return false;
+  const ext=gl.getExtension('WEBGL_debug_renderer_info');
+  const label=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return /SwiftShader|llvmpipe|softpipe|software renderer|Microsoft Basic Render|WARP/i.test(label);
+}
+class Game{
+  constructor(){
+    this.canvas=document.querySelector('#view');
+    this.test=new URL(location.href).searchParams.has('test');
+    this.store=null;
+    try{this.store=localStorage}catch{}
+    this.album=new Album(this.store);
+    this.software=softwareGraphics();
+    this.data=profile(this.store,this.software||matchMedia('(pointer:coarse)').matches);
+    if(new URL(location.href).searchParams.has('low'))this.data.low=true;
+    this.audio=new Sound(this.data);
+    this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
+    this.scene=new T.Scene();
+    this.camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.065,6240);
+    this.pixelScale=1;
+    this.resize();
+    this.frames=0;this.last=0;this.t=0;this.nextSave=8;
+  }
+  async load(){
+    const status=document.getElementById('status');
+    this.w=unpack();
+    this.world=this.w;
+    this.places=placesFor(this.w);this.byId=Object.fromEntries(this.places.map(p=>[p.id,p]));
+    status.textContent=this.data.language==='pt'?'A preparar as ruas…':'Building the streets…';await nextFrame();
+    this.mat=makeMaterials(this.software);
+    this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
+    if(this.software){this.renderer.shadowMap.enabled=false;this.atmo.sun.castShadow=false}
+    this.waterView=new WaterView(this);
+    this.city=new City(this.scene,this.w,this.mat,this.data.low,this.software);
+    const events={
+      save:()=>this.save(),
+      jump:()=>{},step:v=>this.audio.cue('foot',v),land:()=>this.audio.cue('land'),
+      bump:v=>this.audio.cue('bump',v),
+      car:(entered,c)=>{
+        const kind=c.spec.kind;
+        const cue=c.spec.bus?'doors':c.spec.flight?'door':kind==='motorcycle'&&entered?'ignition':
+          kind==='scooter'&&entered?'power':c.spec.bike?'click':entered?'engine':'door';
+        this.audio.cue(cue);
+        if(entered&&c.spec.flight)this.say('helicopter',c.spec.name,this.input.touch?'Hold Up to take off':'Hold Shift to take off');
+        this.hud.refresh();this.follow(true);
+      },
+      toast:(...args)=>this.hud.toast(...args),discover:(...args)=>this.hud.discover(...args),
+      finish:(...args)=>{this.hud.finish(...args);this.audio.cue('finish')},
+      cue:id=>this.audio.cue(id),
+      ride:()=>this.funicular(true),
+      photo:p=>this.takePhoto(false,p),changed:()=>{this.hud.refresh();this.follow(true);this.save()},
+      exchangeCar:(v,old)=>this.traffic?.exchange(v,old),
+      board:()=>this.audio.cue('door'),
+      dispatch:launch=>this.dispatch(launch),
+      doors:site=>{this.markers.board(site);this.audio.cue('doors')},
+      visit:p=>this.visits.enter(p),
+      penalty:()=>this.football.setup(),
+    };
+    this.train=new UrbanTrain(this.scene,this.mat,this.w);
+    this.lift=new Elevador(this.scene,this.mat,this.w);
+    this.driver=new Driver(this.scene,this.w,this.mat,this.camera,events,this.data.appearance);
+    const model=this.data.model;
+    if(model!==0||this.data.paint!==0)this.driver.spawn(model,PAINTS[this.data.paint].color,HOME_CAR);
+    this.traffic=new Traffic(this);
+    this.pigeons=new Pigeons(this.scene,this.w,this.mat);
+    this.jobs=new Jobs(this.w,this.places,this.data,events);
+    this.nav=new Navigator(this.w);
+    this.lamps=new NightLights(this);
+    this.guide=new Guide(this.scene,this.w);
+    this.markers=new Markers(this.scene,this.w,this.mat,this.driver.walker);
+    this.football=new Football(this);
+    this.visits=new Visits(this);
+    this.fuel=new Refuelling(this);
+    this.input=new Input(this);
+    this.hud=new HUD(this);
+    this.restore();
+    this.follow(true);
+    this.atmo.update(this.camera,this.driver.position,this.data.clock,0);
+    status.textContent=this.data.language==='pt'?(this.data.location?'A regressar a Braga…':'A chegar à Porta Nova…'):(this.data.location?'Returning to Braga…':'Arriving at Porta Nova…');await nextFrame();
+    const here=this.driver.position;
+    this.city.update(here.x,here.z,true,here.agl||0);
+    addEventListener('resize',()=>this.resize());
+    addEventListener('pagehide',()=>this.save());
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){this.save();this.input.clear()}
+      this.last=0;
+      this.audio.paused=document.hidden||!!this.hud.screen;this.audio.volume();
+    });
+    this.canvas.addEventListener('webglcontextlost',event=>{
+      event.preventDefault();this.save();this.open('pause');
+    });
+    this.canvas.addEventListener('webglcontextrestored',()=>{
+      this.renderer.resetState();this.city.update(this.driver.position.x,this.driver.position.z,true);
+    });
+    this.start=performance.now();
+    this.loop=this.loop.bind(this);
+    this.loop(this.start);
+    if(this.test)window.debugGame=this;
+  }
+  restore(){
+    const d=this.driver,l=this.data.location,w=this.w;
+    const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.a)
+      &&p.x>w.bounds[0]&&p.z>w.bounds[1]&&p.x<w.bounds[2]&&p.z<w.bounds[3];
+    d.runSpeed=this.data.runSpeed;
+    if(l&&valid(l.foot)&&valid(l.car)){
+      const f=l.foot,c=l.car;
+      const model=Number.isInteger(c.model)&&MODELS[c.model]?c.model:this.data.model;
+      const paint=Number.isInteger(c.color)?c.color:PAINTS[this.data.paint].color;
+      const wet=l.wet&&w.hydro.swimmable(f.x,f.z);
+      const point=w.water(f.x,f.z)&&!wet&&!Number.isInteger(f.level)?HOME:f;
+      d.travel(point.x,point.z,point.a,false,point.level);
+      const road=Number.isInteger(c.level)&&w.infra.pick(c.x,c.z,c.level,.15);
+      const slot=road||MODELS[model].flight||fits(w,MODELS[model],c.x,c.z,c.a)?c:findParking(w,c,MODELS[model],[],true);
+      d.spawn(model,paint,slot,!!l.driving);
+      if(d.car.spec.bus&&this.jobs.active?.id==='line43')d.car.busLoad=this.data.stage;
+      if(!l.driving&&wet){d.swimming=true;d.foot(0,{},point.a)}
+      if(!l.driving&&l.roof){
+        const y=vehicleTop(d.car,d.p.x,d.p.z);
+        if(y!==null)stepOnVehicle(d,w.floor(d.p.x,d.p.z,d.p.level),y,y,true);
+      }
+      if(!l.driving&&Number.isFinite(l.altitude)&&!l.inside&&!this.jobs.racing){
+        d.p.a=f.a;setFlying(d,true,{...f,y:l.altitude});
+      }
+      if(Number.isFinite(l.yaw))d.yaw=l.yaw;
+      if(Number.isFinite(l.pitch))d.pitch=clamp(l.pitch,-.8,.85);
+      d.updateCamera(0,{},true);
+    }
+    if(this.jobs.racing){
+      const lap=this.jobs.lap;
+      lap.begin(d,clamp(this.data.lapDistance||0,0,lap.course.length-1.6));
+    }
+    this.traffic.reset();this.hud.refresh();
+    const indoors=l?.inside;
+    if(indoors&&!d.driving&&!this.jobs.locked){
+      const p=this.visits.food.byId.get(indoors.id);
+      if(p&&distance(p,d.p)<6)this.visits.enter(p,indoors);
+    }
+  }
+  save(){
+    const d=this.driver,c=d.car;
+    const at=p=>({x:p.x,z:p.z,a:p.a,level:p.level??null});
+    const p=d.ride?.dest??(d.ride?(d.ride.up?inclineEnd:inclineStart):d.p);
+    const indoor=this.visits?.active?this.visits:null;
+    const inside=indoor?.activities.work?.m||indoor?.player;
+    this.data.location={
+      inside:indoor?{id:indoor.stop.id,x:inside.x,z:inside.z,a:inside.a}:null,
+      altitude:d.flying?d.p.y:undefined,
+      foot:at(p),car:{...at(c),model:c.model,color:c.color,altitude:c.spec.flight&&c.airborne?c.y:undefined},driving:d.driving,wet:d.swimming||d.wading,roof:!d.driving&&d.support===c,
+      yaw:indoor?indoor.outside.yaw:d.ride?p.a:d.yaw,pitch:indoor?indoor.outside.pitch:d.ride ? .058 : d.pitch
+    };
+    this.saved=save(this.data,this.store);
+  }
+  resize(){
+    this.camera.aspect=innerWidth/innerHeight;
+    this.camera.updateProjectionMatrix();
+    const cap=this.software?(this.data.low?(this.motionResolution?542:804):1220):this.data.low?1030:1920;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65,cap/Math.max(innerWidth,innerHeight))*this.pixelScale);
+    this.renderer.setSize(innerWidth,innerHeight,false);
+    if(this.hud?.screen==='map')this.hud.map.draw();
+    if(this.hud?.screen==='garage')this.hud.showGarage();
+    if(this.hud?.screen==='character')this.hud.wardrobe.render();
+  }
+  info(){
+    return {...this.renderer.info.render,...this.renderer.info.memory,frames:this.frames,ms:performance.now()-this.start,queue:this.city.queue.length};
+  }
+  follow(force=false,dt=0){
+    if(this.jobs.racing){
+      this.jobs.lap.guide(this.driver.position,this.nav,this.jobs.target);
+      return;
+    }
+    const d=this.driver,p=d.position;
+    if(d.driving&&p.spec.bus&&this.jobs.step?.kind==='bus'&&
+      line43(this.w).guide(p,this.nav,this.jobs.target,this.data.stage))return;
+    if(d.flying||d.driving&&p.spec.flight){
+      const target=this.jobs.target;
+      this.nav.route=target?[{x:p.x,z:p.z},target]:[];
+      this.nav.left=target?distance(p,target):0;
+      this.nav.target=target;this.nav.driving='air';
+      return;
+    }
+    this.nav.update(p,this.jobs.target,d.driving&&!gentleRide(p.spec),dt,force);
+  }
+  open(screen){
+    this.input.unlock(true);this.hud.open(screen);this.input.clear();this.audio.paused=true;this.audio.volume();
+  }
+  resume(){
+    this.last=0;this.hud.close();this.input.clear();this.input.restoreCursor();this.audio.paused=false;this.audio.volume();this.save();
+  }
+  say(ic,title,text){this.hud.toast(ic,title,text)}
+  nearStation=()=>{
+    const p=this.driver.p;
+    return distance(p,this.byId.funicular)<7.5||distance(p,inclineEnd)<10.3;
+  };
+  funicular(up) {
+    if(this.driver.ride||this.driver.driving)return;
+    this.lift.ride(this,up);
+    this.audio.cue('bell');this.input.clear();
+    this.say('mountain','Elevador do Bom Jesus',up?'Riding up to the sanctuary':'Returning to the lower station');
+  }
+  dispatch(launch){
+    const d=this.driver;
+    this.input.clear();
+    d.mode=0;d.zoom=1;
+    const paint=launch.model===d.car.model?d.car.color:PAINTS[this.data.paint].color;
+    d.spawn(launch.model,paint,launch,true);
+    if(d.car.spec.bus&&this.jobs.active?.id==='line43')d.car.busLoad=this.data.stage;
+    const p=d.car;
+    this.traffic.reset();
+    this.city.update(p.x,p.z,true,p.spec.flight?p.agl:0);
+    this.follow(true);
+  }
+  jumpTo(p){
+    if(!p||this.jobs.locked||this.driver.ride)return false;
+    this.football.leave();
+    this.visits.leave(true);this.visits.preferred=p.business?p.id:null;
+    const d=this.driver,returning=d.driving;
+    const driveJob=p.grid||p.id==='circuit';
+    if(driveJob&&(d.car.spec.flight||d.car.spec.bus||d.car.spec.bike&&
+      (p.id==='circuit'||gentleRide(d.car.spec)||this.jobs.active?.type==='Taxi'))){
+      // A regular car is available at the start of car-only jobs, even
+      // when the last free-roam vehicle was too large or could fly.
+      d.spawn(0,PAINTS[this.data.paint].color,p,false);
+      d.walker.root.visible=true;
+    }
+    this.driver.travel(p.x,p.z,p.a??HOME.a);
+    if(p.pitch){this.driver.pitch=p.pitch;this.driver.updateCamera(0,{},true)}
+    if(p.grid&&p.id!=='circuit'&&fits(this.w,this.driver.car.spec,p.x,p.z,p.a)){
+      // For a mission start put the selected vehicle on the marked stretch of road.
+      const car=this.driver.car;
+      const side=car.spec.w*.5+1.12;
+      for(const sign of [-1,1]){
+        const x=p.x+sign*side*Math.cos(p.a),z=p.z+sign*side*Math.sin(p.a);
+        if(this.w.water(x,z)||this.w.blocked(x,z,.46))continue;
+        car.set(p.x,p.z,p.a,this.w);
+        this.driver.travel(x,z,p.a-sign*1.14,false);
+        break;
+      }
+    }
+    if(p.kind==='fuel'){
+      positionCar(this.w,d,p,returning);this.fuel.next=0;
+    }
+    if(p.id==='via'&&!this.driver.car.spec.flight){
+      const d=this.driver,angle=2.717,offset=1.997;
+      d.car.set(p.x,p.z,angle,this.w,0);
+      d.travel(p.x+offset*Math.cos(angle)+Math.sin(angle)*1.458,p.z+offset*Math.sin(angle)-Math.cos(angle)*1.458,angle+.064,false,0);
+      d.pitch=-.143;d.updateCamera(0,{},true);
+    }
+    if(p.id==='circuit'){
+      const point=this.byId.circuit;
+      this.driver.travel(point.x,point.z,point.a,false);
+      const grid=raceway(this.w).at(-23);
+      this.driver.car.set(grid.x,grid.z,grid.a,this.w);
+    }
+    if(this.jobs.step?.kind==='kick'&&this.jobs.step.point.id===p.id&&distance(this.jobs.step.point,p)<1){
+      this.driver.travel(p.x-1.6*Math.sin(p.a),p.z+1.6*Math.cos(p.a),p.a,false);
+      this.driver.pitch=-.11;this.driver.updateCamera(0,{},true);
+    }
+    if(!this.driver.car.spec.flight&&(p.id==='arco'||p===HOME))this.driver.car.set(HOME_CAR.x,HOME_CAR.z,HOME_CAR.a,this.w);
+    if(this.jobs.pin&&this.jobs.step?.point&&distance(this.jobs.step.point,p)<1)this.jobs.route(null);
+    this.jobs.elapsedDiff=0;this.hud.lastRoad=0;this.hud.el.discovery.hidden=true;
+    this.city.update(p.x,p.z,true);this.traffic?.reset();
+    this.follow(true);
+    this.resume();
+    this.say('pin',p.name||'Arco da Porta Nova',district(p.x,p.z,this.w));
+    this.audio.cue('marker');
+    return true;
+  }
+  command(cmd){
+    const {driver:d,hud:h,input:i,jobs:j,data:s}=this;
+    const screen=h.screen;
+    if(cmd==='sound'){
+      s.muted=!s.muted;this.audio.unlock();this.audio.volume();h.sound();
+      if(screen==='pause')h.options();this.save();return;
+    }
+    if(cmd==='mouseLook'){
+      s.mouseLook=!s.mouseLook;i.cursor();
+      if(!s.mouseLook)i.unlock();
+      if(screen==='pause')h.options();
+      else if(!screen)this.say('camera','Mouse look',s.mouseLook?'Move the mouse to look around':'Drag to look around');
+      this.save();return;
+    }
+    if(cmd==='hud'){
+      if(screen==='pause'&&h.el.subPane.querySelector('.hudSettings'))this.resume();
+      else{if(screen!=='pause')this.open('pause');h.display.settings()}
+      return;
+    }
+    if(cmd==='seeAlbum'){this.open('pause');h.album();return}
+    if(cmd==='options'){if(screen!=='pause')this.open('pause');else h.options();return}
+    if(!screen&&(cmd==='toggleFlight'||d.flying&&['context','use','vehicle'].includes(cmd))){toggleFlight(this);return}
+    if(cmd==='resume'||cmd==='pause'&&screen||screen&&cmd===screen&&['jobs','map','help','garage','character'].includes(cmd)){
+      this.resume();return;
+    }
+    if(['map','jobs','garage','pause','help','character'].includes(cmd)){
+      this.audio.cue('click');this.open(cmd);return;
+    }
+    if(screen){
+      if(this.visits.choose(cmd)||this.fuel.choose(cmd))return;
+      switch(cmd){
+        case 'cheats':h.cheats();break;
+        case 'pins':s.pins=!s.pins;h.options();break;
+        case 'database':case 'licenses':{
+          const map=cmd==='database';
+          const payload=map?Uint8Array.from(atob(document.getElementById('city').textContent.trim()),c=>c.charCodeAt(0)):document.getElementById('notices').textContent;
+          const link=document.createElement('a');
+          link.href=URL.createObjectURL(new Blob([payload],{type:map?'application/gzip':'text/plain;charset=utf-8'}));
+          link.download=map?'city.json.gz':'Braga-credits-and-licenses.txt';link.click();
+          setTimeout(()=>URL.revokeObjectURL(link.href),30000);break;
+        }
+        case 'album':h.album();break;
+        case 'backOptions':h.options();break;
+        case 'language':h.language();this.save();break;
+        case 'sensitivity':{
+          const values=[.5,.75,1,1.3,1.65];
+          s.sensitivity=values[(values.indexOf(s.sensitivity)+1)%values.length];h.options();this.save();break;
+        }
+        case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();h.options();break;
+        case 'quality':s.low=!s.low;this.atmo.quality(s.low);this.city.quality(s.low);this.traffic.reset();this.resize();h.options();break;
+        case 'cycle':s.cycle=!s.cycle;h.options();break;
+        case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options();break;
+        case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});break;
+        case 'in':h.map.scale(1.46);break;
+        case 'out':h.map.scale(1/1.46);break;
+        case 'fit':h.map.fit();break;
+        case 'locate':h.unselect();h.map.center(d.position);break;
+        case 'unselect':h.unselect();break;
+        case 'missionMap':if(j.step)h.select({...j.step.place,...j.step.point,name:j.step.name});break;
+        case 'route':this.visits.preferred=h.selection?.business?h.selection.id:null;this.visits.leave(true);j.route(h.selection);this.resume();break;
+        case 'unpin':j.route(null);this.resume();break;
+        case 'travel':this.jumpTo(h.selection);break;
+        case 'takeJob':this.visits.leave(true);j.start(h.focusJob);this.resume();break;
+        case 'roam':j.start(null);this.resume();break;
+        case 'jobMap':{
+          const job=j.list.find(v=>v.id===h.focusJob);
+          const step=job===j.active?j.step:job.steps[0];
+          this.open('map');h.select({...step.point,name:step.name});break;
+        }
+        case 'takeCar':{
+          if(j.locked||d.ride)return;
+          this.football.leave();
+          const model=h.model,price=s.cars.includes(model)?0:MODELS[model].price;
+          if(s.cash<price)return;
+          this.visits.leave(true);
+          s.cash-=price;if(!s.cars.includes(model))s.cars.push(model);
+          s.model=model;s.paint=h.paint;
+          const point={x:d.position.x,z:d.position.z,a:d.position.a};
+          const local=Number.isInteger(d.position.level)&&!MODELS[model].flight&&
+            this.w.infra.pick(point.x,point.z,d.position.level,.83);
+          const spot=local&&!local.route.walk&&local.width>MODELS[model].w*.6?
+            {x:local.x,z:local.z,a:local.dir,level:local.route.id}:findParking(this.w,point,MODELS[model],d.external,true);
+          d.spawn(model,PAINTS[s.paint].color,spot,true);
+          this.city.update(spot.x,spot.z,true);
+          this.traffic.reset();this.resume();
+          const spec=d.car.spec;
+          if(!spec.flight)this.say(spec.kind||'car',spec.name,spec.bike?'Ready to ride':'Ready to drive');
+          break;
+        }
+        case 'recover':case 'home':case 'postcard':this.resume();this.command(cmd);break;
+      }
+      return;
+    }
+    if(this.visits.active&&this.visits.command(cmd))return;
+    if(this.football.active&&cmd!=='postcard'){
+      this.football.command(cmd);return;
+    }
+    if(d.ride&&cmd!=='postcard'){
+      if(cmd==='camera'&&d.ride.rail)d.ride.cab=!d.ride.cab;
+      if((cmd==='context'||cmd==='use')&&d.ride.elapsed>.54)(d.ride.rail?this.train:this.lift).step(this,d.ride.duration);
+      return;
+    }
+    switch(cmd){
+      case 'vehicle':
+        if(d.driving&&d.car.boardTime>0)break;
+        if(j.racing&&d.driving){this.say('timer','Lap in progress','Finish the lap or choose Free roam in Jobs.');break}
+        if(d.driving)d.exit();
+        else if(!d.enter())this.say('car','No vehicle nearby','Get closer to a stopped vehicle or open the garage with G.');
+        break;
+      case 'context':case 'use':
+        if(j.interact(d))break;
+        if(!d.driving&&this.nearStation()){this.funicular(d.p.x<3800);break}
+        if(this.train.nearby(this)){this.train.board(this,this.train.nearby(this));break}
+        if(this.fuel.use())break;
+        if(this.visits.tryDoor())break;
+        if(d.driving&&d.car.spec.bus&&!j.canAct(d)){this.command('doors');break}
+        if(d.nearby)this.command('vehicle');
+        else if(cmd==='context'&&d.driving&&j.canAct(d)?.key==='F')d.exit();
+        else if(j.canAct(d)?.message)this.say('pin',j.canAct(d).message,j.step.name);
+        else if(j.target)this.say('pin',j.target.name,'Follow the gold marker to your destination.');
+        else this.open('jobs');
+        break;
+      case 'doors':
+        if(d.driving&&d.car.spec.bus&&!d.car.boardTime){
+          if(j.step?.kind==='bus'&&j.interact(d))break;
+          if(Math.abs(d.car.speed)>.5){this.say('bus','Stop at the kerb','Open doors');break}
+          d.car.speed=0;d.car.doorsOpen=!d.car.doorsOpen;
+          this.audio.cue('doors');h.display.change();
+        }
+        break;
+      case 'camera':d.cycleCamera();break;
+      case 'jump':i.bufferJump=true;break;
+      case 'horn':if(d.driving)this.audio.cue('horn',d.car.spec.kind);break;
+      case 'recover':
+        if(j.racing){j.lap.recover(d,s);this.follow(true);break}
+        if(j.active?.par&&j.locked)s.elapsed+=5;
+        if(j.locked&&j.active.id==='line43'){
+          this.dispatch(line43(this.w).recover(d.position,s.stage));this.save();break;
+        }
+        if(j.locked&&(j.active.id==='sky'||j.active.id==='este')){
+          this.dispatch(restartPoint(j.active,s.stage,d.car.model));this.save();break;
+        }
+        d.recover();this.city.update(d.position.x,d.position.z,true);
+        this.follow(true);this.say('car','Back on the road',d.car.spec.name);break;
+      case 'home':
+        if(j.locked){this.say('pin','Finish or leave your current job','Fast travel is unavailable on this drive.');break}
+        this.jumpTo(HOME);break;
+      case 'postcard':this.takePhoto(true);break;
+      case 'lookback':d.yaw+=Math.PI;d.moveDelay=1.6;break;
+      case 'lights':
+        if(d.driving){
+          this.manualLights=!this.lamps.on;
+          this.say('car','Headlights',this.manualLights?'On':'Off');
+        }
+        break;
+    }
+  }
+  takePhoto(download,place=null){
+    const {renderer,scene,camera,driver}=this;
+    const visible=driver.walker.root.visible,marked=this.markers.group.visible;
+    driver.walker.root.visible=false;this.markers.group.visible=false;
+    const guide=this.guide.mesh.visible;this.guide.mesh.visible=false;
+    const rot=camera.rotation.clone();
+    const reticle=this.football.reticle.visible;
+    this.football.reticle.visible=false;
+    if(place){
+      const desired=Math.atan2(place.tx-camera.position.x,camera.position.z-place.tz);
+      camera.rotation.set(place.pitch??.086,-desired,0);
+    }
+    renderer.render(this.visits.room?.scene||scene,camera);
+    let source=renderer.domElement,can=document.createElement('canvas'),g=can.getContext('2d');
+    can.width=source.width;can.height=source.height;
+    g.drawImage(source,0,0);
+    const x=can.width*.037,h=can.height;
+    let grad=g.createLinearGradient(0,.68*h,0,h);grad.addColorStop(0,'#11212c00');grad.addColorStop(1,'#0e1e29bb');
+    g.fillStyle=grad;g.fillRect(0,0,can.width,h);
+    g.font='italic 900 '+Math.round(h*.077)+'px "Barlow Condensed"';g.fillStyle='white';g.fillText('BRAGA',x,.908*h);
+    g.font='800 '+Math.round(h*.022)+'px Manrope';g.fillStyle='#ffce55';
+    const title=place?.name||this.visits.stop?.name||this.hud.el.roadName.textContent||'Braga';
+    g.fillText(title+'  ·  PORTUGAL',x,.952*h,can.width*.594);
+    g.font='600 '+Math.max(9,Math.round(h*.012))+'px Manrope';g.textAlign='right';g.fillStyle='#d5dad7';
+    g.fillText('Map data © OpenStreetMap contributors',can.width-x,.951*h,can.width*.315);
+    driver.walker.root.visible=visible;this.markers.group.visible=marked;camera.rotation.copy(rot);
+    this.guide.mesh.visible=guide;this.football.reticle.visible=reticle;
+    const card=this.album.add(title,can);
+    if(!download)this.hud.peek(card);
+    this.hud.flash();this.audio.cue('camera');
+    this.lastShot=can;
+    if(download){
+      const link=document.createElement('a');link.download='Braga-'+Date.now()+'.png';link.href=can.toDataURL();link.click();
+    }
+  }
+  previewCar(canvas,model,paint){
+    const renderer=this.renderer;
+    const v=new Vehicle(this.mat.main,model,PAINTS[paint].color);
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(25,2.52,.1,80);
+    scene.fog=new T.FogExp2(0x233d47,.001);
+    scene.background=new T.Color(0x14232a);
+    const sun=new T.DirectionalLight(0xffeed9,2.64);
+    sun.position.set(1,2,-1);
+    scene.add(v.root,sun,new T.HemisphereLight(0xffffff,0xdfd5c6,2.55));
+    if(v.spec.bike){
+      const pos={motorcycle:[3.03,1.64,-1.69],bicycle:[2.67,1.49,-1.42],scooter:[3.12,1.31,-1.22]};
+      camera.position.fromArray(pos[v.spec.kind]);camera.lookAt(0,v.spec.roof*.5,0);
+    }else if(v.spec.bus){
+      camera.position.set(8.81,4.35,-7.16);camera.lookAt(0,1.47,0);
+    }else if(v.spec.flight){
+      camera.position.set(10,4.35,-6.7);camera.lookAt(0,1.58,.65);
+    }else{
+      camera.position.set(4.643,2.52,-4.531);if(model===3)camera.position.multiplyScalar(1.184);camera.lookAt(0,v.spec.roof*.45,0);
+    }
+    const size=new T.Vector2();renderer.getSize(size);
+    const ratio=renderer.getPixelRatio();renderer.setPixelRatio(1);
+    renderer.setSize(1008,400,false);renderer.render(scene,camera);
+    canvas.width=1008;canvas.height=400;
+    canvas.getContext('2d').drawImage(renderer.domElement,0,0);
+    renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);
+    disposeVehicle(v);
+    renderer.render(this.visits.room?.scene||this.scene,this.camera);
+  }
+  tick(dt,input,present=true){
+    this.t+=dt;
+    if(this.data.cycle)this.data.clock=(this.data.clock+dt*.615)%1440;
+    if(this.visits.active){
+      this.visits.update(dt,input);
+      if(present){
+        this.audio.update(this,dt,input);
+        if(this.t>this.nextSave){this.save();this.nextSave=this.t+10}
+      }
+      return;
+    }
+    this.driver.car.pilotLook=this.data.appearance;
+    this.driver.energy=this.data.energy>0;
+    if(this.driver.energy)this.data.energy=Math.max(0,this.data.energy-dt);
+    const setPiece=this.football.active;
+    if(setPiece)this.football.update(dt,input);
+    else if(this.driver.ride)(this.driver.ride.rail?this.train:this.lift).step(this,dt);
+    else if(this.jobs.racing&&this.jobs.lap.countdown>0)this.driver.updateCamera(dt,{},true);
+    else this.driver.update(dt,input);
+    const p=this.driver.position;
+    this.fuel.tick();
+    if(present){
+      this.city.update(p.x,p.z,false,p.agl||0,this.camera,
+        this.cityTime==null?dt:Math.min(.25,this.t-this.cityTime));
+      this.cityTime=this.t;
+    }
+    this.traffic?.update(p,dt,this.t);
+    if(this.driver.support)carryRider(this.driver);
+    this.pigeons.update(this,dt);
+    this.jobs.update(dt,this.driver);
+    if(!setPiece&&!this.driver.flying)this.football.preview();
+    this.follow(false,dt);
+    if(!present)return;
+    this.visits.updateDoor();
+    this.guide.update(this);
+    this.markers.update(this.jobs,p,this.t,dt,this.hud.display.worldGuide!==false);
+    if(this.jobs.racing||setPiece)this.markers.group.visible=false;
+    if(setPiece||this.driver.ride||this.driver.flying||p.spec?.flight||this.hud.display.worldGuide===false)this.guide.mesh.visible=false;
+    this.markers.ring.visible=this.markers.light.visible=this.hud.display.worldGuide!==false;
+    this.audio.update(this,dt,input);
+    if(this.t>this.nextSave){this.save();this.nextSave=this.t+10}
+  }
+  loop(now){
+    const dt=this.last?clamp((now-this.last)*.001,.0001,.2):.016;
+    this.last=now;
+    if(!this.hud.screen&&!document.hidden){
+      const input=this.input.state();
+      // Keep short collisions, character motion and checkpoints consistent even
+      // when a slow renderer presents several physics steps in a single frame.
+      const n=Math.max(1,Math.ceil(dt/.05));
+      for(let i=0;i<n;i++){
+        this.tick(dt/n,input,i===n-1);
+        input.jump=false;
+      }
+      if(this.software&&this.data.low){
+        const d=this.driver;
+        if(input.forward||input.back||input.turn||input.pan||input.tilt||this.input.drag||performance.now()<this.input.lookUntil||d.ride||
+           d.driving&&Math.abs(d.car.speed)>1||this.football.active)this.lastMotion=this.t;
+        const moving=this.t-(this.lastMotion??-5)<.59;
+        if(moving!==!!this.motionResolution){this.motionResolution=moving;this.resize()}
+      }
+      this.camera.updateMatrixWorld(true);
+      if(!this.visits.active){
+        this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t);
+        this.lamps.update(this);
+        this.mat.uniforms.followTarget.value.w=0;
+        this.waterView.update();
+        const d=this.driver,p=d.position;
+        const radius=d.mode===1||d.mode===3?0:p.spec?.bus?2.16:p.spec&&!p.spec.bike?1.435:1.074;
+        this.mat.uniforms.followTarget.value.set(p.x,p.y+(p.spec?.bus?1.63:d.driving?1.09:1.02+d.jump),p.z,radius);
+      }
+      this.renderer.render(this.visits.room?.scene||this.scene,this.camera);
+      this.hud.draw(this.t,dt);
+      this.frames++;
+      if(this.frames===1)document.getElementById('loading').hidden=true;
+    }
+    requestAnimationFrame(this.loop);
+  }
+}
+async function start(){
+  await document.fonts.ready;
+  await nextFrame();
+  const game=new Game();await game.load();
+}
+start().catch(e=>{
+  document.getElementById('status').textContent=/webgl/i.test(e.message)?'WebGL 2 is unavailable. Try enabling hardware acceleration in your browser.':e.message;
+  console.error(e);
+});
+

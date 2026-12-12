@@ -1,0 +1,116 @@
+import {test} from 'node:test';
+import {strict as assert} from 'node:assert';
+import {world as w,places} from './world.mjs';
+import {Jobs,profile} from '../src/jobs.js';
+import {moveCar,fits} from '../src/drive.js';
+import {BUS,poseBus} from '../src/bus.js';
+import {line43} from '../src/transit.js';
+import {distance,heading,clamp,angDif} from '../src/math.js';
+
+const route=line43(w);
+test('43 uses the eight outbound TUB platforms and stops on the right',()=>{
+  assert.deepEqual(route.stops.map(q=>q.platform.stop.ref),['1722','0042','0226','0228','0049','1399','0054','0370']);
+  for(let [i,p] of route.stops.entries()){
+    if(i)assert.ok(route.stops[i-1].s<p.s);
+    assert.ok(fits(w,BUS,p.x,p.z,p.a),p.name);
+    const side=(p.tx-p.x)*Math.cos(p.a)+(p.tz-p.z)*Math.sin(p.a);
+    assert.ok(side>1.85&&side<9.5,p.name);
+    assert.equal(p.level,null,p.name);
+  }
+  assert.ok(route.stops.at(-1).s>4200);
+  assert.ok(!route.path.some(p=>[54,212].includes(p.level)));
+});
+
+function service(t){
+  const data=profile(null),mat=new T.MeshLambertMaterial(),car=new Vehicle(mat,9,0x3377cc,false);
+  t.after(()=>{disposeVehicle(car);mat.dispose()});
+  const driver={car,driving:true,position:car};
+  const calls=[];
+  const jobs=new Jobs(w,places,data,{
+    dispatch:p=>car.set(p.x,p.z,p.a,w),
+    doors:site=>calls.push(site.name)
+  });
+  jobs.start('line43');
+  const first=jobs.target;
+  car.set(first.x,first.z,first.a,w);
+  assert.equal(jobs.canAct(driver).action,'Begin service');
+  assert.ok(jobs.interact(driver));
+  return {jobs,driver,car,calls,data};
+}
+test('drive all 4.3 km of the bus line, stopping to board and closing the doors before departure',t=>{
+  const {jobs,driver,car,calls,data}=service(t);
+  const path=route.path;
+  let index=route.stops[0].index;
+  const levels=new Set();
+  for(let f=0;f<60*540&&jobs.active;f++){
+    const to=jobs.target.index;
+    const d=distance(car,jobs.target);
+    if(d<3.86&&Math.abs(car.speed)<.66&&!car.boardTime){
+      assert.ok(jobs.interact(driver),jobs.target?.name);
+      if(!jobs.active)break;
+    }
+    while(index+1<path.length&&distance(car,path[index+1])<distance(car,path[index]))index++;
+    const at=m=>{
+      let j=index;
+      while(j+1<path.length&&path[j].s<path[index].s+m)j++;
+      return path[j];
+    };
+    const v=car.speed,p=at(2.85+.28*v),bend=Math.abs(angDif(at(1).a,at(10+v*.78).a));
+    const a=angDif(car.a,heading(p.x-car.x,p.z-car.z));
+    const target=Math.min(17.5,17/(1+bend*3.1),15/(1+Math.abs(a)*2.12),
+      Math.sqrt(11*Math.max(0,d-1.6)));
+    const input={forward:v<target?1:0,back:v>target+.65?1:0,brake:d<2.78?1:0,turn:clamp(a*3.33,-1,1)};
+    const closed=car.doorProgress<.021;
+    moveCar(w,car,input,[],1/60);
+    if(!closed)assert.equal(car.speed,0);
+    poseBus(car,1/60);
+    jobs.update(1/60,driver);
+    if(Number.isInteger(car.level))levels.add(car.level);
+  }
+  assert.equal(jobs.active,null,'Stopped near '+car.x.toFixed(2)+', '+car.z.toFixed(2)+' / '+data.stage+' / '+index+' / '+[...levels].join(','));
+  assert.ok(levels.has(208)&&levels.has(210));
+  assert.ok(!levels.has(212));
+  assert.equal(data.done.line43,1);
+  assert.deepEqual(calls,route.stops.map(p=>p.name));
+});
+
+
+import * as T from 'three';
+import {Vehicle} from '../src/vehicles.js';
+import {Traffic} from '../src/traffic.js';
+import {startBus} from '../src/citybus.js';
+import {disposeVehicle} from '../src/drive.js';
+
+test('ambient 43 boards at all eight stops and waits behind a pedestrian',t=>{
+  const mat=new T.MeshLambertMaterial(),v=new Vehicle(mat,9,0x3377cc,false);
+  t.after(()=>{disposeVehicle(v);mat.dispose()});
+  const player={...route.stops[0],x:-730,z:102,y:0};
+  const driver={car:{x:200,z:1200,y:0,spec:{}},driving:false,jump:0};
+  const game={t:0};
+  const traffic={w,driver,game,cars:[v],people:[]};
+  const served=new Set(),levels=new Set();
+  const frame=()=>{
+    game.t+=1/24;
+    Traffic.prototype.drive.call(traffic,v,player,1/24);
+    if(v.doorProgress>.96){
+      assert.ok(v.speed===0);
+      assert.ok(distance(v,route.stops[v.service.to])<.03);
+      served.add(v.service.to);
+    }
+    if(v.level!==null)levels.add(v.level);
+  };
+  assert.ok(startBus(w,v,player,true,()=>true));
+  assert.equal(v.service.to,0);
+  assert.equal(v.driver.visible,true);
+  player.x=v.x+Math.sin(v.a)*7.3;player.z=v.z-Math.cos(v.a)*7.3;player.y=v.y;
+  for(let i=0;i<24*18;i++)frame();
+  assert.ok(distance(player,v)>5.18);
+  player.z=1333;player.x=1121;
+  for(let i=0;i<24*770&&v.service.to<8;i++)frame();
+  assert.deepEqual([...served],[0,1,2,3,4,5,6,7]);
+  assert.ok(levels.has(208)&&levels.has(210));
+  assert.ok(!levels.has(212));
+  assert.equal(v.busLoad,0);
+  assert.equal(v.busSeated,0);
+});
+

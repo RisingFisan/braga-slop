@@ -1,0 +1,527 @@
+import {solNascenteBounds} from './solnascentePlots.js';
+import {imaculadaBounds} from './imaculadaBounds.js';
+import {schoolBoundary} from './irmaos.js';
+import {eaves} from './rooftops.js';
+import {radicalDeck,radicalGround} from './vinha.js';
+import {platformFloor,railRoof,railLines} from './rail.js';
+import {rodoviaDeck} from './rodovia.js';
+import {Paving,attributes} from './paving.js';
+import {Structures} from './structures.js';
+import {Hydrology} from './hydrology.js';
+import {bridgeBounds,crossing,pradoWaterline,onBridge} from './prado.js';
+import {inclineHeight,railXY,INCLINE} from './incline.js';
+import {minhoCollisions} from './minhocenter.js';
+import {marketCollisions} from './market.js';
+import {MUNICIPAL,MAIO,fieldXY,localField} from './pitches.js';
+import {localHill,terraceHeight} from './hills.js';
+import {gunzipSync, strFromU8} from 'fflate';
+import {frame,hash,mix,clamp,smoothstep,rng,dist2,inside,extents,dSegment2,nearest,rect,heading} from './math.js';
+
+export const TILE=96;
+export const cellKey=(i,j)=>(i+1024)*2048+j+1024;
+const gridKey=(x,z)=>cellKey(Math.floor(x/TILE),Math.floor(z/TILE));
+export const keyFor=(x,z)=>Math.round(x*10)*200000+Math.round(z*10);
+function readPacked(s) {
+  const b=atob(s);
+  const bytes=new Uint8Array(b.length);
+  for(let i=0;i<bytes.length;i++)bytes[i]=b.charCodeAt(i);
+  return gunzipSync(bytes);
+}
+export function unpack() {
+  const city=JSON.parse(strFromU8(readPacked(document.getElementById('city').textContent.trim())));
+  const h=readPacked(document.getElementById('heights').textContent.trim());
+  return new World(city,new Int16Array(h.buffer,h.byteOffset,h.length/2));
+}
+export class Spatial {
+  constructor(){this.cells=new Map();this.i=1}
+  at(i,j) {
+    return this.cells.get(cellKey(i,j))||[];
+  }
+  add(item,x,z,X=x,Z=z) {
+    for(let i=Math.floor(x/TILE);i<=Math.floor(X/TILE);i++){
+      for(let j=Math.floor(z/TILE);j<=Math.floor(Z/TILE);j++){
+        let k=cellKey(i,j),v=this.cells.get(k);
+        if(!v)this.cells.set(k,v=[]);
+        v.push(item);
+      }
+    }
+  }
+  query(x,z,w,h=w){
+    let out=[],id=++this.i;
+    for(let i=Math.floor((x-w)/TILE);i<=Math.floor((x+w)/TILE);i++){
+      for(let j=Math.floor((z-h)/TILE);j<=Math.floor((z+h)/TILE);j++){
+        let v=this.cells.get(cellKey(i,j));
+        if(v)for(let k=0;k<v.length;k++){
+          let obj=v[k];
+          if(obj._mark===id)continue;
+          obj._mark=id;
+          if(obj.minX<=x+w && obj.maxX>=x-w && obj.minZ<=z+h && obj.maxZ>=z-h)out.push(obj);
+        }
+      }
+    }
+    return out;
+  }
+}
+function unpackRing(p) {
+  for(let i=0;i<p.length;i++)p[i]/=10;
+  return p;
+}
+export function inCentre(x,z){
+  return x>-458 && x<575 && z>-324 && z<343;
+}
+export function cityLevel(x,z){
+  return Math.hypot((x-260)*.8,z+40);
+}
+const plazaIds=new Set([121022493,219034582,17396393,363528975,160393061,1343853591,827832127,1330426024]); // stadium, Santiago gate, roof structures
+export class World{
+  constructor(data,elevation) {
+    this.bounds=data.bounds;
+    this.elevation=elevation;
+    for(let i=0;i<elevation.length;i++)if(i%769)elevation[i]+=elevation[i-1];
+    this.names=data.names;
+    this.buildings=new Spatial();
+    this.areas=new Spatial();
+    this.segments=new Spatial();
+    this.points=new Spatial();
+    this.colliders=new Spatial();
+    this.byId=new Map();
+    this.nodes=new Map();
+    this.nodesList=[];
+    this.roads=[];
+    this.allBuildings=[];
+    this.businesses=data.businesses||[];
+    this.services=data.services||[];
+    const canopies=new Set(this.services.flatMap(s=>s.coverIndices||[]));
+    const survey=data.streetscape||{};
+    this.districts=(survey.districts||[]).map(([name,p])=>{
+      const rings=p.map(unpackRing);
+      return {name,rings,...extents(rings[0])};
+    });
+    this.outlets=survey.outlets||[];
+    this.streetSigns=new Spatial();
+    this.stops=[];
+    this.transit=data.transit;
+    this.racks=(survey.racks||[]).map(([X,Z,count,covered])=>({x:X*.1,z:Z*.1,count,covered}));
+    const busMap=new Map();
+    const platforms=data.transit?.platforms||[];
+    for(const [X,Z] of platforms)data.points.push(4,X,Z);
+    for(const [X,Z,name,ref,flags] of (survey.stops||[]).concat(platforms)){
+      busMap.set(keyFor(X/10,Z/10),{name,ref,shelter:!!(flags&1),bench:!!(flags&2),bin:!!(flags&4),lit:!!(flags&8),live:!!(flags&16)});
+    }
+    for(const [X,Z,kind,ref,dir] of survey.signs||[]){
+      const x=X/10,z=Z/10;
+      this.streetSigns.add({x,z,kind,ref,dir,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
+    }
+    this.allAreas=[];
+    this.flatSpots=[];
+    this.hospitalDeck=this.rawHeight(2092.6,-2057.1)+16.25;
+    for(const [x,z,r,fade] of [
+      [-361,-26,14,24],[-198,9,23,38],[146,-156,39,66],[-236,-122,37,43],
+      [-76,-155,34,32],[114,88,41,46],[185,179,19,29],[306,-135,23,35],
+      [-396,-135,24,28],[-322,-214,19,28],[4608,910,60,74],[-4506,-585,65,57],[-4547,-627,41,38],[-270,-4306,29,25],[-386,414,31,34],[-555,5181,10,19],[-762,138,33,45],[-220.13,-470.92,61,24],[266,-220,18,18],[263.3,-270,38,19],[-184,410,19,30],[2069,-2014,36,37],[2114,-1933,45,65],[2082,-1856,45,50],[-1543,-4112,68,39],
+      [3108,3111,35,38],[-1152,-1152,28,43],[367,1237,122,55],[-437,10,26,32],[245,-175,22,25],[408,1009,65,41],[491.8,937.3,9,15],[328,1082,16,13],[386.6,1085.9,6.5,8],[2346.9,-1126.4,29,39],[2233.5,-989.1,13,22],[1973,-1516,56,89],[1514.9,-803.3,18,40],[-436,-3226,15,32],[-489,-3141,58,56],
+    ])this.flatSpots.push([x,z,r,fade,this.rawHeight(x,z)]);
+    for(let [id,type,floors,h,p,base] of data.buildings){
+      const rings=p.map(unpackRing);
+      const b=extents(rings[0]);
+      const {x,z}=b;
+      const seed=hash(x*11,z*11),r=rng(seed);
+      const centre=inCentre(x,z);
+      const size=Math.sqrt((b.maxX-b.minX)*(b.maxZ-b.minZ));
+      const keepFloors=!!floors||!!h;
+      if(!floors){
+        if(h) floors=clamp(Math.round(h/32),1,19);
+        else if(type===4||size<4)floors=1;
+        else if(type===5)floors=size>14?4:2;
+        else if(type===7)floors=1;
+        else if(type===3)floors=r()>.5?2:1;
+        else if(centre)floors=2+Math.floor(r()*2.5);
+        else if(type===2 || (size>17&&type===0&&cityLevel(x,z)<2100))floors=3+Math.floor(r()*4);
+        else floors=1+Math.floor(r()*2.5);
+      }
+      // The supplemental layer uses one hex digit per footprint. Unknowns keep
+      // the block fallback, with the original random stream for roof details.
+      if(!keepFloors&&data.levelEstimates){
+        const n=parseInt(data.levelEstimates[this.allBuildings.length],16);
+        if(n)floors=n;
+      }
+      const roof=type!==3&&type!==7&&type!==4&&floors<6&&(centre||r()>.15);
+      Object.assign(b,{id,type,rings,floors,seed,centre,roof,size,
+        height:h?h*.1:(type===7?1.1:type===3?4.7*floors+.5:floors*(centre?3.23:3.05)+.34),
+        ground:this.height(x,z),special:false});
+      if(id)this.byId.set(id,b);
+      if(survey.look?.[id]){
+        const [shape,roof,colour,material]=survey.look[id];
+        b.exterior={shape,roof,colour,material};
+        if(shape)b.roof=!['flat','skillion'].includes(shape);
+      }
+      this.buildings.add(b,b.minX,b.minZ,b.maxX,b.maxZ);
+      this.allBuildings.push(b);
+      const minhoCanopy=!id&&x>1945&&x<1996&&z>909&&z<1101&&[
+        [1984.35,1084.9],[1980.2,1055.35],[1971.5,976.65],[1962.8,937.9],
+      ].some(([u,v])=>dist2(x,z,u,v)<.17);
+      // Walkable station shelters and aerial detections of eaves at
+      // Primavera and Bosch have no floor-level perimeter walls.
+      if(canopies.has(this.allBuildings.length-1)||id===1328298663||id===1328309880||id===1328309881||
+          !id&&(eaves(x,z)||dist2(x,z,1914.15,878.65)<.12||dist2(x,z,1933.15,888.1)<.12||
+          // The Ferreiros Bxpress cover is already modelled with pumps.
+          // Two detections at Burger King are the patio shade and sign.
+          dist2(x,z,-1147.05,1859.9)<.24||dist2(x,z,-1085.6,1721.9)<.18||
+          dist2(x,z,-1085.2,1689.65)<.16||dist2(x,z,-996.7,1726.5)<.2||railRoof(x,z))){
+        b.special=true;b.roof=false;b.height=0;b.canopy=true;
+      }
+      else if(id===418994277||minhoCanopy)b.special=true;
+      else if(plazaIds.has(id)||id===11244034&&b.size>22)b.special=true;
+      else if(base){
+        b.parts=base.map(poly=>poly.map(unpackRing));
+        if(id===1415223190){
+          // Recessed main doors on the western wall of Braga Parque.
+          const q=frame(1518.76,-803.7,1.48624);
+          b.parts[0][0].splice(4,0,...q(11.62,0),...q(11.62,-5.61),...q(-11.62,-5.61),...q(-11.62,0));
+        }
+        b.floors=Math.max(2,b.floors);
+        b.height=Math.max(b.height,7.8);
+        for(let polygon of b.parts)this.collider(polygon,b.height);
+      }else this.collider(b.rings,b.height);
+    }
+    for(let [kind,q] of data.areas) {
+      const rings=q.map(unpackRing);
+      const a={kind,rings,...extents(rings[0])};
+      this.areas.add(a,a.minX,a.minZ,a.maxX,a.maxZ);
+      this.allAreas.push(a);
+    }
+    for(let i=0;i<data.points.length;i+=3) {
+      let kind=data.points[i],x=data.points[i+1]*.1,z=data.points[i+2]*.1;
+      const pt={kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z};
+      if(kind===4){
+        pt.stop=busMap.get(keyFor(x,z))||{};
+        this.stops.push(pt);
+      }
+      this.points.add(pt,x,z);
+    }
+    for(let [kind,width,style,flags,n,p] of data.roads){
+      const road={kind,width:width*.1,style,flags,name:this.names[n],p:unpackRing(p),index:this.roads.length};
+      attributes(road,data.streets?.[road.index]);
+      road.underground=!!(flags&4);
+      road.meta=data.meta?.[road.index];
+      if(survey.directions?.[road.index])road.destination=survey.directions[road.index];
+      road.track=!!(flags&32);
+      this.roads.push(road);
+      // OSM 160389857 is the outline of a grass island at Santos da Cunha.
+      // It also carries highway=primary. Its kerb even shares a vertex with
+      // the underpass, so inserting it as a through road creates a false turn.
+      // Preserve the record index referenced by the rest of the packed map.
+      if(!road.name&&kind===1&&p.length===62&&p[0]===-577.9&&p[1]===868.8){
+        road.island=true;
+        continue;
+      }
+      let prev=null;
+      for(let i=0;i<p.length;i+=2){
+        let x=p[i],z=p[i+1],node;
+        if(kind<10){
+          const key=keyFor(x,z);
+          node=this.nodes.get(key);
+          if(!node){
+            node={index:this.nodesList.length,x,z,edges:[],drivable:false};
+            this.nodes.set(key,node);
+            this.nodesList.push(node);
+          }
+          if(kind<=5)node.drivable=true;
+        }
+        if(i>0) {
+          let ax=p[i-2],az=p[i-1];
+          const len=Math.hypot(x-ax,z-az);
+          if(len>.04) {
+            let seg={road,ax,az,bx:x,bz:z,len,a:prev,b:node,dir:heading(x-ax,z-az),
+              minX:Math.min(ax,x),maxX:Math.max(ax,x),minZ:Math.min(az,z),maxZ:Math.max(az,z)};
+            this.segments.add(seg,seg.minX,seg.minZ,seg.maxX,seg.maxZ);
+            if(node){
+              prev.edges.push(seg);
+              node.edges.push(seg);
+            }
+          }
+        }
+        prev=node;
+      }
+    }
+    this.hydro=new Hydrology(this,data.water);
+    this.infra=new Structures(this);
+    this.paving=new Paving(this,data.paving);
+    for(let s of this.businesses){
+      if(!s.compact||!s.depth)continue;
+      this.solid(s.tx+Math.sin(s.a)*s.depth*.5,s.tz-Math.cos(s.a)*s.depth*.5,s.width,s.depth,s.a,3.4);
+    }
+    for(const s of this.services)if(s.kind==='fuel'){
+      const at=frame(s.canopyX,s.canopyZ,s.canopyA);
+      for(const [u,v] of s.pumps)this.solid(...at(u,v),1.16,2.1,s.canopyA,2.773);
+    }
+    this.addLandmarkBounds();
+    // The high-level emergency entrance is on top of a podium. Keep
+    // protective edges, leaving the two actual approach roads clear.
+    const deck=frame(2092.6,-2057.1,.621);
+    for(let [a,b,c,d] of [[-45,-19,18,-19],[18,-19,18,-58.7],[70,-57.7,70,65.6],
+      [70,65.6,61,65.6],[61,65.6,-45,22.9],[-45,22.9,-45,-19]]){
+      const [x,z]=deck((a+c)*.5,(b+d)*.5);
+      this.solid(x,z,Math.hypot(a-c,b-d)+.27,.42,.621+Math.atan2(d-b,c-a),1.31);
+    }
+    const [ex,ez]=deck(19.51,12);
+    this.solid(ex,ez,6.06,39.6,.621,5.08);
+    // The street below a zebra crossing already has a surface and painted
+    // bars. Link the surveyed footways across it for walkers and cycle routes
+    // without adding a second elevated strip across the vehicle lanes.
+    this.crosswalks=[];
+    for(const source of data.crosswalks||[]){
+      const p=unpackRing(source);
+      const road={kind:8,width:1.8,style:0,flags:0,name:'',p,crossing:true,index:-1-this.crosswalks.length};
+      this.crosswalks.push(road);
+      for(let i=2;i<p.length;i+=2){
+        const ax=p[i-2],az=p[i-1],bx=p[i],bz=p[i+1];
+        const a=this.nodes.get(keyFor(ax,az)),b=this.nodes.get(keyFor(bx,bz));
+        if(!a||!b||a===b||a.edges.some(e=>e.a===b||e.b===b))continue;
+        const edge={road,ax,az,bx,bz,a,b,len:Math.hypot(bx-ax,bz-az),dir:heading(bx-ax,bz-az)};
+        a.edges.push(edge);b.edges.push(edge);
+      }
+    }
+    this.markNetwork(false);this.markNetwork(true);
+    const rows=survey.rows||[];
+    for(let i=0;i<rows.length;i+=2){
+      const x=rows[i]*.1,z=rows[i+1]*.1;
+      if(this.points.query(x,z,3.8).some(q=>q.kind===0||q.kind===1))continue;
+      if(this.blocked(x,z,.49))continue;
+      const road=this.nearestRoad(x,z,{maxKind:4,limit:8});
+      if(road&&road.dist<road.road.width*.5+.37)continue;
+      this.points.add({kind:0,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
+    }
+  }
+  // Start and destination links must lead to the connected street network.
+  // Some mapped courtyards, stairs and service spurs form small islands.
+  markNetwork(drive){
+    const tag=drive?'carLink':'footLink',seed=this.nearestRoad(25,-30,{maxKind:3,limit:185});
+    if(!seed)return;
+    const start=seed.segment.a;
+    const stack=[start];start[tag]=true;
+    while(stack.length){
+      const n=stack.pop();
+      for(let edge of n.edges){
+        const {road:r}=edge;
+        if(drive?r.kind>5:r.kind===0||r.underground&&r.kind<6)continue;
+        const to=n===edge.b?edge.a:edge.b;
+        if(!to[tag]){to[tag]=true;stack.push(to)}
+      }
+    }
+  }
+  rawHeight(x,z){
+    let u=clamp(x/24+384,0,767.999),v=clamp(z/24+384,0,767.999);
+    let i=(u|0)+769*(v|0),tx=u-(u|0),tz=v-(v|0),h=this.elevation;
+    return mix(mix(h[i],h[i+1],tx),mix(h[i+769],h[i+770],tx),tz)*.1-185;
+  }
+  height(x,z){
+    let y=this.rawHeight(x,z);
+    for(let k=0;k<this.flatSpots.length;k++){
+      const a=this.flatSpots[k],u=x-a[0],v=z-a[1],r=a[2]+a[3];
+      if(u*u+v*v>r*r)continue;
+      y=mix(a[4],y,smoothstep(a[2],r,Math.sqrt(u*u+v*v)));
+    }
+    if(x>1969&&x<2312&&z<-1897&&z>-2240){
+      const X=x-2092.6,Z=z+2057.1;
+      const u=X*.813297+Z*.58185,v=-X*.58185+Z*.813297;
+      // The entrances and apron share a level. The access viaducts carry
+      // the approaches over the lower peripheral road on the north side.
+      const west=Math.max(-44.5-u,v-40.43-u*.399,-18.48-v,u-70.1);
+      const east=Math.max(22.84-u,u-68.6,v-65,-59.47-v);
+      y=mix(this.hospitalDeck-.009,y,smoothstep(0,4.52,Math.min(west,east)));
+      y-=6.17*(1-smoothstep(4.86,16.79,Math.abs(v+72.37)))*(1-smoothstep(36,75,Math.abs(u-48)));
+    }
+    if(x>-640 && x<-175 && z>-1610 && z<-1140) {
+      const [u,v]=localField(MUNICIPAL,x,z);
+      y=mix(-70.8,y,smoothstep(0,73,Math.max(Math.abs(u)-93,Math.abs(v)-87)));
+    }
+    if(x>3780 && x<4110 && z>-645 && z<-395){
+      const {u,v}=localHill(x,z);
+      const factor=smoothstep(0,36,Math.max(Math.abs(u)-(v>74?41:10),-v-6,v-177));
+      const stair=179+clamp(v,0,35)*.60+clamp(v-49,0,21)*.60;
+      const base=stair+clamp(v-70,0,8)*.16;
+      y=mix(base,y,factor);
+    }
+    if(x>768&&x<1035&&z>1217&&z<1485)y=mix(110.3,y,smoothstep(18,127,Math.hypot(x-901.7,z-1348.2)));
+    if(z<-4833&&x<-2840)y=pradoWaterline(x,z,y);
+    // The 24 m elevation grid spans both sides of the short railway cutting
+    // by Rua do Cruzeiro. Restore the low track bed between the abutments.
+    if(x<-965&&x>-1060&&z>764&&z<1210){
+      const offset=Math.abs(x+1004.03+(z-952)*.1133);
+      const bed=-30.507+(z-843)*.01176;
+      const cut=smoothstep(764,842,z)*(1-smoothstep(1145,1210,z));
+      y=mix(y,Math.min(y,bed),cut*(1-smoothstep(4.49,6.34,offset)));
+    }
+    if(x>-328&&x<-275&&z>495&&z<558)y=radicalGround(x,z,y);
+    return inclineHeight(x,z,y);
+  }
+  // Standing height follows the switchback flights rather than the hillside.
+  floor(x,z,level){
+    if(this.infra&&level!==null){
+      const road=level===undefined?this.infra.visible(x,z):this.infra.pick(x,z,level,2.4,true);
+      if(road)return road.y;
+    }
+    if(z<-4975&&x<-3107){const deck=crossing(this,x,z);if(deck!==null)return deck}
+    if(x>3850&&x<3935&&z>-534&&z<-480) {
+      return terraceHeight(x,z)??this.height(x,z);
+    }
+    const base=this.height(x,z);
+    const surface=this.paving?this.paving.height(x,z,base):base;
+    if(x< -1287&&x> -1476&&z>2049&&z<2195)return platformFloor(x,z,base,surface);
+    if(x>-328&&x<-275&&z>495&&z<558)return radicalDeck(x,z,surface);
+    if(x>1596&&x<1644&&z>-187&&z<-122)return rodoviaDeck(x,z,surface);
+    return surface;
+  }
+  collider(rings,height=20){
+    const c={rings,height,...extents(rings[0])};
+    this.colliders.add(c,c.minX,c.minZ,c.maxX,c.maxZ);
+    return c;
+  }
+  solid(x,z,w,d,a=0,height=20){
+    return this.collider([rect(x,z,w,d,a)],height);
+  }
+  addLandmarkBounds(){
+    schoolBoundary(this);
+    imaculadaBounds(this);
+    solNascenteBounds(this);
+    const terrace=frame(899.43,1348.57,-.562);
+    this.solid(...terrace(3.342,.642),2.52,2.371,-.434,2.14);
+    this.solid(...terrace(0,-7.968),21.78,.116,-.562,1.3);
+    for(let i of [-1,1])this.solid(...terrace(i*10.842,0),.126,15.779,-.562,1.3);
+    this.solid(491.8,937.3,7.88,7.88,-.131,6.42);
+    this.solid(387.6,1083.9,3.8,10.6,-.317,1.08);
+    this.solid(491.8,898.45,1.599,1.599,0,5.72);
+    this.solid(246.75,-181.79,7.88,7.88,-.11,6.42);
+    this.solid(-437.39,9.79,5.46,5.46,-.361,3.54);
+    this.solid(407.8,-173.6,2.54,2.673,-.11,9.2);
+    this.solid(3925.1,-536.6,2.38,1.45,.956,2.22);
+    this.solid(2232.23,-991.46,13.383,.648,-.04,3.154);
+    this.solid(2141.55,-1064.2,2.281,1.211,-1.843,8.388);
+    this.solid(2343.076,-1125.6,6.798,6.798,-.156,.335);
+    bridgeBounds(this);
+    marketCollisions(this);
+    minhoCollisions(this);
+    for(let k of [-1,1]){
+      this.solid(...railXY(88.2,k*3.952),144,.173,INCLINE.a,1.52);
+      this.solid(...railXY(208.2,k*3.952),48,.173,INCLINE.a,1.52);
+    }
+    this.solid(-129.72,218.61,11.48,18.19,-.398,21);
+    this.solid(-118.866,207.194,5.23,5.08,-.398,9.7);
+    this.solid(263.39,-269,5.47,5.42,0,3.45);
+    this.solid(265.68,-220.96,21.08,26.8,-.033,13);
+    this.solid(-777.1,214.6,2.95,101.2,.356,4);
+    // Each line has one train waiting at its departure platform. Align
+    // individual cars to the curve so the platform stays unobstructed.
+    for(const line of railLines(this)){
+      const s=line.index?line.braga:line.ferreiros;
+      for(let j=0;j<4;j++){
+        const p=line.at(s+(j-1.5)*16.7);
+        const box=this.solid(p.x,p.z,3.148,16.84,p.a,4.264);
+        box.train=true;
+      }
+    }
+    for(let k of [-1,1]){
+      this.solid(-361+k*.14,-26.85+k*2.85,2.4,1.52,-.04,13);
+
+      this.solid(...fieldXY(MUNICIPAL,67*k,0),46,127,MUNICIPAL.a,36);
+      this.solid(...fieldXY(MAIO,59*k,0),23.1,185,MAIO.a,14);
+    }
+    this.solid(...fieldXY(MUNICIPAL,0,76.4),186,12.7,MUNICIPAL.a,32);
+    for(let i=0;i<20;i++){
+      const a=(i+.5)*Math.PI/20;
+      this.solid(...fieldXY(MAIO,59.15*Math.cos(a),57.84+59.15*Math.sin(a)),22.42,10.26,MAIO.a+a,16);
+    }
+    this.solid(-385.98,413.82,20.78,25.9,-.288,1.52);
+    this.solid(-555,5181,8.52,8.14,-.931,2);
+    this.solid(111,76,4.28,4.28,0,2.2);
+    this.solid(-75,-152,4.2,4.2,0,3);
+    this.solid(-112,-79,4.9,4.9,0,4);
+    this.solid(-236,-122,6,6,0,4);
+    this.collider([Array.from({length:36},(_,i)=>[159.36+9.57*Math.cos(i*Math.PI/18),-154.94+9.57*Math.sin(i*Math.PI/18)]).flat()],.49);
+  }
+  keepInBounds(p,pad=1) {
+    p.x=clamp(p.x,this.bounds[0]+pad,this.bounds[2]-pad);
+    p.z=clamp(p.z,this.bounds[1]+pad,this.bounds[3]-pad);
+    return p;
+  }
+  /** Resolve a circle against the nearest edge of each solid, including holes. */
+  pushOut(p,r,altitude=0,early=false){
+    let hits=0;
+    for(let iter=0;iter<3;iter++){
+      let moved=false;
+      for(let c of this.colliders.query(p.x,p.z,r+.03)){
+        if(c.height<altitude)continue;
+        let best=Infinity,dx=0,dz=0;
+        for(let q of c.rings){
+          for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){
+            const ax=q[j],az=q[j+1],vx=q[i]-ax,vz=q[i+1]-az;
+            const t=clamp(((p.x-ax)*vx+(p.z-az)*vz)/(vx*vx+vz*vz||1),0,1);
+            let u=p.x-ax-vx*t,v=p.z-az-vz*t,ds=u*u+v*v;
+            if(ds<best){best=ds;dx=u;dz=v}
+          }
+        }
+        let within=inside(p.x,p.z,c.rings);
+        if(within||best<r*r){
+          if(early)return true;
+          if(best<1e-12){dx=.0001;dz=0;best=1e-8}
+          const force=(within?-1:1)*(r+.001)/Math.sqrt(best)-1;
+          p.x+=dx*force;p.z+=dz*force;
+          hits++;moved=true;
+        }
+      }
+      if(!moved)break;
+    }
+    return hits;
+  }
+  blocked(x,z,r=.32,y=0){return !!this.pushOut({x,z},r,y,true)}
+  // Clip the chase camera before walls. Short samples avoid numerical issues at corners.
+  clearance(x,z,X,Z,alt) {
+    const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.21));
+    let cols=this.colliders.query((x+X)/2,(z+Z)/2,Math.abs(X-x)*.5+.22,Math.abs(Z-z)*.5+.22);
+    for(let i=1;i<=n;i++){
+      const t=i/n,px=mix(x,X,t),pz=mix(z,Z,t);
+      for(let c of cols){
+        if(px<c.minX||px>c.maxX||pz<c.minZ||pz>c.maxZ||c.height<alt)continue;
+        if(inside(px,pz,c.rings))return Math.max(.02,(i-1.8)/n);
+      }
+    }
+    return 1;
+  }
+  nearestRoad(x,z,{maxKind=9,minKind=0,limit=110,named=false,excludeDirt=false}={}){
+    let best=limit*limit,found=null;
+    for(let s of this.segments.query(x,z,limit)){
+      let road=s.road;
+      if(road.underground||road.kind>maxKind||road.kind<minKind||(named&&!road.name)||(excludeDirt&&road.style===2))continue;
+      let d=dSegment2(x,z,s.ax,s.az,s.bx,s.bz);
+      if(d<best){best=d;found=s}
+    }
+    if(!found)return null;
+    return {...nearest(x,z,found.ax,found.az,found.bx,found.bz),segment:found,road:found.road,dist:Math.sqrt(best)};
+  }
+  openAt(x,z,r=.55,limit=44){
+    if(!this.blocked(x,z,r))return {x,z};
+    for(let d=.65;d<limit;d+=.65){
+      for(let a=0;a<6.28;a+=Math.min(.6,.9/d)){
+        const X=x+d*Math.cos(a),Z=z+d*Math.sin(a);
+        if(!this.blocked(X,Z,r))return {x:X,z:Z};
+      }
+    }
+    return {x,z};
+  }
+  water(x,z) {
+    if(onBridge(x,z))return false;
+    // At the Five Senses fountain the stone landing covers the mapped water.
+    if(x>3854&&x<3858&&z>-507&&z<-499)return false;
+    if(this.hydro.at(x,z))return !this.hydro.clearance(x,z);
+    for(let a of this.areas.at(Math.floor(x/TILE),Math.floor(z/TILE))) {
+      if(a.kind===9&&inside(x,z,a.rings)){
+        let road=this.nearestRoad(x,z,{limit:12});
+        if(road && road.dist<=road.road.width*.5+.35)return false;
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
