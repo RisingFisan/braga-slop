@@ -286,6 +286,7 @@ export function landscape(w,software=false){
     c.multiplyScalar(.77+r()*.33);
     c.toArray(color,i*3);
   }
+  w.infra.lowerBackdrop(pos,n,24);
   geom.setAttribute('color',new T.BufferAttribute(color,3));
   geom.computeVertexNormals();
   // Draw just the surrounding part of the DEM, not all 1.18 million triangles.

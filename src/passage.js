@@ -150,8 +150,12 @@ export class Passage{
     // their long open northern ramps. Extending those ways upstream would
     // divert the surface lanes and Caires bus stop into the underpass.
     const cairesSouth=osm===235607452,cairesNorth=osm===570488988;
-    const before=this.underDeck||this.startLinks.length||cairesSouth?[]:extend(w,core,true,approach,id);
-    const after=this.underDeck||this.endLinks.length||cairesNorth?[]:extend(w,core,false,santos?72:approach,id);
+    // Keep the square corner of the São Marcos service yard at street
+    // level. The two sloping approaches used to meet through a side wall.
+    const incoming=osm===147295476?29.24:approach;
+    const outgoing=osm===147295474?4.7:santos?72:approach;
+    const before=this.underDeck||this.startLinks.length||cairesSouth?[]:extend(w,core,true,incoming,id);
+    const after=this.underDeck||this.endLinks.length||cairesNorth?[]:extend(w,core,false,outgoing,id);
     const all=[...before.reverse(),...core,...after];
     const total=distanceTable(all),start=core[0].s;
     this.start=-start;this.end=total-start;

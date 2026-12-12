@@ -18,7 +18,12 @@ export function changePlayer(g,values){
   model.root.quaternion.copy(old.root.quaternion);
   model.root.visible=old.root.visible;
   model.phase=old.phase;model.time=old.time;
-  model.pose(0,d.p.v||0,d.jump>.05,d.jump);
+  if(d.flying)model.hover(0,d.p.v||0);
+  else if(d.swimming)model.swim(0,d.p.v||0);
+  else{
+    model.pose(0,d.p.v||0,d.jump>.05,d.jump);
+    model.shadow.visible=!d.wading&&old.shadow.visible;
+  }
   // Mission cargo keeps its original geometry and state when changing clothes.
   model.chest.add(g.markers.cargo,g.markers.flowers);
   (g.visits?.room?.scene||g.scene).add(model.root);

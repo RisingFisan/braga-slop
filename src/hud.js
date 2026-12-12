@@ -6,6 +6,7 @@ import * as T from 'three';
 import {Wardrobe} from './wardrobe.js';
 import {Display} from './display.js';
 import {icon,esc} from './icons.js';
+import {mapKey,placeGlyph,jobGlyph,targetGlyph,glyphSVG,glyphColor} from './mapicons.js';
 import {Radar,StreetMap} from './cartography.js';
 import {money,metres,clamp,distance,angDif,heading,DEG,speedText,mod} from './math.js';
 import {district} from './places.js';
@@ -48,6 +49,7 @@ export class HUD{
       '<section id="mapPane" hidden><div class="sidebar"><div class="sideHead"><div class="eyebrow">Explore Braga</div><h2>City map <span id="totalSites"></span></h2>',
         '<label id="searchBox">'+icon('search',18)+'<input autocomplete="off" type="search" placeholder="Place, business or street" aria-label="Place, business or street" id="search"></label></div><div id="mapFilters"></div><div class="scroll" id="places"></div></div>',
       '<div id="mapBox"><canvas id="bigMap" aria-label="Interactive city map"></canvas><div class="mapTools">'+btn('in','plus','Zoom in')+btn('out','minus','Zoom out')+btn('locate','locate','Recenter on player')+btn('fit','full','Show whole city')+'</div>',
+      '<details id="mapLegend" class="scroll"><summary>'+icon('map',16)+'Map key'+icon('chevron',14)+'</summary>'+mapKey()+'</details>',
       '<span id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Microsoft · Mapzen</span>',
       '<div id="placeCard" hidden></div></div></section>',
       '<section id="subPane" hidden></section><footer id="footer"></footer></div></div><div id="flash"></div>'
@@ -58,6 +60,9 @@ export class HUD{
     this.map=new StreetMap(this.el.bigMap,game.w,game.places,game.driver,game.nav,game.jobs,p=>this.select(p,false));
     this.el.mapFilters.innerHTML=[['all','compass','All'],['food','food','Food'],['cafes','cafes','Cafés'],['groceries','groceries','Groceries'],['fuel','fuel','Fuel'],['gym','gym','Gyms'],['hotel','hotel','Hotels'],['streets','route','Streets']].map(([group,glyph,label])=>
       '<button data-group="'+group+'" aria-pressed="false">'+icon(glyph,16)+'<span>'+label+'</span></button>').join('');
+    this.el.mapPane.addEventListener('pointerdown',e=>{
+      if(!this.el.mapLegend.contains(e.target))this.el.mapLegend.open=false;
+    });
     this.el.search.oninput=()=>{this.hub=null;this.unselect();this.el.places.scrollTop=0};
     this.el.places.onscroll=()=>{
       const list=this.el.places;
@@ -100,7 +105,7 @@ export class HUD{
     let d=this.game.driver,v=d.driving,c=this.el;
     this.wasDriving=v;this.wasFlying=d.flying;
     c.touchBtns.classList.toggle('pilot',d.flying||v&&!!d.car.spec.flight);
-    c.dial.classList.toggle('flight',v&&!!d.car.spec.flight);
+    c.dial.classList.toggle('flight',d.flying||v&&!!d.car.spec.flight);
     if(d.ride){
       c.dial.hidden=true;
       c.hints.innerHTML=labelled('E','Skip ride','use')+(d.ride.rail?labelled('C','Camera','camera'):'')+labelled('P','Postcard','postcard');
@@ -109,7 +114,8 @@ export class HUD{
       return;
     }
     if(d.flying){
-      c.dial.hidden=true;
+      c.dial.hidden=false;c.fuelBar.hidden=true;
+      fill(c.vehicleName,this.lang.text('Above ground'));
       c.hints.innerHTML=labelled('WASD','Fly','help')+labelled('Space','Climb','help')+
         labelled('Q','Descend','help')+labelled('Shift','Boost','help')+labelled('Y','Land','toggleFlight');
       c.touchBtns.innerHTML='<button data-hold="Space">Up</button><button data-hold="KeyQ">Down</button>'+
@@ -179,12 +185,12 @@ export class HUD{
     let sub=pin?pin.name:s?(job.id==='takeaway'&&s.kind==='deliver'?s.name:s.goal):'Find a job';
     let label=pin?'Navigation':job?job.type:'Explore Braga';
     assignment.dataset.action=pin?'map':'jobs';
-    assignment.innerHTML='<span class="objectiveIcon">'+icon(pin?'pin':job?.icon||'compass',22)+'</span>'+
+    assignment.innerHTML='<span class="objectiveIcon">'+(jobs.target?glyphSVG(targetGlyph(jobs),22):icon('compass',22))+'</span>'+
       '<span class="objectiveText"><span class="objectiveHead">'+esc(main)+(s&&!pin?'<span class="stage">'+(data.stage+1)+'/'+job.steps.length+'</span>':'')+'</span>'+
       '<span class="goal">'+esc(sub)+'</span></span>'+
       '<span class="cornerArrow">'+icon('chevron',16)+'</span>'+
       (job?.par&&data.stage&&!pin?'<span id="race"></span>':'');
-    this.el.aim.innerHTML='<div class="missionMark"><span>'+icon(pin?'pin':s?.kind==='photo'?'camera':job?.icon||'pin',19)+'</span></div><b id="metres"></b>';
+    this.el.aim.innerHTML='<div class="missionMark"><span>'+glyphSVG(targetGlyph(jobs),19)+'</span></div><b id="metres"></b>';
     this.lang.apply(assignment);
     this.distance=$('#metres');this.race=$('#race');this.el.aim.classList.toggle('waypoint',!!pin);
     this.lastText='';this.lastRoad=0;this.renderHints();this.display.change();
@@ -282,7 +288,11 @@ export class HUD{
         c.directions.innerHTML=icon(id,22)+'<div><b>'+esc(this.lang.text(turn.text))+'</b><small>'+esc(this.lang.text(turn.detail))+'</small></div>';
       }
     }
-    if(driver.driving){
+    if(driver.flying){
+      fill(c.speed,String(speedText(p.airSpeed)).padStart(3,'0'));
+      fill(c.gear,Math.round(p.agl)+' m');
+      c.speedFill.style.width=(Math.min(1,p.airSpeed/Math.hypot(65,33))*100)+'%';
+    }else if(driver.driving){
       const car=driver.car;
       fill(c.speed,String(speedText(car.speed)).padStart(3,'0'));
       if(car.spec.flight){
@@ -349,7 +359,7 @@ export class HUD{
   }
   discover(l,n,m){
     const node=this.el.discovery;
-    node.innerHTML='<span>'+icon('column',20)+'</span><div><small>Location found · '+n+' / '+this.game.places.length+'</small><b>'+esc(l.name)+'</b></div><strong>+'+cash(m)+'</strong>';
+    node.innerHTML='<span>'+glyphSVG(placeGlyph(l),20)+'</span><div><small>Location found · '+n+' / '+this.game.places.length+'</small><b>'+esc(l.name)+'</b></div><strong>+'+cash(m)+'</strong>';
     this.lang.apply(node);
     node.hidden=false;this.discoveryEnd=this.game.t+3.15;
   }
@@ -399,7 +409,7 @@ export class HUD{
     if(screen==='stay'){this.game.visits.activities.menu();return}
     if(screen==='refuel'){this.game.fuel.menu();return}
     if(screen==='map'){
-      this.selection=null;this.map.focus=null;this.el.placeCard.hidden=true;
+      this.selection=null;this.map.focus=null;this.el.placeCard.hidden=true;this.el.mapLegend.open=false;
       this.group='all';this.hub=null;this.el.search.value='';this.placeList();this.el.places.scrollTop=0;
       const p=driver.position,goal=jobs.target;
       const distanceTo=goal?distance(p,goal):0;
@@ -530,9 +540,9 @@ export class HUD{
     this.moreFrom+=list.length;
     const items=list.map(l=>{
       const visited=l.business?visits?.seen.has(l.source):jobs.visits.has(l.id);
-      const glyph=l.group||(visited?'check':l.category==='Street'?'route':l.category==='Garden'?'flower':l.category==='Transport'?'car':'column');
+      const glyph=placeGlyph(l);
       const detail=l.business?esc(l.line):esc(l.category);
-      const row='<span class="rowIcon '+(visited?'visited':l.group||'')+'">'+icon(glyph,17)+'</span><span><b>'+esc(l.name)+'</b><small>'+detail+'</small></span><i>'+metres(distance(driver.position,l))+'</i>';
+      const row='<span style="--symbol:'+glyphColor(glyph)+'" class="rowIcon '+(visited?'visited':l.group||'')+'">'+glyphSVG(glyph,19)+'</span><span><b>'+esc(l.name)+'</b><small>'+detail+'</small></span><i>'+metres(distance(driver.position,l))+'</i>';
       return '<button class="row" data-place="'+esc(l.id)+'">'+row+'</button>';
     });
     c.places.insertAdjacentHTML('beforeend',items.join(''));
@@ -549,7 +559,7 @@ export class HUD{
     fill(c.totalSites,discover?jobs.visits.size+' / '+places.length:String(this.results.length));
     c.places.innerHTML=(this.hub?'<button data-group="all" class="hubBack">'+icon('leftTurn',16)+esc(this.directory.find(this.hub)?.name||'Braga')+'</button>':'')+
       (discover&&jobs.pin?action('unpin','Clear waypoint','close'):'')+
-      (discover&&jobs.step?'<button class="row jobPlace" data-action="missionMap"><span class="rowIcon">'+icon(jobs.active.icon)+'</span><span><b>'+esc(jobs.step.name)+'</b><small>Active job</small></span><i>'+metres(distance(driver.position,jobs.step.point))+'</i></button>':'')+
+      (discover&&jobs.step?'<button class="row jobPlace" data-action="missionMap"><span class="rowIcon">'+glyphSVG(jobGlyph(jobs))+'</span><span><b>'+esc(jobs.step.name)+'</b><small>Active job</small></span><i>'+metres(distance(driver.position,jobs.step.point))+'</i></button>':'')+
       (!this.results.length?'<p class="empty">No places found.</p>':'');
     this.lang.apply(c.places);
     this.morePlaces();

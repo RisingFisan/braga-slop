@@ -12,13 +12,13 @@ export function setFlying(d,enabled,position){
     const min=flightFloor(w,x,z)+.46;
     const y=Number.isFinite(position?.y)?position.y:Math.max(p.y+d.jump+2.6,min);
     Object.assign(p,{x,z,level:null,y:clamp(y,min,w.height(x,z)+500),v:0});
-    p.agl=p.y-w.height(x,z);
+    p.agl=p.y-w.height(x,z);p.airSpeed=0;
     if(!position)d.pitch=-.22;
   }else{
     const spot=landing(d);
     p.x=spot.x;p.z=spot.z;p.level=spot.level;
     p.y=w.floor(p.x,p.z,p.level);p.v=0;
-    delete p.agl;
+    delete p.agl;delete p.airSpeed;
     d.pitch=-.05;
   }
   d.flying=enabled;
@@ -59,6 +59,7 @@ function landing(d){
 
 export function flyCharacter(d,dt,input){
   const {p,w,walker}=d;
+  const startX=p.x,startY=p.y,startZ=p.z;
   const forward=(input.forward||0)-(input.back||0),right=input.turn||0;
   const a=d.yaw+Math.atan2(right,forward);
   const speed=(input.sprint?65:16)*Math.min(1,Math.hypot(forward,right));
@@ -88,6 +89,12 @@ export function flyCharacter(d,dt,input){
     p.y=damp(p.y,rise,8,dt);
   }
   p.agl=p.y-w.height(p.x,p.z);
+  // Report actual displacement, including vertical movement and stops at
+  // roof or altitude limits. Ignore automatic lifts over nearby obstacles.
+  if(dt>0){
+    const rise=clamp((p.y-startY)/dt,Math.min(0,d.vy),Math.max(0,d.vy));
+    p.airSpeed=Math.hypot((p.x-startX)/dt,(p.z-startZ)/dt,rise);
+  }
   walker.place(p.x,p.y,p.z,p.a);
   walker.hover(dt,p.v);
 }

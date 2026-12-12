@@ -4,7 +4,7 @@ import {icon} from './icons.js';
 // outside the list of switchable elements, so it remains a way into the menu.
 const toggles=[
   ['jobs','Job objectives'],['details','Time and balance'],['labels','Street names'],
-  ['hints','Control hints'],['speed','Speedometer'],['guidance','Route indicators'],
+  ['hints','Control hints'],['speed','Speedometer'],['flight','Personal flight instruments'],['guidance','Route indicators'],
   ['actions','Interaction prompts'],['notices','Notifications']
 ];
 const modes=[
@@ -61,16 +61,16 @@ export class Display{
   draw(t){
     const c=this.h.el,g=this.g,d=g.driver,j=g.jobs,o=this.cfg,i=g.input;
     const delay=seconds[o.delay],held=i.keys.has('Tab');
-    const active=g.visits?.active?g.visits.player.v>.18:d.driving?Math.abs(d.car.speed)>.35||Math.abs(d.car.vertical||0)>.19:d.p.v>.18||d.jump>.05;
+    const active=g.visits?.active?g.visits.player.v>.18:d.driving?Math.abs(d.car.speed)>.35||Math.abs(d.car.vertical||0)>.19:d.p.v>.18||d.jump>.05||d.flying&&d.p.airSpeed>.18;
     if(active||i.drag||d.ride||i.pad!==null&&i.pad!==undefined||i.keys.size)this.motion=t;
     if(this.lastPrompt!==this.h.lastText){this.lastPrompt=this.h.lastText;this.action=t}
     if(this.lastRoad!==c.roadName.textContent){this.lastRoad=c.roadName.textContent;this.newRoad=t}
     if(this.wallet!==g.data.cash){this.wallet=g.data.cash;this.reward=t}
     const recent=when=>t-when<delay;
     const all=held||recent(this.summary);
-    const driving=d.driving&&(active||recent(this.controls)||recent(this.motion));
-    const timed=!!this.h.race,playing=g.football.active||!!g.visits.activities.work;
     const visible=(flag,condition)=>held||flag&&(all||condition);
+    const dial=(d.driving||d.flying)&&visible(d.flying?o.flight:o.speed,active||recent(this.controls)||recent(this.motion));
+    const timed=!!this.h.race,playing=g.football.active||!!g.visits.activities.work;
     const job=visible(o.jobs,timed||recent(this.objective));
     const info=visible(o.details,recent(this.reward));
     const guidance=visible(o.guidance,timed||recent(this.motion)||recent(this.objective));
@@ -81,7 +81,7 @@ export class Display{
     reveal(this.tag,all&&o.hints);
     reveal(c.roadLabel,visible(o.labels,recent(this.newRoad)));
     reveal(c.hints,playing||visible(o.hints,recent(this.controls)));
-    reveal(c.dial,visible(o.speed,driving));
+    reveal(c.dial,dial);
     reveal(c.aim,guidance);
     reveal(c.directions,guidance);
     reveal(c.interact,usable||i.touch&&controls);
@@ -89,20 +89,20 @@ export class Display{
     for(let n of [c.toast,c.discovery,c.newCard])reveal(n,held||o.notices);
     reveal(c.finish,o.notices||held);
     c.play.classList.toggle('hasInfo',info||job);
-    c.play.classList.toggle('hasLabels',visible(o.labels,recent(this.newRoad))||driving&&o.speed||playing||controls&&(o.hints||i.touch));
+    c.play.classList.toggle('hasLabels',visible(o.labels,recent(this.newRoad))||dial||playing||controls&&(o.hints||i.touch));
     this.worldGuide=guidance;
   }
   settings(focus){
     const el=this.h.el.subPane,c=this.cfg;
     const selection=(key,title,val,isBool)=>'<button data-hud="'+key+'" class="setting"'+(isBool?' aria-pressed="'+c[key]+'"':'')+'><span>'+title+'</span><b class="'+(isBool?c[key]?'on':'off':'')+'">'+val+(isBool?'':icon('chevron',14))+'</b></button>';
     const top=focus?el.querySelector('.scroll')?.scrollTop||0:0;
-    el.innerHTML='<div class="single scroll hudSettings"><div class="eyebrow">'+icon('settings',15)+' Options</div><h2>Dynamic HUD</h2>'+
+    el.innerHTML='<div class="single scroll hudSettings"><div class="eyebrow">'+icon('settings',15)+' Settings</div><h2>Dynamic HUD</h2>'+
       '<p>The minimap stays on screen. Other details appear as you play and fade when idle. Hold Tab to check everything, or tap the scene to bring back the controls.</p>'+
       '<div class="optionsGrid"><div><h3>Minimap and timing</h3>'+
       modes.map(([key,title,values])=>selection(key,title,values[c[key]],false)).join('')+
       '<div class="actions"><button class="action" data-hud="minimal">'+icon('locate',16)+'Minimap only</button><button class="action" data-hud="reset">'+icon('restart',16)+'Reset HUD</button></div></div>'+
       '<div><h3>Show when relevant</h3>'+toggles.map(([key,title])=>selection(key,title,c[key]?'On':'Off',true)).join('')+'</div></div>'+
-      '<div class="actions"><button class="action" data-action="backOptions">'+icon('settings',16)+'Back to options</button><button class="action strong" data-action="resume">'+icon('play',16)+'Back to Braga</button></div></div>';
+      '<div class="actions"><button class="action" data-action="backOptions">'+icon('settings',16)+'Back to settings</button><button class="action strong" data-action="resume">'+icon('play',16)+'Back to Braga</button></div></div>';
     this.h.lang.apply(el);
     el.querySelector('.scroll').scrollTop=top;
     if(focus)el.querySelector('[data-hud="'+focus+'"]')?.focus({preventScroll:true});

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {world as w} from './world.mjs';
+import {world as w,places,place} from './world.mjs';
 import {changeBalance,CASH_LIMIT,canFly} from '../src/cheats.js';
 import {setFlying,flyCharacter} from '../src/freeflight.js';
-import {profile,save} from '../src/jobs.js';
+import {Jobs,profile,save} from '../src/jobs.js';
 import {flightFloor} from '../src/flight.js';
 import {HOME} from '../src/drive.js';
 
@@ -61,3 +61,34 @@ test('ordinary seats, indoor visits and scripted rides keep their controls',()=>
   }
 });
 
+
+test('saved balances, discoveries and jobs all respect the same cash limit',()=>{
+  const data=profile({getItem:()=>JSON.stringify({...profile(),cash:CASH_LIMIT+5,visits:['arco']})});
+  assert.equal(data.cash,CASH_LIMIT);
+  let discovery,pay;
+  const jobs=new Jobs(w,places,data,{
+    discover:(site,n,amount)=>discovery=amount,
+    finish:(job,amount)=>pay=amount
+  });
+  jobs.update(.1,{position:place('hospital')});
+  assert.equal(data.cash,CASH_LIMIT);
+  assert.equal(discovery,0);
+  changeBalance(data,CASH_LIMIT-3);
+  data.stage=jobs.active.steps.length-1;
+  jobs.advance();
+  assert.equal(pay,3);
+  assert.equal(data.cash,CASH_LIMIT);
+  assert.equal(data.done.courier,1);
+});
+
+test('flight instruments count vertical motion and stop at the ceiling',()=>{
+  const d=person();
+  setFlying(d,true);
+  for(let i=0;i<15;i++)flyCharacter(d,.04,{brake:1});
+  assert.ok(d.p.airSpeed>9&&d.p.airSpeed<=10);
+  d.p.y=w.height(d.p.x,d.p.z)+500;
+  flyCharacter(d,.04,{brake:1});
+  assert.equal(d.p.airSpeed,0);
+  setFlying(d,false);
+  assert.equal(d.p.airSpeed,undefined);
+});

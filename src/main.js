@@ -328,7 +328,12 @@ class Game{
     }
     if(cmd==='seeAlbum'){this.open('pause');h.album();return}
     if(cmd==='options'){if(screen!=='pause')this.open('pause');else h.options();return}
-    if(!screen&&(cmd==='toggleFlight'||d.flying&&['context','use','vehicle'].includes(cmd))){toggleFlight(this);return}
+    if(!screen&&cmd==='toggleFlight'){toggleFlight(this);return}
+    if(!screen&&d.flying&&['context','use','vehicle'].includes(cmd)){
+      this.say('cheats','Flying mode',i.touch?'Tap Land to interact.':'Press Y to land before interacting.');
+      return;
+    }
+    if(cmd==='pause'&&screen==='map'&&h.el.mapLegend.open){h.el.mapLegend.open=false;return}
     if(cmd==='resume'||cmd==='pause'&&screen||screen&&cmd===screen&&['jobs','map','help','garage','character'].includes(cmd)){
       this.resume();return;
     }

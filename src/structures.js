@@ -1,6 +1,7 @@
 
 import {clamp,mix,smoothstep,distance,dist2,heading,angDif,dSegment2} from './math.js';
 import {connectLowerTurns,groundPassages} from './portalclearance.js';
+import {fitTunnels,isCovered} from './tunnelfit.js';
 import {connectFerreiros} from './stationways.js';
 import {Passage,coordinate,VIA,FEEDERS,viaIds,highway,put} from './passage.js';
 const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
@@ -27,7 +28,7 @@ export class Structures{
     // and layer=0. Keep those streets on the ground, raising only the deck.
     // The two short João XXI links are the shadow of a steel footbridge.
     const under=new Set([...groundPassages,700855302,1069999605,1462454983,1465700808,1465700814,
-      1479336058,1479851770,1479851771,1479851776,1479851777,1491368181,1455901239,1455901241]);
+      1479851770,1479851771,1479851776,1479851777,1491368181,1455901239,1455901241]);
     for(const road of select)if(under.has(road.meta?.[0])){
       road.underDeck=true;road.underground=false;
     }
@@ -53,7 +54,8 @@ export class Structures{
       if(r.passage!==undefined)continue;
       let chain=[r];
       const join=q=>q.passage===undefined&&q.underDeck===r.underDeck&&!chain.includes(q)&&(q.flags&6)===(r.flags&6)&&highway(q)===highway(r)&&
-        !FEEDERS.includes(q.meta?.[0])&&Math.abs(q.width-r.width)<3.651&&(q.kind===11)===(r.kind===11);
+        // Preserve the two existing walkway IDs either side of the Largo do Areal deck.
+        ![r,q].some(v=>v.meta?.[0]===1479336058)&&!FEEDERS.includes(q.meta?.[0])&&Math.abs(q.width-r.width)<3.651&&(q.kind===11)===(r.kind===11);
       if(!FEEDERS.includes(r.meta?.[0])){
         for(let front of [true,false]){
           for(let n=0;n<36;n++){
@@ -73,6 +75,7 @@ export class Structures{
     }
     connectFerreiros(this);
     connectLowerTurns(this);
+    fitTunnels(this);
     // The west pavement of Padre Cruz bends into Rua do Cruzeiro at
     // the hairpin. Both generated approaches used to extend round the
     // corner, with one of them sloping down into the rail cutting.
@@ -120,8 +123,7 @@ export class Structures{
         if(len<.002)continue;
         const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len;
         const mid=(a.s+b.s)*.5;
-        let bore=route.tunnel&&(route.portalA===null||mid>=route.portalA)&&(route.portalB===null||mid<=route.portalB);
-        if(route.skywell&&mid>route.skywell[0]&&mid<route.skywell[1])bore=false;
+        const bore=isCovered(route,mid);
         let s={a,b,route,len,dx,dz,rx:-dz,rz:dx,dir:heading(dx,dz),bore,open:route.tunnel&&!bore};
         s.start=!segments.length;s.end=i===points.length-1;
         s.x=(a.x+b.x)*.5;s.z=(a.z+b.z)*.5;s.h=(a.h+b.h)*.5;
@@ -197,13 +199,40 @@ export class Structures{
   // Foundations follow the local ground plane near covered roads. The
   // coarse bases of a sloping block would otherwise protrude into a tunnel.
   clipBases(positions,i,j){
-    if(!this.bores.has(i*8192+j))return;
+    if(i!==undefined&&!this.bores.has(i*8192+j))return;
+    // A landmark's anchor can be several tiles away from its foundations.
+    // Test the footprint and leave other low features (pools, stairs) alone.
     const cache=new Map();
     for(let k=0;k<positions.length;k+=3){
-      const x=positions[k],z=positions[k+2],key=Math.round(x*2)*65536+Math.round(z*2);
+      const x=positions[k],z=positions[k+2];
+      if(!this.bores.has(tile(x,z)))continue;
+      const key=Math.round(x*8)*131072+Math.round(z*8);
       let h=cache.get(key);
-      if(h===undefined){h=this.w.height(x,z)-.35;cache.set(key,h)}
+      if(h===undefined){
+        h=-Infinity;
+        for(const s of this.at(x,z)||[]){
+          if(!s.bore)continue;
+          if(dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z)>(Math.max(s.a.half,s.b.half)+4.5)**2)continue;
+          h=this.w.height(x,z)-.087;
+          break;
+        }
+        cache.set(key,h);
+      }
       if(positions[k+1]<h)positions[k+1]=h;
+    }
+  }
+  // The distant landscape is still visible down a long tunnel. Lower
+  // every corner of a coarse terrain cell touched by its roadbed.
+  lowerBackdrop(pos,n,pitch){
+    for(const t of this.routes)for(const {a,b,bore} of t.segments){
+      if(!bore)continue;
+      const r=Math.max(a.half,b.half)+.5,h=Math.min(a.h,b.h)-1;
+      const x0=Math.floor((Math.min(a.x,b.x)-r)/pitch),x1=Math.ceil((Math.max(a.x,b.x)+r)/pitch);
+      const z0=Math.floor((Math.min(a.z,b.z)-r)/pitch),z1=Math.ceil((Math.max(a.z,b.z)+r)/pitch);
+      for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
+        const i=(z+n/2)*(n+1)+x+n/2;
+        if(pos.getY(i)>h)pos.setY(i,h);
+      }
     }
   }
   // Route points store the incoming edge's passage. Only accept that

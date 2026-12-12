@@ -162,6 +162,8 @@ export class WaterView{
     this.plane=new T.Plane();this.clip=new T.Vector4();this.q=new T.Vector4();
     this.uv=new T.Matrix4();this.frustum=new T.Frustum();this.m=new T.Matrix4();
     this.box=new T.Box3();
+    this.lastPosition=new T.Vector3();this.lastRotation=new T.Quaternion();
+    this.lastProjection=new T.Matrix4();
     const u=this.uniforms={
       gameTime:g.mat.uniforms.gameTime,daylight:g.mat.uniforms.daylight,sunDirection:g.atmo.uniforms.sunDirection,
       fogCol:{value:g.scene.fog.color},ripples:{value:rippleMap()},planeY:{value:-9000},
@@ -190,7 +192,14 @@ export class WaterView{
       }
     }
     if(level===null){u.planeY.value=-9000;return}
-    if(this.last===level&&game.t-this.when<.028&&u.planeY.value===level)return;
+    // Reuse a still view briefly. A turn, a moving vehicle or a change
+    // of lens needs a new reflection and projection in the same frame.
+    if(this.last===level&&game.t-this.when<.028&&u.planeY.value===level&&
+      viewer.distanceToSquared(this.lastPosition)<.0016&&
+      Math.abs(camera.quaternion.dot(this.lastRotation))>.999998&&
+      camera.projectionMatrix.equals(this.lastProjection))return;
+    this.lastPosition.copy(viewer);this.lastRotation.copy(camera.quaternion);
+    this.lastProjection.copy(camera.projectionMatrix);
     this.last=level;this.when=game.t;u.planeY.value=level;
     if(!this.buffer){
       this.buffer=new T.WebGLRenderTarget(640,384);

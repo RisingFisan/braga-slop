@@ -49,10 +49,11 @@ for(const [name,fronts,lanes] of [
   });
 }
 
-test('the 20 mapped covered ways retain level pavements and open ground-floor passages',()=>{
+test('the 24 mapped covered ways retain level pavements and open ground-floor passages',()=>{
   const ids=new Set([468956666,1364378514,1364378516,1462712819,1464067685,1464067704,
     1469621058,1473971765,1176388892,1462454983,1206156982,1301308825,1301308832,1301308837,
-    1301308840,1301308850,1301308857,1301308860,1301308882,1301308917]);
+    1301308840,1301308850,1301308857,1301308860,1301308882,1301308917,
+    1189418013,1303521398,1302509213,1302509215]);
   for(const r of w.roads){
     if(!ids.delete(r.meta?.[0]))continue;
     assert.ok(r.underDeck&&!r.underground,r.index);

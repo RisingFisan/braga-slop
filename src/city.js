@@ -5,7 +5,6 @@ import {addresses} from './addresses.js';
 import {storefronts} from './retail.js';
 import {spray} from './motion.js';
 import {Skyline} from './skyline.js';
-import {TILE} from './world.js';
 import {Batch,disposeObject} from './geometry.js';
 import {Scenery} from './props.js';
 import {landscape} from './ground.js';
@@ -45,9 +44,7 @@ export class City {
     const b=new Batch();
     site.fn(b,this.world);
     if(!b.tex.length){site.empty=true;return}
-    if(site.z>-475&&site.z<214&&site.x>-928&&site.x<382){
-      this.world.infra.clipBases(b.p,Math.floor(site.x/TILE),Math.floor(site.z/TILE));
-    }
+    this.world.infra.clipBases(b.p);
     site.used=this.cycle;
     site.lights=b.lights;
     if(b.jets?.length){

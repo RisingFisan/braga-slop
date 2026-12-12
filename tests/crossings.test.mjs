@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,router,simulatedCar} from './world.mjs';
 import {distance,mix,heading,clamp,angDif} from '../src/math.js';
+import {ceilingHeight} from '../src/tunnelfit.js';
 import {moveCar} from '../src/drive.js';
 import {MODELS} from '../src/vehicles.js';
 
@@ -123,7 +124,13 @@ for(let [id,name] of [
   [220809989,'João Paulo II'],
   [235607452,'Caires towards Avenida Conde Dom Henrique'],
   [570488988,'Caires towards the station'],
-  [220804197,'João XXI underpass'],
+  [220804197,'Liberdade underpass towards Imaculada Conceição'],
+  [132951672,'Liberdade underpass towards João XXI'],
+  [132953488,'João XXI single-lane bore'],
+  [220804784,'João XXI two-lane bore'],
+  [122249969,'Frei Bartolomeu dos Mártires northbound'],
+  [372275034,'Frei Bartolomeu dos Mártires southbound'],
+  [467549548,'Padre Júlio Fragata beside the lower walkway'],
   [95453435,'Santos da Cunha underpass to Rua Cidade do Porto'],
   [371203787,'Rua Cidade do Porto flyover to Maximinos'],
   [144904078,'Hospital de Braga exit viaduct'],
@@ -217,3 +224,94 @@ test('camera height clears portal signs, tunnel lights and fans well before each
   }
 });
 
+
+const edge=(p,side)=>({x:p.x+p.rx*p.half*side,z:p.z+p.rz*p.half*side});
+const footprint=s=>[edge(s.a,-1),edge(s.a,1),edge(s.b,1),edge(s.b,-1)];
+
+// The floor quads are clockwise in map coordinates. A separating edge
+// of either one must leave room for both inner kerbs and their railings.
+function clears(a,b){
+  return a.some((p,i)=>{
+    const end=a[(i+1)%4],x=end.x-p.x,z=end.z-p.z;
+    return b.every(q=>x*(q.z-p.z)-z*(q.x-p.x)>.2*Math.hypot(x,z));
+  });
+}
+test('independent tunnel lanes have distinct walls, even at their curved approaches',()=>{
+  let checked=0;
+  for(const t of w.infra.routes){
+    if(!t.tunnel||t.rail)continue;
+    for(const s of t.segments){
+      for(const sign of [-1,1]){
+        const a=edge(s.a,sign),b=edge(s.b,sign);
+        assert.ok((b.x-a.x)*s.dx+(b.z-a.z)*s.dz>0,'fold in way '+t.osm);
+      }
+      const a=footprint(s);
+      for(const f of w.infra.at(s.x,s.z)){
+        const other=f.route;
+        if(!other.tunnel||other.rail||other.id<=t.id||t.links.has(other.id))continue;
+        const b=footprint(f);
+        assert.ok(clears(a,b)||clears(b,a),'wall conflict '+t.osm+' and '+other.osm);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked>500);
+});
+
+test('roofs and portal lintels fit below the entire width of the crossing street',()=>{
+  let count=0;
+  for(const t of w.infra.routes)for(const s of t.segments){
+    if(!s.bore)continue;
+    for(const d of [-1,-.5,0,.5,1]){
+      const a=edge(s.a,d),b=edge(s.b,d);
+      for(let f=0;f<=1;f+=.25){
+        const y=w.floor(mix(a.x,b.x,f),mix(a.z,b.z,f),null);
+        assert.ok(y>mix(s.a.h,s.b.h,f)+ceilingHeight(t)+.03,'ceiling of '+t.osm);
+      }
+    }
+    for(const p of [s.entry&&s.a,s.exit&&s.b]){
+      if(!p)continue;
+      count++;
+      assert.ok(p.roof>p.h+ceilingHeight(t));
+      const c=Math.cos(p.angle),d=Math.sin(p.angle);
+      for(let j=-12;j<=12;j++)for(const v of [-.42,0,.42]){
+        const u=(p.half+.31)*j/12;
+        const y=w.floor(p.x+c*u-d*v,p.z+d*u+c*v,null);
+        assert.ok(y-p.roof>.03,'portal of '+t.osm+' at '+p.s);
+      }
+    }
+  }
+  assert.ok(count>=180);
+});
+
+test('the pedestrian ramp, stairs and Areal pavements meet at their shared underground levels',()=>{
+  for(const [x,y,reverse] of [[1455072153,1455072154,true],[1479336058,1491368291,false]]){
+    const from=byOsm(x),to=byOsm(y),a=from.points.at(-1),b=to.points.at(reverse?-1:0);
+    assert.ok(from.links.has(to.id)&&to.links.has(from.id));
+    assert.ok(a.delta< -2.5&&Math.abs(a.h-b.h)<.001);
+    for(const k of [-1,1])assert.ok(distance(edge(a,k),edge(b,reverse?-k:k))<.001);
+    let p={x:a.x,z:a.z,level:from.id};
+    const next=to.points.at(reverse?-2:1);
+    for(let i=1;i<=16;i++){
+      p=w.infra.move(p,mix(a.x,next.x,i/16),mix(a.z,next.z,i/16),.31);
+      assert.ok(!p.wall&&p.delta< -2.45);
+    }
+    assert.equal(p.level,to.id);
+  }
+});
+
+test('landmark foundations and the backdrop stay clear of outlying bores without flattening nearby scenery',()=>{
+  const s=byOsm(467549548).segments.find(s=>s.bore);
+  const pts=[s.x,s.h-3,s.z,s.x,s.h+10,s.z,s.x,s.h-3,s.z-27];
+  w.infra.clipBases(pts);
+  assert.ok(pts[1]>s.h+ceilingHeight(s.route));
+  assert.equal(pts[4],s.h+10);
+  assert.equal(pts[7],s.h-3);
+  const heights=new Map();
+  w.infra.lowerBackdrop({getY:i=>heights.get(i)??Infinity,setY:(i,h)=>heights.set(i,h)},768,24);
+  for(const t of w.infra.routes)for(const {x,z,h,bore} of t.segments){
+    if(!bore)continue;
+    for(const a of [Math.floor(x/24),Math.ceil(x/24)])for(const b of [Math.floor(z/24),Math.ceil(z/24)])
+      assert.ok(heights.get((b+384)*769+a+384)<h);
+  }
+});

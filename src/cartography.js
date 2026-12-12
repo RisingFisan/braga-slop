@@ -1,17 +1,8 @@
+import {drawGlyph,glyphColor,placeGlyph,vehicleGlyph,targetGlyph} from './mapicons.js';
 import {dist2,clamp,distance,metres,TAU,mix,mod} from './math.js';
 
 const gold='#ffc84b',green='#88e2c6',ink='#101a21';
 const types=['#62717a','#367897','#305c4b','#416851','#4f6551','#344049','#475461','#457863','#558a63','#4e92a5'];
-const column=new Path2D('M0 -7L8 -3H-8Z M-6 -1H-4V4H-6Z M-1 -1H1V4H-1Z M4 -1H6V4H4Z M-7 5H7V7H-7Z');
-const car=new Path2D('M-7 2L-5 -4Q-4 -5 -3 -5H3Q4 -5 5 -4L7 2V5H4V3H-4V5H-7ZM-4 -1H4L3 -3H-3Z');
-const food=new Path2D('M-6 -6H-5V-2H-4V-6H-3V-2H-2V-6H-1V-1Q-1 0-3 1V6H-4V1Q-6 0-6-1ZM2 0Q2-6 5-6V6H4V1H2Z');
-const cafe=new Path2D('M-6-3H4V-2H7V2H4Q3 6-1 6T-6 2Z M5-1V1H6V-1ZM-4-7H-3L-2-4H-3ZM0-7H1L2-4H1Z');
-const groceries=new Path2D('M-7-6H-4L-3-4H7L5 2H-3L-5-5H-7ZM-4 4H-1V6H-4ZM3 4H6V6H3Z');
-const serviceSymbols={
-  fuel:new Path2D('M-6 6V-6H2V-1H4V3H5V-2L3-5H5L7-2V4H3V1H2V6ZM-4-4H0V-1H-4Z'),
-  gym:new Path2D('M-8-2H-7V-4H-4V-1H4V-4H7V-2H8V2H7V4H4V1H-4V4H-7V2H-8Z'),
-  hotel:new Path2D('M-7-5H-5V1H-1V-3H5L7-1V5H5V3H-5V5H-7ZM-4-3H-2V0H-4Z')
-};
 const arrow=new Path2D('M0 -10 L7.8 7 L0 4.5 L-7.8 7Z');
 function circle(g,x,y,r,color,outline,width=1) {
   g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=color;g.fill();
@@ -106,21 +97,28 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
   }
   g.restore();
 }
-function dot(g,x,y,color,type,scale=1) {
+function dot(g,x,y,color,glyph,scale=1,mode='',visited=false){
   g.save();g.translate(x,y);g.scale(scale,scale);
-  if(type==='target'){
-    g.rotate(Math.PI/4);g.fillStyle=ink;g.fillRect(-7,-7,14,14);
-    g.fillStyle=color;g.fillRect(-5.4,-5.4,10.8,10.8);g.fillStyle=ink;g.fillRect(-2,-2,4,4);
-  }else if(serviceSymbols[type]){
-    circle(g,0,0,10,ink,color,1.35);g.fillStyle=color;
-    g.fill(serviceSymbols[type],'evenodd');
-  }else if(type==='food'||type==='cafes'||type==='groceries'){
-    circle(g,0,0,10,ink,color,1.35);g.fillStyle=color;
-    g.fill(type==='food'?food:type==='cafes'?cafe:groceries,'evenodd');
-  }else if(type==='car'){
-    circle(g,0,0,9,ink,color,1.3);g.fillStyle=color;g.fill(car,'evenodd');
+  if(mode==='job'||mode==='pin'){
+    // A filled diamond is a job objective. A pointed round marker is a
+    // route chosen on the map. Both retain the destination pictogram.
+    g.beginPath();
+    if(mode==='job'){
+      g.rotate(Math.PI/4);g.roundRect(-9.8,-9.8,19.6,19.6,3);g.rotate(-Math.PI/4);
+    }else{
+      g.arc(0,0,10.7,Math.PI*.73,Math.PI*2.27);g.lineTo(0,14.4);g.closePath();
+    }
+    g.fillStyle=gold;g.fill();g.strokeStyle=ink;g.lineWidth=1.7;g.stroke();
+    drawGlyph(g,glyph,ink);
   }else{
-    circle(g,0,0,10,ink,color,1.1);g.fillStyle=color;g.fill(column);
+    circle(g,0,0,11.3,ink);
+    circle(g,0,0,10.1,ink,color,1.3);
+    drawGlyph(g,glyph,color);
+    if(visited){
+      circle(g,7.7,7.5,4.6,green,ink,1.15);
+      g.beginPath();g.moveTo(5.5,7.6);g.lineTo(7.2,9);g.lineTo(9.9,6.1);
+      g.strokeStyle=ink;g.lineWidth=1.45;g.stroke();
+    }
   }
   g.restore();
 }
@@ -173,12 +171,12 @@ export class Radar{
       }
     }else if(path){
       routeShape(g,[p,...path],xy,scale);
-      dot(g,...xy(path.at(-1)),gold,'target',.919);
+      dot(g,...xy(path.at(-1)),gold,r.rooms?'hotel':'pin',.919,'pin');
       circle(g,cx,cz,3.55,green,ink,1.4);
     }else{
       if(r.rooms)for(const m of r.rooms)circle(g,...xy(m),4.4,'#d4c2ec',ink,1.22);
       circle(g,cx,cz,13.2+Math.sin(4*t)*1.6,'#ffd65135');
-      dot(g,cx,cz,gold,'target',r.rooms?.86:1.18);
+      dot(g,cx,cz,gold,r.rooms?'hotel':'pin',r.rooms?.86:1.05,'pin');
     }
     playerArrow(g,px,pz,p.a-yaw,1.043);
     g.restore();
@@ -187,7 +185,8 @@ export class Radar{
     if(!force&&now<this.next)return;
     this.next=now+.044;
     const p=driver.position,yaw=this.north?0:driver.yaw;
-    let zoom=driver.driving?(p.spec?.flight?(p.agl>135?.155:p.agl>38?.239:.412):p.spec?.bike?.81:.58):1.04;
+    const zoom=driver.flying||driver.driving&&p.spec?.flight?
+      (p.agl>135?.155:p.agl>38?.239:.412):driver.driving?(p.spec?.bike?.81:.58):1.04;
     const scale=3,dim=this.texture.width;
     if(!this.center||this.center.zoom!==zoom||distance(p,this.center)*zoom>31){
       this.center={x:p.x,z:p.z,zoom};
@@ -206,30 +205,37 @@ export class Radar{
     shadow.addColorStop(0,'#00000000');shadow.addColorStop(.71,'#07192325');shadow.addColorStop(1,'#05121899');
     g.fillStyle=shadow;g.fillRect(-100,-100,200,200);
     routeShape(g,nav.route,xy,zoom);
-    let used=[];
-    for(let l of this.places){
-      if(this.landmarks===false)break;
-      const [x,y]=xy(l);
-      if(x*x+y*y>80*80||x*x+y*y<28*28||jobs.target?.id===l.id)continue;
-      if(used.some(([a,b])=>dist2(x,y,a,b)<27*27))continue;
-      used.push([x,y]);dot(g,x,y,jobs.visits.has(l.id)?green:'#edf0e7','land',.79);
+    const nX=-S*83,nY=-C*83;
+    const used=[[nX,nY]];
+    const crowded=(x,y)=>used.some(([u,v])=>dist2(x,y,u,v)<23**2);
+    const rim=(point,max)=>{
+      const [x,y]=xy(point),d=Math.hypot(x,y);
+      if(!d)return [0,-26];
+      const k=clamp(d,26,max)/d;
+      return [x*k,y*k];
+    };
+    let goal;
+    if(jobs.target){
+      goal=rim(jobs.target,79);
+      if(crowded(...goal))goal=rim(jobs.target,56);
+      used.push(goal);
     }
-    if(!driver.driving) {
-      let [x,y]=xy(driver.car);
-      let d=Math.hypot(x,y);
-      if(d<97){
-        if(d<22){x*=22/(d||1);y*=22/(d||1)}
-        dot(g,x,y,green,'car',.92);
+    if(!driver.driving&&distance(p,driver.car)*zoom<96){
+      const car=rim(driver.car,80);
+      if(!crowded(...car)){
+        dot(g,...car,green,vehicleGlyph(driver.car),.93);
+        used.push(car);
       }
     }
-    if(jobs.target){
-      let [x,y]=xy(jobs.target),d=Math.hypot(x,y);
-      let k=clamp(d,26,81)/(d||1);
-      dot(g,x*k,y*k,gold,'target',1.125);
+    if(this.landmarks!==false)for(const l of this.places){
+      const [x,y]=xy(l);
+      if(x*x+y*y>80*80||x*x+y*y<26*26||jobs.target?.id===l.id||crowded(x,y))continue;
+      const glyph=placeGlyph(l);
+      used.push([x,y]);dot(g,x,y,glyphColor(glyph),glyph,.89,'',jobs.visits.has(l.id));
     }
+    if(goal)dot(g,...goal,gold,targetGlyph(jobs),1.08,jobs.pin?'pin':'job');
     g.fillStyle='rgba(236,251,255,.17)';g.beginPath();g.moveTo(0,0);g.arc(0,0,47,-2.16+driver.yaw-yaw,-.98+driver.yaw-yaw);g.fill();
     playerArrow(g,0,0,driver.position.a-yaw,1.24);
-    const nX=-S*83,nY=-C*83;
     circle(g,nX,nY,10.4,'#102029');
     g.font='800 12px Manrope';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('N',nX,nY+.6);
     g.restore();
@@ -365,40 +371,62 @@ export class StreetMap{
       g.strokeStyle='#c3973a6e';g.lineWidth=11;g.stroke();
       g.strokeStyle=gold;g.lineWidth=3.48;g.stroke();g.restore();
     }
-    const list=(this.results||this.places).filter(p=>p!==this.focus);
-    if(this.jobs.target&&!list.some(p=>p.id===this.jobs.target.id)&&this.jobs.target.id!==this.focus?.id)list.push(this.jobs.target);
-    if(this.focus)list.push(this.focus);
-    this.pins=[];
-    for(let l of list){
-      const [x,z]=this.project(l);
-      if(x<-15||z<-15||x>W+15||z>H+15)continue;
-      const target=l.id===this.jobs.target?.id,foc=l===this.focus;
-      const color=target||foc?gold:this.jobs.visits.has(l.id)?green:
-        l.group==='gym'?'#97cefd':l.group==='hotel'?'#cdb4fa':l.group==='fuel'?'#f9c177':l.group==='food'?'#ff9b79':l.group==='cafes'?'#f8cb96':l.group==='groceries'?'#a1ebc2':'#eef3e9';
-      if(!target&&!foc&&this.pins.some(a=>dist2(x,z,a.x,a.z)<20*20)){
-        if(l.business&&this.pins.some(a=>a.l.door===l.door))continue;
-        circle(g,x,z,3.8,color,ink,1.3);
-      }else{
-        if(foc)circle(g,x,z,20,'#ffc84b2a',gold,1.5);
-        dot(g,x,z,color,target?'target':l.group||'land',target?1.38:1.04);
-      }
-      this.pins.push({x,z,l});
-    }
     const [x,z]=this.project(this.driver.position);
+    const target=this.jobs.target,focus=this.focus;
+    const same=(a,b)=>a&&b&&a.id===b.id&&distance(a,b)<.8;
+    const special=[];
+    const reserve=(l,active,focused)=>{
+      let [u,v]=this.project(l);
+      const nearPlayer=dist2(x,z,u,v)<25**2;
+      if(nearPlayer)v+=v<51?35:-35;
+      special.push({l,x:u,z:v,active,focused,nearPlayer});
+    };
+    // Job coordinates can be a taxi bay, pitch or counter some distance
+    // from the associated landmark. Use the actual stage point.
+    if(target)reserve(target,true,same(target,focus));
+    if(focus&&!same(focus,target))reserve(focus,false,true);
+    this.pins=[];
+    const symbols=[],tiny=[];
+    const iconScale=this.zoom<.18?.92:1.09;
+    for(const l of this.results||this.places){
+      const [u,v]=this.project(l);
+      if(u<-14||v<-14||u>W+14||v>H+14||same(l,target)||same(l,focus))continue;
+      if(special.some(a=>dist2(u,v,a.x,a.z)<30**2))continue;
+      const glyph=placeGlyph(l),color=glyphColor(glyph);
+      if(dist2(u,v,x,z)<23**2||symbols.some(a=>dist2(u,v,a.x,a.z)<(24*iconScale)**2)){
+        // Keep a small, selectable mark for close neighbours. Paint these
+        // first so a crowded street never hides a pictogram under a dot.
+        if(l.business&&this.pins.some(a=>a.l.door===l.door))continue;
+        if(this.pins.some(a=>dist2(u,v,a.x,a.z)<9**2))continue;
+        tiny.push({u,v,color});
+      }else symbols.push({x:u,z:v,glyph,color,l});
+      this.pins.push({x:u,z:v,l});
+    }
+    for(const a of tiny)circle(g,a.u,a.v,3.55,a.color,ink,1.3);
+    for(const a of symbols)dot(g,a.x,a.z,a.color,a.glyph,iconScale,'',this.jobs.visits.has(a.l.id));
     if(!this.driver.driving){
       const [u,v]=this.project(this.driver.car);
-      if(Math.hypot(x-u,z-v)>15)dot(g,u,v,green,'car',1.14);
+      if(Math.hypot(x-u,z-v)>22&&!special.some(a=>dist2(u,v,a.x,a.z)<30**2))
+        dot(g,u,v,green,vehicleGlyph(this.driver.car),1.09);
+    }
+    for(const a of special){
+      if(a.nearPlayer)stroke(g,[...this.project(a.l),a.x,a.z],gold,1.6);
+      if(a.focused)circle(g,a.x,a.z,21,'#ffc84b2a',gold,1.5);
+      const mode=a.active?this.jobs.pin?'pin':'job':'';
+      dot(g,a.x,a.z,gold,a.active?targetGlyph(this.jobs):placeGlyph(a.l),a.active?1.39:1.33,mode);
+      this.pins.push(a);
     }
     circle(g,x,z,18,'#ffffff27');playerArrow(g,x,z,this.driver.position.a,1.3);
     if(this.focus){
-      let [u,v]=this.project(this.focus);
+      const {x:u,z:v}=special.find(p=>p.focused);
       g.font='800 13px Manrope';
       const text=this.focus.name,width=Math.min(W-40,g.measureText(text).width+24);
       let left=clamp(u-width*.5,12,W-width-12);
       if(u>0&&v>0&&u<W&&v<H){
-        g.fillStyle=gold;g.beginPath();g.roundRect(left,v-63,width,32,8);g.fill();
+        const top=v<68?v+28:v-63;
+        g.fillStyle=gold;g.beginPath();g.roundRect(left,top,width,32,8);g.fill();
         g.textAlign='center';g.textBaseline='middle';g.fillStyle=ink;
-        g.fillText(text,left+width/2,v-46.5,width-14);
+        g.fillText(text,left+width/2,top+16.5,width-14);
       }
     }
     let scale=[5,10,20,50,100,200,500,1000,2000,5000].find(n=>n*this.zoom>47)||5000;

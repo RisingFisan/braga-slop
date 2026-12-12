@@ -1,14 +1,16 @@
 import {clamp,mix,heading,angDif} from './math.js';
 
-// Ground-level ways beneath a road viaduct or a Peões / Américo
-// Ferreira de Carvalho building. Keep their place in the passage table.
+// Ground-level ways below a viaduct or the upper floors of a building.
+// Keep their place in the passage table for saved vehicle and route IDs.
 export const groundPassages=[
   // Peões carries the street and both footways through the same block.
   // The other level-zero ways pass under the roofs of mapped buildings.
   468956666,1364378514,1364378516,1462712819,1464067685,1464067704,
   1469621058,1473971765,
   1455736924,1176388892,1206156982,1301308825,1301308832,1301308837,
-  1301308840,1301308850,1301308857,1301308860,1301308882,1301308917
+  1301308840,1301308850,1301308857,1301308860,1301308882,1301308917,
+  // Covered pavements at the retail block and L-shaped apartment arcade.
+  1189418013,1303521398,1302509213,1302509215
 ];
 
 // Portal stations in metres along the mapped bore. A guessed approach

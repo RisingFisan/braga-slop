@@ -58,13 +58,25 @@ async function desktop(){
   const delta=await p.evaluate(([x,z])=>Math.hypot(debugGame.driver.p.x-x,debugGame.driver.p.z-z),at);
   assert.ok(delta<.8,'resume the courier at the saved point');
 
-  await key('m');await p.locator('#search').fill('se de braga');await p.locator('#search').press('Enter');
+  await key('m');
+  await click('#mapLegend summary');
+  assert.ok(await get(()=>debugGame.hud.el.mapLegend.open&&document.querySelectorAll('#mapLegend i').length>35));
+  await key('Escape');
+  assert.ok(await get(()=>debugGame.hud.screen==='map'&&!debugGame.hud.el.mapLegend.open));
+  assert.ok(await get(()=>new Set(Array.from(document.querySelectorAll('[data-place] .rowIcon path'),p=>p.getAttribute('d'))).size>10));
+  await p.locator('#search').fill('se de braga');await p.locator('#search').press('Enter');
   assert.equal(await get(()=>debugGame.hud.selection?.id),'se');
   await act('travel');await ready(p);await key('e');
   assert.equal(await get(()=>debugGame.data.done.courier),1);
   assert.ok(await get(()=>debugGame.data.cash>=95));
   await key('j');await click('[data-job="match"]');await act('takeJob');
-  await key('m');await act('missionMap');await act('travel');await ready(p);
+  await key('m');await act('missionMap');
+  assert.ok(await get(()=>{
+    const {jobs,hud}=debugGame;
+    const goal=hud.map.pins.find(a=>a.active);
+    return goal.l===jobs.step.point&&goal.focused;
+  }));
+  await act('travel');await ready(p);
   await key('f');await key('e');
   assert.deepEqual(await get(()=>[debugGame.driver.driving,debugGame.jobs.locked,debugGame.data.stage]),[true,true,1]);
   await p.keyboard.down('w');await wait(()=>debugGame.driver.car.speed>3);
@@ -134,7 +146,7 @@ async function desktop(){
   assert.ok((await p.locator('#placeCard').innerText()).includes('Viagem rápida'));
   await p.reload();await ready(p);
   assert.equal(await get(()=>debugGame.data.language),'pt');
-  await key('Escape');await act('language');await p.locator('summary').click();
+  await key('Escape');await act('language');await p.locator('#subPane summary').click();
   for(const action of ['database','licenses']){
     const download=p.waitForEvent('download');await act(action);
     const file=await download;assert.equal(await file.failure(),null);
@@ -179,18 +191,41 @@ async function cheats(){
   const wait=fn=>p.waitForFunction(fn);
   await key('Escape');await click('[data-action="cheats"]');
   await p.locator('#runSpeed').focus();await key('End');
+  await p.locator('#cashAmount').fill('999999999');await click('#funds button');await click('[data-funds="1000"]');
+  assert.ok(await get(()=>debugGame.data.cash===999999999&&document.querySelector('#cashAmount').checkValidity()));
   await p.locator('#cashAmount').fill('43210');await click('#funds button');
   await click('[data-funds="1000"]');await click('#personalFly');
   assert.deepEqual(await get(()=>[debugGame.driver.runSpeed,debugGame.driver.flying,debugGame.data.cash]),[8,true,44210]);
   await click('[data-action="resume"]:visible');
   await p.keyboard.down('Space');await p.keyboard.down('Shift');
   await wait(()=>debugGame.driver.p.agl>33);
+  assert.ok(await get(()=>{
+    const c=debugGame.hud.el;
+    return !c.dial.hidden&&!c.dial.classList.contains('faded')&&c.fuelBar.hidden&&parseInt(c.gear.textContent)>25&&Number(c.speed.textContent)>80;
+  }));
   await p.keyboard.up('Space');await p.keyboard.down('w');
   await wait(()=>debugGame.driver.p.v>55);
   await p.keyboard.up('w');await p.keyboard.up('Shift');
   await p.reload();await ready(p);
   assert.deepEqual(await get(()=>[debugGame.driver.flying,debugGame.driver.runSpeed,debugGame.data.cash]),[true,8,44210]);
   assert.ok(await get(()=>debugGame.driver.p.agl>27));
+  for(const k of ['e','Enter','f']){
+    await key(k);
+    assert.ok(await get(()=>debugGame.driver.flying),'interaction should leave flight active');
+  }
+  await key('k');await click('[data-feature="hair"][data-value="3"]');
+  assert.ok(await get(()=>{
+    const old=debugGame.driver.walker;
+    document.querySelector('[data-pose="apply"]').click();
+    const d=debugGame.driver;
+    return old!==d.walker&&d.flying&&!d.walker.shadow.visible;
+  }));
+  await key('u');await click('[data-hud="flight"]');await key('Escape');
+  await p.keyboard.down('Space');
+  await wait(()=>debugGame.driver.vy>5&&debugGame.hud.el.dial.classList.contains('faded'));
+  await p.keyboard.up('Space');
+  assert.ok(await get(()=>debugGame.data.hud.speed&&!debugGame.data.hud.flight));
+  await key('u');await click('[data-hud="flight"]');await key('Escape');
   await p.keyboard.down('q');await wait(()=>debugGame.driver.vy< -7);await p.keyboard.up('q');
   await key('y');assert.ok(await get(()=>!debugGame.driver.flying&&!debugGame.w.blocked(debugGame.driver.p.x,debugGame.driver.p.z,.3)));
   await get(()=>debugGame.jumpTo(debugGame.byId.arco));await ready(p);
@@ -209,7 +244,13 @@ async function touch(){
   assert.ok(await p.evaluate(()=>debugGame.input.touch&&debugGame.data.low));
   await tap('#interact');await wait(()=>debugGame.driver.driving);
   await tap('#touchBtns [data-action="vehicle"]');await wait(()=>!debugGame.driver.driving);
-  await tap('.radar');await p.locator('#search').fill('Bom Jesus');await tap('[data-place="bom"]');
+  await tap('.radar');await tap('#mapLegend summary');
+  assert.ok(await p.evaluate(()=>{
+    const key=debugGame.hud.el.mapLegend;
+    return key.open&&key.scrollWidth===key.clientWidth&&key.getBoundingClientRect().right<document.querySelector('.mapTools').getBoundingClientRect().left;
+  }));
+  await tap('#mapLegend summary');
+  await p.locator('#search').fill('Bom Jesus');await tap('[data-place="bom"]');
   await tap('[data-action="travel"]');await wait(()=>debugGame.driver.p.x>3900);await ready(p);
   const pad=await p.locator('#pad').boundingBox();
   const session=await p.context().newCDPSession(p);

@@ -1,3 +1,4 @@
+import {changeBalance,credit} from './balance.js';
 import {transitJob} from './transit.js';
 import {flightTour,throughRing,riverRide} from './tours.js';
 import {foodIndex} from './food.js';
@@ -17,6 +18,7 @@ export function profile(store,compact=false){
     const s=JSON.parse(store?.getItem(SAVE_KEY));
     if(s&&s.version===1&&Array.isArray(s.visits)&&Array.isArray(s.cars)){
       const p={...fresh,...s};
+      if(!changeBalance(p,s.cash))p.cash=fresh.cash;
       if(!Number.isInteger(p.model)||!MODELS[p.model])p.model=0;
       if(!Number.isInteger(p.paint)||p.paint<0||p.paint>=8)p.paint=0;
       if(!Number.isFinite(p.clock)||p.clock<0||p.clock>=1440)p.clock=fresh.clock;
@@ -269,11 +271,11 @@ export class Jobs{
     data.stage++;
     if(data.stage===job.steps.length){
       const bonus=job.par&&data.elapsed<=job.par?80:0;
-      const pay=(data.done[job.id]?Math.round(job.pay*.6):job.pay)+bonus;
-      data.cash+=pay;
+      const base=data.done[job.id]?Math.round(job.pay*.6):job.pay;
+      const pay=credit(data,base+bonus);
       data.done[job.id]=(data.done[job.id]||0)+1;
       if(job.par)data.best[job.id]=Math.min(data.best[job.id]||Infinity,Math.round(data.elapsed*100)/100);
-      this.events.finish?.(job,pay,data.elapsed,bonus);
+      this.events.finish?.(job,pay,data.elapsed,Math.max(0,pay-base));
       data.active=null;data.stage=0;data.elapsed=0;data.lapDistance=0;
       this.active=null;
     }else{
@@ -319,8 +321,8 @@ export class Jobs{
       this.data.visits=[...this.visits];
       if(this.visits.size>1){
         const bonus=this.visits.size%10===0?55:5;
-        this.data.cash+=bonus;
-        this.events.discover?.(place,this.visits.size,bonus);
+        const paid=credit(this.data,bonus);
+        this.events.discover?.(place,this.visits.size,paid);
       }
       this.events.save?.();
     }

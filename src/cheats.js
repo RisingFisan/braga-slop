@@ -1,8 +1,9 @@
-import {money,clamp} from './math.js';
+import {money} from './math.js';
+import {CASH_LIMIT,changeBalance} from './balance.js';
 import {setFlying} from './freeflight.js';
 import {icon} from './icons.js';
 
-export const CASH_LIMIT=999999999;
+export {CASH_LIMIT,changeBalance};
 export function canFly(g){
   return !g.driver.driving&&!g.driver.ride&&!g.visits.active&&!g.football.active;
 }
@@ -20,12 +21,6 @@ export function toggleFlight(g){
     d.flying?(g.input.touch?'Hold Up to climb. Tap Land to return.':'Space to climb · Q to descend · Y to land'):'');
 }
 
-export function changeBalance(data,amount){
-  if(!Number.isFinite(amount))return false;
-  data.cash=clamp(Math.round(amount),0,CASH_LIMIT);
-  return true;
-}
-
 export function showCheats(h,action){
   const g=h.game,d=g.driver,s=g.data,c=h.el.subPane;
   c.innerHTML='<div class="single scroll cheats"><div class="eyebrow">'+icon('settings',15)+' Settings</div><h2>Cheats</h2>'+
@@ -33,7 +28,7 @@ export function showCheats(h,action){
     '<label class="setting" for="runSpeed"><span>Running speed</span><output id="runFactor" for="runSpeed"></output></label>'+
     '<input aria-label="Running speed" id="runSpeed" type="range" min="0.5" max="8" step="0.25" value="'+s.runSpeed+'">'+
     '<div class="scale"><span>0.5×</span><span>8×</span></div>'+
-    '<p>Hold Shift or Run to use this speed on foot.</p>'+
+    '<p>Hold Shift or Run to use this speed outdoors. Indoor running speed stays the same.</p>'+
     '<button id="personalFly" class="setting" '+(canFly(g)?'':'disabled')+'><span>Flying mode</span><b></b></button>'+
     '<p>'+(canFly(g)?'Y toggles flight. Move with WASD, climb with Space, descend with Q and boost with Shift. Land to interact.':'Go outside on foot to fly.')+'</p>'+
     '<button class="action" id="clearMovement">'+icon('restart',16)+'Reset movement</button></section>'+

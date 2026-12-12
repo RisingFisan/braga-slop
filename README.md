@@ -16,6 +16,7 @@ Start at the Arco da Porta Nova, looking into the old town. Take the first few s
 | Interact | E or Enter at the prompt |
 | Drive or ride | W and S for forward, braking and reverse. A and D steer. Space brakes. Hold Shift to pedal harder on a bicycle. |
 | Vehicle controls | H horn or bell, L lights, O bus doors, R return to a road or recover on a course |
+| Personal flight | Y to take off or land outdoors on foot. Space climbs, Q descends and Shift boosts. |
 | Fly a helicopter | Shift climbs and Space descends. W and S move, A and D turn, Q and E slide sideways. Land on level ground before getting out. |
 | Map, jobs, garage | M, J, G |
 | Character, HUD | K to change your appearance, U to customise the HUD, hold Tab to reveal it |
@@ -25,13 +26,19 @@ On a touchscreen use the left pad to move, swipe across the city to turn and tap
 
 The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, turn off **High detail** and reduce **Street activity**.
 
+## Map symbols
+
+Choose **Map key** in the top left of the city map to see the symbols for places and jobs. The minimap, city map and search results use the same symbols for places. Look for a tree for parks, a mortarboard for schools, a cross for the hospital and a train for stations. A small mint check marks destinations you have visited. In crowded areas, zoom in to see the individual icons or select a place by name.
+
+A **gold diamond** shows the next job action, such as a parcel pickup or photo. A **gold pin** shows the waypoint you chose and keeps its destination symbol. Click an empty spot to drop a custom pin. Clear your waypoint to return to the job. The parked vehicle marker shows the vehicle type.
+
 ## Cheats
 
 Open **Esc → Settings → Cheats**. Changes apply to the current local game.
 
-- **Running speed** adjusts sprint speed between 0.5× and 8×. Hold Shift or the Run button. Walking speed stays the same.
-- **Flying mode** lets the character fly outdoors on foot. Press **Y** to toggle it. Use WASD to move, Space to rise, Q to descend and Shift to boost. On touch use Up, Down, Boost and Land. Your character hovers when you let go. Landing chooses nearby clear ground. Land before interacting, entering a vehicle or boarding a train.
-- **Money** sets an exact balance in whole game euros. The quick adjustment buttons change it immediately. Reset movement restores the usual sprint and turns off flight. Your money, purchases and job progress are preserved.
+- **Running speed** adjusts outdoor sprint speed between 0.5× and 8×. Hold Shift or the Run button. Walking and indoor movement stay at their usual speeds.
+- **Flying mode** lets the character fly outdoors on foot. Press **Y** to toggle it. Use WASD to move, Space to rise, Q to descend and Shift to boost. On touch use Up, Down, Boost and Land. Your character hovers when you let go. Press Y or tap Land to return to nearby clear ground before interacting or boarding. E, Enter and F leave you airborne. **U → Personal flight instruments** controls the height above terrain in metres and the speed in km/h. The readout fades when you hover.
+- **Money** sets a balance from €0 to €999,999,999. Job and discovery rewards stop at the same limit. The quick adjustment buttons change it immediately. Reset movement restores the usual sprint and turns off flight. Your money, purchases and job progress are preserved.
 
 ## Things to try
 

@@ -1,5 +1,6 @@
 import {Batch,tint} from './geometry.js';
 import {S} from './surfaces.js';
+import {ceilingHeight} from './tunnelfit.js';
 import {label,circle} from './architecture.js';
 import {words} from './lettering.js';
 import {TAU,clamp,mix} from './math.js';
@@ -24,7 +25,7 @@ function bed(b,w,s,detail){
   const tex=dark?S.bore:stone?S.slabs:route.walk?S.stone:S.asphalt;
   // Ferreiros has stairs on the short approaches and smooth accessible
   // slopes down the longer side paths. Treads follow the same graded floor.
-  if(route.station&&(route.stairs||c.s<=route.stairEnd)&&Math.abs(c.h-a.h)>.108){
+  if((route.stairs||route.station&&c.s<=route.stairEnd)&&Math.abs(c.h-a.h)>.108){
     const n=Math.max(1,Math.round(Math.abs(a.h-c.h)/.17));
     for(let i=0;i<n;i++){
       const p=along(s,i/n),q=along(s,(i+1)/n),h=(p.h+q.h)*.5;
@@ -56,12 +57,17 @@ function bed(b,w,s,detail){
     return;
   }
   const verge=route.tunnel?.45:a.road.kind===0?.34:.713;
-  for(let sign of [-1,1])for(const [a,c] of trimJunction(w,s,sign,verge)){
-    const x=(a.half-verge)*sign,X=(c.half-verge)*sign;
-    wall(b,a,c,x,X,.104,.104,0,0,0x838484);
-    const color=s.bore?0xb7bdca:edge;
-    strip(b,a,c,x+sign*verge*.5,X+sign*verge*.5,.104,verge,color);
-    if(detail)strip(b,a,c,x-sign*.122,X-sign*.122,.016,.105,line);
+  const left=route.divider===-1?.16:verge,right=route.divider===1?.16:verge;
+  const laneAt=(p,f)=>(left-right)*.5+(p.half-(left+right)*.5)*f;
+  for(const sign of [-1,1]){
+    const width=sign<0?left:right;
+    for(const [a,c] of trimJunction(w,s,sign,width)){
+      const x=(a.half-width)*sign,X=(c.half-width)*sign;
+      wall(b,a,c,x,X,.104,.104,0,0,0x838484);
+      const color=s.bore?0xb7bdca:edge;
+      strip(b,a,c,x+sign*width*.5,X+sign*width*.5,.104,width,color);
+      if(detail)strip(b,a,c,x-sign*.122,X-sign*.122,.016,.105,line);
+    }
   }
   if(!detail)return;
   // Dashes maintain their spacing across streamed cell boundaries.
@@ -72,8 +78,8 @@ function bed(b,w,s,detail){
     for(let i=start;i<c.s;i+=6){
       const left=Math.max(a.s,i),right=Math.min(c.s,i+2.94);
       if(right<=left)continue;
-      const p=along(s,(left-a.s)/s.len),q=along(s,(right-a.s)/s.len);
-      strip(b,p,q,(p.half-verge)*offset,(q.half-verge)*offset,.021,.124,line);
+      const p=along(s,(left-a.s)/(c.s-a.s)),q=along(s,(right-a.s)/(c.s-a.s));
+      strip(b,p,q,laneAt(p,offset),laneAt(q,offset),.021,.124,line);
     }
   }
   if(route.tunnel&&a.road.flags&1&&Math.floor((a.s+22)/59)!==Math.floor((c.s+22)/59)){
@@ -82,7 +88,7 @@ function bed(b,w,s,detail){
       const offset=(lane+.5)*2/lanes-1;
       const at=(d,u)=>{
         const q=along(s,d/s.len+.5);
-        return point(q,(q.half-verge)*offset+u,.027);
+        return point(q,laneAt(q,offset)+u,.027);
       };
       b.face(at(-1.77,-.155),at(-1.77,.155),at(.49,.155),at(.49,-.155),line);
       b.tri(at(.418,-.617),at(.418,.617),at(1.81,0),line);
@@ -204,7 +210,7 @@ function trimJunction(w,s,k,inset=0){
 function tunnel(b,w,s,detail){
   const {a,b:c,route}=s;
   const walk=route.walk,via=route.via,dark=s.bore,santos=route.osm===95453435;
-  const ceiling=walk?2.54:4.513;
+  const ceiling=ceilingHeight(route);
   for(const sign of [-1,1])for(const [a,c] of trimJunction(w,s,sign)){
     const roofA=dark?ceiling:Math.max(.35,-a.delta+.074);
     const roofB=dark?ceiling:Math.max(.35,-c.delta+.074);
@@ -225,7 +231,8 @@ function tunnel(b,w,s,detail){
     }
     if(!dark){
       const p=point(a,x,roofA),q=point(c,X,roofB);
-      b.beam(p,q,.218,.323,concrete);
+      const narrow=sign===route.divider;
+      b.beam(p,q,narrow?.115:.218,narrow?.118:.323,concrete);
       if(route.station){
         const u=x-sign*.105,v=X-sign*.105;
         if(Math.max(roofA,roofB)>.91){
@@ -265,21 +272,24 @@ function tunnel(b,w,s,detail){
         });
       }
     }
-    if(s.entry||s.exit){
-      let p=s.entry?a:c;
-      const dir=p.angle+(s.exit?Math.PI:0);
+    for(const end of [false,true]){
+      if(end?!s.exit:!s.entry)continue;
+      const p=end?c:a;
+      const dir=p.angle+(end?Math.PI:0);
+      const inner=route.divider*(end?-1:1);
+      const span=k=>k===inner?.086:.308;
       b.in(p.x,p.h,p.z,dir,()=>{
-        const h=Math.max(.526,-p.delta-ceiling+.15);
-        b.box(0,ceiling+h*.5,0,p.half*2+1.23,h,.541,0xbfb9ae,S.stone);
+        const h=p.roof-p.h-ceiling;
+        b.box((span(1)-span(-1))*.5,ceiling+h*.5,0,p.half*2+span(-1)+span(1),h,.541,0xbfb9ae,S.stone);
         for(let k of [-1,1]){
-          b.box(k*(p.half+.146),ceiling*.5,0,.32,ceiling,.61,0xbab7ab,S.stone);
+          b.box(k*(p.half+span(k)*.5),ceiling*.5,0,span(k),ceiling,.61,0xbab7ab,S.stone);
           if(!walk&&!santos){
             b.box(k*(p.half-.059),.939,.32,.153,1.79,.138,0xffd052);
             for(let j=0;j<4;j++)b.box(k*(p.half-.057),.175+j*.465,.397,.169,.217,.04,0x333333);
           }
         }
         if(santos){
-          const y=ceiling+h*.5;
+          const y=ceiling+Math.min(h*.5,h-.52);
           b.box(0,y,.287,6.17,1.029,.073,0xf5f2ea);
           for(const k of [-1,1]){
             circle(b,1.911*k,y,.331,.424,0xb92222,28);
@@ -291,8 +301,9 @@ function tunnel(b,w,s,detail){
           }
         }else if(!walk){
           if(via||route.road.name==='Circular Norte de Braga'){
-            b.box(0,ceiling+.41,.309,p.half*1.84,.721,.089,0x18272e);
-            label(b,0,ceiling+.411,.36,p.half*1.73,.445,via?48:50);
+            const y=ceiling+Math.min(.41,h-.37);
+            b.box(0,y,.309,p.half*1.84,.721,.089,0x18272e);
+            label(b,0,y,.36,p.half*1.73,.445,via?48:50);
           }
           b.box(0,ceiling-.22,.23,.755,.397,.14,0x232e32);
           for(let sign of [-1,1])b.box(sign*.18,ceiling-.22,.347,.101,.121,.092,0x5ae289,S.lamp);
