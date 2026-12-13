@@ -21,6 +21,8 @@ async function create(options={}){
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   page.on('request',req=>{if(/^https?:/.test(req.url()))requests.push(req.url())});
+  // Only scripted inputs should move the player in these keyboard/touch tests.
+  await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
   await page.goto(url,{timeout:60000});
   await ready(page);
   return page;
@@ -459,6 +461,13 @@ async function campus(){
   await key('m');await click('[data-region="tecmaia"]');
   assert.ok(await p.evaluate(()=>debugGame.w.region==='braga'&&!debugGame.hud.map.local&&
     debugGame.hud.map.pins.every(p=>p.l.region==='tecmaia')));
+  assert.ok(await p.isVisible('#campusSources')&&!await p.isVisible('#bragaSources'));
+  const [x,y]=await p.evaluate(()=>{
+    const map=debugGame.hud.map;
+    return map.project(map.w.byId.get('critical'));
+  });
+  await p.locator('#bigMap').click({position:{x,y}});
+  assert.equal(await p.evaluate(()=>debugGame.hud.selection?.id),'critical');
   await p.locator('#search').fill('critical');
   await click('[data-place="critical"]');
   assert.equal(await p.locator('#placeCard [data-action="route"]').count(),0);
@@ -468,6 +477,14 @@ async function campus(){
     const g=debugGame;
     return g.w.region==='tecmaia'&&!g.jobs.target&&!g.nav.route.length&&g.hud.radar.w===g.w&&
       g.info().triangles>5000&&g.w.contains(g.driver.car.x,g.driver.car.z);
+  }));
+  await key('m');await click('[data-place="patio"]');await click('#placeCard [data-action="route"]');
+  assert.ok(await p.evaluate(()=>debugGame.nav.target.id==='patio'&&debugGame.nav.route.length>2));
+  await key('m');await click('[data-place="patio"]');await travel();
+  await p.waitForFunction(()=>debugGame.jobs.visits.has('patio'));
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame,q=g.byId.patio;
+    return Math.hypot(g.driver.p.x-q.x,g.driver.p.z-q.z)<1;
   }));
   await key('m');await click('[data-place="adidas"]');await click('#placeCard [data-action="route"]');
   assert.ok(await p.evaluate(()=>debugGame.nav.target.id==='adidas'&&debugGame.nav.route.length>2));
@@ -480,6 +497,7 @@ async function campus(){
       g.data.stage===1&&g.jobs.visits.has('critical')&&!g.jobs.target;
   }));
   await key('m');await click('[data-region="braga"]');
+  assert.ok(await p.isVisible('#bragaSources')&&!await p.isVisible('#campusSources'));
   await p.locator('#search').fill('shuttle');await click('[data-place="shuttle"]');await travel();
   await p.waitForFunction(()=>debugGame.shuttle?.destination==='TecMaia');
   await key('f');await p.waitForFunction(()=>debugGame.w.region==='tecmaia');

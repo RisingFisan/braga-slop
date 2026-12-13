@@ -56,7 +56,7 @@ export class HUD{
         '<label id="searchBox">'+icon('search',18)+'<input autocomplete="off" type="search" placeholder="Place, business or street" aria-label="Place, business or street" id="search"></label></div><div id="mapFilters"></div><div class="scroll" id="places"></div></div>',
       '<div id="mapBox"><canvas id="bigMap" aria-label="Interactive city map"></canvas><div class="mapTools">'+btn('in','plus','Zoom in')+btn('out','minus','Zoom out')+btn('locate','locate','Recenter on player')+btn('fit','full','Show whole city')+'</div>',
       '<details id="mapLegend" class="scroll"><summary>'+icon('map',16)+'Map key'+icon('chevron',14)+'</summary>'+mapKey()+'</details>',
-      '<span id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Microsoft · Mapzen</span>',
+      '<span id="credits">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <span id="bragaSources">Microsoft · Mapzen</span><a id="campusSources" hidden href="https://mapterhorn.com/attribution/#pt" target="_blank" rel="noopener">DGT · Mapterhorn</a></span>',
       '<div id="placeCard" hidden></div></div></section>',
       '<section id="subPane" hidden></section><footer id="footer"></footer></div></div><div id="flash"></div>'
     ].join('');
@@ -460,6 +460,8 @@ export class HUD{
     this.group='all';this.hub=null;c.search.value='';c.places.scrollTop=0;
     for(const node of c.regions.children)node.setAttribute('aria-pressed',String(node.dataset.region===id));
     fill(c.mapTitle,this.lang.text(id==='tecmaia'?'Campus map':'City map'));
+    c.bragaSources.hidden=id==='tecmaia';
+    c.campusSources.hidden=id!=='tecmaia';
     c.mapFilters.classList.toggle('campus',id==='tecmaia');
     this.placeList();
     if(!this.map.local||id==='tecmaia'){this.map.fit();return}
@@ -587,8 +589,9 @@ export class HUD{
       (data.vibration?'<button class="setting" data-action="connectUSB"><span>Connect DualSense USB</span><b>'+icon('chevron',13)+'</b></button>'+
         '<p id="rumbleStatus" role="status" hidden></p>':'')+
       '</div></div></section>'+
-      '<details><summary>About the city &amp; credits</summary><p>An original open-world interpretation of Braga. The street network, building footprints and terrain come from geographic data. Buildings, outdoor landmarks, trees, vehicles and people are stylised reconstructions. The model simplifies slopes, tunnels, road access and building interiors. It is designed for play.</p>'+
+      '<details><summary>About the city &amp; credits</summary><p>Explore Braga and TecMaia in a stylised open world. The streets, buildings and terrain draw on geographic data. Slopes, access and interiors are simplified for play.</p>'+
       '<p><a target="_blank" rel="noopener" href="https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d">Fonte: Direção-Geral do Território (DGT)</a> · Ortofotos 25 cm, Portugal Continental 2025 · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Roofs, kerbs and planting interpreted and simplified for play.</p>'+
+      '<p>TecMaia · <a target="_blank" rel="noopener" href="https://mapterhorn.com/attribution/#pt">Direção-Geral do Território (DGT) · Mapterhorn</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Elevation samples resampled and graded for the park roads, courtyards and sports fields.</p>'+
       '<p><a target="_blank" rel="noopener" href="https://eubucco.com/data/download/v0.2">EUBUCCO v0.2 · Norte</a> (ODbL) · Supplemental floor counts are estimates.</p>'+
       '<p>Map data © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via OpenStreetMap France. Additional building footprints © Microsoft, CDLA Permissive 2.0. Elevation from Mapzen Terrain Tiles, including European Union Copernicus EU-DEM. Landmark research from <a target="_blank" rel="noopener" href="https://visitbraga.travel/">Visit Braga</a>. Built with Three.js, Earcut and fflate. Manrope and Barlow Condensed fonts licensed under the SIL OFL.</p>'+
       '<div class="actions">'+action('licenses','License texts','save')+action('database','Map database','save')+'</div></details></div>';

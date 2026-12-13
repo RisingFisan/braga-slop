@@ -140,6 +140,7 @@ function pavilion(b,w,door){
     // Low metal picnic tables beside the garden, clear of the main door.
     for(const [u,v] of [[-8.254,2.967],[-12.277,3.456],[7.344,3.942]]){
       const lo=localFloor(b,w,u,v);
+      b.prop?.('picnicTable',u,lo,v);
       b.box(u,lo+.769,v,1.823,.063,.723,metal);
       for(const s of both){
         b.box(u,lo+.457,v+s*.674,1.823,.058,.278,metal);

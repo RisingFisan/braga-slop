@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {DoubleSide,MeshBasicMaterial,Raycaster,Vector3} from 'three';
 import {TecMaia} from '../src/world/tecmaia.js';
 import {angle,blocks,campusPlaces,courts,lanes,origin,parking,stride,xy,inbound} from '../src/world/sites/tecmaia.js';
-import {criticalFrame,receptionLevel,stairFoot,treads,yardBridge} from '../src/world/sites/critical.js';
+import {criticalFrame,lightwell,receptionLevel,stairCore,stairFoot,treads,yardBridge} from '../src/world/sites/critical.js';
 import {nearShuttle,outbound,minhoStop} from '../src/world/sites/shuttle.js';
 import {Driver} from '../src/game/drive.js';
 import {campusBuilding} from '../src/landmarks/tecmaia.js';
@@ -38,6 +38,28 @@ test('campus destinations have clear approaches, connected routes and local park
       for(let i=1;i<path.length;i++){
         assert.ok(router.lineClear(path[i-1],path[i],.31,Infinity),p.name+' → '+dest.name);
       }
+    }
+  }
+});
+
+test('arrival cars leave the steps clear and park on the accessible side of the courtyard',()=>{
+  const router=new Router(w),spec=MODELS[0],parks=new Map();
+  for(const p of campusPlaces)parks.set(p.id,findParking(w,p,spec,[],false,true));
+  for(const id of ['critical','patio','adidas','tecmaia']){
+    const bay=parks.get(id);
+    assert.ok(w.streetParking.query(bay.x,bay.z,.01).length,id+' should use a marked bay');
+    const occupied={...bay,spec,root:{visible:true},y:w.floor(bay.x,bay.z)};
+    const alternate=findParking(w,campusPlaces.find(p=>p.id===id),spec,[occupied],false,true);
+    assert.ok(distance(bay,alternate)>2.5);
+  }
+  assert.ok(distance(parks.get('patio'),point(103,20))<10);
+  assert.ok(distance(parks.get('critical'),critical(14.4,31))>6);
+  for(const [from,a] of parks)for(const [to,b] of parks){
+    if(from===to)continue;
+    const path=router.route(a,b,true);
+    assert.ok(path.length>1&&distance(path.at(-1),b)<.1);
+    for(let i=1;i<path.length;i++){
+      assert.ok(router.lineClear(path[i-1],path[i],1.03,Infinity),from+' → '+to);
     }
   }
 });
@@ -154,13 +176,28 @@ test('Critical reception has a continuous turning stair and a closed office thre
   const door=critical(10.64,20);
   assert.ok(w.blocked(door.x,door.z));
   assert.equal(w.byId.get('reception').place.id,'critical');
+  for(const area of [stairCore,lightwell]){
+    const p=critical(area.x,area.z);
+    assert.ok(w.blocked(p.x,p.z,.39),'flight must not land in an enclosed space');
+    const pin=w.openAt(p.x,p.z,.5);
+    assert.ok(!w.blocked(pin.x,pin.z,.5)&&distance(pin,p)>area.width/2);
+  }
 });
 
 test('the walking route runs beneath the actual upper wing to the Mon Bistrot yard',()=>{
   const start=campusPlaces.find(p=>p.id==='critical'),end=campusPlaces.find(p=>p.id==='patio');
-  const path=new Router(w).route(start,end,false);
+  const router=new Router(w),path=router.route(start,end,false);
   const {x,z}=critical(32.23,yardBridge.z);
-  assert.ok(path.some((p,i)=>i&&dSegment2(x,z,p.x,p.z,path[i-1].x,path[i-1].z)<.1));
+  const pavement=critical(29,26.8);
+  for(const trip of [path,router.route(end,start,false)]){
+    assert.ok(trip.some((p,i)=>i&&dSegment2(pavement.x,pavement.z,p.x,p.z,trip[i-1].x,trip[i-1].z)<.1),
+      'use the pavement along Rua do Saber');
+  }
+  for(const source of campusPlaces){
+    if(source===end)continue;
+    const route=router.route(source,end,false);
+    assert.ok(route.some((p,i)=>i&&dSegment2(x,z,p.x,p.z,route[i-1].x,route[i-1].z)<.1),source.name);
+  }
   for(const fps of [15,30,60,144]){
     walk(path,fps);
     walk([...path].reverse(),fps);

@@ -23,15 +23,22 @@ export const criticalBlocks=[
 ].map(([id,left,right,back,front,height])=>{
   const [x,z]=criticalFrame((left+right)/2,(back+front)/2);
   const width=right-left,depth=front-back,a=criticalAngle;
-  return {id,x,z,width,depth,height,a,ring:rect(x,z,width,depth,a),placeId:'critical',
+  const placeId=id==='patioLink'||id==='southLink'?'patio':'critical';
+  return {id,x,z,width,depth,height,a,ring:rect(x,z,width,depth,a),placeId,
     hall:{left,right,back,front}};
 });
+
+// Two of the three gables carry on over the raised rear loading bay.
+export const loadingHall=criticalBlocks.find(b=>b.id==='loading').hall;
+export const serviceBins=[[-28.46,-30.58,0x307673],[-30.04,-30.58,0x43698b]];
 
 // From the public walk beside the west gable, through the open ground
 // floor of the short link, then left around the corner into the café yard.
 export const yardWalk=[96,55,...[[32.23,-7],[32.23,-12.85],[30.94,-15.42],[22,-15.42],
   [17.6,-15.42],[17.6,-21],[17.6,-25.23],[13,-25.23]].flatMap(p=>criticalFrame(...p))];
-export const yardBridge={x:32.71,z:-10.771,width:6.33,depth:3.865,soffit:4.32};
+// Carry the roof into the angled wall of the lab at both ends of the joint.
+export const yardBridge={x:33.15,z:-10.771,width:7.21,depth:3.865,soffit:4.32};
+export const yardSign={x:38.2,z:25.48,width:2.69};
 export const yardHedges=[
   [23.84,-17.11,9.23,.71],[19.65,-20.3,.77,5.77],[16.18,-28.43,.78,3.98],
   [9.07,-27.3,9.1,.76],[13.31,-30.07,.75,5.55],[4.54,-21.95,.76,6.92]
@@ -42,6 +49,10 @@ export const yardHedges=[
 export const stairFoot=criticalFrame(14.4,26.3);
 const minU=criticalFrame(16,20)[0],maxU=criticalFrame(9,27)[0];
 export const stairRise=.16,receptionLevel=14*stairRise;
+// These spaces are enclosed on every side. Exclude them from map pins
+// and landings so the player always has a path back to the public walk.
+export const lightwell={x:5.8,z:3.75,width:6.8,depth:15.7};
+export const stairCore={x:11.065,z:24.365,width:3.99,depth:3.05,height:2.37};
 export const treads=[];
 for(let i=0;i<10;i++)treads.push([13.2,15.6,26.3-(i+1)*.36,26.3-i*.36,(i+1)*stairRise]);
 treads.push([13.2,15.6,20.2,22.7,10*stairRise]);

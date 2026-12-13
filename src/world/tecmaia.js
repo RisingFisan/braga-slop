@@ -5,10 +5,11 @@ import {Paving,attributes} from './paving.js';
 import {Spatial} from './spatial.js';
 import {shuttleCollisions} from './sites/shuttle.js';
 import {campusHeight,campusFloor,grade} from './sites/tecmaiaTerrain.js';
-import {criticalFrame,criticalAngle,stairFoot,stairWalls,yardBridge,yardHedges} from './sites/critical.js';
+import {criticalFrame,criticalAngle,lightwell,receptionLevel,serviceBins,stairCore,stairFoot,stairWalls,
+  yardBridge,yardHedges,yardSign} from './sites/critical.js';
 import {dist2,extents,frame,nearest,pointInRing,rect} from '../core/math.js';
 import {xy,angle,transform,perimeter,blocks,courts,lanes,streetLabels,buildingLabels,parking,stride,terraces,furniture,
-  inbound,campusPlaces} from './sites/tecmaia.js';
+  entranceWall,matchpointBalls,matchpointFlags,woods,inbound,campusPlaces} from './sites/tecmaia.js';
 
 // Offset neighbouring edges together at a corner. Unlike a bounding box,
 // this follows the cut-in at the gate and the bend round the industrial lots.
@@ -66,6 +67,7 @@ export class TecMaia extends World{
       index(this.areas,a);this.allAreas.push(a);
     };
     area(4,perimeter);
+    for(const ring of woods)area(2,ring);
     const bridge=rect(...criticalFrame(yardBridge.x,yardBridge.z),yardBridge.width,yardBridge.depth,criticalAngle);
     this.yardCover={ring:transform(bridge),y:grade(...stairFoot)+.055+yardBridge.soffit};
     area(6,bridge);
@@ -78,6 +80,11 @@ export class TecMaia extends World{
     this.buildObjects();
     for(const [u,v] of terraces)this.solid(...xy(u,v),2.1,2.1,angle,1.1);
     for(const [x,z,w,d] of yardHedges)this.solid(...xy(...criticalFrame(x,z)),w,d,angle+criticalAngle,.82);
+    for(const [x,z] of serviceBins)this.solid(...xy(...criticalFrame(x,z)),1.37,1.02,angle+criticalAngle,1.23);
+    this.solid(...xy(...criticalFrame(yardSign.x,yardSign.z)),yardSign.width,.13,angle+criticalAngle,1.46);
+    for(const {x,z,width,depth,height=receptionLevel} of [lightwell,stairCore]){
+      this.solid(...xy(...criticalFrame(x,z)),width,depth,angle+criticalAngle,height);
+    }
     this.solid(...xy(94.6,88.62),.44,13.41,angle,2.23);
     for(const [x,z,u,v,h,k,w] of stairWalls){
       this.solid(...xy(...criticalFrame((x+u)/2,(z+v)/2)),Math.hypot(u-x,v-z)+w,w,
@@ -88,12 +95,15 @@ export class TecMaia extends World{
       this.solid(...xy(-55+s*25.4,-71.4),14.4,.09,angle,1.17);
       for(const x of [42,126])this.solid(...xy(x+s*18,-72.48),16,1.05,angle,.87);
     }
-    this.solid(...xy(-17,-87),2,2,angle,2.56);
+    for(const [x,z,r] of matchpointBalls)this.solid(...xy(x,z),2*r,2*r,angle,2*r+.43);
+    for(const [x,z] of matchpointFlags)this.solid(...xy(x,z),.13,.13,angle,6.6);
     for(let i=0;i<5;i++)this.solid(...xy(-41+i*2.51,38.3),.12,.12,angle,9.7);
     for(const [x,z,width] of courts.slice(1))this.solid(...xy(x,z),width-2.56,.09,angle,1.08);
     this.solid(...xy(0,0),1.23,1.23,angle,11.9);
     this.solid(...xy(19,111),3.7,1,angle,4.8);
     this.solid(...xy(11.7,147),12.8,.2,angle,1.13);
+    const wall=entranceWall;
+    this.solid(...xy(wall.x,wall.z),wall.width,wall.depth,angle,wall.height);
     shuttleCollisions(this,inbound);
     for(let i=0,j=perimeter.length-2;i<perimeter.length;j=i,i+=2){
       const x=perimeter[i],z=perimeter[i+1],u=perimeter[j],v=perimeter[j+1];
@@ -113,6 +123,16 @@ export class TecMaia extends World{
     this.entry=campusPlaces[0];
     const [x,z]=xy(-70,4);
     this.landingPad={x,z,a:angle};
+  }
+  arrivalBays(pos){
+    // The closest road to the café is behind the hall. Use the spaces
+    // at the foot of the covered walk instead, on the Rua do Saber side.
+    const patio=campusPlaces.find(p=>p.id==='patio');
+    const [x,z]=dist2(pos.x,pos.z,patio.x,patio.z)<4?xy(103,20):[pos.x,pos.z];
+    const cost=q=>dist2(x,z,q.x,q.z);
+    return this.streetParking.query(x,z,20)
+      .filter(q=>cost(q)>3.4**2&&cost(q)<20**2&&this.clearance(x,z,q.x,q.z,1.08)>.98)
+      .sort((a,b)=>cost(a)-cost(b));
   }
   height(x,z){return campusHeight(x,z)}
   floor(x,z){return campusFloor(x,z)}

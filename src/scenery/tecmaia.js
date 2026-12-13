@@ -4,8 +4,8 @@ import {words} from '../render/lettering.js';
 import {gridCut} from './streets.js';
 import {stem,clump} from './foliage.js';
 import {parasol} from './props.js';
-import {angle,origin,blocks,lanes,perimeter,parking,stride,courts,terraces} from '../world/sites/tecmaia.js';
-import {criticalFrame,criticalAngle,yardHedges} from '../world/sites/critical.js';
+import {angle,origin,blocks,entranceWall,lanes,perimeter,parking,stride,courts,terraces} from '../world/sites/tecmaia.js';
+import {criticalFrame,criticalAngle,yardHedges,yardSign} from '../world/sites/critical.js';
 import {grade,step,left,right,back,front} from '../world/sites/tecmaiaTerrain.js';
 
 const asphalt=0x575e62,paint=0xeee9d9,white=0xf9f8ef,grey=0x929692,concrete=0xc4c3b9,iron=0x384849,steelGrey=0x859391,
@@ -119,7 +119,21 @@ function genesisYard(b){
     patch(b,14.57,-15.42,13.43,2.19,.037,concrete,S.slabs,2.48);
     patch(b,32.25,-9.6,5.51,9.32,.037,concrete,S.slabs,2.48);
     patch(b,32.32,-14.32,6.17,4.28,.038,concrete,S.slabs,2.48);
+    const {x,z,width}=yardSign;
+    b.in(x,grade(...criticalFrame(x,z)),z,0,()=>{
+      for(const s of both)b.box(s*1.21,.51,0,.072,1.35,.094,iron);
+      b.box(0,1.03,0,width,.89,.124,navy);
+      b.box(0,1.49,0,width+.035,.046,.16,teal);
+      words(b,0,1.251,.071,2.42,.156,'↑  PÁTIO DO GÉNESIS',white,1);
+      b.panel(0,1.024,.071,2.4,.011,steelGrey);
+      words(b,0,.815,.071,2.43,.144,'←  Critical Manufacturing',white,1);
+    });
     patch(b,11.86,37.48,10.36,5.41,.03,concrete,S.slabs,2.48);
+    // The goods yard is uphill from reception on Rua do Conhecimento.
+    pave(b,[[-38,-29.65],[-17.85,-29.65],[-17.85,-44.71],[-38,-36.9]],.026,0x949591,S.interlock,3.8);
+    patch(b,-26.4,-30.77,17.2,2.21,.029,concrete,S.slabs,2.36);
+    patch(b,-32.67,-34.42,3.94,5.12,.032,0x818586,S.interlock,2.8);
+    for(const s of both)patch(b,-32.67+s*2.03,-34.42,.093,5.14,.041,paint);
     for(const [x,z,w,d] of yardHedges){
       const n=Math.ceil(Math.max(w,d)/.74);
       for(let j=0;j<n;j++){
@@ -200,6 +214,25 @@ function roundabout(b){
   }
 }
 function signs(b){
+  const {x,z,width:w,depth:d,height:h}=entranceWall;
+  b.in(x,grade(x,z),z,0,()=>{
+    const rust=0x8c412b;
+    b.box(0,h/2-.23,0,w,h+.46,d,0xd7cab0,S.limestone,2.4);
+    b.box(0,h+.062,0,w+.18,.145,d+.14,white);
+    for(const a of [0,pi])b.in(0,0,0,a,()=>{
+      const face=d/2+.033;
+      for(let i=-4;i<=4;i++)b.panel(i*w/9,1.42,face-.024,.019,3.38,0xb7ac98);
+      for(const y of [.76,1.54,2.32])b.panel(0,y,face-.024,w,.021,0xb7ac98);
+      for(const s of both){
+        b.box(-2.39+s*.98,1.48,face,.257,1.72,.092,rust);
+        b.beam([-3.37,1.48+s*.86,face],[-1.41,1.48+s*.86,face],.257,.092,rust);
+      }
+      b.box(-1.86,1.48,face,1.17,.234,.098,rust);
+      words(b,-2.085,1.99,face+.058,.83,.183,'MAIA',rust,1,1);
+      words(b,1.36,1.93,face,4.14,.65,'TECMAIA',rust,1);
+      words(b,1.181,1.04,face,3.755,.645,'PARQUE',rust,1,2);
+    });
+  });
   b.in(19,grade(19,111),111,0,()=>{
     b.box(0,2.48,0,3.75,4.93,.74,navy);
     b.box(-1.75,2.48,.382,.23,4.93,.091,teal);
@@ -263,21 +296,98 @@ function hillside(b){
   }
 }
 
-// Context beyond the fence is scenery only. The industrial street ring,
-// loading sheds and wooded horizon have no nodes in the playable graph.
-export function surroundings(b){
-  hillside(b);
-  const r=rng(2134);
-  for(const path of [[-690,162,700,162],[-640,-124,700,-124],[-183,-349,-183,318],[299,-410,299,375],
-    [11,153,11,230],[-5,-124,-5,-111],[-175,96,-10,96,0,107,0,162]]){
+// Low-detail scenery outside the park. These streets and industrial lots
+// have no nodes or destinations in the playable network.
+function perimeterRoads(b){
+  for(const path of [[-690,235,-211,185,-81,163,27,161,192,159,378,150,424,125,640,123],
+    [-640,-196,-330,-192,-175,-125,-160,-122,421,-119,660,-119],
+    [-181,-125,-182,75,-173,105,-166,177],[-69,163,-69,92],
+    [11,153,11,174,17,278,416,271],[-5,-121,-5,-111],[199,40,340,102,396,127,406,136]]){
     segments(b,path,len=>{
-      patch(b,len/2,0,len,14,.023,concrete,S.slabs);
-      patch(b,len/2,0,len,9.4,.032,asphalt,S.asphalt);
+      patch(b,len/2,0,len+3,14,.023,concrete,S.slabs);
+      patch(b,len/2,0,len+2.6,9.4,.032,asphalt,S.asphalt);
       for(let i=1;i<len;i+=8)patch(b,i,0,3.68,.17,.047,paint);
     });
   }
+  disc(b,189,35,10.98,.034,asphalt,S.asphalt);
+  disc(b,189,35,6.32,.041,concrete,S.slabs);
+  disc(b,189,35,5.51,.049,0x809144,S.grass);
+}
+function neighbours(b){
+  patch(b,61,177,49,17,.022,grey,S.interlock,4);
+  patch(b,-73,217,58,54,.022,0x928977,S.earth,4);
+  patch(b,-104,154,124,10,.022,grey,S.interlock,4);
+  b.in(274,0,63,.414,()=>patch(b,0,0,130,12,.022,grey,S.interlock,4));
+  // The roofline steps down along Rua Engenheiro Sabino Marques.
+  const a=.414;
+  for(let i=0;i<10;i++){
+    const x=221.1+11.85*i,z=31.6+5.21*i,d=8.2+i*4.86;
+    b.in(x,grade(x,z),z,a,()=>{
+      const h=7.1+(i%3)*.52;
+      b.box(0,h/2-1.6,-d/2,12.95,h+3.2,d,0xcac9c2,S.ribbed,4);
+      b.box(0,h,-d/2,12.98,.23,d+.25,i%2?0xa5aaab:0xbfc4c1);
+      b.panel(-2.09,2.1,.063,5.49,4.52,0x797e7e,S.blind);
+      b.panel(3.54,3.07,.063,3.62,1.98,0x486873,S.glass);
+      b.box(0,h-.19,.095,12.96,.52,.33,iron);
+    });
+  }
+  // Near the entrance the staggered JOM halls, solar roof across the
+  // road and three white storage tanks break up the warehouse skyline.
+  for(const [x,z,w,d,h] of [
+    [-148,121,32,58,8],[-105,119,40,60,8],[-25.5,128,53,42,8.34],
+    [-26,100,26,14.2,7.23],[-45,95,20,24,7.49],[-21,182,24,22,6.58],
+    [61,219,43,76,11.31],[142,222,25,64,7.7],[235,204,82,50,9.3],
+    [-143,-174,70,71,7.59],[-88,-154,31,37,8.71],[-30,-196,53,117,8.16],
+    [72,-161,59,39,9.1],[291,-37,41,88,9.5],[357,-44,59,93,13.07]
+  ]){
+    const south=z>160,solar=x===61,jom=x===-25.5;
+    b.in(x,grade(x,z),z,south?pi:0,()=>{
+      b.box(0,h/2-2,0,w,h+4,d,solar?0x797f80:0xc9c9c4,S.ribbed,5.4);
+      b.box(0,h,0,w+.57,.37,d+.57,0xd7d8d1);
+      const spans=Math.ceil(w/12),pitch=w/spans;
+      for(let j=0;j<spans;j++){
+        const u=(j+.5)*pitch-w/2;
+        b.box(u,h+.226,0,pitch-.43,.22,d-.78,solar?0x414f5d:j%2?0xcdcec8:0xb4bdbe,solar?S.solar:S.ribbed,4);
+        b.panel(u,2.39,d/2+.065,pitch*.58,5.3,solar?0x345464:0x708287,solar?S.glass:S.blind);
+      }
+      b.box(0,h-1.29,d/2+.07,w,1.47,.31,0x596875);
+      if(solar||jom){
+        b.box(0,h-.44,d/2+.26,16.9,3.15,.42,solar?iron:0xa93f31);
+        words(b,0,h-.46,d/2+.492,13.28,1.88,solar?'PROZIS':'JOM',white,1,1);
+      }
+      if(jom)b.in(w/2,0,0,-pi/2,()=>{
+        for(let i=-3;i<=3;i++){
+          b.box(6*i,5.95,.069,5.57,1.24,.15,steelGrey);
+          for(let j=-1;j<=1;j++)b.panel(6*i+j*1.83,5.96,.156,1.77,1.1,0x395359,S.glass);
+          b.box(6*i+2.94,3.35,.122,.161,9.78,.207,white);
+        }
+      });
+    });
+  }
+  for(let i=0;i<6;i++){
+    const z=110+i*6.79,y=grade(4.37,z);
+    stem(b,[4.37,y-.2,z],[4.37,y+5.23,z],.18,.114,0x5c4236);
+    clump(b,4.37,y+4.82,z,2.4,3.14+i%3*.56,2.9,0x537239,56+i,8,5);
+  }
+  for(const [u,v] of [[-85,205],[-61,205],[-73,227]])b.in(u,grade(u,v),v,0,()=>{
+    b.cyl(0,4.2,0,10.92,10.92,11.6,0xb7b9b8,24);
+    b.cyl(0,10.41,0,2.35,11.07,.96,white,24);
+    for(let i=0;i<4;i++)b.cyl(0,1.6+i*2.7,0,11.06,11.06,.18,white,24);
+  });
+  const r=rng(232);
+  for(const [x,z,w,d,n] of [[184,-169,146,69,55],[-225,48,37,111,19],[349,119,56,17,8],[111,210,28,63,12]]){
+    for(let i=0;i<n;i++){
+      const u=x+(r()-.5)*w,v=z+(r()-.5)*d,y=grade(u,v),h=7+r()*8;
+      stem(b,[u,y-.3,v],[u,y+h*.68,v],.32,.18,0x584236);
+      clump(b,u,y+h*.68,v,5.86,h*.51,5.64,i%2?0x466433:0x607a3b,i+170,6);
+    }
+  }
+}
+export function surroundings(b){
+  hillside(b);perimeterRoads(b);neighbours(b);
+  const r=rng(2134);
   for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
-    if(i>=-2&&i<=2&&j>=-1&&j<=1)continue;
+    if(i>=-2&&i<=2&&j>=-2&&j<=2||i===3&&Math.abs(j)<=1)continue;
     const x=i*113+52,z=j*110;
     if(r()<.34){
       for(let k=0;k<8;k++){

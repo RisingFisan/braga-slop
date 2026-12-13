@@ -5,6 +5,7 @@ import {curtain,roofServices,slidingDoors,railing} from '../scenery/modernkit.js
 import {planter} from '../scenery/props.js';
 import {clump} from '../scenery/foliage.js';
 import {grade} from '../world/sites/tecmaiaTerrain.js';
+import {matchpointBalls,matchpointFlags} from '../world/sites/tecmaia.js';
 import {criticalHall} from './critical.js';
 
 const white=0xf2f1e9,pearl=0xdedfdc,steel=0x9ca9ad,ink=0x182329,black=0x10181e,
@@ -51,6 +52,37 @@ function stripes(b,x,y,z,h,c){
   }
 }
 
+function matchpointGarden(b){
+  // Coloured chevrons wrap the curved surface of the two football sculptures.
+  for(const [x,z,r] of matchpointBalls)b.in(x,grade(x,z),z,0,()=>{
+    b.cyl(0,.172,0,.81*r,.9*r,.522,ink,18);
+    b.ell(0,.42+r,0,r,r,r,white,28,18);
+    const palette=[0x158e87,ink,0x457dab,ink,0xd73078];
+    for(let i=0;i<5;i++){
+      const sign=i%2?1:-1;
+      function point(j,k){
+        const lat=k*.134;
+        const a=i*pi*.4+.407*Math.abs(lat-.212*sign)+j*.086;
+        const s=r*1.013*Math.cos(lat);
+        return [s*Math.sin(a),.42+r+r*1.013*Math.sin(lat),s*Math.cos(a)];
+      }
+      for(let j=0;j<palette.length;j++)for(let k=-8;k<8;k++){
+        b.face(point(j,k),point(j+1,k),point(j+1,k+1),point(j,k+1),palette[j]);
+      }
+    }
+  });
+  const colours=[white,0x293d81,red,0x167654,0xe9b726,0x1d7aac,white,red];
+  for(const [i,[x,z]] of matchpointFlags.entries())b.in(x,grade(x,z),z,-.83,()=>{
+    b.cyl(0,3.21,0,.032,.069,6.83,steel,7);
+    b.cyl(0,.21,0,.167,.246,.45,pearl,8);
+    const tip=t=>[t*1.72,6.46-.18*t,.18*Math.sin(t*7.4+i*.281)];
+    for(let k=0;k<6;k++){
+      const u=k/6,v=(k+1)/6,p=tip(u),q=tip(v);
+      b.face([p[0],p[1]-1.13,p[2]],[q[0],q[1]-1.13,q[2]],q,p,colours[i],i?0:S.flag,[u,0,v,0,v,1,u,1]);
+    }
+  });
+}
+
 // Matchpoint: a white structural grid behind blue-green glass, with
 // projecting black picture frames and graphics applied to the south panes.
 function matchpoint(b,{width:w,depth:d,height:h}){
@@ -76,34 +108,44 @@ function matchpoint(b,{width:w,depth:d,height:h}){
         else b.panel(x-pitch/2,base+1.84,.028,.041,3.68,steel);
       }
       const y=base+3.64;
-      b.box(0,y,-.035,width+.69,.44,1.05,black);
-      b.box(0,y-.25,.324,width+.68,.073,.29,steel);
-      b.box(0,y+.213,.352,width+.68,.06,.231,0x475159);
+      b.box(0,y,-.035,width+.39,.43,.63,black);
+      const count=side%2?3:8;
+      for(let j=0;j<count;j++){
+        const u=((j+.5)/count-.5)*width;
+        b.box(u,y,.62,width/count-.37,.137,1.31,pearl,S.stone,3.6);
+      }
     }
     b.box(0,.49,.041,width,.98,.17,white,S.stucco);
     for(const s of both)b.box(s*(width/2-.116),9.65,.145,.32,11.86,.37,black);
     if(front){
-      for(const [i,line,span] of [[0,'THROUGH SPORT',26],[1,'WE HAVE THE POWER',33],[2,'TO CHANGE LIVES',27]]){
-        words(b,-6.8,13.55-i*3.86,.236,span,2.54,line,0xf5f8ee,0,3.9);
+      // Only the last word of each line leans forward.
+      const italic={panel(x,y,z,w,h,col,tex,u,v,p,q){
+        const k=h*.084;
+        b.face([x-w/2-k,y-h/2,z],[x+w/2-k,y-h/2,z],[x+w/2+k,y+h/2,z],[x-w/2+k,y+h/2,z],
+          col,tex,[p,q,p+u,q,p+u,q+v,p,q+v]);
+      }};
+      for(const [i,left,right,w1,w2] of [[0,'THROUGH','SPORT',13.7,9.78],[1,'WE HAVE THE','POWER',21.16,10.48],[2,'TO CHANGE','LIVES',17.12,8.94]]){
+        const y=13.54-i*3.86;
+        words(b,-(w2+1.3)/2,y,.236,w1,2.95,left,white,0,2.8);
+        words(italic,(w1+1.3)/2,y,.236,w2,2.95,right,white,0,2.8);
       }
-      b.box(20,9.71,.51,8.5,11.44,.22,ink);
-      stripes(b,20.56,9.76,.639,3.14,white);
-      words(b,20,8.13,.641,6,1.32,'adidas',white,1,-1.4);
+      for(const s of both){
+        b.box(s*19.33,1.11,.151,29.28,2.34,.31,white,S.stucco);
+        for(let i=1;i<10;i++)b.panel(s*(4.71+i*2.92),1.116,.315,.017,2.27,steel);
+      }
+      stripes(b,7.53,1.36,.346,1.21,ink);
+      words(b,7.33,.82,.348,2.62,.572,'adidas',ink,1,-1.4);
       b.box(0,1.85,.126,9.31,3.69,.25,black);
       curtain(b,0,.095,.284,8.93,3.27,8,1,steel,0x285365);
       b.in(0,0,.257,0,()=>entrance(b,4.02,white));
-      words(b,0,3.88,.515,8.1,.29,'MATCHPOINT',white,1,10);
+      b.box(0,3.87,1.313,7.1,.46,.085,ink);
+      words(b,0,3.87,1.364,6.5,.29,'MATCHPOINT',white,1,10);
       for(const s of both){
         bed(b,11.6*s,2.53,11,30+s);
         railing(b,s*25.4,.15,2.6,14.4,1.01,steel);
       }
     }else if(side===3){
       slidingDoors(b,0,.065,.071,3.61,2.93,white);
-      b.cyl(0,.25,4,1.15,1.24,.49,white,16);
-      b.ell(0,1.49,4,1.07,1.07,1.07,white,16,10);
-      for(let i=0;i<5;i++)b.in(0,1.49,4,i*pi*.4,()=>{
-        b.poly([[-.21,-.26],[.21,-.26],[.36,.1],[0,.34],[-.36,.1]],1.008,.04,i%2?0x1d8da0:ink);
-      });
     }
   });
   roof(b,w,h,d);
@@ -230,13 +272,20 @@ function industrial(b,{id,width:w,depth:d,height:h}){
   if(!gate&&w>15)roofServices(b,0,h,-3,0,2);
   if(gate){
     b.box(0,3.33,0,11.1,.31,7.33,teal);
-    words(b,0,3.35,3.68,4.7,.214,'TECMAIA  ·  PORTARIA',white,1,4);
-    for(const s of both)b.box(s*4.64,1.04,0,3.59,.16,.13,red);
+    for(const s of both){
+      b.in(0,0,0,s===1?0:pi,()=>words(b,0,3.35,3.68,4.7,.214,'TECMAIA  ·  PORTARIA',white,1,4));
+      b.box(s*4.64,1.04,0,3.59,.16,.13,white);
+      for(let j=0;j<5;j++)b.box(s*(3.28+j*.69),1.04,0,.353,.17,.138,red);
+      b.box(s*3,.525,0,.292,1.25,.331,teal);
+      b.box(s*3,1.187,0,.22,.077,.24,0xffbc53,S.lamp);
+      b.box(s*3.64,3.156,0,.115,.049,4.98,0xfff8e6,S.lamp);
+    }
   }
 }
 export function campusBuilding(b,block){
   const {id,x,z,a}=block;
   if(block.hall)return criticalHall(b,block);
+  if(id==='adidas')matchpointGarden(b);
   const draw=id==='adidas'?matchpoint:
     ['link','labReturn','rearWing'].includes(id)?yardWing:
     ['evolutis','tecnologias','nonius','business','conference','auditorium'].includes(id)?offices:industrial;

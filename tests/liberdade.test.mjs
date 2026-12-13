@@ -56,6 +56,13 @@ test('the granite seats on Avenida da Liberdade register as stone props',()=>{
   assert.ok(found,'no stoneBench prop was recorded');
 });
 
+test('authored seats, tables, viewers, play frames and fitness gear register props',()=>{
+  const kinds=new Set();
+  for(const site of sites)for(const p of render(site).props||[])kinds.add(p.kind);
+  for(const kind of ['stoneBench','stoneStepSeat','stoneLowSeat','picnicTable','binoculars','playFrame','fitnessFrame','fitnessBars'])
+    assert.ok(kinds.has(kind),kind+' prop was not recorded');
+});
+
 test('both sides of Avenida da Liberdade have upper façades from the gardens to the park',()=>{
   const axis=frame(229.74,0,-Math.atan2(.406361,.913721));
   for(let t=-80;t<=880;t+=80){

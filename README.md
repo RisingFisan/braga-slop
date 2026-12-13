@@ -54,7 +54,7 @@ Choose **Map key** in the top left of the city map to see the symbols for places
 
 Press **M → TecMaia**, select **TecMaia · Portaria** or another campus landmark, then choose **Fast travel**. You can also search for **Shuttle** on the Braga map. Walk up to the open bus door in Minho Center’s car park and press **E** or **F** to arrive at the park entrance. The bus beside the gate takes you back. Switching map tabs alone just changes the map you’re viewing.
 
-The campus has 11 destinations, including Critical Manufacturing at Génesis and Adidas Matchpoint on Rua da Ciência. Explore the exteriors, courtyards, gardens and sports courts inside the fence. The industrial streets beyond it are scenery. Your location and discoveries are saved, and your Braga job resumes on return.
+The campus has 12 destinations. From the gate the road descends about 11 metres to Adidas Matchpoint. Follow Rua do Saber uphill from the roundabout to Critical Manufacturing. Climb the stairs beside the **MOTOS** bay to reception, or follow the side path under the building to the four parasols in **Pátio do Génesis · Mon Bistrot**. The offices are closed. The industrial streets beyond the fence are scenery. Your location and discoveries are saved, and your Braga job resumes on return.
 
 A **gold diamond** shows the next job action, such as a parcel pickup or photo. A **gold pin** shows the waypoint you chose and keeps its destination symbol. Click an empty spot to drop a custom pin. Clear your waypoint to return to the job. The parked vehicle marker shows the vehicle type.
 
@@ -75,7 +75,7 @@ Open **Esc → Settings → Cheats**. Changes apply to the current local game.
 - Check in at a hotel reception and choose one of three rooms. Walk to its numbered door, then press E by the bed to set the time. At a gym, walk up to the treadmill, bike, rowing machine or press. Use E to start. Change pace with W and S, tap E for reps, or hold Space for continuous effort. F steps away.
 - Board the train between Braga and Ferreiros, take the Bom Jesus funicular in either direction, swim at Parque da Ponte, explore the river beach at Prado, or take a postcard with P. The last twelve postcard previews are in Settings.
 - Try **The university bus** for eight stops along TUB line 43. Stop on the correct side facing the direction of travel and press E or O. Wait for boarding before accelerating. **Along the Este** follows the cycle route. **Braga from the air** ends at the hospital helipad. **Two grounds, two goals** uses A and D to aim and E to shoot.
-- The [landmark and job guide](LANDMARKS.md) lists all 105 destinations and 18 jobs. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
+- The [landmark and job guide](LANDMARKS.md) lists all 105 destinations and 18 jobs in Braga, plus the TecMaia stops. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
 
 ## Saves and scope
 

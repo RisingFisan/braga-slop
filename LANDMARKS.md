@@ -1,8 +1,8 @@
-# Places and jobs in Braga
+# Places and jobs in Braga and TecMaia
 
 Press M and type a few letters of a place name. Accents are optional. The map shows a public approach or a good viewpoint. Some sites share a destination, including museum collections in historic buildings. This list uses the English game text. Switch to Português in Settings for the local guide.
 
-## 105 destinations
+## 105 destinations in Braga
 
 | Name | Category | What to look for |
 | --- | --- | --- |
@@ -112,7 +112,26 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Monte do Picoto | Viewpoint | A high viewpoint south of the city centre, above Parque da Ponte. |
 | Ponte do Prado | Viewpoint | A stone bridge over the Cávado between Braga and Vila de Prado. |
 
-## Jobs
+## 12 destinations in TecMaia
+
+Board the shuttle in the Minho Center car park or choose M → TecMaia and fast travel to a campus stop. The shuttle beside the park entrance takes you back to Braga.
+
+| Name | Category | What to look for |
+| --- | --- | --- |
+| TecMaia · Portaria | Transport | The park entrance on Rua Engenheiro Frederico Ulrich. The shuttle beside the gate goes back to Minho Center. |
+| Critical Manufacturing | Business | Take the steps beside the motorcycle bay on Rua do Saber. The blue square marks reception between two wings of Génesis. |
+| Pátio do Génesis · Mon Bistrot | Garden | Follow the path beside Critical Manufacturing under the covered link to find four white parasols in the inner garden. |
+| Adidas · Matchpoint | Business | Four tiers of blue glass overlook Rua da Ciência. Look for the giant lettering across the upper windows. |
+| Rotunda Cidade da Maia | Garden | An umbrella pine marks the junction of Avenida do Parque and Rua do Saber. |
+| TecMaia Business Center | Business | Flagpoles mark the opening into the white courtyard, with the auditorium on the south side. |
+| Edifício Génesis | Business | Low connected wings, planted walks and courtyards recall the park’s industrial origins. |
+| Ténis e Padel | Sport | The courts sit west of the Business Center, across the gardens from the football pitch. |
+| Edifício Evolutis | Business | Bands of coloured sunshades wrap the corner at the west end of Rua da Ciência. |
+| Edifício Tecnologias · Synopsys | Business | Long white bands shade the ribbon windows facing the central car park. |
+| Infineon · Nonius | Business | Blue windows and projecting concrete ledges mark the east end of the row of offices. |
+| Edifício Infineon | Business | A silver-clad building beside the eastern bend of Rua do Conhecimento. |
+
+## Jobs in Braga
 
 Press J to choose a job. Open the map from its card to find the start. The amounts below are first-time payments in game euros. The order and delivery price for Made to order can vary by shop.
 

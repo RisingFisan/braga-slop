@@ -17,6 +17,14 @@ export const perimeter=[
   285,116,282,149,8,154,7,103,-13,86,-150,83,-161,75,-173,36,-168,-34,-162,-65
 ];
 export const inbound=shuttle(xy(28,137),angle+Math.PI/2,'Minho Center');
+export const entranceWall={x:24.6,z:151.3,width:13.9,depth:.58,height:3.18};
+export const matchpointBalls=[[-17.2,-78.44,1.14],[-17.2,-81.58,.74]];
+export const matchpointFlags=Array.from({length:8},(_,i)=>[-13.53,-76.55-i*3.18]);
+export const woods=[
+  [171,-108,223,-108,242,-101,256,-76,255,-48,244,-11,247,6,197,11,190,-12,193,-65,170,-72],
+  [-88,-46,-26,-49,-26,-38,-61,-29,-87,-17],
+  [-94,-6,-82,-6,-52,-18,-39,-18,-40,14,-79,14,-95,6]
+];
 export const spine='Avenida do Parque',north='Rua da Ciência',east='Rua do Saber',south='Rua do Conhecimento';
 // Place the map text on straight runs, rather than across the inside of a bend.
 export const streetLabels={
@@ -29,6 +37,7 @@ export const buildingLabels={
   genesis:['Génesis'],infineon:['Infineon']
 };
 const circle=Array.from({length:16},(_,i)=>[11*Math.cos(i*TAU/16),11*Math.sin(i*TAU/16)]).flat();
+const atSteps=criticalFrame(14.4,26.8),atTurn=criticalFrame(41.47,26.8);
 // Shared axes for road surfaces, traffic, garage placement and directions.
 // Pedestrian paths are kind 8. They connect at the same vertices as the roads.
 export const lanes=[
@@ -53,9 +62,11 @@ export const lanes=[
   ['',3,[-55,-60,-55,-72],8],
   ['',3,[42,-60,42,-72],8],
   ['',3,[126,-60,126,-72],8],
-  ['',3,[103,20,99,31,96,39,96,55],8],
+  ['',3,[103,20,...atTurn,99,31,96,39,96,55],8],
   ['',2.08,yardWalk,8],
-  ['',2.5,[...criticalFrame(14.4,40),...criticalFrame(14.4,31),...stairFoot],8],
+  ['',2.5,[...criticalFrame(14.4,40),...criticalFrame(14.4,31),...atSteps,...stairFoot],8],
+  // Route walkers along the pavement to the turn for the covered passage.
+  ['',1.72,[...atSteps,...atTurn],8],
   ['',3,[202,56,197,78,195,84],8]
 ];
 
@@ -88,6 +99,7 @@ export const parking=[
   [17,-44,13,0],[70,-44,20,0],[130,-44,9,0],[18,-25,14,0],[68,-25,20,0],
   [-5,21,11,Math.PI/2],[5,21,11,Math.PI/2],
   [71,13,10,.408],[...criticalFrame(37,37.3),7,.408],[...criticalFrame(5.8,37.3),12,.408],
+  [...criticalFrame(-20.45,-35.57),4,.408],
   [40,138,18,0],[27,126,22,0],[180,120,23,.408]
 ];
 export const stride=2.74;
@@ -134,8 +146,11 @@ row('tree',-98,12,0,10,7);
 row('tree',26,9,11,0,4);
 row('tree',31,121,11,0,6,0,.72);
 row('tree',123,8,8,3.5,7,0,.86);
-for(const [x,z,k] of [[20.9,23.1,.94],[32,19,.78],[-31.4,24,1.12],[23,-27,.87],[-22,42,.86],[-8,42,.78],[23,42,.76]]){
+for(const [x,z,k] of [[32,19,.78],[23,-27,.87],[-22,42,.86],[-8,42,.78],[23,42,.76]]){
   furniture.push(['tree',...criticalFrame(x,z),0,k]);
+}
+for(const [x,z,k] of [[20.9,23.1,1.15],[-31.4,24,1.04],[33.5,23,.91],[24.8,-29.4,.96]]){
+  furniture.push(['pine',...criticalFrame(x,z),0,k]);
 }
 row('tree',207,53,10,4.32,7,0,.82);
 row('lamp',16,22,0,29,4,Math.PI/2);
@@ -160,7 +175,7 @@ export const campusPlaces=[
   ['tecmaia','TecMaia · Portaria','Transport',23,142,15,112,.043,'The park entrance on Rua Engenheiro Frederico Ulrich. The shuttle beside the gate goes back to Minho Center.'],
   ['critical','Critical Manufacturing','Business',...criticalFrame(14.4,37.9),...criticalFrame(10.6,20.2),.094,'Take the steps beside the motorcycle bay on Rua do Saber. The blue square marks reception between two wings of Génesis.'],
   ['patio','Pátio do Génesis · Mon Bistrot','Garden',...criticalFrame(17.6,-21),...criticalFrame(10,-16.3),.116,'Follow the path beside Critical Manufacturing under the covered link to find four white parasols in the inner garden.'],
-  ['adidas','Adidas · Matchpoint','Business',-53,-44,-51,-75,.153,'Four tiers of blue glass overlook Rua da Ciência. Look for the giant lettering across the upper windows.'],
+  ['adidas','Adidas · Matchpoint','Business',-55,-44,-55,-75,.153,'Four tiers of blue glass overlook Rua da Ciência. Look for the giant lettering across the upper windows.'],
   ['rotunda','Rotunda Cidade da Maia','Garden',-5,16,0,0,.138,'An umbrella pine marks the junction of Avenida do Parque and Rua do Saber.'],
   ['business','TecMaia Business Center','Business',-19,44,-59,45,.11,'Flagpoles mark the opening into the white courtyard, with the auditorium on the south side.'],
   ['genesis','Edifício Génesis','Business',29,15,43,30,.069,'Low connected wings, planted walks and courtyards recall the park’s industrial origins.'],

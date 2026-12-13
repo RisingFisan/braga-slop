@@ -54,6 +54,7 @@ function panorama(b,w){
 const granite=0xb8a58d;
 function binoculars(b,x,y,z,a) {
   b.in(x,y,z,a,()=>{
+    b.prop?.('binoculars',0,0,0);
     b.cyl(0,.087,0,.34,.401,.23,iron,10);
     b.cyl(0,.828,0,.14,.192,1.322,iron,8);
     b.cyl(0,1.397,0,.346,.28,.177,0x717572,10);

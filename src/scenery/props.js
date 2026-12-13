@@ -365,7 +365,9 @@ export class Scenery {
     for(let o of w.furniture?.query(x,z,radius)||[]){
       const d=dist2(x,z,o.x,o.z);
       if(d>radius*radius)continue;
-      if(o.kind==='tree'){
+      if(o.kind==='pine'){
+        this.add('pine',o.x,o.z,o.scale,o.a);
+      }else if(o.kind==='tree'){
         const seed=hash(o.x*93,o.z*7)>>>0;
         const key='treeStreet'+(seed%6);
         this.add(key,o.x,o.z,o.scale,(seed%90)*TAU/90);

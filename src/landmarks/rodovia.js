@@ -851,6 +851,8 @@ function fitness(b,w){
   path(b,surface,[...corners,corners[0]],.097,.177,0x9c5e55);
   b.in(1624.21,0,-204.11,-.736,()=>{
     const f=field(w,1624.21,-204.11,-.736);
+    b.prop?.('fitnessFrame',0,f(0,0,0)[1],0);
+    b.prop?.('fitnessBars',0,f(0,3.8,0)[1],3.8);
     for(let i=0;i<5;i++){
       const x=(i-2)*2.028,h=i<3?2.492:1.55;
       for(let s of both){
@@ -1028,6 +1030,7 @@ function playground(b,w){
   oval(b,g,1711.428,-218.72,.028,.028,13.139,.095,0xcd765f,39);
   for(const [x,z] of [[1704.93,-216.21],[1713.17,-221.81]]){
     b.in(x,w.height(x,z),z,-.459,()=>{
+      b.prop?.('playFrame',0,0,0);
       for(let s of both){
         for(let v of both)b.box(s,1.297,v,.146,2.59,.146,wood);
         b.box(s,2.142,0,.088,.537,2.031,0xe5a239);
@@ -1041,6 +1044,7 @@ function playground(b,w){
   }
   for(let [x,z,a] of [[1692.1,-264.7,-.553],[1696.9,-270.1,-.553]]){
     b.in(x,w.height(x,z),z,a,()=>{
+      b.prop?.('picnicTable',0,0,0);
       b.box(0,.781,0,2.315,.096,.989,wood);
       for(let s of both){
         b.box(0,.429,s*.831,2.244,.131,.342,wood);

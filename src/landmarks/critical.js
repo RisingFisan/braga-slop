@@ -3,7 +3,8 @@ import {tint} from '../render/geometry.js';
 import {lineWidth,regular,words} from '../render/lettering.js';
 import {clump,stem} from '../scenery/foliage.js';
 import {roofServices} from '../scenery/modernkit.js';
-import {criticalAngle,criticalFrame,receptionLevel,stairFoot,stairWalls,treads,yardBridge} from '../world/sites/critical.js';
+import {criticalAngle,criticalFrame,lightwell,loadingHall,receptionLevel,serviceBins,stairCore,stairFoot,
+  stairWalls,treads,yardBridge} from '../world/sites/critical.js';
 import {grade} from '../world/sites/tecmaiaTerrain.js';
 
 const pi=Math.PI,both=[-1,1],white=0xf5f4ed,wall=0xe7e7e1,concrete=0xc9c9c4,aluminium=0xb9c3c6,
@@ -131,6 +132,9 @@ function stairway(b){
     });
   }
   // Plastered wing wall beside the motorcycle bay, with a raking inset.
+  const {x,z,width,depth,height}=stairCore;
+  b.box(x,height/2-.046,z,width,height,depth,wall,S.stucco);
+  b.box(x,height-.063,z,width,.073,depth,concrete,S.stone,2.4);
   b.poly([[6.34,2.37],[9.14,.11],[13.17,.11],[13.17,2.37]],25.93,.27,wall);
   b.box(9.752,2.383,25.906,6.996,.105,.411,white);
   b.beam([6.34,2.34,26.091],[9.14,.11,26.091],.074,.039,aluminium);
@@ -257,8 +261,9 @@ function passage(b){
 }
 
 function courtyard(b){
-  b.in(5.8,receptionLevel,3.75,0,()=>{
-    b.box(0,-.846,0,6.8,1.677,15.7,0xe5e0d6,S.graniteFloor);
+  const {x,z,width,depth}=lightwell;
+  b.in(x,receptionLevel,z,0,()=>{
+    b.box(0,-.846,0,width,1.677,depth,0xe5e0d6,S.graniteFloor);
     b.box(0,.034,0,1.607,.081,15.7,0x92745c,S.woodDeck,2.1);
     b.box(0,.037,5.94,6.8,.089,3.81,0xa58665,S.woodDeck,2.1);
     b.box(-1.861,.037,-1.41,3.05,.092,4.67,0x9d8166,S.woodDeck,2.1);
@@ -322,6 +327,36 @@ function link(b,{left:l,right:r,back,front},entry){
   }
 }
 
+// The service face is almost a storey higher up the hill than the shops.
+function goodsYard(b,left,back){
+  const ground=(x,z)=>grade(...criticalFrame(x,z))-grade(...stairFoot)+.038;
+  for(const [x,w] of [[left+2.35,3.54],[-25.51,2.94],[-20.86,3.82]]){
+    b.in(x,ground(x,back),back,pi,()=>{
+      b.box(0,1.52,.053,w+.29,3.27,.14,graphite);
+      b.box(0,1.5,.137,w,3.14,.051,0x8296a0,S.blind);
+      for(let i=1;i<12;i++)b.box(0,i*.252,.168,w,.021,.022,aluminium);
+      for(const s of both){
+        b.box(s*w/2,1.52,.176,.107,3.23,.154,aluminium);
+        b.panel(s*w*.235,1.96,.183,w*.395,.294,graphite,S.glass);
+        b.box(s*(w/2+.116),.473,.201,.18,1.01,.36,rubber);
+      }
+      b.box(0,3.238,.424,w+.448,.17,1.036,graphite);
+      b.box(0,3.143,.721,1.941,.047,.124,white,S.lamp);
+    });
+  }
+  for(const x of [left+.22,-27.64,-23.48,-18.31])pipe(b,x,back-.166,7.17,2.75);
+  for(const [x,z,col] of serviceBins)b.in(x,ground(x,z),z,pi,()=>{
+    b.box(0,.64,0,1.31,.861,.934,col);
+    b.box(0,1.09,0,1.381,.138,1.031,graphite);
+    b.box(0,1.183,0,1.277,.083,.941,col);
+    b.panel(0,.764,.476,.58,.235,white);
+    for(const s of both){
+      b.box(.582*s,.612,.478,.063,.732,.054,col);
+      for(const t of both)b.cyl(s*.489,.137,t*.348,.098,.098,.237,rubber,7);
+    }
+  });
+}
+
 function loadingBay(b,{left:l,right:r,back,front},id){
   const main=id==='expeditors',side=id==='dispatch',x=(l+r)/2,z=(back+front)/2,w=r-l,d=front-back;
   if(id==='southLink'){
@@ -343,49 +378,47 @@ function loadingBay(b,{left:l,right:r,back,front},id){
       for(let j=-3;j<=3;j++)windowBay(b,j*5.7,4.86,.132,3.923,2.25,3,7);
     });
     windowBay(b,x,3.53,front+.118,3.48,2.11,3,6);
+    goodsYard(b,l,back);
     return;
   }
   const h=7.66,span=10.1;
-  if(main){
-    // The upper floor projects over six shop windows. Each gable has two
-    // pairs of punched windows, with the original blue piers between bays.
-    b.box(x,3.18,z-.59,w,8.93,d-1.18,concrete,S.stucco);
-    b.box(x,5.886,front-.614,w,3.548,1.25,wall,S.stucco);
-    b.box(x,4.1,front-.61,w,.21,1.38,white);
-    for(let j=0;j<6;j++){
-      const u=l+(j+.5)*span/2;
-      for(const s of both)windowBay(b,u+s*.831,5.833,front+.147,1.046,1.44,1,0,.24);
-      b.in(u,0,front-.93,0,()=>{
-        windowBay(b,0,2.374,0,3.994,3.118,4,j%3===2?6:0,.74);
-        for(const s of both)b.box(s*.116,1.886,.112,.033,.525,.047,aluminium);
-        b.box(0,3.88,.17,3.78,.083,.15,0xfff6df,S.lamp);
-        b.box(0,.265,0,4.2,1.048,.45,concrete);
-      });
-    }
-    for(let i=0;i<=6;i++){
-      const u=l+i*span/2;
-      b.box(u,1.829,front-.553,.987,4.351,1.205,0x8dbdc7);
-      b.box(u,.521,front-.553,1.021,.739,1.233,0x838e91);
-      b.box(u,3.888,front-.562,1.133,.216,1.261,white);
-      if(!(i%2))pipe(b,u+.014,front+.131,h,.416);
-    }
-    b.in(r,0,-21.2,-pi/2,()=>{
-      for(let i=-1;i<=1;i++)windowBay(b,i*5.39,4.11,.15,4.61,3.39,4,7);
+  if(!main){
+    b.box(x,3.18,z,w,8.93,d,wall,S.stucco);
+    b.in(l,0,z,pi/2,()=>windowBay(b,0,5.336,.134,2.97,1.77,3,4));
+    return;
+  }
+  // The upper floor projects over six shop windows. Each gable has two
+  // pairs of punched windows, with the original blue piers between bays.
+  b.box(x,3.18,z-.59,w,8.93,d-1.18,concrete,S.stucco);
+  b.box(x,5.886,front-.614,w,3.548,1.25,wall,S.stucco);
+  b.box(x,4.1,front-.61,w,.21,1.38,white);
+  for(let j=0;j<6;j++){
+    const u=l+(j+.5)*span/2;
+    for(const s of both)windowBay(b,u+s*.831,5.833,front+.147,1.046,1.44,1,0,.24);
+    b.in(u,0,front-.93,0,()=>{
+      windowBay(b,0,2.374,0,3.994,3.118,4,j%3===2?6:0,.74);
+      for(const s of both)b.box(s*.116,1.886,.112,.033,.525,.047,aluminium);
+      b.box(0,3.88,.17,3.78,.083,.15,0xfff6df,S.lamp);
+      b.box(0,.265,0,4.2,1.048,.45,concrete);
     });
-  }else b.box(x,3.18,z,w,8.93,d,wall,S.stucco);
-  b.in(x,0,back,pi,()=>{
-    const n=main?1:4;
-    for(let i=0;i<n;i++)windowBay(b,(i-(n-1)/2)*4.92,4.576,.15,3.8,2.87,3,8);
+  }
+  for(let i=0;i<=6;i++){
+    const u=l+i*span/2;
+    b.box(u,1.829,front-.553,.987,4.351,1.205,0x8dbdc7);
+    b.box(u,.521,front-.553,1.021,.739,1.233,0x838e91);
+    b.box(u,3.888,front-.562,1.133,.216,1.261,white);
+    if(!(i%2))pipe(b,u+.014,front+.131,h,.416);
+  }
+  b.in(r,0,-21.2,-pi/2,()=>{
+    for(let i=-1;i<=1;i++)windowBay(b,i*5.39,4.11,.15,4.61,3.39,4,7);
   });
-  for(let i=0;i<(main?3:2);i++){
+  for(let i=0;i<3;i++){
     const u=l+span*(i+.5);
-    gable(b,u,back-.152,front+.225,span,h,1.26,
-      main?[[-6.3,-3.6,.956],[-1.14,1.72,.956]]:[]);
-    if(main){
-      for(const q of [-21.2,-17.4,8.4]){
-        b.cyl(u+1.64,h+1.122,q,.162,.162,.45,aluminium,8);
-        b.cyl(u+1.64,h+1.366,q,.205,.205,.067,graphite,8);
-      }
+    const end=u>loadingHall.left?loadingHall.back:back;
+    gable(b,u,end-.152,front+.225,span,h,1.26,[[-6.3,-3.6,.956],[-1.14,1.72,.956]]);
+    for(const q of [-21.2,-17.4,8.4]){
+      b.cyl(u+1.64,h+1.122,q,.162,.162,.45,aluminium,8);
+      b.cyl(u+1.64,h+1.366,q,.205,.205,.067,graphite,8);
     }
   }
 }

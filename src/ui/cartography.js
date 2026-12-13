@@ -98,12 +98,17 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
         g.fillStyle='#e5ecee';g.fillText(r.name,0,0);g.restore();
       }
       for(const b of buildings){
-        if(!b.label||b.width*zoom<42)continue;
+        if(!b.label)continue;
+        // Keep the first line of a two-line name on a narrow wing when
+        // the map is fitted to the whole park.
+        const compact=b.width*zoom<42;
+        if(compact&&(b.label.length===1||b.width*zoom<26))continue;
+        const lines=compact?1:b.label.length;
         g.save();g.translate(b.x,b.z);
         g.rotate(Math.cos(b.a)<0?b.a-Math.PI:b.a);
         g.font='800 '+(11/zoom)+'px Manrope';g.fillStyle='#edfbff';
-        for(let i=0;i<b.label.length;i++){
-          g.fillText(b.label[i],0,(i-(b.label.length-1)/2)*13/zoom,b.width*.88);
+        for(let i=0;i<lines;i++){
+          g.fillText(b.label[i],0,(i-(lines-1)/2)*13/zoom,b.width*.88);
         }
         g.restore();
       }

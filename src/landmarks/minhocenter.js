@@ -429,12 +429,21 @@ function apron(b,w,y){
       for(let j=0;j<=count;j++){
         const v=a+j*2.675;
         if(w.paving.typeAt(...xy(u,v))!==8)continue;
+        if(i===1&&count===9&&(j===1||j===2))continue;
         rect(u-4.702,v,4.708,.094,.072,0xe3e3d6);
         rect(u+.006,v,4.705,.094,.072,0xe3e3d6);
         if(j<count)rect(u-.052,v,.104,2.675,.071,0xe3e3d6);
       }
     }
   }
+  // Two pairs of ordinary spaces give way to the campus shuttle. Sample
+  // the sloping apron along the kerb so the yellow line stays visible.
+  for(let i=0;i<6;i++){
+    const u=17.8+i*9.4/6;
+    rect(u,33.072,9.4/6,5.35,.073,0x243f50,S.asphalt);
+    for(const v of [33.072,38.28])rect(u,v,9.4/6,.14,.088,0xf6c244);
+  }
+  for(const u of [17.8,27.06])rect(u,33.072,.14,5.35,.091,0xf6c244);
   for(const [u,v] of lamps){
     const base=pt(u,v,0)[1];
     b.in(u,base,v,0,()=>{

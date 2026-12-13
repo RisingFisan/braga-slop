@@ -123,7 +123,7 @@ function terrain(){
     }
   }
   for(const [x,z,w,d] of courts)level(x,z,w,d,z<0?112.1:113.3);
-  level(28,142,16,12,pads.porter);
+  level(28,141.5,16,13,pads.porter);
   const tmp=field.slice();
   for(let pass=0;pass<28;pass++){
     const movable=pass<24?0:1;

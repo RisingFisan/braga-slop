@@ -219,6 +219,11 @@ export function findParking(w,pos,spec=MODELS[0],vehicles=[],offRoad=false,clear
       }
     }
   }
+  if(clearView&&w.arrivalBays&&spec.len<=5.2){
+    for(const {x,z,a} of w.arrivalBays(pos)){
+      if(fits(w,spec,x,z,a,vehicles))return {x,z,a};
+    }
+  }
   for(let radius of [35,111,270,720]){
     let spots=[];
     for(let s of w.segments.query(pos.x,pos.z,radius)){
