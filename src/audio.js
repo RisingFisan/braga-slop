@@ -146,7 +146,10 @@ export class Sound {
       this.nextBird=3+this.rand()*8;
       if(game.data.clock>388&&game.data.clock<1195){
         const f=1551+896*this.rand();
-        for(let i=0;i<3;i++)this.tone(f+i*203,f*1.43,.024,.195,i*.189);
+        // Each bird is mixed 50-80% quieter than the original level, so the
+        // chirps stay under the wind instead of standing out.
+        const v=.024*(.5-.3*this.rand());
+        for(let i=0;i<3;i++)this.tone(f+i*203,f*1.43,v,.195,i*.189);
       }
     }
     this.nextBell-=dt;
