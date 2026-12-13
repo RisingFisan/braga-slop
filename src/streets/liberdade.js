@@ -1234,6 +1234,7 @@ function meander(b,w,u,t){
   pavement(b,w,u-.85,u+.838,t-1.571,t-1.443,c);
 }
 function stoneSeat(b){
+  b.prop?.('stoneBench',0,0,0);
   b.box(0,.381,0,.515,.152,2.388,0xb7ad9e,S.granite);
   b.box(0,.457,0,.539,.054,2.4,0xd5ccbd,S.stone);
   for(let s of both)b.box(0,.216,s*.909,.463,.481,.243,0xa99f8e,S.granite);

@@ -118,7 +118,7 @@ export class Football{
     this.aim=0;this.elapsed=-1;this.shot=null;this.result='';this.time=0;
     this.g.input.clear();this.g.hud.renderHints();
     this.g.hud.el.toast.hidden=this.g.hud.el.discovery.hidden=true;
-    d.vx=d.vz=d.vy=d.jump=0;d.mode=0;d.walker.root.visible=true;
+    d.vx=d.vz=d.vy=d.jump=0;d.mode=0;d.walker.root.visible=true;d.climb=null;d.camGrace=0;d.top=null;
     this.g.audio.cue('whistle');this.update(0,{});
   }
   leave(){

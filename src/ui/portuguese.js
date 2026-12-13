@@ -1,6 +1,19 @@
 // European Portuguese. Place names and the keys used by the game logic
 // stay identical in both languages.
 export const siteNotes={
+  shuttle:'Apanha o autocarro no parque de estacionamento do Minho Center para ires diretamente para o TecMaia.',
+  tecmaia:'A entrada do parque fica na Rua Engenheiro Frederico Ulrich. O autocarro junto à portaria leva-te de volta ao Minho Center.',
+  critical:'Sobe as escadas junto ao estacionamento de motos na Rua do Saber. O quadrado azul assinala a receção entre as duas alas do Génesis.',
+  patio:'Segue o caminho ao lado da Critical Manufacturing e passa por baixo da ligação entre os edifícios até aos quatro guarda-sóis brancos do jardim interior.',
+  adidas:'Quatro pisos de vidro azul dão para a Rua da Ciência. Procura as letras gigantes nas janelas dos pisos superiores.',
+  rotunda:'Um pinheiro-manso assinala o cruzamento da Avenida do Parque com a Rua do Saber.',
+  business:'Os mastros das bandeiras marcam a entrada do pátio branco, com o auditório a sul.',
+  genesis:'As alas baixas interligadas, os percursos ajardinados e os pátios lembram as origens industriais do parque.',
+  courts:'Os campos ficam a oeste do centro de negócios, do outro lado dos jardins em relação ao campo de futebol.',
+  evolutis:'As lâminas coloridas da proteção solar envolvem a esquina no extremo poente da Rua da Ciência.',
+  tecnologias:'Faixas brancas compridas protegem as janelas contínuas viradas para o estacionamento central.',
+  nonius:'O vidro azul e as lajes salientes de betão marcam o extremo nascente da fila de escritórios.',
+  infineon:'Um edifício de revestimento prateado junto à curva nascente da Rua do Conhecimento.',
   aptiv:'O longo edifício industrial fica por trás das coberturas solares, junto à rotunda da Rua Cidade do Porto.',
   confianca:'A antiga fábrica de sabões e perfumes da Rua Nova de Santa Cruz reabriu em 2026 como residência universitária. A marca Confiança nasceu em 1894.',
   muzeu:'O antigo tribunal tem duas fachadas distintas. Um volume acobreado destaca-se no Campo da Vinha. A entrada fica na Praça do Município.',
@@ -130,6 +143,8 @@ export const jobNotes={
 };
 
 export const translations={
+  'Map area':'Zona do mapa','Campus map':'Mapa do parque','Explore the park':'Explora o parque','Return to Braga for job':'Voltar a Braga para a missão',
+  'Shuttle to TecMaia':'Autocarro para o TecMaia','Shuttle to Minho Center':'Autocarro para o Minho Center',
   'Settings':'Definições','Back to settings':'Voltar às definições','Cheats':'Truques','Movement':'Movimento',
   'Running speed':'Velocidade de corrida','Flying mode':'Modo de voo','Land':'Aterrar','Boost':'Acelerar',
   'Hold Shift or Run to use this speed outdoors. Indoor running speed stays the same.':'Mantém Shift ou Correr premido para correr a esta velocidade no exterior. A velocidade em espaços interiores mantém-se.',
@@ -277,7 +292,7 @@ export const translations={
   'City map or jobs':'Mapa ou missões','Take a postcard':'Criar postal','Pause or resume':'Pausa ou retomar',
   'Back to Braga':'Voltar a Braga','Change camera':'Mudar de câmara','Brake':'Travar','Exit':'Sair','Leave':'Sair',
   'Paused':'Em pausa','Take a break':'Faz uma pausa','Game':'Jogo','Sound':'Som',
-  'Street activity':'Atividade nas ruas','Route guidance':'Indicações de trajeto','High detail':'Detalhe elevado',
+  'Street activity':'Atividade nas ruas','No activity':'Sem atividade','Quiet':'Tranquilo','Busy':'Movimentado','Route guidance':'Indicações de trajeto','High detail':'Detalhe elevado',
   'Graphics':'Gráficos','Preset':'Predefinição','Low':'Baixo','Balanced':'Equilibrado','High':'Elevado','Custom':'Personalizado',
   'World detail':'Detalhe do mundo','Standard':'Padrão','Render resolution':'Resolução de renderização',
   'Shadows':'Sombras','Lighting effects':'Efeitos de iluminação',

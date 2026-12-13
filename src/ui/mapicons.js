@@ -52,6 +52,7 @@ const categories={
   Street:'street',Waypoint:'pin'
 };
 const landmarks={
+  tecmaia:'bus',
   keep:'tower',santiago:'tower',chica:'tower',municipio:'museum',sete:'fountain',
   funicular:'lift',via:'tunnel',air:'plane',library:'book',blcs:'book',market:'bag',
   brasileira:'cafes',prado:'bridge',beach:'beach',ecovia:'bicycle',circuit:'flag',

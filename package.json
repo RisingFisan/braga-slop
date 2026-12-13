@@ -11,7 +11,7 @@
     "check:docs": "node --test tests/docs.test.mjs",
     "check:generated": "node tools/build.mjs --check",
     "validate": "node verification/validate.mjs",
-    "verify": "node verification/prove.mjs && node verification/jobs.mjs",
+    "verify": "node verification/prove.mjs && node verification/climb.mjs && node verification/jobs.mjs",
     "ci": "npm run validate && npm run verify && npm run check:generated && npm test && npm run test:routes",
     "test:routes": "node tests/all-routes.mjs",
     "test:browser": "node tools/build.mjs && node tests/browser.mjs",

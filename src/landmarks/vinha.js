@@ -449,6 +449,7 @@ function frontageGarden(b,w){
     }
   });
   b.in(...pos(75.594,.74),south,()=>{
+    b.prop?.('stoneLowSeat',0,0,.70);
     for(let i=0;i<2;i++)b.box(0,.168-i*.111,.514+i*.252,3.475+i*.108,.161,.417,granite,S.stone);
   });
 }
@@ -632,6 +633,7 @@ function pavilion(b,w){
       const [x0,z0]=point(i*4.771,0),y=w.floor(x0,z0,null);
       if(w.paving.typeAt(x0,z0)!==9||w.blocked(x0,z0,.51))continue;
       b.in(x0,y,z0,a,()=>{
+        b.prop?.('stoneStepSeat',0,0,.519);
         b.box(0,1.846,0,.17,3.717,.172,0x586365);
         b.box(0,3.69,0,.184,.174,4.182,0x687574);
         for(const s of both){

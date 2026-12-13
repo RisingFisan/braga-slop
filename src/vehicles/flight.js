@@ -146,6 +146,12 @@ function roof(w,x,z,r,ground,cache){
     const y=(w.onHospitalDeck(h.x,h.z)?w.hospitalDeck:w.height(h.x,h.z))+h.height;
     if(y>top&&intersects(h,x,z,r))top=y;
   }
+  // Street furniture and trees are separate from the architecture index.
+  for(const h of w.objects?.query(x,z,r)||[]){
+    if(h.active===false)continue;
+    const y=(h.y||w.height(h.x,h.z))+h.height;
+    if(y>top&&intersects(h,x,z,r))top=y;
+  }
   if(cache?.props){
     const R=r+8;
     for(let i=Math.floor((x-R)/24);i<=Math.floor((x+R)/24);i++){
@@ -274,7 +280,8 @@ export function findLanding(w,pos,vehicles=[]){
   }
   // Very dense woodland can exceed the local search. Return the airfield
   // instead of intersecting a tree or dropping into an unplayable spot.
-  return {...AIRFIELD,y:w.floor(AIRFIELD.x,AIRFIELD.z,null)};
+  const fallbackPad=w.landingPad||AIRFIELD;
+  return {...fallbackPad,y:w.floor(fallbackPad.x,fallbackPad.z,null)};
 }
 
 function surfaceState(car,q){

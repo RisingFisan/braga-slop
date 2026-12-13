@@ -65,7 +65,110 @@ async function streetLighting(){
     const values=readings.map(r=>r[key]);
     assert.ok(Math.min(...values)>10&&Math.max(...values)-Math.min(...values)<6,`${key} should stay lit: ${values}`);
   }
+  await collisions(p);
   await p.close();console.log('Night-time street lighting stayed steady during approach and retreat.');
+}
+async function collisions(existing=null){
+  const p=existing||await create(),get=(fn,arg)=>p.evaluate(fn,arg);
+  const close=!existing;
+  const setup=await get(()=>{
+    const g=debugGame,w=g.w;
+    const kinds=new Set(['bin','bench']);
+    const candidates=[...w.propsByKey.values()].filter(o=>
+      o.destructible&&o.active!==false&&kinds.has(o.kind)&&!g.city.bakedSites.has(o.key));
+    let chosen=null;
+    for(const o of candidates){
+      for(let k=0;k<16&&!chosen;k++){
+        const angle=k*Math.PI/8,dist=7;
+        const sx=o.x+Math.sin(angle)*dist,sz=o.z+Math.cos(angle)*dist;
+        const a=Math.atan2(o.x-sx,-(o.z-sz));
+        if(w.water(sx,sz)||w.blocked(sx,sz,.98))continue;
+        let clear=true;
+        for(let f=0;f<=.72;f+=.08){
+          const x=sx+(o.x-sx)*f,z=sz+(o.z-sz)*f;
+          if(w.blocked(x,z,.9)){clear=false;break}
+        }
+        if(!clear||Math.abs(w.floor(sx,sz)-w.floor(o.x,o.z))>1.1)continue;
+        chosen={key:o.key,kind:o.kind,x:o.x,z:o.z,sx,sz,a,base:w.floor(sx,sz)};
+      }
+      if(chosen)break;
+    }
+    if(!chosen)return {error:'no reachable destructible prop'};
+    g.city.scenery.update(chosen.x,chosen.z,false,true);
+    const type=g.city.scenery.types[chosen.kind];
+    const beforeInstances=type?type.instances.length:0,hadKey=!!type?.keys?.includes(chosen.key);
+    g.driver.spawn(0,0xe83225,{x:chosen.sx,z:chosen.sz,a:chosen.a,level:null,y:chosen.base},true);
+    return {chosen,beforeInstances,hadKey};
+  });
+  assert.ok(setup.chosen,setup.error||'destructible prop setup');
+  assert.ok(setup.hadKey,'the chosen prop has a live scenery instance');
+  assert.ok(setup.beforeInstances>0,'the chosen prop is streamed');
+  const destroyed=await get(chosen=>{
+    const g=debugGame,w=g.w,d=g.driver;
+    let hit=false;
+    for(let i=0;i<220;i++){
+      d.update(1/60,{forward:1,back:0,turn:0,brake:0});
+      if(w.propDestroyed(chosen.kind,chosen.x,chosen.z)){hit=true;break}
+    }
+    const type=g.city.scenery.types[chosen.kind];
+    return {hit,debris:g.city.debris.items.length,still:!!type?.keys?.includes(chosen.key),
+      moved:d.car.mileage,speed:d.car.speed};
+  },setup.chosen);
+  assert.ok(destroyed.hit,'driving into the bin or bench destroys it');
+  assert.ok(destroyed.debris>0,'destroying a prop leaves debris');
+  assert.equal(destroyed.still,false,'the destroyed instance is removed from the scenery');
+  assert.ok(destroyed.moved>1,'the test car actually drove into the prop');
+
+  const baked=await get(()=>{
+    const g=debugGame;
+    const key=[...g.city.bakedSites.keys()].find(k=>{
+      const o=g.w.propsByKey.get(k),s=g.city.bakedSites.get(k);
+      return o&&o.active&&o.destructible&&s?.mesh;
+    });
+    if(!key)return null;
+    const obj=g.w.propsByKey.get(key),site=g.city.bakedSites.get(key);
+    const before={key,kind:obj.kind,verts:site.mesh.geometry.attributes.position.count};
+    g.w.destroyProp(obj,{impact:9});
+    return before;
+  });
+  assert.ok(baked,'a streamed landmark prop is available');
+  await p.waitForFunction(key=>{
+    const g=debugGame,site=g.city.bakedSites.get(key);
+    return !g.city.dirtySites.size&&site?.mesh&&
+      ![...(site.mesh.userData.props||[])].some(p=>p.key===key);
+  },baked.key,{timeout:8000});
+  const rebuilt=await p.evaluate(key=>{
+    const site=debugGame.city.bakedSites.get(key);
+    return site.mesh.geometry.attributes.position.count;
+  },baked.key);
+  assert.ok(rebuilt<baked.verts,'the rebuilt landmark batch omits the destroyed geometry');
+
+  const mass=await get(()=>{
+    const g=debugGame,d=g.driver,w=g.w;
+    let other=g.traffic.cars.find(v=>v.root.visible&&!v.spec.flight);
+    if(!other){g.traffic.reset();other=g.traffic.cars.find(v=>v.root.visible&&!v.spec.flight)}
+    if(!other)return {error:'no ambient vehicle'};
+    const base=w.openAt(d.position.x,d.position.z,2.2);
+    d.spawn(0,0xe83225,{x:base.x,z:base.z,a:0,level:null,y:w.floor(base.x,base.z)},true);
+    const car=d.car;
+    for(const v of g.traffic.cars)if(v!==other)v.root.visible=false;
+    car.speed=10;car.kx=car.kz=0;car.spin=0;
+    other.x=base.x;other.z=base.z-(car.spec.len+other.spec.len)*.5*.8;
+    other.a=Math.PI;other.speed=0;other.kx=other.kz=0;other.spin=0;
+    other.root.visible=true;other.y=car.y;other.level=car.level;
+    const before={car:car.speed,other:other.speed,carMass:car.spec.mass,otherMass:other.spec.mass};
+    g.traffic.resolveContacts(1/60);
+    const dvCar=Math.abs(before.car-car.speed),dvOther=Math.abs(other.speed-before.other);
+    return {before,car:car.speed,other:other.speed,dvCar,dvOther};
+  });
+  assert.ok(mass.before,mass.error||'ambient vehicle collision setup');
+  assert.ok(mass.dvCar>0&&mass.dvOther>0,'both vehicles exchange momentum');
+  assert.ok(Math.abs(mass.dvCar*mass.before.carMass-mass.dvOther*mass.before.otherMass)<1e-3,
+    'equal and opposite weighted impulses');
+  if(mass.before.carMass<mass.before.otherMass)assert.ok(mass.dvCar>mass.dvOther,'the lighter car changes more speed');
+  else if(mass.before.otherMass<mass.before.carMass)assert.ok(mass.dvOther>mass.dvCar,'the lighter car changes more speed');
+  if(close)await p.close();
+  console.log('Collision, destruction and weighted-vehicle browser checks passed.');
 }
 async function desktop(){
   const p=await create(),key=s=>p.keyboard.press(s);
@@ -185,9 +288,12 @@ async function desktop(){
   assert.equal(await get(()=>debugGame.data.renderScale),.85);
   await act('presetLow');
   assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects]),[true,.7,false,false]);
-  await act('traffic');await act('cycle');await act('clock');await key('Escape');
+  assert.deepEqual(await get(()=>[debugGame.traffic.countPeople,debugGame.traffic.countCars]),await get(()=>debugGame.software?[10,14]:[20,24]));
+  await p.locator('[data-setting="activity"]').selectOption('off');
+  assert.deepEqual(await get(()=>[debugGame.traffic.countPeople,debugGame.traffic.countCars,debugGame.traffic.activity]),[0,0,0]);
+  await act('cycle');await act('clock');await key('Escape');
   await ready(p);await p.reload();await ready(p);
-  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects,debugGame.data.traffic,debugGame.data.cycle,debugGame.album.items.length,debugGame.data.model]),[true,.7,false,false,false,false,4,1]);
+  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects,debugGame.data.activity,debugGame.data.cycle,debugGame.album.items.length,debugGame.data.model]),[true,.7,false,false,'off',false,4,1]);
 
   await setup('penalties');
   for(let i=0;i<2;i++){
@@ -343,6 +449,57 @@ async function touch(){
   await tap('#touchBtns [data-action="toggleFlight"]');await wait(()=>!debugGame.driver.flying);
   await p.close();console.log('Portrait and landscape touch controls passed.');
 }
+async function campus(){
+  const p=await create(),key=s=>p.keyboard.press(s);
+  const click=s=>p.locator(s).first().click();
+  const travel=()=>click('#placeCard [data-action="travel"]');
+  await p.evaluate(()=>debugGame.jumpTo(debugGame.jobs.step.point));
+  await key('e');
+  assert.equal(await p.evaluate(()=>debugGame.data.stage),1);
+  await key('m');await click('[data-region="tecmaia"]');
+  assert.ok(await p.evaluate(()=>debugGame.w.region==='braga'&&!debugGame.hud.map.local&&
+    debugGame.hud.map.pins.every(p=>p.l.region==='tecmaia')));
+  await p.locator('#search').fill('critical');
+  await click('[data-place="critical"]');
+  assert.equal(await p.locator('#placeCard [data-action="route"]').count(),0);
+  await travel();
+  await p.waitForFunction(()=>debugGame.jobs.visits.has('critical'));
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame;
+    return g.w.region==='tecmaia'&&!g.jobs.target&&!g.nav.route.length&&g.hud.radar.w===g.w&&
+      g.info().triangles>5000&&g.w.contains(g.driver.car.x,g.driver.car.z);
+  }));
+  await key('m');await click('[data-place="adidas"]');await click('#placeCard [data-action="route"]');
+  assert.ok(await p.evaluate(()=>debugGame.nav.target.id==='adidas'&&debugGame.nav.route.length>2));
+  await key('m');await click('[data-place="adidas"]');await travel();
+  await p.waitForFunction(()=>debugGame.jobs.visits.has('adidas'));
+  await p.reload();await ready(p);
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame,q=g.byId.adidas;
+    return g.w.region==='tecmaia'&&Math.hypot(g.driver.p.x-q.x,g.driver.p.z-q.z)<1&&
+      g.data.stage===1&&g.jobs.visits.has('critical')&&!g.jobs.target;
+  }));
+  await key('m');await click('[data-region="braga"]');
+  await p.locator('#search').fill('shuttle');await click('[data-place="shuttle"]');await travel();
+  await p.waitForFunction(()=>debugGame.shuttle?.destination==='TecMaia');
+  await key('f');await p.waitForFunction(()=>debugGame.w.region==='tecmaia');
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame,p=g.driver.p,entry=g.byId.tecmaia;
+    return !g.driver.driving&&Math.hypot(p.x-entry.x,p.z-entry.z)<1&&!g.jobs.target;
+  }));
+  await p.evaluate(()=>{
+    const g=debugGame,{door,a}=g.regions.tecmaia.stop;
+    g.driver.travel(door.x+Math.cos(a),door.z+Math.sin(a),a,false);
+  });
+  await p.waitForFunction(()=>debugGame.shuttle?.destination==='Minho Center');
+  await key('e');await ready(p);
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame,p=g.driver.p,q=g.byId.minho;
+    return g.w.region==='braga'&&Math.hypot(p.x-q.x,p.z-q.z)<10&&
+      g.data.stage===1&&g.jobs.target===g.jobs.step.point&&g.nav.route.length>2;
+  }));
+  await p.close();console.log('TecMaia map, local routes, saved location, both shuttles and resumed job passed.');
+}
 async function tour(){
   const p=await create();
   const ids=await p.evaluate(()=>debugGame.places.map(q=>q.id));
@@ -361,8 +518,10 @@ async function tour(){
 }
 try{
   if(process.argv.includes('--tour'))await tour();
+  else if(process.argv.includes('--campus'))await campus();
   else if(process.argv.includes('--cheats')){await cheats();await touch()}
-  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats()}
+  else if(process.argv.includes('--collisions'))await collisions();
+  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats();await campus()}
   assert.deepEqual(errors,[],'Unexpected browser errors');
   assert.deepEqual(requests,[],'The game tried to use a remote resource');
   console.log('Offline file verified.');

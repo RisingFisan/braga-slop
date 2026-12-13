@@ -11,7 +11,8 @@ In **Esc → Settings**, the **Graphics** section keeps the quality controls in 
 - **High** uses high world detail, 100% render resolution, shadows and lighting effects.
 - **World detail** controls the existing low-detail profile: streaming ranges, ground texture resolution, shadow-map size, water reflections and the render cap.
 - **Render resolution** scales the drawing buffer on top of that cap.
-- **Street activity** is independent of the presets and controls traffic and pedestrian counts.
+- **Street activity** is independent of the presets. **No activity**, **Quiet**, **Standard** and **Busy** scale the ambient vehicle and pedestrian pools; the pool sizes also follow the world detail profile.
+- Distant pedestrians switch to shared instanced silhouettes, so the street stays populated without a skeleton and shadow for every person.
 
 Software rendering keeps shadows and lighting effects off. Devices without float render targets also keep lighting effects off, and the panel explains why.
 

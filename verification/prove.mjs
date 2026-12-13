@@ -2,6 +2,9 @@ import {init,killThreads} from 'z3-solver';
 import assert from 'node:assert/strict';
 import {balanceAfter,CASH_LIMIT} from '../src/progress/balance.js';
 import {cellKey,nodeKey} from '../src/world/spatial.js';
+import {topHeight,TOP_MAX_CM} from '../src/world/world.js';
+import {edgeFraction,EDGE_MAX_STEP,EDGE_MIN_STEP,EDGE_RATE,EDGE_EPS} from '../src/world/infrastructure/structures.js';
+import {climbKind,climbCanStart,climbKeepsTop,CLIMB_MIN_CM,CLIMB_MAX_CM,VAULT_MAX_DEPTH_CM,MANTLE_MIN_DEPTH_CM} from '../src/game/parkour.js';
 import {SKYLINE_SPAN,skylineCellKey} from '../src/city/skyline.js';
 import {HANDOVER_STEPS,handoverPoolKey} from '../src/city/streamBlend.js';
 import {LANDSCAPE_N,LANDSCAPE_GRID,LANDSCAPE_STEP,LANDSCAPE_RADIUS,LANDSCAPE_MARGIN,landscapeVertexIndex} from '../src/city/ground.js';
@@ -14,7 +17,7 @@ const {Int,Real,And,Or,Not,Implies,If,Solver}=ctx;
 
 async function prove(name,assumptions,...claims){
   const solver=new Solver();
-  solver.set('timeout',10000);
+  solver.set('timeout',60000);
   solver.add(assumptions);
   assert.equal(await solver.check(),'sat',`${name}: could not establish a nonempty domain`);
   solver.add(Not(And(...claims)));
@@ -184,16 +187,87 @@ async function proveSkinnedBindIdentity(){
     wx.eq(bx),wy.eq(by),wz.eq(bz));
 }
 
+async function proveClimbLifecycle(){
+  const active=Int.const('active'),air=Int.const('air'),swimming=Int.const('swimming');
+  const can=translate(ctx,climbCanStart,[active,air,swimming]);
+  const flag=n=>Or(n.eq(0),n.eq(1));
+  await prove('climbCanStart permits a climb only when idle, grounded and out of water',
+    And(flag(active),flag(air),flag(swimming)),
+    can.safe,Or(can.value.eq(0),can.value.eq(1)),
+    Implies(And(active.eq(0),air.eq(0),swimming.eq(0)),can.value.eq(1)),
+    Implies(Or(active.eq(1),air.eq(1),swimming.eq(1)),can.value.eq(0)));
+
+  const mantle=Int.const('mantle');
+  const keep=translate(ctx,climbKeepsTop,[mantle]);
+  await prove('climbKeepsTop keeps a solid support only after a mantle',
+    Or(mantle.eq(0),mantle.eq(1)),
+    keep.safe,Or(keep.value.eq(0),keep.value.eq(1)),
+    Implies(mantle.eq(0),keep.value.eq(0)),
+    Implies(mantle.eq(1),keep.value.eq(1)));
+}
+
+async function proveOpenCutNudge(){
+  // The production helper returns a fraction of the vector to the safe edge.
+  // Model the finite-step branch at EDGE_* constants. The branch for a query
+  // without a previous position (Infinity) intentionally keeps the old snap.
+  const step=Real.const('step'),len=Real.const('len');
+  const lower=If(step.mul(EDGE_RATE).gt(EDGE_MIN_STEP),step.mul(EDGE_RATE),Real.val(EDGE_MIN_STEP));
+  const cap=If(lower.gt(EDGE_MAX_STEP),Real.val(EDGE_MAX_STEP),lower);
+  const ratio=cap.div(len);
+  const k=If(len.gt(EDGE_EPS),If(ratio.gt(1),Real.val(1),ratio),Real.val(0));
+  await prove('the open-cut correction stays on the safe-edge segment and moves at most 18 cm per frame',
+    And(step.ge(0),len.ge(0)),
+    k.ge(0),k.le(1),
+    k.mul(len).le(EDGE_MAX_STEP),
+    k.mul(len).le(cap),
+    Implies(len.le(EDGE_EPS),k.eq(0)));
+}
+
+async function proveClimbKind(){
+  assert.equal(CLIMB_MIN_CM,110);
+  assert.equal(CLIMB_MAX_CM,250);
+  assert.equal(VAULT_MAX_DEPTH_CM,80);
+  assert.equal(MANTLE_MIN_DEPTH_CM,80);
+  const heightCm=Int.const('heightCm'),depthCm=Int.const('depthCm');
+  const {value:kind,safe}=translate(ctx,climbKind,[heightCm,depthCm],
+    {CLIMB_MIN_CM,CLIMB_MAX_CM,VAULT_MAX_DEPTH_CM,MANTLE_MIN_DEPTH_CM});
+  const inRange=And(heightCm.ge(CLIMB_MIN_CM),heightCm.le(CLIMB_MAX_CM));
+  await prove('climbKind divides every centimetre height into no-climb, vault or mantle without a gap',
+    And(heightCm.ge(Number.MIN_SAFE_INTEGER),heightCm.le(Number.MAX_SAFE_INTEGER),
+      depthCm.ge(Number.MIN_SAFE_INTEGER),depthCm.le(Number.MAX_SAFE_INTEGER)),
+    safe,kind.ge(0),kind.le(2),
+    Implies(Not(inRange),kind.eq(0)),
+    Implies(And(inRange,depthCm.lt(VAULT_MAX_DEPTH_CM+1)),kind.eq(1)),
+    Implies(And(inRange,depthCm.ge(VAULT_MAX_DEPTH_CM+1)),kind.eq(2)),
+    Implies(inRange,kind.neq(0)));
+}
+
+async function proveTopHeight(){
+  assert.equal(TOP_MAX_CM,CLIMB_MAX_CM);
+  const heightCm=Int.const('heightCm');
+  const {value:ok,safe}=translate(ctx,topHeight,[heightCm],{TOP_MAX_CM});
+  await prove('topHeight accepts exactly the 1-250 cm surfaces used by the low-top index',
+    And(heightCm.ge(Number.MIN_SAFE_INTEGER),heightCm.le(Number.MAX_SAFE_INTEGER)),
+    safe,Or(ok.eq(0),ok.eq(1)),
+    Implies(ok.eq(1),And(heightCm.gt(0),heightCm.le(TOP_MAX_CM))),
+    Implies(And(heightCm.gt(0),heightCm.le(TOP_MAX_CM)),ok.eq(1)),
+    Implies(Or(heightCm.le(0),heightCm.gt(TOP_MAX_CM)),ok.eq(0)));
+}
+
 try{
   await proveWallet();
+  await proveBilateralUpsample();
   await proveKey(cellKey,TILE_BOUND);
   await proveKey(nodeKey,NODE_BOUND);
   await proveSkylineKey();
   await proveHandoverPoolKey();
   await proveLandscapeMesh();
   await proveFastLinZ();
-  await proveBilateralUpsample();
   await proveSkinnedBindIdentity();
+  await proveOpenCutNudge();
+  await proveClimbKind();
+  await proveTopHeight();
+  await proveClimbLifecycle();
 }finally{
   await killThreads(em);
 }

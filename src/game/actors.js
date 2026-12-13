@@ -248,6 +248,7 @@ export class Walker{
     const shirt=hero?look.shirt:choose(r,[0xe76a54,0x3e7791,0x204959,0xdfb363,0x39918c,0xffe7c7,0x508558,0xa54950,0x5e6592,0xec9851,0x524356]);
     const pants=hero?look.pants:choose(r,[0x48424a,0x45556a,0x364755,0xbeb195,0x52474a,0x5a5770]);
     const shoe=hero?look.shoe:choose(r,[0x342e2b,0x4f3832,0xe4ddca]);
+    this.colors={skin,hair,shirt,pants,shoe};
     this.style=hero?look.cut:Math.floor(r()*4);
     const short=hero?look.jacket>=2:r()>.34;
     const sleeve=hero&&(look.jacket===1||look.jacket===2)?0xf1e8d9:shirt;
@@ -366,6 +367,55 @@ export class Walker{
       arm.rotation.x=jump?s*.676-.21:-swing-.12-run*.342;
       arm.rotation.z=jump?s*.577:s*(.09+.035*B+.023*Math.sin(this.time*2.22));
       elbow.rotation.x=jump?.7:.215+B*.16+run*.774-.067*swing;
+    }
+  }
+  // A two-handed vault: plant on the ledge, tuck the legs through and drop
+  // onto the far side. `u` is the fraction of the horizontal path, so the
+  // hands meet the obstacle even when the run-up is short.
+  vault(dt,u,height=0){
+    this.time+=dt;this.blend=0;
+    u=clamp(u,0,1);
+    const prep=1-smoothstep(0,.16,u),lean=Math.sin(Math.PI*u);
+    const tuck=Math.sin(Math.PI*clamp((u-.04)/.92,0,1));
+    const plant=smoothstep(.02,.3,u)*(1-smoothstep(.56,.82,u));
+    const land=smoothstep(.78,1,u);
+    this.pivot.position.y=height;
+    this.shadow.material.opacity=clamp(.65-height*.43,.08,.66);
+    this.pelvis.position.set(.012*(1-lean),.947-.045*prep-.055*tuck-.17*land,0);
+    this.pelvis.rotation.set(-.16*lean,0,.018);
+    this.chest.rotation.set(-.08-.5*lean,.04*Math.sin(u*Math.PI*2),.03);
+    this.head.rotation.set(.09+.42*lean,-.04*Math.sin(u*Math.PI*2),0);
+    for(let i=0;i<2;i++){
+      const {thigh,shin,foot,s}=this.legs[i],{arm,elbow}=this.arms[i];
+      thigh.rotation.set(.06+1.16*tuck+.34*land+.1*lean*s,0,s*(.025+.095*tuck));
+      shin.rotation.set(-.12-1.58*tuck-.5*land,0,0);
+      foot.rotation.set(-.06-.3*tuck+.2*land,-s*.05,0);
+      arm.rotation.set(-.18+2.02*plant-.34*lean+.12*plant*s,0,s*(.09+.3*plant+.16*tuck));
+      elbow.rotation.set(.18+.28*tuck-.06*plant,0,0);
+    }
+  }
+  // Pull up over a thick solid and finish standing on its top. The foot
+  // controller raises the root, so the rig only has to reach, tuck and settle.
+  mantle(dt,u){
+    this.time+=dt;this.blend=0;
+    u=clamp(u,0,1);
+    const reach=smoothstep(.02,.28,u)*(1-smoothstep(.55,.78,u));
+    const pull=smoothstep(.16,.58,u)*(1-smoothstep(.8,1,u));
+    const leg=smoothstep(.35,.78,u)*(1-smoothstep(.9,1,u));
+    const settle=smoothstep(.82,1,u);
+    this.pivot.position.y=0;
+    this.pelvis.position.set(.01*(1-pull),.947-.06*reach-.16*settle,.02*pull);
+    this.pelvis.rotation.set(-.18*pull,0,.02);
+    this.chest.rotation.set(-.08-.45*pull,.03*Math.sin(u*Math.PI*2),.02);
+    this.head.rotation.set(.1+.36*pull,-.03*Math.sin(u*Math.PI*2),0);
+    for(let i=0;i<2;i++){
+      const {thigh,shin,foot,s}=this.legs[i],{arm,elbow}=this.arms[i];
+      const climb=leg*(s>0?1:.55);
+      arm.rotation.set(-.18+2.35*reach-1.1*pull,0,s*(.12+.3*reach));
+      elbow.rotation.set(.15+1.25*pull-.1*reach,0,0);
+      thigh.rotation.set(.08+1.25*climb+.28*settle,0,s*(.03+.08*climb));
+      shin.rotation.set(-.12-1.45*climb-.4*settle,0,0);
+      foot.rotation.set(-.06-.28*climb+.2*settle,-s*.05,0);
     }
   }
   sit(dt){

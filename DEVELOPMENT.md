@@ -41,7 +41,8 @@ dependencies installed by npm; they do not ship in the playable HTML.
    geometry tuple shapes, key ranges and quantisation, road and stop references,
    crossings, venue IDs, prices and job targets. Errors identify the offending
    layer, record or job. Correct the generator or source data before repacking.
-2. `npm run verify` runs the [integer proofs](verification/prove.mjs) and
+2. `npm run verify` runs the [integer proofs](verification/prove.mjs), the
+   [climb lifecycle model](verification/climb.mjs) and the
    [job model checker](verification/jobs.mjs), described below.
 3. `npm run check:generated` compares a fresh in-memory build to `index.html`
    byte for byte. Run `npm run build` after source or asset changes.
@@ -64,6 +65,22 @@ regenerates the landmark guide and checks the contents of the release archive.
 - **Keys.** Distinct integer coordinate pairs cannot alias within the
   [declared domains](verification/domains.mjs). The proof starts after rounding
   to tile indices or decimetres; validation checks the actual packed inputs.
+- **Climb decision.** Heights and depths are reduced to integer centimetres.
+  `climbKind` partitions every height into no-climb, vault or mantle without a
+  threshold gap, and `topHeight` accepts exactly surfaces from 1 to 250 cm, so
+  the low-top index cannot admit a taller building or street prop. Benches and
+  other props use their own recorded surface height; the bench seat is lower
+  than its backrest.
+- **Climb lifecycle.** `climbCanStart` refuses a second climb, an airborne
+  start and a swimmer. `climbKeepsTop` yields a solid support only for a
+  mantle. The [lifecycle model](verification/climb.mjs) checks the reachable
+  start, finish and cancel states and that a climb and a top are never held at
+  the same time.
+- **Open-cut correction.** For a finite movement step, the fraction returned by
+  `edgeFraction` stays between the intended position and the safe edge and
+  moves at most 18 cm per frame. The proof models the same `EDGE_*` constants
+  used by the world. A query without a previous position keeps the complete
+  snap; that branch is outside the bound.
 - **Proof mechanism.** A small [translator](verification/integers.mjs) parses
   the production arrow functions with Acorn. It accepts integer literals,
   parameters, supplied constants, `+`, `-`, `*`, `<`, `>` and conditionals.

@@ -3,8 +3,12 @@ import {A,xy} from './minhocenter.js';
 
 // The minibus faces local -Z; the open passenger door is on the right.
 export function shuttle([x,z],a,destination){
-  const [dx,dz]=frame(x,z,a)(1.1,-1.02);
-  return {x,z,a,destination,door:{x:dx,z:dz}};
+  const at=frame(x,z,a),[dx,dz]=at(1.1,-1.02);
+  return {x,z,a,destination,door:{x:dx,z:dz},sign:at(1.65,3.38)};
+}
+export function shuttleCollisions(w,stop){
+  w.solid(stop.x,stop.z,2.1,7.49,stop.a,3.03);
+  w.solid(...stop.sign,.17,.17,stop.a,3.98);
 }
 export const outbound=shuttle(xy(22.5,35),A+Math.PI/2,'TecMaia');
 const [x,z]=xy(23.6,38.3);
@@ -16,6 +20,5 @@ export const minhoStop={
 
 export function nearShuttle(d,stop){
   if(d.driving||d.flying||d.ride||d.seated||d.support||d.swimming||d.jump>.48)return false;
-  const dx=d.p.x-stop.x,dz=d.p.z-stop.z,c=Math.cos(stop.a),s=Math.sin(stop.a);
-  return Math.abs(dx*c+dz*s)<3.95&&Math.abs(dz*c-dx*s)<4.8;
+  return Math.hypot(d.p.x-stop.door.x,d.p.z-stop.door.z)<3.25;
 }

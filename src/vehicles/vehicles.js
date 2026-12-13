@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {buildBus,poseBus} from './bus.js';
-import {buildCycle,poseCycle} from './cycles.js';
+import {buildCycle,poseCycle,rollingHeight} from './cycles.js';
 import {buildHelicopter,poseHelicopter} from './helicopter.js';
 import {setFlight} from './flight.js';
 import {Batch,tint} from '../render/geometry.js';
@@ -181,6 +181,7 @@ export class Vehicle {
     this.root.add(this.body);
     this.model=model;this.spec=MODELS[model];this.color=color;
     this.wheels=[];this.steer=0;this.speed=0;this.roll=0;this.slide=0;this.mileage=0;
+    this.kx=0;this.kz=0;this.spin=0;this.rolling=false;
     this.x=this.z=this.y=this.a=0;
     if(this.spec.bus){buildBus(this,mat,detail);return}
     if(this.spec.flight){buildHelicopter(this,mat,detail);return}
@@ -214,21 +215,38 @@ export class Vehicle {
     }
     this.level=world.infra.spawn(x,z,level);
     this.x=x;this.z=z;this.a=a;this.speed=0;this.steer=0;this.slide=0;this.roll=0;
+    this.kx=this.kz=this.spin=0;
     this.pose(world,1);return this;
   }
   pose(world,dt,braking=false) {
     if(this.spec.flight)return poseHelicopter(this,world,dt);
     if(this.spec.bike)return poseCycle(this,world,dt,braking);
     const {x,z,a,speed,spec}=this;
-    const dx=Math.sin(a),dz=-Math.cos(a);
-    const h=world.floor(x,z,this.level);
-    const f=world.floor(x+dx*spec.front,z+dz*spec.front,this.level);
-    const r=world.floor(x-dx*spec.rear,z-dz*spec.rear,this.level);
-    const left=world.floor(x+.77*dz,z-.77*dx,this.level),right=world.floor(x-.77*dz,z+.77*dx,this.level);
-    this.y=Math.max(h,(f+r)*.5);
+    const dx=Math.sin(a),dz=-Math.cos(a),half=spec.w*.5-.078;
+    // Rolling tyres start climbing a raised kerb before the axle reaches the
+    // lip, so a pavement entry eases the body up instead of snapping to the
+    // new surface height. Ambient cars stay on the carriageway and keep the
+    // cheaper single-point samples.
+    const support=(f,r)=>{
+      const X=x+dx*f-dz*r,Z=z+dz*f+dx*r;
+      return this.rolling&&this.level===null?rollingHeight(spec,world,X,Z,null,dx,dz):world.floor(X,Z,this.level);
+    };
+    const fl=support(spec.front,-half),fr=support(spec.front,half);
+    const rl=support(-spec.rear,-half),rr=support(-spec.rear,half);
+    const f=(fl+fr)*.5,r=(rl+rr)*.5,left=(fl+rl)*.5,right=(fr+rr)*.5;
+    const targetY=(f+r)*.5;
+    const targetPitch=clamp(Math.atan2(f-r,spec.rear+spec.front),-.48,.48);
+    const targetRoll=clamp(Math.atan2(right-left,half*2),-.39,.39);
+    // The body settles on its springs instead of following every contact step
+    // immediately, so a kerb hit is absorbed over a few frames. Heavier
+    // vehicles ride softer; a teleport (set, exit) still snaps to the ground.
+    const snap=dt>=.5,ride=clamp(15-spec.mass/420,8.5,12.5);
+    this.y=snap?targetY:damp(this.y,targetY,ride+4,dt);
+    const pitch=snap?targetPitch:damp(this.root.rotation.x,targetPitch,ride,dt);
+    const roll=snap?targetRoll:damp(this.root.rotation.z,targetRoll,ride,dt);
     this.root.position.set(x,this.y+.021,z);
     this.root.rotation.order='YXZ';
-    this.root.rotation.set(clamp(Math.atan2(f-r,spec.rear+spec.front),-.48,.48),-a,clamp(Math.atan2(right-left,1.54),-.39,.39));
+    this.root.rotation.set(pitch,-a,roll);
     this.body.rotation.z=damp(this.body.rotation.z,this.steer*clamp(Math.abs(speed)*.0056,0,.082),9,dt);
     this.body.rotation.x=damp(this.body.rotation.x,braking?-.042:Math.abs(speed)>.2?.009:0,10,dt);
     for(let {front,m} of this.wheels){

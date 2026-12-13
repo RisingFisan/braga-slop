@@ -13,6 +13,7 @@ import {district} from '../world/places.js';
 import {clockText,asTime,TIME_PRESETS,normaliseTime,timePresetAt} from '../core/daytime.js';
 import {basePay} from '../jobs/rewards.js';
 import {PRESET_LABELS,PRESET_ORDER,RENDER_SCALES,graphicsPreset} from '../settings/graphics.js';
+import {ACTIVITY_ORDER,ACTIVITY_LABELS,activityLevel} from '../settings/activity.js';
 import {WEATHER_ORDER,WEATHER_LABELS} from '../settings/weather.js';
 import {MODELS,PAINTS} from '../vehicles/models.js';
 
@@ -28,8 +29,8 @@ const cash=n=>money(n);
 export class HUD{
   constructor(game){
     this.game=game;
-    this.lang=new Language(game.data,game.places,game.jobs.list);
-    this.directory=new Gazetteer(game.w,game.places,this.lang);
+    this.lang=new Language(game.data,Object.values(game.regions).flatMap(r=>r.stops),game.jobs.list);
+    this.directories=new Map();
     this.group='all';this.hub=null;
     document.documentElement.lang=this.lang.pt?'pt-PT':'en';
     this.screen='';this.panel='';this.selection=null;this.focusJob=null;
@@ -51,7 +52,7 @@ export class HUD{
       '<div id="touch"><div id="pad"><div></div></div><div class="touchBtns" id="touchBtns"></div></div></div>',
       '<div id="overlay" hidden><section id="counterPane" role="dialog" aria-labelledby="counterName" hidden></section>',
       '<div class="menu" id="gameMenu"><header><div id="tabs"></div>'+btn('resume','close','Resume game','Esc')+'</header>',
-      '<section id="mapPane" hidden><div class="sidebar"><div class="sideHead"><div class="eyebrow">Explore Braga</div><h2>City map <span id="totalSites"></span></h2>',
+      '<section id="mapPane" hidden><div class="sidebar"><div class="sideHead"><div id="regions" role="group" aria-label="Map area"><button data-region="braga">Braga</button><button data-region="tecmaia">TecMaia</button></div><h2><b id="mapTitle"></b><span id="totalSites"></span></h2>',
         '<label id="searchBox">'+icon('search',18)+'<input autocomplete="off" type="search" placeholder="Place, business or street" aria-label="Place, business or street" id="search"></label></div><div id="mapFilters"></div><div class="scroll" id="places"></div></div>',
       '<div id="mapBox"><canvas id="bigMap" aria-label="Interactive city map"></canvas><div class="mapTools">'+btn('in','plus','Zoom in')+btn('out','minus','Zoom out')+btn('locate','locate','Recenter on player')+btn('fit','full','Show whole city')+'</div>',
       '<details id="mapLegend" class="scroll"><summary>'+icon('map',16)+'Map key'+icon('chevron',14)+'</summary>'+mapKey()+'</details>',
@@ -61,7 +62,7 @@ export class HUD{
     ].join('');
     this.el={};
     for(let n of this.ui.querySelectorAll('[id]'))this.el[n.id]=n;
-    this.radar=new Radar(this.el.radar,game.w,game.places);
+    this.radar=new Radar(this.el.radar,game.w,game.regions.braga.stops);
     this.map=new StreetMap(this.el.bigMap,game.w,game.places,game.driver,game.nav,game.jobs,p=>this.select(p,false));
     this.el.mapFilters.innerHTML=[['all','compass','All'],['food','food','Food'],['cafes','cafes','Cafés'],['groceries','groceries','Groceries'],['fuel','fuel','Fuel'],['gym','gym','Gyms'],['hotel','hotel','Hotels'],['streets','route','Streets']].map(([group,glyph,label])=>
       '<button data-group="'+group+'" aria-pressed="false">'+icon(glyph,16)+'<span>'+label+'</span></button>').join('');
@@ -84,6 +85,7 @@ export class HUD{
       let target=e.target.closest('button');
       if(!target||target.disabled)return;
       if(target.dataset.action)this.game.command(target.dataset.action);
+      if(target.dataset.region)this.showRegion(target.dataset.region);
       if(target.dataset.group||target.dataset.hub){
         this.group=target.dataset.group||'all';this.hub=target.dataset.hub||null;
         if(this.hub)this.el.search.value='';
@@ -195,11 +197,12 @@ export class HUD{
   }
   refresh(){
     const {jobs,data,driver}=this.game,{assignment}=this.el;
-    let job=jobs.active,s=jobs.step,pin=jobs.pin;
+    const campus=this.game.w.region==='tecmaia';
+    let job=campus?null:jobs.active,s=jobs.step,pin=jobs.pin;
     let main=pin?'Waypoint':job?job.name:'Free roam';
     let sub=pin?pin.name:s?(job.id==='takeaway'&&s.kind==='deliver'?s.name:s.goal):'Find a job';
-    let label=pin?'Navigation':job?job.type:'Explore Braga';
-    assignment.dataset.action=pin?'map':'jobs';
+    if(campus&&!pin){main='TecMaia';sub='Explore the park'}
+    assignment.dataset.action=pin||campus?'map':'jobs';
     assignment.innerHTML='<span class="objectiveIcon">'+(jobs.target?glyphSVG(targetGlyph(jobs),22):icon('compass',22))+'</span>'+
       '<span class="objectiveText"><span class="objectiveHead">'+esc(main)+(s&&!pin?'<span class="stage">'+(data.stage+1)+'/'+job.steps.length+'</span>':'')+'</span>'+
       '<span class="goal">'+esc(sub)+'</span></span>'+
@@ -237,6 +240,8 @@ export class HUD{
     else if(jobs.racing){label='';}
     else if(driver.ride){
       label='Skip ride';key='E';
+    }else if(this.game.shuttle){
+      label=this.game.w.region==='braga'?'Shuttle to TecMaia':'Shuttle to Minho Center';key='E';
     }else if(state){
       if(state.kind!=='gate'){
         if(state.action){label=state.action;key='E'}
@@ -329,7 +334,7 @@ export class HUD{
     if(this.lastRoad<=t){
       this.lastRoad=t+.42;
       let s=w.nearestRoad(p.x,p.z,{named:true,limit:55});
-      let loc=driver.ride?.rail?'Linha de Braga':driver.ride?'Elevador do Bom Jesus':s&&s.dist<39?s.road.name:'Braga';
+      let loc=driver.ride?.rail?'Linha de Braga':driver.ride?'Elevador do Bom Jesus':s&&s.dist<39?s.road.name:w.region==='tecmaia'?'TecMaia':'Braga';
       if(distance(p,{x:-361,z:-26})<27)loc='Arco da Porta Nova';
       if(distance(p,{x:159,z:-155})<24)loc='Praça da República';
       if(distance(p,{x:-75,z:-152})<29)loc='Jardim de Santa Bárbara';
@@ -399,7 +404,7 @@ export class HUD{
     this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">'+icon('camera',16)+' Braga, Portugal</div><h2>Postcard album</h2>'+
       '<p>'+(items.length?'Choose a postcard to download a copy. The album holds your twelve most recent shots.':'Take a postcard in Settings or press P while exploring. Pictures from photography jobs also appear here.')+'</p>'+
       '<div class="shots">'+items.map((item,i)=>'<a download="Braga-'+(i+1)+'.jpg"><img alt=""><span>'+esc(item.name)+icon('save',16)+'</span></a>').join('')+'</div>'+
-      '<div class="actions">'+action('backOptions','Back to settings','settings')+action('resume','Back to Braga','play',true)+'</div></div>';
+      '<div class="actions">'+action('backOptions','Back to settings','settings')+action('resume','Resume game','play',true)+'</div></div>';
     this.lang.apply(this.el.subPane);
     this.el.subPane.querySelectorAll('.shots a').forEach((a,i)=>{
       a.href=items[i].url;a.querySelector('img').src=items[i].url;
@@ -421,7 +426,8 @@ export class HUD{
     c.tabs.innerHTML=[['map','map','Map'],['jobs','jobs','Jobs'],['garage','car','Garage'],['character','person','Character'],['help','keyboard','Controls'],['pause','settings','Settings']].map(([key,i,s])=>
       '<button aria-label="'+s+'" title="'+s+'" data-action="'+(key==='pause'?'options':key)+'" class="'+(key===screen?'chosen':'')+'">'+icon(i,18)+'<span>'+s+'</span></button>').join('');
     c.mapPane.hidden=screen!=='map';c.subPane.hidden=screen==='map';
-    c.footer.innerHTML='<span>'+icon('pin',15)+esc(district(driver.position.x,driver.position.z,this.game.w))+' &nbsp; · &nbsp; Braga, Portugal</span><span class="wallet">'+cash(data.cash)+'</span><span class="footResume"><kbd>Esc</kbd> Resume</span>';
+    const town=this.game.w.region==='tecmaia'?'Maia':'Braga';
+    c.footer.innerHTML='<span>'+icon('pin',15)+esc(district(driver.position.x,driver.position.z,this.game.w))+' &nbsp; · &nbsp; '+town+', Portugal</span><span class="wallet">'+cash(data.cash)+'</span><span class="footResume"><kbd>Esc</kbd> Resume</span>';
     if(this.game.input.usingController)c.footer.querySelector('kbd').textContent='B';
     this.lang.apply(c.tabs,c.footer);
     c.subPane.className=screen+'Pane';
@@ -429,14 +435,7 @@ export class HUD{
     if(screen==='stay'){this.game.visits.activities.menu();return}
     if(screen==='refuel'){this.game.fuel.menu();return}
     if(screen==='map'){
-      this.selection=null;this.map.focus=null;this.el.placeCard.hidden=true;this.el.mapLegend.open=false;
-      this.group='all';this.hub=null;this.el.search.value='';this.placeList();this.el.places.scrollTop=0;
-      const p=driver.position,goal=jobs.target;
-      const distanceTo=goal?distance(p,goal):0;
-      if(distanceTo>120){
-        let zoom=clamp(Math.min((c.bigMap.clientWidth-128)/(Math.abs(p.x-goal.x)+6),(c.bigMap.clientHeight-124)/(Math.abs(p.z-goal.z)+6)),.037,1.3);
-        this.map.center({x:(p.x+goal.x)/2,z:(p.z+goal.z)/2},zoom);
-      }else this.map.center(p,driver.driving?.64:1.04);
+      this.showRegion(this.game.w.region);
     }else if(screen==='jobs'){
       this.focusJob=jobs.active?.id||jobs.list.find(j=>!data.done[j.id])?.id||jobs.list[0].id;
       this.showJobs();
@@ -446,6 +445,29 @@ export class HUD{
     }else if(screen==='character')this.wardrobe.open();
     else if(screen==='help'){this.showHelp();this.lang.apply(c.subPane)}
     else this.options();
+  }
+  regionChanged(region){
+    this.map.nav=this.game.nav;
+    Object.assign(this.radar,{w:region.w,places:region.stops,center:null,next:0});
+  }
+  showRegion(id){
+    const {driver,jobs,regions}=this.game,c=this.el,region=regions[id];
+    const {w,stops}=region;
+    if(!this.directories.has(w))this.directories.set(w,new Gazetteer(w,stops,this.lang));
+    this.directory=this.directories.get(w);
+    this.map.w=w;this.map.places=stops;
+    this.selection=this.map.focus=null;c.placeCard.hidden=true;c.mapLegend.open=false;
+    this.group='all';this.hub=null;c.search.value='';c.places.scrollTop=0;
+    for(const node of c.regions.children)node.setAttribute('aria-pressed',String(node.dataset.region===id));
+    fill(c.mapTitle,this.lang.text(id==='tecmaia'?'Campus map':'City map'));
+    c.mapFilters.classList.toggle('campus',id==='tecmaia');
+    this.placeList();
+    if(!this.map.local||id==='tecmaia'){this.map.fit();return}
+    const p=driver.position,goal=jobs.target;
+    if(goal&&distance(p,goal)>120){
+      const zoom=clamp(Math.min((c.bigMap.clientWidth-128)/(Math.abs(p.x-goal.x)+6),(c.bigMap.clientHeight-124)/(Math.abs(p.z-goal.z)+6)),.037,1.3);
+      this.map.center({x:(p.x+goal.x)/2,z:(p.z+goal.z)/2},zoom);
+    }else this.map.center(p,driver.driving?.64:1.04);
   }
   close(){
     this.screen='';this.el.overlay.hidden=true;
@@ -466,12 +488,12 @@ export class HUD{
     c.innerHTML='<div class="sidebar"><div class="sideHead"><div class="eyebrow">Street work</div><h2>Jobs <span>'+Object.keys(data.done).length+' / '+jobs.list.length+'</span></h2></div><div class="scroll" id="jobList">'+list+'</div></div>'+
       '<div class="details scroll"><div class="inner"><div class="eyebrow">'+icon(a.icon)+' '+a.type+'</div><h2>'+esc(a.name)+'</h2><p>'+esc(a.intro)+'</p>'+
       '<div class="stats"><div><small>Payout</small><strong>'+cash(basePay(a,data))+'</strong></div>'+
-      '<div><small>First stop</small><strong>'+metres(distance(driver.position,a.steps[0].point))+'</strong></div>'+
+      '<div><small>First stop</small><strong>'+(this.game.w.region==='tecmaia'?'Braga':metres(distance(driver.position,a.steps[0].point)))+'</strong></div>'+
       (a.par?'<div><small>Bonus target</small><strong>'+asTime(a.par)+'</strong></div>':'')+
       (data.best[a.id]?'<div><small>Best time</small><strong>'+asTime(data.best[a.id])+'</strong></div>':'')+'</div>'+
       '<div class="routeSteps">'+a.steps.map((s,i)=>'<div class="step '+(active&&data.stage===i?'current':'')+'"><div>'+(active&&data.stage>i?icon('check',16):String(i+1).padStart(2,'0'))+'</div><div><b>'+esc(s.name)+'</b><small>'+esc(s.goal)+'</small></div></div>').join('')+'</div>'+
       (jobs.active&&!active&&data.stage>0?'<p class="warning">Starting this job will clear your current job’s progress.</p>':'')+
-      '<div class="actions">'+action('takeJob',active?'Continue job':data.done[a.id]?'Play again':'Start job',active?'play':'arrow',true)+
+      '<div class="actions">'+action('takeJob',this.game.w.region==='tecmaia'?'Return to Braga for job':active?'Continue job':data.done[a.id]?'Play again':'Start job',active?'play':'arrow',true)+
       (active?action('roam','Free roam','compass'):'')+action('jobMap','Show stop','map')+'</div></div></div>';
     this.lang.apply(c);
     $('#jobList').scrollTop=scroll;
@@ -508,7 +530,7 @@ export class HUD{
       ['Cheats',[['Esc','Open Settings and select Cheats'],['Y','Toggle personal flight outdoors'],['Space / Q','Climb or descend in flying mode'],['Shift','Boost while flying']]],
       ['Camera & city',[['Mouse','Move the mouse to look around'],['Click','Capture the pointer for continuous turns'],['N','Switch between mouse look and dragging'],['← → / ↑ ↓','Turn or tilt the camera'],['C','Cycle camera views'],['Wheel','Adjust chase distance'],['M / J','City map or jobs'],['G','Garage'],['K','Character'],['Tab','Hold for the HUD'],['U','Dynamic HUD'],['P','Take a postcard'],['B','Toggle sound'],['Esc','Pause or resume']]],
     ];
-    this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">Quick guide</div><h2>Controls</h2><p>Follow the gold marker for the active job. Discover landmarks for cash, then visit the garage to unlock new vehicles.</p><div class="keyGroups">'+list.map(([name,items])=>'<div><h3>'+name+'</h3>'+items.map(([a,b])=>'<div class="keyLine"><kbd>'+a+'</kbd><span>'+b+'</span></div>').join('')+'</div>').join('')+'</div><p>On touchscreens, drag the left pad to move or steer. Swipe anywhere on the city to look around. Tap the minimap to plan a trip.</p><div class="actions">'+action('resume','Back to Braga','play',true)+'</div></div>';
+    this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">Quick guide</div><h2>Controls</h2><p>Follow the gold marker for the active job. Discover landmarks for cash, then visit the garage to unlock new vehicles.</p><div class="keyGroups">'+list.map(([name,items])=>'<div><h3>'+name+'</h3>'+items.map(([a,b])=>'<div class="keyLine"><kbd>'+a+'</kbd><span>'+b+'</span></div>').join('')+'</div>').join('')+'</div><p>On touchscreens, drag the left pad to move or steer. Swipe anywhere on the city to look around. Tap the minimap to plan a trip.</p><div class="actions">'+action('resume','Resume game','play',true)+'</div></div>';
   }
   cheats(){showCheats(this,action)}
   options(focus,hudFocus){
@@ -542,7 +564,7 @@ export class HUD{
       toggle('cycle','Time of day cycle',data.cycle)+
       toggle('pins','Route guidance',data.pins)+
       '</div><div>'+
-      toggle('traffic','Street activity',data.traffic)+
+      select('activity','Street activity',ACTIVITY_ORDER.map(id=>[id,ACTIVITY_LABELS[id],data.activity===id]))+
       '</div></div>'+
       '<div class="settingsSub"><h4>HUD</h4><p class="settingsHint">The minimap stays on screen. Other details appear as you play and fade when idle. Hold Tab to check everything, or tap the scene to bring back the controls.</p>'+
       this.display.controlsHTML('h5',true)+'</div></section>'+
@@ -596,6 +618,11 @@ export class HUD{
   setting(key,value){
     const g=this.game,s=g.data;
     if(key==='language'){this.language(value);return}
+    if(key==='activity'){
+      s.activity=activityLevel(value);
+      g.traffic?.reset();
+      g.save();g.audio.cue('click');this.options(key);return;
+    }
     if(key==='quality')s.low=value==='standard';
     else if(key==='renderScale')s.renderScale=Number(value);
     else return;
@@ -616,7 +643,7 @@ export class HUD{
       '<div class="timeSlider"><label class="setting" for="timeRange"><span>Custom time</span><output id="timeValue" for="timeRange">'+clockText(time)+'</output></label>'+
       '<input id="timeRange" type="range" min="0" max="1439" step="1" value="'+time+'" aria-label="Custom time">'+
       '<div class="scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>'+
-      '<div class="actions">'+action('backOptions','Back to settings','settings')+action('resume','Back to Braga','play',true)+'</div></div>';
+      '<div class="actions">'+action('backOptions','Back to settings','settings')+action('resume','Resume game','play',true)+'</div></div>';
     this.lang.apply(c);
     const range=c.querySelector('#timeRange'),value=c.querySelector('#timeValue'),buttons=[...c.querySelectorAll('.timePresets [data-time]')];
     const show=minutes=>{
@@ -651,7 +678,7 @@ export class HUD{
     const c=this.el.placeCard;
     this.map.focus=this.selection=place;
     if(center&&place.sections)this.map.focusStreet(place);
-    else if(center)this.map.center(place,1.24);else this.map.draw();
+    else if(center)this.map.center(place,this.map.w.boundary?Math.max(this.map.fitZoom,2.4):1.24);else this.map.draw();
     this.el.places.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.place===place.id));
     const routed=jobs.pin?.id===place.id&&place.id!=='custom';
     let travel=place.id!=='custom'&&!jobs.locked&&!driver.ride;
@@ -660,8 +687,9 @@ export class HUD{
     const local=shops&&shops.length>(place.business?1:0)?
       '<button class="action" data-hub="'+esc(hub)+'">'+icon('food',15)+'<span>'+(shops.some(v=>v.service)?'Businesses here':'Food here')+'</span> <b>'+shops.length+'</b></button>':'';
     c.hidden=false;
-    c.innerHTML=btn('unselect','close','Close place')+'<div class="eyebrow">'+esc(place.category)+' · '+metres(distance(driver.position,place))+'</div><h3>'+esc(place.name)+'</h3><p>'+esc(place.info)+'</p><div class="actions">'+
-      (jobs.locked?'':action(routed?'unpin':'route',routed?'Clear route':jobs.step&&distance(jobs.step.point,place)<1?'Follow job':'Set waypoint','route',true))+(travel?action('travel','Fast travel','turn'):'')+local+'</div>'+
+    const range=this.map.local?' · '+metres(distance(driver.position,place)):'';
+    c.innerHTML=btn('unselect','close','Close place')+'<div class="eyebrow">'+esc(place.category)+range+'</div><h3>'+esc(place.name)+'</h3><p>'+esc(place.info)+'</p><div class="actions">'+
+      (jobs.locked||!this.map.local?'':action(routed?'unpin':'route',routed?'Clear route':jobs.step&&distance(jobs.step.point,place)<1?'Follow job':'Set waypoint','route',true))+(travel?action('travel','Fast travel','turn',!this.map.local):'')+local+'</div>'+
       (jobs.locked?'<small>Complete the current route or choose Free roam.</small>':'');
     this.lang.apply(c);
   }
@@ -674,24 +702,27 @@ export class HUD{
       const visited=l.business?visits?.seen.has(l.source):jobs.visits.has(l.id);
       const glyph=placeGlyph(l);
       const detail=l.business?esc(l.line):esc(l.category);
-      const row='<span style="--symbol:'+glyphColor(glyph)+'" class="rowIcon '+(visited?'visited':l.group||'')+'">'+glyphSVG(glyph,19)+'</span><span><b>'+esc(l.name)+'</b><small>'+detail+'</small></span><i>'+metres(distance(driver.position,l))+'</i>';
+      const range=this.map.local?metres(distance(driver.position,l)):icon('chevron',15);
+      const row='<span style="--symbol:'+glyphColor(glyph)+'" class="rowIcon '+(visited?'visited':l.group||'')+'">'+glyphSVG(glyph,19)+'</span><span><b>'+esc(l.name)+'</b><small>'+detail+'</small></span><i>'+range+'</i>';
       return '<button class="row" data-place="'+esc(l.id)+'">'+row+'</button>';
     });
     c.places.insertAdjacentHTML('beforeend',items.join(''));
     if(this.lang.pt)for(let child of Array.from(c.places.children).slice(-items.length))this.lang.apply(child);
   }
   placeList(){
-    const {places,jobs,driver}=this.game,c=this.el;
+    const {regions,jobs,driver}=this.game,c=this.el;
+    const {places,stops}=regions[this.map.w.region],local=this.map.local;
     const filter=c.search.value.trim();
     const discover=!filter&&this.group==='all'&&!this.hub;
-    this.results=this.hub?this.directory.food.hubs.get(this.hub)||[]:this.directory.search(filter,driver.position,this.group);
+    const origin=local?driver.position:places[0];
+    this.results=discover&&!local?stops:this.hub?this.directory.food.hubs.get(this.hub)||[]:this.directory.search(filter,origin,this.group);
     this.moreFrom=0;
     for(const node of c.mapFilters.children)node.setAttribute('aria-pressed',String(node.dataset.group===this.group&&!this.hub));
     this.map.results=discover?null:this.results;
-    fill(c.totalSites,discover?jobs.visits.size+' / '+places.length:String(this.results.length));
+    fill(c.totalSites,discover?places.filter(p=>jobs.visits.has(p.id)).length+' / '+places.length:String(this.results.length));
     c.places.innerHTML=(this.hub?'<button data-group="all" class="hubBack">'+icon('leftTurn',16)+esc(this.directory.find(this.hub)?.name||'Braga')+'</button>':'')+
-      (discover&&jobs.pin?action('unpin','Clear waypoint','close'):'')+
-      (discover&&jobs.step?'<button class="row jobPlace" data-action="missionMap"><span class="rowIcon">'+glyphSVG(jobGlyph(jobs))+'</span><span><b>'+esc(jobs.step.name)+'</b><small>Active job</small></span><i>'+metres(distance(driver.position,jobs.step.point))+'</i></button>':'')+
+      (local&&discover&&jobs.pin?action('unpin','Clear waypoint','close'):'')+
+      (local&&discover&&jobs.step?'<button class="row jobPlace" data-action="missionMap"><span class="rowIcon">'+glyphSVG(jobGlyph(jobs))+'</span><span><b>'+esc(jobs.step.name)+'</b><small>Active job</small></span><i>'+metres(distance(driver.position,jobs.step.point))+'</i></button>':'')+
       (!this.results.length?'<p class="empty">No places found.</p>':'');
     this.lang.apply(c.places);
     this.morePlaces();

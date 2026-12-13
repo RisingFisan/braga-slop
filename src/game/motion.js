@@ -101,7 +101,7 @@ export class Pigeons{
   }
   update(g,dt){
     const {driver,atmo,t,data}=g,p=driver.position,o=this.o,tip=this.tip;
-    const active=data.traffic&&atmo.daylight>.23;
+    const active=data.activity!=='off'&&atmo.daylight>.23;
     let n=0,m=0;
     if(active)for(const b of this.birds){
       const d=dist2(p.x,p.z,b.x,b.z);

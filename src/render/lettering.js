@@ -4,15 +4,17 @@ const chars=Array.from(new Set(Array.from(
   " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.,'’/·:&!?$%()ºª+€|–—#ᵃ@×=\"“”«»²;*"
   +"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿœŒāńłŠšČčŽžŞşğİıá→←↑↓"
 )));
-const fonts=['800 47px "Barlow Condensed",Arial','800 44px Manrope,Arial','bold 45px Georgia,serif'];
+const fonts=['800 47px "Barlow Condensed",Arial','800 44px Manrope,Arial','bold 45px Georgia,serif','400 44px Arial'];
 const first=60;
 const pages=Math.ceil(chars.length/64);
-export const letterLayers=first+pages*fonts.length;
+// The lighter weight is used for small secondary lettering on nameplates.
+// One page covers its Latin letters, digits and spaces.
+export const regular=3,letterLayers=first+pages*regular+1;
 const lookup=new Map(chars.map((letter,index)=>[letter,index]));
 const sizes=fonts.map(()=>new Float32Array(chars.length).fill(26));
 export function makeAlphabets(g,finish){
   for(let f=0;f<fonts.length;f++){
-    for(let page=0;page<pages;page++){
+    for(let page=0;page<(f===regular?1:pages);page++){
       g.save();
       g.fillStyle='black';g.fillRect(0,0,512,512);
       g.font=fonts[f];g.textAlign='center';g.textBaseline='alphabetic';
@@ -30,19 +32,20 @@ export function makeAlphabets(g,finish){
   }
 }
 
-function glyph(ch){
-  return lookup.get(ch)??lookup.get(ch.normalize('NFD')[0])??0;
+function glyph(ch,font){
+  const id=lookup.get(ch)??lookup.get(ch.normalize('NFD')[0])??0;
+  return font===regular&&id>=64?0:id;
 }
 export function lineWidth(name,font=0,space=1.55){
   let width=0;
-  for(let c of name)width+=sizes[font][glyph(c)]+space;
+  for(let c of name)width+=sizes[font][glyph(c,font)]+space;
   return width/(font===0?32.8:31.5);
 }
 // Width is an upper bound. Height is the cap height of letters in metres.
 export function words(b,x,y,z,width,height,text,color=0xfff9e9,font=0,tracking=1.55){
   if(!text||height<.004||width<=0)return;
   text=text.normalize('NFC');
-  const indices=Array.from(text,glyph),measure=sizes[font];
+  const indices=Array.from(text,c=>glyph(c,font)),measure=sizes[font];
   const total=indices.reduce((s,n)=>s+measure[n]+tracking,0);
   const Y=height/(font===0?32.8:31.5),X=Math.min(Y*1.12,width/total);
   let u=x-X*total*.5;

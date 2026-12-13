@@ -121,7 +121,7 @@ test('all discoveries are counted once, including the tenth-stop bonus',()=>{
 test('profile restores a partial job, car and options, with safe fallback when storage is disabled',()=>{
   const store=new MemoryStore();
   const s=profile(store);
-  Object.assign(s,{active:'gardener',stage:1,cash:483,model:3,cars:[...s.cars,3],visits:['market'],paint:5,traffic:false,muted:true});
+  Object.assign(s,{active:'gardener',stage:1,cash:483,model:3,cars:[...s.cars,3],visits:['market'],paint:5,activity:'busy',muted:true});
   assert.ok(save(s,store));
   const restored=profile(store);
   assert.deepEqual(s,restored);
@@ -131,6 +131,17 @@ test('profile restores a partial job, car and options, with safe fallback when s
   assert.equal(profile(store).active,'courier');
   const denied={getItem(){throw Error()},setItem(){throw Error()}};
   assert.equal(profile(denied,true).low,true);assert.equal(save(s,denied),false);
+});
+test('the old traffic switch migrates to a street activity level',()=>{
+  const store=new MemoryStore();
+  const s={...profile(),traffic:false};
+  delete s.activity;
+  assert.ok(save(s,store));
+  const restored=profile(store);
+  assert.equal(restored.activity,'off');
+  assert.equal('traffic' in restored,false);
+  store.setItem(SAVE_KEY,JSON.stringify({...profile(),activity:'rush',traffic:true}));
+  assert.equal(profile(store).activity,'standard');
 });
 test('an unavailable job or invalid stage cannot strand a restored player on a locked trip',()=>{
   for(const [active,stage,expected] of [['old-trip',1,null],['lap',2,'lap'],['match',-1,'match']]){

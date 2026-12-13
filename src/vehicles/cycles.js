@@ -610,14 +610,14 @@ function wheelGap(v,m,front){
 // A wheel starts climbing a raised kerb before its axle reaches the lip.
 // Sample its circular footprint, preserving the original grade on slopes.
 const contactArc=[.446,.621,.751,.844,.926,.985].map(f=>[f,1-Math.sqrt(1-f*f)]);
-function rollingHeight(v,w,x,z,dx,dz){
-  const center=w.floor(x,z,v.level);
-  if(!v.ridden||v.level!==null)return center;
-  const r=v.spec.tyre;
+export function rollingHeight(spec,world,x,z,level,dx,dz){
+  const center=world.floor(x,z,level);
+  if(level!==null)return center;
+  const r=spec.tyre;
   let height=center;
   for(const [offset,gap] of contactArc){
     const u=r*offset*dx,k=r*offset*dz;
-    const a=w.floor(x+u,z+k,null),b=w.floor(x-u,z-k,null);
+    const a=world.floor(x+u,z+k,null),b=world.floor(x-u,z-k,null);
     if(Math.abs(a+b-center*2)<.028)continue;
     height=Math.max(height,Math.max(a,b)-gap*r);
   }
@@ -641,8 +641,9 @@ function suspension(v,dt,braking){
 export function poseCycle(v,world,dt,braking=false){
   const {x,z,a,speed,spec,cycle:c}=v;
   const forward=Math.sin(a),north=Math.cos(a),length=spec.rear+spec.front;
-  const front=rollingHeight(v,world,x+forward*spec.front,z-north*spec.front,forward,-north);
-  const back=rollingHeight(v,world,x-forward*spec.rear,z+north*spec.rear,forward,-north);
+  const support=(X,Z)=>v.ridden?rollingHeight(spec,world,X,Z,v.level,forward,-north):world.floor(X,Z,v.level);
+  const front=support(x+forward*spec.front,z-north*spec.front);
+  const back=support(x-forward*spec.rear,z+north*spec.rear);
   const ground=world.floor(x,z,v.level);
   const pitch=clamp(Math.atan2(front-back,length),-.529,.529);
   v.grade=pitch;

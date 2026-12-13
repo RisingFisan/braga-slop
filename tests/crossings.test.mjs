@@ -380,3 +380,12 @@ test('Hospital de Braga perimeter roads stay level and north viaducts meet the r
     assert.ok(span.length&&span.every(p=>p.h-w.height(p.x,p.z)>5.4),'viaduct clearance on '+q.osm);
   }
 });
+
+test('an open-cut lip eases the walker sideways instead of teleporting',()=>{
+  // This point on the Avenida Padre Júlio Fragata ramp used to snap 4.3 m to
+  // the lane edge in one step when a pedestrian approached the cut.
+  const p={x:957,z:-1337.2,level:null};
+  const q=w.infra.move(p,957,-1337.25,.308);
+  assert.ok(q.wall);
+  assert.ok(Math.hypot(q.x-957,q.z+1337.25)<.3,'the lip moved the walker '+q.x+', '+q.z);
+});

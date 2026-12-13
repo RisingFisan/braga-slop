@@ -1,0 +1,46 @@
+import {Batch} from '../render/geometry.js';
+import {Scenery} from '../scenery/props.js';
+import {grounds,surroundings} from '../scenery/tecmaia.js';
+import {campusBuilding} from '../landmarks/tecmaia.js';
+import {angle,blocks,origin} from '../world/sites/tecmaia.js';
+import {pack} from './streamTiles.js';
+import {Debris} from './debris.js';
+
+// The park fits in a single view from above. Batch by building so the
+// renderer can still cull the other façades when walking at street level.
+export class Campus{
+  constructor(scene,world,mat,low,software){
+    this.world=world;this.low=low;this.software=software;
+    this.queue=[];this.sites=[];
+    this.scenery=new Scenery(scene,world,mat);
+    this.debris=new Debris(scene);
+    world.flightScenery=this.scenery;
+    world.flightSites=[];
+    const add=(draw,cast=true)=>{
+      const b=new Batch();
+      b.in(origin,0,0,angle,()=>draw(b));
+      const mesh=pack(b.mesh(mat.main,cast,true));
+      for(const p of b.props||[])world.addPropObject(p.kind,p.x,p.y,p.z,{a:p.a,scale:p.scale,baked:true});
+      this.sites.push({mesh,lights:b.lights});
+      scene.add(mesh);
+      return mesh;
+    };
+    add(surroundings,false);
+    add(grounds);
+    for(const block of blocks){
+      const {x,z}=world.byId.get(block.id);
+      const mesh=add(b=>campusBuilding(b,block));
+      world.flightSites.push({x,z,r:Math.hypot(block.width,block.depth)/2,mesh});
+    }
+  }
+  quality(low){this.low=low}
+  breakProp(obj,context){
+    this.scenery.destroy(obj.key);
+    this.debris.spawn(obj,context?.impact);
+  }
+  update(x,z,force=false,agl,camera,dt=.016){
+    this.debris.update(dt);
+    this.scenery.update(x,z,this.low,force,this.low&&this.software);
+    this.world.benches=this.scenery.benches;
+  }
+}

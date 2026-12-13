@@ -11,6 +11,8 @@
 //   node tools/profile.mjs --cpu          # also profile the unminified build
 //   node tools/profile.mjs --ablate       # A/B graphics switches on one walk
 //   node tools/profile.mjs --ablate --still   # same, from a fixed viewpoint
+//   node tools/profile.mjs --activity=busy    # choose the street activity level
+//   node tools/profile.mjs --activity-ablate  # A/B quiet, standard and busy
 //   node tools/profile.mjs --seconds=12 --out=.cache/perf
 //
 // Results are written to .cache/perf/report.json and report.md.
@@ -23,8 +25,10 @@ import {compile} from './build.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2);
 const flag=n=>args.includes('--'+n);
+const activityAblate=flag('activity-ablate');
 const opt=(n,d)=>{const a=args.find(v=>v.startsWith('--'+n+'='));return a?a.slice(n.length+3):d};
 const seconds=+opt('seconds',8);
+const activity=opt('activity','');
 const outDir=resolve(root,opt('out','.cache/perf'));
 const prodHtml=pathToFileURL(join(root,'index.html')).href;
 const profileHtml=pathToFileURL(join(outDir,'index.profile.html')).href;
@@ -97,6 +101,14 @@ async function instrument(page){
 }
 
 const ready=page=>page.waitForFunction(()=>window.debugGame&&debugGame.city.queue.length===0&&debugGame.info().frames>5,null,{timeout:180000});
+
+async function readyForScenario(page){
+  await ready(page);
+  if(activity)await page.evaluate(a=>{
+    debugGame.data.activity=a;
+    debugGame.traffic.reset();
+  },activity);
+}
 
 async function settle(page){
   await page.waitForFunction(()=>debugGame.city.queue.length===0,null,{timeout:120000});
@@ -172,6 +184,13 @@ async function readStartup(page,htmlPath){
         size:[innerWidth,innerHeight],
       };
     })(),
+    traffic:debugGame.traffic?{
+      activity:debugGame.data.activity,
+      people:debugGame.traffic.countPeople,
+      cars:debugGame.traffic.countCars,
+      visiblePeople:debugGame.traffic.people.filter(p=>p.root.visible).length,
+      visibleCars:debugGame.traffic.cars.filter(v=>v.root.visible).length,
+    }:null,
   }));
   const bytes=statSync(htmlPath).size;
   return {...game,htmlMB:+(bytes/1048576).toFixed(2)};
@@ -182,7 +201,7 @@ async function readStartup(page,htmlPath){
 mkdirSync(outDir,{recursive:true});
 const browser=await launch();
 const errors=[];
-const report={when:new Date().toISOString(),seconds,build:null};
+const report={when:new Date().toISOString(),seconds,activity:activityAblate?'activity-ablate':activity||'standard',build:null};
 
 const newPage=async(html)=>{
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}});
@@ -235,7 +254,7 @@ const stopProfile=async cdp=>{
 try{
   // --- frame and startup probe on the shipped bundle ----------------------
   let page=await newPage(prodHtml);
-  await ready(page);
+  await readyForScenario(page);
   const readyAt=await page.evaluate(()=>+performance.now().toFixed(1));
   await settle(page);
   report.build=await readStartup(page,join(root,'index.html'));
@@ -280,25 +299,25 @@ try{
   };
   // Each scenario gets a fresh page so drag from the previous one (a rolling
   // car, an active flight) cannot change the workload being measured.
-  if(!flag('ablate')){
+  if(!flag('ablate')&&!activityAblate){
     await attempt(page,'foot',foot);
   }
   await page.close();
 
-  if(!flag('ablate')){
+  if(!flag('ablate')&&!activityAblate){
     page=await newPage(prodHtml);
-    await ready(page);await settle(page);
+    await readyForScenario(page);await settle(page);
     await attempt(page,'fly',fly);
     await page.close();
 
     page=await newPage(prodHtml);
-    await ready(page);await settle(page);
+    await readyForScenario(page);await settle(page);
     await attempt(page,'drive',drive);
     await page.close();
-  }else{
+  }else if(flag('ablate')){
     // Ablation: one graphics switch at a time, from the same viewpoint.
     page=await newPage(prodHtml);
-    await ready(page);await settle(page);
+    await readyForScenario(page);await settle(page);
     report.ablate=[];
     const set=async o=>page.evaluate(o=>{
       const g=debugGame,s=g.atmo.sun.shadow;
@@ -336,6 +355,35 @@ try{
       const programs=await page.evaluate(()=>debugGame.renderer.info.programs.length);
       report.ablate.push({name:c.name,programs,...summarize(s),
         cpuMs:{p50:pct(s.map(x=>x.cpu),.5),p95:pct(s.map(x=>x.cpu),.95)}});
+    }
+    await page.close();
+  }
+
+  // --- street activity A/B from one fixed viewpoint -----------------------
+  if(activityAblate){
+    page=await newPage(prodHtml);
+    await readyForScenario(page);
+    await page.evaluate(()=>{const g=debugGame;g.jobs.start(null);g.jumpTo(g.byId.arco||g.places[0])});
+    await settle(page);
+    report.activityAblate=[];
+    for(const level of ['off','quiet','standard','busy']){
+      await page.evaluate(a=>{debugGame.data.activity=a;debugGame.traffic.reset()},level);
+      await settle(page);
+      await page.waitForTimeout(800);
+      const pool=await page.evaluate(()=>({
+        people:debugGame.traffic.countPeople,
+        cars:debugGame.traffic.countCars,
+        visiblePeople:debugGame.traffic.people.filter(p=>p.root.visible).length,
+        visibleCars:debugGame.traffic.cars.filter(v=>v.root.visible).length,
+        proxies:debugGame.traffic.people.filter(p=>p.far).length,
+      }));
+      await page.evaluate(()=>{window.__samples=[];window.__lastLoop=0});
+      await startFrames(page);
+      await page.waitForTimeout(seconds*1000);
+      const s=(await stopFrames(page)).slice(Math.ceil(seconds*1000/16/4));
+      report.activityAblate.push({level,pool,...summarize(s),
+        cpuMs:{p50:pct(s.map(x=>x.cpu),.5),p95:pct(s.map(x=>x.cpu),.95)}});
+      console.log('activity '+level,JSON.stringify(report.activityAblate.at(-1)));
     }
     await page.close();
   }
@@ -380,11 +428,12 @@ const b=report.build||{},r=b.renderer||{},sc=report.scenarios||{};
 const lines=[
   '# Performance probe',
   '',
-  `Generated ${report.when} · ${r.gpu||'unknown GPU'} · ${(r.size||[]).join('x')} @ dpr ${r.dpr} ${r.software?'(software)':''}`,
+  `Generated ${report.when} · ${r.gpu||'unknown GPU'} · ${(r.size||[]).join('x')} @ dpr ${r.dpr} ${r.software?'(software)':''} · street activity ${report.activity}`,
   '',
   '## Startup',
   '',
   `- index.html: ${b.htmlMB} MiB · JS heap after boot: ${b.heapMB} MB`,
+  `- ambient pool: ${b.traffic?`${b.traffic.activity} · ${b.traffic.people} pedestrians/${b.traffic.visiblePeople} visible · ${b.traffic.cars} vehicles/${b.traffic.visibleCars} visible`:'none'}`,
   `- game loop start: ${b.start} ms · first rAF request: ${b.perf?.marks?.firstRaf} ms · world settled: ${b.readyAt} ms`,
   `- base64 decode: ${(b.perf?.atob||[]).map(x=>x.mb+' MiB in '+(x.end-x.start).toFixed(1)+' ms').join(', ')}`,
   `- inflate + JSON parse: ${(b.perf?.parse||[]).map(x=>x.mb+' MiB in '+(x.end-x.start).toFixed(1)+' ms').join(', ')}`,
@@ -403,6 +452,12 @@ if(report.ablate){
     '| Condition | mean | p50 | p95 | p99 | CPU p50 | calls p50 | triangles p50 | programs |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...report.ablate.map(a=>`| ${a.name} | ${a.frameMs.mean} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.frameMs.p99} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} | ${a.programs} |`));
+}
+if(report.activityAblate){
+  lines.push('','## Street activity (same page and viewpoint)','',
+    '| Activity | pool | proxies | fps | frame p50 | frame p95 | CPU p50 | calls p50 | triangles p50 |',
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...report.activityAblate.map(a=>`| ${a.level} | ${a.pool.visiblePeople}/${a.pool.people} people · ${a.pool.visibleCars}/${a.pool.cars} vehicles | ${a.pool.proxies} | ${a.fps} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} |`));
 }
 if(report.bootCpu){
   lines.push('',`## CPU self time during startup (unminified build, ${report.bootSampledMs} ms sampled)`,'',

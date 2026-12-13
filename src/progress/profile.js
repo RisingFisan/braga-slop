@@ -1,5 +1,6 @@
 import {changeBalance} from './balance.js';
 import {RENDER_SCALES,graphicsDefaults} from '../settings/graphics.js';
+import {activityLevel} from '../settings/activity.js';
 import {WEATHER_ORDER} from '../settings/weather.js';
 import {MODELS,PAINTS} from '../vehicles/models.js';
 import {DAY_MINUTES} from '../core/daytime.js';
@@ -12,7 +13,7 @@ function freshProfile(compact){
     version:1,cash:0,cars:[...included],model:0,paint:0,km:0,
     done:{},best:{},visits:[],active:'courier',stage:0,elapsed:0,lapDistance:0,
     venues:[],refreshments:0,energy:0,order:null,hotel:null,stays:0,sets:{},tanks:{},refills:0,
-    ...graphicsDefaults(compact),weather:'clear',traffic:true,clock:946,cycle:true,pins:true,
+    ...graphicsDefaults(compact),weather:'clear',activity:'standard',clock:946,cycle:true,pins:true,
     language:'en',muted:false,mouseLook:true,sensitivity:1,vibration:true,runSpeed:1
   };
 }
@@ -27,6 +28,11 @@ function restoreSettings(p,s){
   // Older saves used "low" alone to switch lighting effects off.
   p.effects=s.effects===undefined?!p.low:s.effects!==false;
   if(!RENDER_SCALES.includes(p.renderScale))p.renderScale=1;
+  // Version 1 saves used a boolean traffic switch. Preserve the only state it
+  // could express that the density choice cannot: completely empty streets.
+  if(s.traffic===false&&s.activity===undefined)p.activity='off';
+  p.activity=activityLevel(p.activity);
+  delete p.traffic;
   if(!Number.isFinite(p.runSpeed)||p.runSpeed<.5||p.runSpeed>8)p.runSpeed=1;
   if(!Number.isFinite(p.sensitivity)||p.sensitivity<.5||p.sensitivity>1.65)p.sensitivity=1;
 }

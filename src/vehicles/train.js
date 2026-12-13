@@ -160,7 +160,7 @@ export class UrbanTrain{
     const up=id==='station';
     const dest=game.byId[id];
     d.ride={rail:true,up,dest,duration:57,elapsed:0,cab:false};
-    d.walker.root.visible=false;d.vx=d.vz=d.vy=d.jump=0;d.p.level=null;
+    d.walker.root.visible=false;d.vx=d.vz=d.vy=d.jump=0;d.p.level=null;d.climb=null;d.camGrace=0;d.top=null;
     game.input.clear();
     game.audio.cue('doors');game.say('pin',up?'Ferreiros  →  Braga':'Braga  →  Ferreiros','C changes view · E skips the ride');
     game.hud.renderHints();this.step(game,0);

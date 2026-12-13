@@ -92,6 +92,8 @@ export class EnvProbe{
         const root=people[i]?.root;
         if(root?.visible){root.visible=false;hidden.push(root)}
       }
+      const crowd=game.traffic?.crowd?.group;
+      if(crowd?.visible){crowd.visible=false;hidden.push(crowd)}
       const types=game.city?.scenery?.types;
       if(types)for(const k in types){
         const dm=types[k]?.detail?.mesh;

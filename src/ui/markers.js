@@ -61,7 +61,7 @@ export class Markers{
     this.flowers.visible=delivery&&garden;
     if(!(pos.boardTime>0))this.boarding=null;
     const platform=this.boarding||(!jobs.pin&&target?.platform&&target);
-    const pickup=!jobs.pin&&jobs.active?.type==='Taxi'&&jobs.data.stage===0;
+    const pickup=!jobs.pin&&jobs.step&&jobs.active?.type==='Taxi'&&jobs.data.stage===0;
     const guestPoint=platform||target;
     this.passenger.root.visible=!!((platform||pickup)&&distance(pos,guestPoint)<84);
     if(this.passenger.root.visible){

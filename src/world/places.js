@@ -138,6 +138,7 @@ export function placesFor(world){
   });
 }
 export function district(x,z,world) {
+  if(world?.region==='tecmaia')return 'TecMaia · Moreira';
   // Keep the familiar neighbourhood and hill names within the civil
   // parishes. Elsewhere use the mapped parish containing the current point.
   if(dist2(x,z,3927,-510)<394**2)return 'Bom Jesus';

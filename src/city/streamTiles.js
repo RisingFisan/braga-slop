@@ -30,6 +30,7 @@ function assemble(b,w,materials,tx,tz,level){
   w.infra.clipBases(b.p,tx,tz);
   const mesh=pack(b.mesh(materials.main,level<2,level<2));
   if(b.benches)mesh.userData.benches=b.benches;
+  if(b.props)mesh.userData.props=b.props;
   return mesh;
 }
 
@@ -163,6 +164,7 @@ export function commit(city,job){
   for(const p of n.blocks.values())if(p.mesh&&p.mesh.parent!==group)group.add(p.mesh);
   city.tiles.set(id,group);
   city.scene.add(group);
+  city.registerProps?.(group);
   if(old){
     if(city.blend.enabled){
       const changing=(data,other)=>[...data.blocks.entries()].filter(([id,p])=>p.mesh&&p!==other.blocks.get(id)).map(([,p])=>p.mesh);

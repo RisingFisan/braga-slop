@@ -126,6 +126,14 @@ kbd{font:800 11px/1.25 Manrope,Arial;display:inline-flex;justify-content:center;
 #searchBox:focus-within{border-color:var(--gold)}
 #searchBox input{background:none;min-width:0;width:100%;outline:0;border:none;color:white;font-size:13px}
 #searchBox input::placeholder{color:#92a4ab}
+#regions{display:flex;padding:3px;background:#0e1d24;border-radius:9px;gap:3px;margin-bottom:12px}
+#regions button{flex:1;padding:7px 9px;border-radius:7px;font-size:12px;font-weight:800;color:#b8cacf}
+#regions button:hover{background:#355059}
+#regions button[aria-pressed=true]{color:var(--ink);background:var(--mint)}
+#mapTitle{font:inherit;font-size:min(3.2vw,40px)}
+#mapFilters.campus{grid-template-columns:1fr 1fr}
+#mapFilters.campus button:not([data-group=all],[data-group=streets]){display:none}
+@media(max-height:700px){#regions{margin-bottom:5px}}
 .scroll{overflow:auto;scrollbar-color:#47616b transparent;scrollbar-width:thin;touch-action:pan-y}
 .sidebar .scroll{padding:0 10px 14px;min-height:0}
 .row{width:100%;display:flex;gap:13px;align-items:center;border-radius:10px;padding:12px 12px;text-align:left;min-height:65px}
@@ -267,6 +275,8 @@ summary{cursor:pointer}
   .sideHead .eyebrow{display:none}.sideHead h2{flex:none;font-size:24px;gap:9px;margin:0}
   .sideHead h2 span{font-size:11px}
   #searchBox{margin:0;flex:1;min-width:0;height:33px}
+  #regions{margin:0}#regions button{padding:6px 8px;font-size:11px}
+  #mapPane .sideHead h2{display:none}
   .row{min-height:47px}.rowIcon{height:29px;width:29px}
   .row b{font-size:12px}.row small{font-size:10px;margin-top:2px}
   #mapBox{width:100%}#credits{font-size:8px}

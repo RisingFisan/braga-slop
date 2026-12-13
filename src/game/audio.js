@@ -103,6 +103,18 @@ export class Sound {
         if(this.ctx.currentTime-this.lastImpact<.29)break;
         this.lastImpact=this.ctx.currentTime;
         this.noise(893,.686,.24);this.tone(135,36,.34,.326);break;
+      case 'crash':
+        if(this.ctx.currentTime-this.lastImpact<.34)break;
+        this.lastImpact=this.ctx.currentTime;
+        this.noise(1710,.78,.31);this.noise(640,.62,.43,.035);
+        this.tone(118,31,.42,.47);this.tone(286,73,.19,.35,.02,'triangle');break;
+      case 'smash':{
+        const wood=value==='wood',plastic=value==='plastic',clay=value==='clay';
+        this.noise(wood?1240:plastic?1980:clay?980:2380,wood?.52:plastic?.37:.61,.19);
+        this.noise(wood?380:520,.46,.3,.014);
+        this.tone(wood?142:plastic?316:clay?190:246,wood?57:plastic?124:clay?72:88,.3,.24);
+        break;
+      }
       case 'bell':
         for(let v of [1,1.195,2,2.485,3.98])this.tone(349*v,349*v,.103/v,3.65);
         break;

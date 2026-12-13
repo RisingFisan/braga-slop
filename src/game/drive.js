@@ -8,31 +8,14 @@ import {Vehicle} from '../vehicles/vehicles.js';
 import {MODELS,PAINTS,gentleRide} from '../vehicles/models.js';
 import {cycleDynamics,rideCycle,dismountCycle} from '../vehicles/cycles.js';
 import {canExitFlight,flightCamera,moveHelicopter} from '../vehicles/flight.js';
+import {climbPlan,vaultLift,CLIMB_RADIUS,climbCanStart,climbKeepsTop} from './parkour.js';
 import {Walker} from './actors.js';
 import {mix,mod,clamp,smoothstep,TAU,DEG,angDamp,damp,approach,rng,distance,dist2,heading,dSegment2} from '../core/math.js';
 import {disposeObject} from '../render/geometry.js';
-import {impacts,carOutline,findParking} from '../vehicles/placement.js';
+import {impacts,carOutline,findParking,strikeProps} from '../vehicles/placement.js';
 
 export const HOME={x:-383,z:-23.5,a:1.425};
 export const HOME_CAR={x:-380.22,z:-20.58,a:1.257};
-
-// Bench-local X runs along the slats; +Z points away from the backrest.
-function pushBenches(benches,p,feet){
-  for(const b of benches){
-    if(feet>b.y+1.04||feet<b.y-1.75)continue;
-    const dx=p.x-b.x,dz=p.z-b.z;
-    const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
-    const side=.97+.307-Math.abs(u),end=.31+.307-Math.abs(v);
-    if(side<=0||end<=0)continue;
-    if(side<end){
-      const shift=u<0?-side:side;
-      p.x+=b.c*shift;p.z+=b.s*shift;
-    }else{
-      const shift=v<0?-end:end;
-      p.x-=b.s*shift;p.z+=b.c*shift;
-    }
-  }
-}
 
 function carDynamics(car,input,dt){
   const spec=car.spec,brake=input.back>0&&car.speed>.7,handbrake=input.brake>0;
@@ -76,32 +59,38 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
   car.steer=state.steer;car.slide=state.slide;
   let {a,speed}=state;
   if(car.reserve)speed=clamp(speed,-3.48,Math.min(7.5,spec.top*.54));
+  a+=(car.spin||0)*dt;
+  car.spin=damp(car.spin||0,0,2.7,dt);
+  const knockX=car.kx||0,knockZ=car.kz||0;
   let dx=Math.sin(a-car.slide),dz=-Math.cos(a-car.slide);
-  const travel=speed*dt,x=car.x+dx*travel,z=car.z+dz*travel;
+  let vx=dx*speed+knockX,vz=dz*speed+knockZ;
+  const travel=Math.hypot(vx,vz)*dt,x=car.x+vx*dt,z=car.z+vz*dt;
+  const struck=strikeProps(w,car,Math.hypot(vx,vz),x,z,a);
+  if(struck.loss<1)speed*=struck.loss;
   if(car.level===undefined)car.level=w.infra.spawn(car.x,car.z);
   const roadLayer=w.infra.move(car,x,z,spec.w*.49,gentleRide(spec)?undefined:a);
   const sx=roadLayer.x,sz=roadLayer.z;
   let res=impacts(w,car,sx,sz,a,nearby,false,roadLayer);
   if(roadLayer.wall){
-    const pressure=clamp(Math.hypot(sx-x,sz-z)/Math.max(.06,Math.abs(travel)),0,1);
+    const pressure=clamp(Math.hypot(sx-x,sz-z)/Math.max(.06,travel),0,1);
     speed*=1-pressure*.218;
     if(pressure>.571&&Math.abs(speed)>6)callbacks.bump?.(pressure*Math.abs(speed));
   }
   if(res.hit) {
     // Constrain the normal impulse, retaining motion tangential to a wall.
-    const impact=clamp((res.depth/Math.max(.0001,Math.abs(travel))),0,1);
-    const movingIntoWall=(res.x-x)*dx*Math.sign(speed)+(res.z-z)*dz*Math.sign(speed)<0;
+    const impact=clamp((res.depth/Math.max(.0001,travel)),0,1);
+    const movingIntoWall=(res.x-x)*vx+(res.z-z)*vz<0;
     if(movingIntoWall){
       if(Math.abs(speed)*impact>2.65)callbacks.bump?.(Math.abs(speed)*impact);
       speed*=1-.96*impact;
-      if(impact>.75&&Math.abs(travel)>.14)speed=-Math.sign(travel)*1.44;
+      if(impact>.75&&travel>.14)speed=-Math.sign(vx||1)*1.44;
+      car.kx=knockX*(1-impact);car.kz=knockZ*(1-impact);
     }
-    if(res.hit!==w&&res.hit.traffic)res.hit.wait=1.5;
     if(res.depth>.43||impacts(w,car,res.x,res.z,a,nearby,true,roadLayer)){
       res=impacts(w,car,sx,sz,car.a,nearby,false,roadLayer);
       a=car.a;
       if(res.depth>.36||impacts(w,car,res.x,res.z,a,nearby,true,roadLayer)){
-        res={x:car.x,z:car.z};speed=0;
+        res={x:car.x,z:car.z};speed=0;car.kx=car.kz=0;
       }
     }
   }
@@ -110,6 +99,8 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
     speed=-Math.sign(speed)*.54;
   }
   w.keepInBounds(res,2.5);
+  const grip=Math.exp(-2.6*dt);
+  car.kx=(car.kx||0)*grip;car.kz=(car.kz||0)*grip;
   car.mileage+=Math.hypot(car.x-res.x,car.z-res.z);
   car.x=res.x;car.z=res.z;car.a=a;car.speed=speed;car.braking=state.braking;
   car.level=roadLayer.level;
@@ -133,6 +124,7 @@ export class Driver {
     this.flying=false;this.home=HOME;this.runSpeed=1;
     this.driving=false;this.car=null;this.external=[];
     this.vx=0;this.vz=0;this.vy=0;this.jump=0;this.ride=null;this.walked=0;this.driven=0;
+    this.climb=null;this.camGrace=0;this.top=null;
     this.yaw=HOME.a;this.pitch=.012;this.mode=0;this.zoom=1;
     this.swing=0;this.moveDelay=0;this.step=0;this.camD=5.1;this.camRise=2.16;this.collisionD=1;
     this.support=null;this.contact=null;this.swimming=false;this.wading=false;
@@ -146,6 +138,7 @@ export class Driver {
     const p=this.p;
     let best=null,range=1.45**2;
     for(const b of this.w.benches||[]){
+      if(this.w.propDestroyed?.('bench',b.x,b.z))continue;
       if(Math.abs(p.y-b.y)>.48)continue;
       const dx=p.x-b.x,dz=p.z-b.z;
       const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
@@ -159,6 +152,7 @@ export class Driver {
   sit(){
     const seat=this.nearbyBench;
     if(!seat)return false;
+    this.climb=null;this.top=null;
     this.vx=this.vz=this.p.v=0;
     this.seated={...this.p};
     this.seatReady=false;
@@ -192,6 +186,7 @@ export class Driver {
     dismountCycle(this.walker);
     if(this.car)disposeVehicle(this.car);
     this.driving=false;
+    this.climb=null;this.camGrace=0;this.top=null;
     let c=this.car=new Vehicle(this.mat.vehicle||this.mat.main,model,color);
     if(!pos)pos=findParking(this.w,this.p,c.spec,this.external,true);
     c.set(pos.x,pos.z,pos.a,this.w,pos.level,pos.altitude??pos.y);this.scene.add(c.root);
@@ -211,9 +206,10 @@ export class Driver {
       this.spawn(v.model,v.color,{x:v.x,z:v.z,a:v.a,level:v.level,y:v.y});
     }
     this.support=null;this.contact=null;this.swimming=this.wading=false;this.walker.shadow.visible=true;
+    this.climb=null;this.camGrace=0;this.top=null;
     this.driving=true;this.walker.root.visible=!!this.car.spec.bike;
     if(this.mode===3&&this.car.spec.kind)this.mode=0;
-    this.car.ridden=this.car.occupied=true;
+    this.car.rolling=this.car.ridden=this.car.occupied=true;
     if(this.car.spec.bike){this.car.pose(this.w,1);rideCycle(this.car,this.walker,0)}
     this.vx=0;this.vz=0;this.jump=0;this.vy=0;this.moveDelay=0;
     this.yaw=this.car.a;this.pitch=this.mode===1?(this.car.spec.bike||this.car.spec.bus?-.235:this.car.spec.flight?-.029:0):this.car.spec.flight?-.24:this.car.spec.bike?-.133:-.139;
@@ -243,10 +239,11 @@ export class Driver {
     }
     if(!slot)slot=this.w.openAt(c.x+3*Math.cos(c.a),c.z+3*Math.sin(c.a),.4);
     this.driving=false;
+    this.climb=null;this.camGrace=0;this.top=null;
     if(c.spec.bus&&c.driver)c.driver.visible=false;
     if(this.mode===3)this.mode=0;
     dismountCycle(this.walker);
-    c.speed=c.steer=c.slide=0;c.occupied=c.ridden=c.pedalling=c.sprinting=false;
+    c.speed=c.steer=c.slide=0;c.kx=c.kz=c.spin=0;c.occupied=c.ridden=c.pedalling=c.sprinting=false;
     c.pose(this.w,1);
     this.p={...slot,a:c.a,y:this.w.floor(slot.x,slot.z,c.level),level:c.level,v:0};
     this.walker.root.visible=true;this.walker.place(this.p.x,this.p.y,this.p.z,this.p.a);
@@ -267,6 +264,7 @@ export class Driver {
     this.stand();
     this.flying=false;
     this.support=null;this.contact=null;this.swimming=this.wading=false;this.walker.shadow.visible=true;
+    this.climb=null;this.camGrace=0;this.top=null;
     if(this.driving)this.exit(true);
     const lane=this.w.infra.spawn(x,z,level);
     let pos=lane!==null?{x,z}:this.w.openAt(x,z,.5);
@@ -285,6 +283,7 @@ export class Driver {
   }
   recover(){
     if(this.flying)setFlying(this,false);
+    this.climb=null;this.camGrace=0;this.top=null;
     let p=this.position;
     const path=this.w.infra.routes[p.level];
     const q=path&&!path.walk&&this.w.infra.pick(p.x,p.z,p.level,.32,true);
@@ -312,6 +311,7 @@ export class Driver {
   }
   foot(dt,input,angle){
     const p=this.p,w=this.w;
+    if(this.climb)return this.climbStep(dt);
     const up=(input.forward||0)-(input.back||0),right=input.turn||0;
     if(this.seated){
       // Let the player release the movement key used to approach the seat.
@@ -345,7 +345,10 @@ export class Driver {
       this.vz=damp(this.vz,baseZ-Math.cos(a)*speed,rate,dt);
     }
     if(speed>.1)p.a=angDamp(p.a,a,15.8,dt);
-    if(input.jump&&!air&&!this.swimming){
+    if(input.jump&&climbCanStart(this.climb?1:0,air?1:0,this.swimming?1:0)){
+      const plan=!this.support&&climbPlan(w,p.x,p.z,a,p.level,
+        (x,z)=>this.intersectsCar(x,z,CLIMB_RADIUS));
+      if(plan){this.startClimb(plan,a);return this.climbStep(0)}
       this.vy=jumpVelocity(this,a,speed);
       const ride=this.support?this.support.speed||0:0;
       this.airVx=this.support?Math.sin(this.support.a)*ride:0;
@@ -360,8 +363,12 @@ export class Driver {
     vehicleSides(this,next,feet,previous);
     const layer=this.swimming||this.wading?null:w.infra.move(p,next.x,next.z,.308);
     if(layer){next.x=layer.x;next.z=layer.z}
-    if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,.307,Math.max(0,feet-w.floor(next.x,next.z,layer?.level??null)));
-    if(w.benches)pushBenches(w.benches,next,feet);
+    const solidNext=w.walkTop?.(next.x,next.z,layer?.level??null)||null;
+    const high=Math.max(feet,previous);
+    // Ignore the solid the feet are standing on or about to land on so the
+    // body can cross its top edge without being pushed sideways.
+    const skipTop=this.top||(solidNext&&high>=solidNext.y-.03?solidNext.c:null);
+    if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,.307,Math.max(0,feet-w.floor(next.x,next.z,layer?.level??null)+.002),false,true,skipTop);
     w.keepInBounds(next);
     const water=layer?.q?false:w.water(next.x,next.z),body=w.hydro.swimmable(next.x,next.z);
     const enterWater=body&&(water||this.swimming||this.wading);
@@ -391,7 +398,7 @@ export class Driver {
       }
     }
     const leaving=this.swimming||this.wading;
-    if(leaving){this.swimming=this.wading=false;this.vy=0;this.events.cue?.('stroke')}
+    if(leaving){this.swimming=this.wading=false;this.vy=0;this.top=null;this.events.cue?.('stroke')}
     if(this.walker.shadow)this.walker.shadow.visible=true;
     const floor=enterWater?w.hydro.level(body,p.x,p.z):w.floor(p.x,p.z,p.level);
     const rise=floor-p.y;
@@ -404,9 +411,16 @@ export class Driver {
     }
     const base=enterWater?floor:w.floor(p.x,p.z,p.level);
     if(enterWater){
-      p.y=base;this.jump=Math.max(0,feet-base);this.support=null;this.contact=null;
+      p.y=base;this.jump=Math.max(0,feet-base);this.support=null;this.contact=null;this.top=null;
     }else{
-      stepOnVehicle(this,base,feet,previous,air&&!leaving);
+      const top=w.walkTop?.(p.x,p.z,p.level)||null;
+      const near=!!top&&Math.abs(top.y-p.y)<=.56;
+      const above=!!top&&Math.max(feet,previous)>=top.y-.03&&top.y>=p.y-.56;
+      const solid=top&&(near||above)?top:null;
+      const off=!!this.top&&!solid;
+      stepOnVehicle(this,solid?Math.max(base,solid.y):base,feet,previous,(air&&!leaving)||off);
+      if(this.support)this.top=null;
+      else this.top=solid&&this.jump===0?solid.c:null;
       if(layer?.q?.s.bore){
         const max=(layer.q.route.walk?2.54:4.513)-1.86;
         if(this.jump>max){this.jump=max;this.vy=Math.min(this.vy,0)}
@@ -418,6 +432,67 @@ export class Driver {
     if(this.step>(p.v>4?1.74:.86)&&!air){this.step=0;this.events.step?.(p.v)}
     this.walker.place(p.x,p.y+.024,p.z,p.a);
     this.walker.pose(dt,Math.min(p.v,7.5),this.jump>.047||this.vy>1,this.jump);
+  }
+  startClimb(plan,a){
+    const fall=plan.kind==='mantle';
+    this.climb={...plan,t:0,u:0,
+      duration:clamp(fall ? .42+.2*plan.height+.05*plan.span : .34+.16*plan.height+.07*plan.span,fall ? .62 : .52,1.1)};
+    this.camGrace=plan.height<2.05?1.6:0;
+    this.climbSpeed=Math.hypot(this.vx,this.vz);
+    this.p.a=a;
+    this.vx=this.vz=this.vy=0;
+    this.jump=0;
+    this.support=this.contact=this.top=null;
+    this.airVx=this.airVz=0;
+    if(fall&&this.walker.shadow)this.walker.shadow.visible=false;
+    this.events.jump?.();
+  }
+  // Follow a vault arc or climb the face of a thick solid. Ordinary steering
+  // resumes as soon as the feet touch the far side or its top.
+  climbStep(dt){
+    const c=this.climb,p=this.p;
+    if(!c)return;
+    const next=Math.min(1,c.t+dt/c.duration);
+    const u=smoothstep(0,1,next);
+    const x=c.x+c.dx*c.span*u,z=c.z+c.dz*c.span*u;
+    p.x=x;p.z=z;
+    let moved;
+    if(c.kind==='mantle'){
+      p.y=mix(c.start,c.end.ground,smoothstep(0,.82,u));
+      this.jump=0;
+      this.vx=this.vz=this.vy=0;
+      moved=c.span*(u-(c.u||0));
+      p.v=dt>0?moved/dt:0;this.walked+=moved;
+      c.t=next;c.u=u;
+      this.walker.place(x,p.y+.024,z,p.a);
+      this.walker.mantle?.(dt,u);
+      if(c.t>=1){
+        p.x=c.end.x;p.z=c.end.z;p.level=c.end.level;p.y=c.end.ground;
+        p.v=0;this.jump=0;this.climb=null;this.step=0;
+        this.top=climbKeepsTop(c.kind==='mantle'?1:0)?c.end.c:null;
+        this.walker.place(p.x,p.y+.024,p.z,p.a);
+        if(this.walker.shadow)this.walker.shadow.visible=true;
+        this.events.land?.();
+      }
+      return;
+    }
+    p.y=this.w.floor(x,z,p.level);
+    this.jump=vaultLift(c,u);
+    this.vx=this.vz=this.vy=0;
+    moved=c.span*(u-(c.u||0));
+    p.v=dt>0?moved/dt:0;this.walked+=moved;
+    c.t=next;c.u=u;
+    this.walker.place(x,p.y+.024,z,p.a);
+    this.walker.vault?.(dt,u,this.jump);
+    if(c.t>=1){
+      p.x=c.end.x;p.z=c.end.z;p.level=c.end.level;p.y=c.end.ground;
+      p.v=0;this.jump=0;this.climb=null;this.step=0;
+      this.top=climbKeepsTop(c.kind==='mantle'?1:0)?c.end.c:null;
+      const speed=Math.min(this.climbSpeed||0,6.98*(this.runSpeed||1));
+      this.vx=Math.sin(p.a)*speed;this.vz=-Math.cos(p.a)*speed;
+      this.walker.place(p.x,p.y+.024,p.z,p.a);
+      this.events.land?.();
+    }
   }
   update(dt,input) {
     this.moveDelay-=dt;
@@ -448,6 +523,7 @@ export class Driver {
   }
   updateCamera(dt,input,snap=false){
     const {camera,w}=this,p=this.position,driving=this.driving;
+    if(this.camGrace>0)this.camGrace=Math.max(0,this.camGrace-dt);
     const first=this.mode===1||driving&&this.mode===3,far=this.mode===2;
     const speed=Math.abs(p.speed||0);
     const motion=clamp(speed/43,0,1);
@@ -503,8 +579,12 @@ export class Driver {
       const up=bus?(far?5.837:4.12):bike?(far?3.51:2.26)+motion*.538:driving?(far?4.29:2.97)+motion*.41:(far?2.95:2.17+this.jump*.65)-drop;
       const orbit=Math.cos(this.pitch);
       d*=orbit;
-      const free=this.flying?flyingBoom(this,d,p.x-si*d,p.z+co*d,p.y+up-Math.sin(this.pitch)*d):
+      // A climb lifts the eye point above the low wall and lands just beyond
+      // it. Hold the boom at its pre-climb length briefly instead of folding
+      // it in, without pushing the camera through a wall behind the player.
+      const boom=this.flying?flyingBoom(this,d,p.x-si*d,p.z+co*d,p.y+up-Math.sin(this.pitch)*d):
         w.infra.camera(p,p.x-si*d,p.z+co*d,driving?1.37:1.15);
+      const free=this.climb||this.camGrace>0?this.collisionD:boom;
       this.collisionD=free<this.collisionD||snap?free:damp(this.collisionD,free,7.35,dt);
       const D=Math.max(.31,this.collisionD*d);
       const x=p.x-si*D,z=p.z+co*D;

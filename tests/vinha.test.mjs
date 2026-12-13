@@ -49,6 +49,16 @@ test('Campo da Vinha preserves the three courtyards, memorial and occupied shop 
   assert.equal(w.colliders.query(-300,520,50).length,blocks);
 });
 
+test('the stepped granite seats at Campo da Vinha register as stone props',()=>{
+  let step=false,low=false;
+  for(const b of geometry.values())for(const p of b.props||[]){
+    if(p.kind==='stoneStepSeat')step=true;
+    if(p.kind==='stoneLowSeat')low=true;
+  }
+  assert.ok(step,'no stoneStepSeat prop was recorded');
+  assert.ok(low,'no stoneLowSeat prop was recorded');
+});
+
 // Independent vertical ray through the triangles in the submitted batch.
 // An analytical deck alone would not reveal a hole or bridge over the bowl.
 function gapAt(x,z){

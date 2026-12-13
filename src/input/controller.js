@@ -147,7 +147,7 @@ export class Controller {
       // Native select popups are not usable with a gamepad; left and right change the value.
       if(current.tagName!=='SELECT')current.click();
       if(game.hud.screen!==screen)return;
-      const target=current.dataset.place?'#placeCard [data-action="route"],#placeCard [data-action="unpin"]':
+      const target=current.dataset.place?'#placeCard [data-action="route"],#placeCard [data-action="unpin"],#placeCard [data-action="travel"]':
         current.dataset.job?'[data-action="takeJob"]':current.dataset.model!==undefined?'[data-action="takeCar"]':null;
       const updated=items();
       focus((target&&pane.querySelector(target))||updated[i]||updated[0]);

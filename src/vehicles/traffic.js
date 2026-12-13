@@ -4,8 +4,10 @@ import {cycleStands} from '../scenery/stands.js';
 import {streetSignals,signalState} from '../scenery/roadpaint.js';
 import {parkingBay} from '../scenery/parking.js';
 import {Walker} from '../game/actors.js';
+import {Crowd} from '../game/crowd.js';
+import {activityFactor} from '../settings/activity.js';
 import {Vehicle} from './vehicles.js';
-import {fits} from './placement.js';
+import {fits,collideVehicles,strikeProps,vehicleMass} from './placement.js';
 import {disposeVehicle} from '../game/drive.js';
 import {oriented,otherEnd} from '../world/navigation.js';
 import {mix,clamp,smoothstep,rng,dist2,distance,angDif,angDamp,damp,approach,heading,choose,hash} from '../core/math.js';
@@ -70,22 +72,41 @@ export class Traffic{
     this.cars=[];this.people=[];
     this.r=rng(646078);
     this.driver=game.driver;
+    this.impactCooldown=0;
+    this.crowd=new Crowd(this.game.mat.main);
+    this.scene.add(this.crowd.group);
     this.reset();
   }
   reset(){
     for(let v of [...this.people,...this.cars])v.root.visible=false;
+    this.crowd.clear();
     const low=this.game.data.low;
     const compact=low&&this.game.software;
-    this.regular=compact?6:low?10:21;
-    this.countCars=21+(compact?5:low?6:8);
-    this.countPeople=compact?6:low?9:19;
-    this.last=null;this.cooldown=0;
-    if(!this.game.data.traffic){this.driver.external=[];return}
-    const models=[1,2,1,1,3,2,0,1,2,1,1,2,3,1,2,1,0,1,1,2,2,6,7,5,8,9,6,7,5];
+    const activity=activityFactor(this.game.data.activity);
+    const base=compact?{cars:14,people:10}:low?{cars:24,people:20}:{cars:40,people:48};
+    this.activity=activity;
+    this.countCars=Math.round(base.cars*activity);
+    this.countPeople=Math.round(base.people*activity);
+    this.streetCars=Math.max(0,this.countCars-Math.min(8,Math.round(this.countCars*.28)));
+    // Pedestrians are rendered as full skeletons nearby and instanced
+    // silhouettes beyond the proxy distance. Low-detail profiles keep a
+    // shorter ring so streaming and skinning stay within their budget.
+    this.walkFar=compact?76:low?96:125;
+    this.walkHide=this.walkFar+(compact?12:low?16:25);
+    this.walkQuery=this.walkHide+8;
+    this.proxyAt=compact?36:low?44:52;
+    this.last=null;this.cooldown=0;this.impactCooldown=0;
+    for(const p of this.people){
+      p.far=false;p.body.pivot.visible=true;p.body.shadow.visible=true;
+    }
+    if(!this.activity){this.driver.external=[];return}
+    const carModels=[1,2,1,1,3,2,0,1,2,1,1,2,3,1,2,1,0,1,1,2,2];
+    const specialModels=[6,7,5,8,9,6,7,5];
     while(this.cars.length<this.countCars){
       const i=this.cars.length;
-      const v=new Vehicle(this.game.mat.vehicle||this.mat,models[i],trafficColors[(i*5+2)%trafficColors.length],false);
-      v.r=rng(1337+i*563);v.traffic=true;v.parked=i%3===0||i>=21;
+      const model=i<this.streetCars?carModels[i%carModels.length]:specialModels[(i-this.streetCars)%specialModels.length];
+      const v=new Vehicle(this.game.mat.vehicle||this.mat,model,trafficColors[(i*5+2)%trafficColors.length],false);
+      v.r=rng(1337+i*563);v.traffic=true;v.parked=i%3===0||i>=this.streetCars;
       v.root.visible=false;this.scene.add(v.root);this.cars.push(v);
     }
     while(this.people.length<this.countPeople){
@@ -93,9 +114,11 @@ export class Traffic{
       const body=new Walker(this.mat,false,63371+i*323);
       const root=body.root;
       root.visible=false;this.scene.add(root);
-      this.people.push({body,root,r:rng(i*617+932)});
+      const person={body,root,r:rng(i*617+932)};
+      person.proxyVariant=this.crowd.variant(body);
+      this.people.push(person);
     }
-    this.driver.external=this.cars;
+    this.driver.external=this.cars.slice(0,this.countCars);
     const p=this.driver.position;
     if(atHome(p))this.archCrowd();
     this.fill(p,true);
@@ -106,7 +129,7 @@ export class Traffic{
       [-371.63,-23.233,1.409,1.07],[-353.46,-29.137,-1.729,1.178],
       [-342.188,-29.429,1.469,.921]
     ];
-    for(let i=0;i<poses.length;i++){
+    for(let i=0;i<poses.length&&i<this.people.length;i++){
       let [x,z,a,speed]=poses[i],p=this.people[i];
       Object.assign(p,{x,z,a,speed,cruise:speed,stuck:0,bias:.862,idle:0,stationary:!speed,seen:0});
       let near=this.w.nearestRoad(x,z,{minKind:6,maxKind:6,limit:8});
@@ -196,14 +219,17 @@ export class Traffic{
       let s=choose(r,edges),road=s.road,from=r()>.5?s.a:s.b;
       let bias=.15+r()*.931;
       const q=pathPoint(s,from,.067+r()*.855,lane(road,true,bias)),d=distance(p,q);
-      if(d<(initial?8.6:34.1)||d>88.4||avoidSite(q.x,q.z))continue;
+      if(d<(initial?8.6:34.1)||d>this.walkFar||avoidSite(q.x,q.z))continue;
       if(atHome(p)&&dist2(q.x,q.z,-375,-25)<17*17)continue;
       if(w.blocked(q.x,q.z,.423)||w.water(q.x,q.z)||w.infra.openCut(q.x,q.z))continue;
       if(nearAny(this.people,q.x,q.z,2.83)||nearAny(this.cars,q.x,q.z,3.8)||distance(q,this.driver.car)<3.14)continue;
       const speed=.872+r()*.74;
       Object.assign(v,{...q,level:w.infra.spawn(q.x,q.z,road.passage),speed,cruise:speed,stuck:0,bias,idle:0,stationary:false,seen:0});
       nextLeg(v,s,from,true);
-      v.body.place(q.x,w.floor(q.x,q.z,v.level)+.018,q.z,q.a);v.root.visible=true;return;
+      v.proxyY=w.floor(q.x,q.z,v.level)+.018;
+      this.setFar(v,distance(q,this.game.camera.position)>this.proxyAt);
+      if(!v.far)v.body.place(q.x,v.proxyY,q.z,q.a);
+      v.root.visible=true;return;
     }
   }
   fill(p,initial=false){
@@ -217,15 +243,14 @@ export class Traffic{
         driving.push(s);
         if(d<78*78)closeDrive.push(s);
       }
-      if(walkRoad(s.road)&&d<119*119){
+      if(walkRoad(s.road)&&d<this.walkQuery*this.walkQuery){
         walking.push(s);
         if(d<52*52&&s.road.kind>=6)closeWalk.push(s);
       }
     }
     for(let i=0;i<this.countCars;i++){
-      if(i>=this.regular&&i<21)continue;
       const v=this.cars[i];
-      if(v.root.visible)continue;
+      if(!v||v.root.visible)continue;
       const pool=initial&&closeDrive.length>4&&i<6?closeDrive:driving;
       this.spawnCar(v,pool,p,initial);
     }
@@ -238,7 +263,10 @@ export class Traffic{
   drive(v,p,dt){
     const w=this.w;
     const bus=v.spec.bus&&v.service;
-    if(v.parked&&!bus)return;
+    if(v.parked&&!bus){
+      if(v.speed||v.kx||v.kz||v.spin)this.coast(v,dt);
+      return;
+    }
     let desired,d,bend,road,target,follow=true;
     if(bus){
       ({target,road}=busGoal(v,dt));
@@ -278,32 +306,97 @@ export class Traffic{
     }
     if(bus){
       driveBus(v,w,dt,target,signalWait);
+      const struck=strikeProps(w,v,Math.abs(v.speed));
+      if(struck.loss<1)v.speed*=struck.loss;
       if(v.stuck>8.5&&distance(p,v)>73)v.root.visible=false;
       return;
     }
     if(!follow||v.wait>0||bend>2.79)target=0;
     let braking=target<v.speed-.45;
     v.speed=approach(v.speed,target,(braking?12.4:3.214)*dt);
-    let a=angDamp(v.a,desired,6.248,dt);
+    let a=angDamp(v.a,desired,6.248,dt)+(v.spin||0)*dt;
+    v.spin=damp(v.spin||0,0,2.7,dt);
     let step=Math.min(d,v.speed*dt);
-    let x=v.x+Math.sin(desired)*step,z=v.z-Math.cos(desired)*step;
+    let x=v.x+Math.sin(desired)*step+(v.kx||0)*dt,z=v.z-Math.cos(desired)*step+(v.kz||0)*dt;
     const layer=w.infra.move(v,x,z,v.spec.w*.49,a);
     x=layer.x;z=layer.z;
+    const struck=strikeProps(w,v,Math.hypot(v.speed,v.kx||0,v.kz||0),x,z,a);
+    if(struck.loss<1)v.speed*=struck.loss;
     const contact=sameFloor&&dist2(x,z,this.driver.car.x,this.driver.car.z)<4.782**2||nearPlayer&&dist2(x,z,p.x,p.z)<2.956**2;
     if(contact||nearAny(this.cars,x,z,3.91,v)||avoidSite(x,z,true)||
        !(Math.abs(layer.delta)>1.05)&&(w.blocked(x,z,v.spec.w*.48)||w.blocked(x+Math.sin(a)*1.488,z-Math.cos(a)*1.488,.947)||w.water(x,z))){
-      v.speed=0;braking=true;
+      v.speed=0;braking=true;v.kx=v.kz=0;
     }else{
       v.steer=clamp(angDif(v.a,a)*3,-1,1);
       v.x=x;v.z=z;v.a=a;v.level=layer.level;
     }
+    const grip=Math.exp(-2.7*dt);
+    v.kx=(v.kx||0)*grip;v.kz=(v.kz||0)*grip;
     v.pose(w,dt,braking);
     v.stuck=v.speed<.14&&!signalWait?v.stuck+dt:0;
     if(v.stuck>4.239&&distance(v,p)>36.31)v.root.visible=false;
   }
+  // A parked or abandoned car can still be pushed by an impact. It slides on
+  // its tyres and settles without rejoining the AI route.
+  coast(v,dt){
+    const w=this.w,speed=v.speed||0,kx=v.kx||0,kz=v.kz||0;
+    let a=v.a+(v.spin||0)*dt;
+    let x=v.x+(Math.sin(a)*speed+kx)*dt,z=v.z+(-Math.cos(a)*speed+kz)*dt;
+    const layer=w.infra.move(v,x,z,v.spec.w*.49,a);
+    x=layer.x;z=layer.z;
+    const struck=strikeProps(w,v,Math.hypot(speed,kx,kz),x,z,a);
+    if(struck.loss<1)v.speed*=struck.loss;
+    if(w.blocked(x,z,v.spec.w*.48)||w.water(x,z)){
+      v.speed=0;v.kx=v.kz=0;
+    }else{
+      v.x=x;v.z=z;v.a=a;v.level=layer.level;
+    }
+    const grip=Math.exp(-3.2*dt);
+    v.kx=(v.kx||0)*grip;v.kz=(v.kz||0)*grip;v.spin*=Math.exp(-2.6*dt);
+    v.speed=approach(v.speed,0,dt*6.4);
+    v.pose(w,dt,true);
+  }
+  // The player's car and the ambient cars share one mass-aware contact solver.
+  // Two traffic cars involved in the same frame are resolved before the AI
+  // moves again, so a heavy bus cannot teleport through a queue of light cars.
+  resolveContacts(dt){
+    const w=this.w,car=this.driver.car,events=this.driver.events||{};
+    const active=this.cars.filter(v=>v.root.visible);
+    const settle=(a,b)=>{
+      const hit=collideVehicles(a,b);
+      if(!hit)return;
+      const light=Math.min(vehicleMass(a),vehicleMass(b));
+      const strength=clamp(hit.impact*light/900+2,0,28);
+      const here=this.driver.position;
+      if(hit.impact>1.6&&this.impactCooldown<=0&&dist2(hit.x,hit.z,here.x,here.z)<70*70){
+        this.impactCooldown=.24;
+        events.bump?.(strength);
+        if(hit.impact>5.5)events.cue?.('crash');
+      }
+      for(const v of [a,b])if(v!==car){
+        v.wait=Math.max(v.wait||0,.55);
+        v.pose(w,dt,true);
+      }
+    };
+    for(const v of active)settle(car,v);
+    for(let i=0;i<active.length;i++){
+      const a=active[i];
+      for(let j=i+1;j<active.length;j++){
+        const b=active[j];
+        const reach=(a.spec.len+b.spec.len)*.5+2.5;
+        if(dist2(a.x,a.z,b.x,b.z)>reach*reach)continue;
+        settle(a,b);
+      }
+    }
+  }
+  setFar(v,far){
+    v.far=!!far;
+    v.body.pivot.visible=!v.far;
+    v.body.shadow.visible=!v.far;
+  }
   walk(v,p,dt,t){
     const w=this.w,d=distance(v,p);
-    if(d>112){v.root.visible=false;return}
+    if(d>this.walkHide){v.root.visible=false;return}
     if(!v.stationary){
       if(distance(v,v.target)<.334){
         if(!pickNext(v,true))v.idle=1.717;
@@ -341,24 +434,35 @@ export class Traffic{
         v.stuck=0;v.seen=0;
       }
     }
-    v.body.place(v.x,w.floor(v.x,v.z,v.level)+.025,v.z,v.a);
-    v.body.pose(dt,v.speed);
-    if(v.stationary){
-      const time=v.body.time;
-      v.body.arms[1].elbow.rotation.x=.675+Math.sin(time*2.7)*.422;
-      v.body.arms[1].arm.rotation.z=.174+.085*Math.cos(time*2.7);
-      v.body.head.rotation.x=.087*Math.sin(time*3.553);
+    if(v.far){
+      v.proxyY=w.floor(v.x,v.z,v.level)+.025;
+    }else{
+      v.body.place(v.x,w.floor(v.x,v.z,v.level)+.025,v.z,v.a);
+      v.body.pose(dt,v.speed);
+      if(v.stationary){
+        const time=v.body.time;
+        v.body.arms[1].elbow.rotation.x=.675+Math.sin(time*2.7)*.422;
+        v.body.arms[1].arm.rotation.z=.174+.085*Math.cos(time*2.7);
+        v.body.head.rotation.x=.087*Math.sin(time*3.553);
+      }
     }
   }
   update(p,dt,t){
-    if(!this.game.data.traffic)return;
-    this.cooldown-=dt;
+    if(!this.activity)return;
+    this.cooldown-=dt;this.impactCooldown-=dt;
     for(let a of this.cars)if(a.root.visible){
       if(dist2(p.x,p.z,a.x,a.z)>199*199)a.root.visible=false;
       else this.drive(a,p,dt);
     }
-    for(let a of this.people)if(a.root.visible)this.walk(a,p,dt,t);
+    this.resolveContacts(dt);
+    const cam=this.game.camera.position;
+    for(let a of this.people)if(a.root.visible){
+      const d=dist2(cam.x,cam.z,a.x,a.z);
+      this.setFar(a,a.far?d>(this.proxyAt+7)**2:d>this.proxyAt**2);
+      this.walk(a,p,dt,t);
+    }
     if(!this.last||this.cooldown<=0||distance(p,this.last)>23)this.fill(p);
+    this.crowd.update(this.people);
   }
 }
 

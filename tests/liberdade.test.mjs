@@ -47,6 +47,15 @@ test('the six named buildings have distinct models and clear approaches from map
   assert.equal(models.size,6);
 });
 
+test('the granite seats on Avenida da Liberdade register as stone props',()=>{
+  let found=false;
+  for(const site of sites){
+    const b=render(site);
+    if(b.props?.some(p=>p.kind==='stoneBench')){found=true;break}
+  }
+  assert.ok(found,'no stoneBench prop was recorded');
+});
+
 test('both sides of Avenida da Liberdade have upper façades from the gardens to the park',()=>{
   const axis=frame(229.74,0,-Math.atan2(.406361,.913721));
   for(let t=-80;t<=880;t+=80){

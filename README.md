@@ -9,6 +9,7 @@ Start at the Arco da Porta Nova, looking into the old town. Take the first few s
 | Action | Controls |
 | --- | --- |
 | Walk, sprint, jump | WASD, hold Shift, Space |
+| Vault or climb | Face a wall, railing or barrier up to 2.5 m tall and jump. Thin walls with clear ground beyond are vaulted; thick ones are climbed and can be walked on. |
 | Jump onto a vehicle | Stand beside it and jump towards the bonnet or roof. You can walk across it. |
 | Look around | Move the mouse freely. Click once to capture it for continuous turns. Press Esc to release it. N switches to drag mode. The arrow keys work on foot. |
 | Change view | C to cycle views, wheel to zoom, X to look behind while driving |
@@ -24,7 +25,7 @@ Start at the Arco da Porta Nova, looking into the old town. Take the first few s
 
 On a touchscreen use the left pad to move, swipe across the city to turn and tap the contextual buttons to act. Tap the minimap to plan a trip. Pan the full map with one finger and pinch to zoom. Tap the city to wake hidden controls.
 
-The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, open **Esc → Settings** and use the **Graphics** section to choose **Low** or **Balanced**, or adjust world detail, render resolution, shadows and lighting effects individually. Street activity is in the same section and can be reduced separately. The **Time of day** row offers Morning, Noon, Golden hour and Night presets, plus a custom slider for any minute. Choosing a time turns the day and night cycle off.
+The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, open **Esc → Settings** and use the **Graphics** section to choose **Low** or **Balanced**, or adjust world detail, render resolution, shadows and lighting effects individually. **Street activity** is in the same section and can be set to **No activity**, **Quiet**, **Standard** or **Busy**. The **Time of day** row offers Morning, Noon, Golden hour and Night presets, plus a custom slider for any minute. Choosing a time turns the day and night cycle off.
 
 ### Controller
 
@@ -48,6 +49,12 @@ For a wired PS5 DualSense without browser rumble, open the game in desktop Chrom
 ## Map symbols
 
 Choose **Map key** in the top left of the city map to see the symbols for places and jobs. The minimap, city map and search results use the same symbols for places. Look for a tree for parks, a mortarboard for schools, a cross for the hospital and a train for stations. A small mint check marks destinations you have visited. In crowded areas, zoom in to see the individual icons or select a place by name.
+
+### Visiting TecMaia
+
+Press **M → TecMaia**, select **TecMaia · Portaria** or another campus landmark, then choose **Fast travel**. You can also search for **Shuttle** on the Braga map. Walk up to the open bus door in Minho Center’s car park and press **E** or **F** to arrive at the park entrance. The bus beside the gate takes you back. Switching map tabs alone just changes the map you’re viewing.
+
+The campus has 11 destinations, including Critical Manufacturing at Génesis and Adidas Matchpoint on Rua da Ciência. Explore the exteriors, courtyards, gardens and sports courts inside the fence. The industrial streets beyond it are scenery. Your location and discoveries are saved, and your Braga job resumes on return.
 
 A **gold diamond** shows the next job action, such as a parcel pickup or photo. A **gold pin** shows the waypoint you chose and keeps its destination symbol. Click an empty spot to drop a custom pin. Clear your waypoint to return to the job. The parked vehicle marker shows the vehicle type.
 

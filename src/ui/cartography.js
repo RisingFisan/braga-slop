@@ -1,5 +1,5 @@
 import {drawGlyph,glyphColor,placeGlyph,vehicleGlyph,targetGlyph} from './mapicons.js';
-import {dist2,clamp,distance,metres,TAU,mix,mod} from '../core/math.js';
+import {dist2,clamp,distance,metres,TAU,mix,mod,inside} from '../core/math.js';
 
 const gold='#ffc84b',green='#88e2c6',ink='#101a21';
 const types=['#62717a','#367897','#305c4b','#416851','#4f6551','#344049','#475461','#457863','#558a63','#4e92a5'];
@@ -20,7 +20,7 @@ function stroke(g,p,color,width) {
 }
 function drawMap(g,w,x,z,W,H,zoom,radar=false){
   const u=W/(2*zoom),v=H/(2*zoom);
-  const local=zoom>.49;
+  const local=zoom>.49||!!w.boundary;
   g.fillStyle='#28373e';g.fillRect(0,0,W,H);
   g.save();
   g.translate(W/2,H/2);g.scale(zoom,zoom);g.translate(-x,-z);
@@ -70,10 +70,14 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
   }
   if(!radar){
     g.strokeStyle='#c7d7e6a3';g.setLineDash([8/zoom,5/zoom]);g.lineWidth=1.6/zoom;
-    g.strokeRect(w.bounds[0],w.bounds[1],w.bounds[2]-w.bounds[0],w.bounds[3]-w.bounds[1]);g.setLineDash([]);
+    if(w.boundary){g.beginPath();poly(g,w.boundary);g.closePath();g.stroke()}
+    else g.strokeRect(w.bounds[0],w.bounds[1],w.bounds[2]-w.bounds[0],w.bounds[3]-w.bounds[1]);
+    g.setLineDash([]);
     g.font='bold '+(12/zoom)+'px Manrope';g.textAlign='center';g.textBaseline='middle';
     let labels=[];
-    if(zoom<.43){
+    if(w.boundary&&zoom<.95){
+      // On a small screen the pins take priority over street names.
+    }else if(zoom<.43){
       for(let [X,Z,name] of [[-400,-190,'CENTRO HISTÓRICO'],[2000,-1260,'GUALTAR'],[4110,-824,'BOM JESUS'],[4628,633,'SAMEIRO'],[-4328,-830,'TIBÃES'],[-898,-2221,'DUME'],[226,750,'SÃO LÁZARO'],[-1145,287,'MAXIMINOS'],[-1128,-1285,'REAL'],[-3889,6107,'PRISCOS'],[2933,3122,'FALPERRA'],[265,-4277,'PALMEIRA'],[-1964,2178,'FERREIROS'],[2158,1420,'LAMAÇÃES'],[942,-586,'SÃO VICTOR'],[-451,5145,'LAMAS']]){
         if(labels.some(([i,j])=>Math.abs(X-i)*zoom<133&&Math.abs(Z-j)*zoom<30))continue;
         labels.push([X,Z]);g.fillStyle='#e2ededd5';g.fillText(name,X,Z);
@@ -82,7 +86,7 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
       let names=new Set();
       for(let r of roads){
         if(!r.name||r.flags&4||r.kind>=7||names.has(r.name))continue;
-        const p=r.p,n=p.length-2;
+        const p=r.labelPath||r.p,n=p.length-2;
         const a=p[0],b=p[1],c=p[n],d=p[n+1];
         const X=(a+c)*.5,Z=(b+d)*.5;
         let width=g.measureText(r.name).width*zoom;
@@ -92,6 +96,16 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
         g.save();g.translate(X,Z);g.rotate(Math.atan2(d-b,c-a)+(c<a?Math.PI:0));
         g.lineWidth=2.74/zoom;g.strokeStyle='#24323a';g.strokeText(r.name,0,0);
         g.fillStyle='#e5ecee';g.fillText(r.name,0,0);g.restore();
+      }
+      for(const b of buildings){
+        if(!b.label||b.width*zoom<42)continue;
+        g.save();g.translate(b.x,b.z);
+        g.rotate(Math.cos(b.a)<0?b.a-Math.PI:b.a);
+        g.font='800 '+(11/zoom)+'px Manrope';g.fillStyle='#edfbff';
+        for(let i=0;i<b.label.length;i++){
+          g.fillText(b.label[i],0,(i-(b.label.length-1)/2)*13/zoom,b.width*.88);
+        }
+        g.restore();
       }
     }
   }
@@ -277,7 +291,7 @@ export class StreetMap{
       touches.set(e.pointerId,{u:e.offsetX,v:e.offsetY});
       if(touches.size===2&&this.pinch){
         const {x,y,width}=fingers(),p=this.pinch;
-        this.zoom=clamp(p.zoom*width/p.width,.032,5.7);
+        this.zoom=clamp(p.zoom*width/p.width,this.minZoom,5.7);
         this.x=p.anchor.x-(x-this.W/2)/this.zoom;
         this.z=p.anchor.z-(y-this.H/2)/this.zoom;
         this.bound();this.draw();return;
@@ -302,8 +316,15 @@ export class StreetMap{
         let d=Math.hypot(e.offsetX-x,e.offsetY-z);
         if(d<=best){best=d;pick=l}
       }
+      if(!pick&&this.w.boundary){
+        const {x,z}=this.unproject(e.offsetX,e.offsetY);
+        const block=this.w.buildings.query(x,z,0).find(b=>inside(x,z,b.rings));
+        if(block?.place&&(!this.results||this.results.includes(block.place)))pick=block.place;
+      }
       if(!pick){
+        if(!this.local)return;
         let a=this.unproject(e.offsetX,e.offsetY);
+        if(this.w.boundary&&!this.w.contains(a.x,a.z))return;
         this.w.keepInBounds(a,4);
         let point=this.w.openAt(a.x,a.z,.5);
         // Keep arbitrary pins on reachable ground when a tap lands in water.
@@ -313,13 +334,19 @@ export class StreetMap{
           point=this.w.openAt(edge.x,edge.z,.5);
         }
         let s=this.w.nearestRoad(point.x,point.z,{named:true,limit:48});
-        pick={...point,id:'custom',name:s?.road.name||'Custom waypoint',category:'Waypoint',info:'A point you picked on the map.'};
+        pick={...point,region:this.w.region,id:'custom',name:s?.road.name||'Custom waypoint',category:'Waypoint',info:'A point you picked on the map.'};
       }
       this.onSelect(pick);
     });
     canvas.addEventListener('pointercancel',()=>{
       this.drag=null;this.pinch=null;touches.clear();canvas.style.cursor='';
     });
+  }
+  get local(){return this.w===this.driver.w}
+  get minZoom(){return this.w.boundary?Math.min(.6,this.fitZoom):.032}
+  get fitZoom(){
+    const [x,z,X,Z]=this.w.bounds;
+    return Math.max(.032,Math.min((this.canvas.clientWidth-64)/(X-x),(this.canvas.clientHeight-70)/(Z-z)));
   }
   bound(){
     this.x=clamp(this.x,this.w.bounds[0],this.w.bounds[2]);
@@ -329,7 +356,7 @@ export class StreetMap{
   project(p){return [this.W/2+(p.x-this.x)*this.zoom,this.H/2+(p.z-this.z)*this.zoom]}
   scale(k,u=this.W/2,v=this.H/2){
     let anchor=this.unproject(u,v);
-    this.zoom=clamp(this.zoom*k,.032,5.7);
+    this.zoom=clamp(this.zoom*k,this.minZoom,5.7);
     this.x=anchor.x-(u-this.W/2)/this.zoom;
     this.z=anchor.z-(v-this.H/2)/this.zoom;
     this.bound();this.draw();
@@ -349,7 +376,8 @@ export class StreetMap{
     this.center({x:(minX+maxX)*.5,z:(minZ+maxZ)*.5+this.H*.094/zoom},zoom);
   }
   fit(){
-    this.center({x:0,z:1000},Math.max(.032,Math.min(this.W/13200,this.H/13400)));
+    const [x,z,X,Z]=this.w.bounds;
+    this.center({x:(x+X)/2,z:(z+Z)/2},this.fitZoom);
   }
   draw(){
     const can=this.canvas,W=this.W=can.clientWidth,H=this.H=can.clientHeight;
@@ -360,7 +388,7 @@ export class StreetMap{
     }
     const g=this.g;g.setTransform(px,0,0,px,0,0);
     drawMap(g,this.w,this.x,this.z,W,H,this.zoom);
-    routeShape(g,this.nav.route,p=>this.project(p),this.zoom);
+    if(this.local)routeShape(g,this.nav.route,p=>this.project(p),this.zoom);
     if(this.focus?.sections){
       g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();
       for(const road of this.focus.sections){
@@ -372,8 +400,8 @@ export class StreetMap{
       g.strokeStyle='#c3973a6e';g.lineWidth=11;g.stroke();
       g.strokeStyle=gold;g.lineWidth=3.48;g.stroke();g.restore();
     }
-    const [x,z]=this.project(this.driver.position);
-    const target=this.jobs.target,focus=this.focus;
+    const [x,z]=this.local?this.project(this.driver.position):[Infinity,Infinity];
+    const target=this.local?this.jobs.target:null,focus=this.focus;
     const same=(a,b)=>a&&b&&a.id===b.id&&distance(a,b)<.8;
     const special=[];
     const reserve=(l,active,focused)=>{
@@ -405,7 +433,7 @@ export class StreetMap{
     }
     for(const a of tiny)circle(g,a.u,a.v,3.55,a.color,ink,1.3);
     for(const a of symbols)dot(g,a.x,a.z,a.color,a.glyph,iconScale,'',this.jobs.visits.has(a.l.id));
-    if(!this.driver.driving){
+    if(this.local&&!this.driver.driving){
       const [u,v]=this.project(this.driver.car);
       if(Math.hypot(x-u,z-v)>22&&!special.some(a=>dist2(u,v,a.x,a.z)<30**2))
         dot(g,u,v,green,vehicleGlyph(this.driver.car),1.09);
@@ -417,7 +445,7 @@ export class StreetMap{
       dot(g,a.x,a.z,gold,a.active?targetGlyph(this.jobs):placeGlyph(a.l),a.active?1.39:1.33,mode);
       this.pins.push(a);
     }
-    circle(g,x,z,18,'#ffffff27');playerArrow(g,x,z,this.driver.position.a,1.3);
+    if(this.local){circle(g,x,z,18,'#ffffff27');playerArrow(g,x,z,this.driver.position.a,1.3)}
     if(this.focus){
       const {x:u,z:v}=special.find(p=>p.focused);
       g.font='800 13px Manrope';

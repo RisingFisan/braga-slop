@@ -246,6 +246,7 @@ function pit(b,w,q,lod){
 }
 function poleBin(b){
   b.in(0,.78,-.21,Math.PI,()=>{
+    b.prop?.('bin',0,0,0);
     b.cyl(0,.16,.13,.065,.065,.032,iron,8);
     b.cyl(0,-.15,.13,.065,.065,.032,iron,8);
     b.cyl(0,-.02,0,.145,.125,.42,0x2f4d46,10);
@@ -255,6 +256,7 @@ function poleBin(b){
   });
 }
 function h7Sign(b){
+  b.prop?.('sign',0,0,0);
   b.cyl(0,1.32,0,.036,.042,2.68,metal,8);
   b.cyl(0,.06,0,.068,.082,.16,0x4b5354,8);
   b.box(0,2.42,0,.68,.68,.044,0x185592);
@@ -316,7 +318,7 @@ export function wayfindingTile(b,w,tx,tz,lod,low){
     if(k==='lamp'||k==='classic'){
       if(lod===0&&!low&&(hash(Math.round(o.x*10),Math.round(o.z*10))&3)===0&&binSurf.includes(w.paving.typeAt(o.x,o.z))){
         const mx=o.x+Math.sin(o.a)*.22,mz=o.z-Math.cos(o.a)*.22;
-        if(binSurf.includes(w.paving.typeAt(mx,mz))&&!w.blocked(mx,mz,.35)){
+        if(binSurf.includes(w.paving.typeAt(mx,mz))&&!w.blocked(mx,mz,.35,0,false)){
           const nr=w.nearestRoad(mx,mz,{maxKind:4,limit:14});
           if(!nr||nr.dist>=nr.road.width*.5+.35){
             b.in(o.x,w.floor(o.x,o.z,null),o.z,o.a,()=>poleBin(b));

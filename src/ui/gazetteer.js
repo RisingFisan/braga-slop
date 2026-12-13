@@ -2,6 +2,8 @@ import {cityDirectory} from '../world/food.js';
 import {heading,distance} from '../core/math.js';
 
 const aliases={
+  shuttle:'Minho Center autocarro shuttle ligação Maia',tecmaia:'entrada entrance portaria shuttle Minho Center Braga',
+  critical:'Critical Manufacturing CMF Génesis',adidas:'Adidas Global Business Services Matchpoint',
   ipca:'Instituto Politécnico do Cávado e do Ave escola técnica superior profissional',
   fujacal:'EB 1 escola básica centro escolar do Fujacal jardim de infância',
   andresoares:'EB23 EB 2 3 escola básica agrupamento de escolas André Soares',
@@ -115,7 +117,7 @@ export class Gazetteer {
       const point=w.openAt(x,z,.58);
       if(distance(s,point)>12||w.water(point.x,point.z)||w.blocked(point.x,point.z,.4))continue;
       const a=heading(road.p[i]-road.p[i-2],road.p[i+1]-road.p[i-1]);
-      this.streetList.push({...point,id:'road-'+this.streetList.length,category:'Street',name:s.name,
+      this.streetList.push({...point,region:w.region,id:'road-'+this.streetList.length,category:'Street',name:s.name,
         info:'A marked point on this street. Follow the route or travel here on foot.',
         search:s.search,alias:key(featured[s.feature]?.[1]||''),feature:s.feature,
         sections:named.get(s.name),a,pitch:-.032});

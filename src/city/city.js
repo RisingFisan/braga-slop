@@ -14,6 +14,7 @@ import {StreamView,detail,ranges,cells} from './streaming.js';
 import {prepare,buildSteps,commit,pack} from './streamTiles.js';
 import {Handover} from './streamBlend.js';
 import {StreetVisibility} from './streamVisibility.js';
+import {Debris} from './debris.js';
 
 export class City {
   constructor(scene,world,materials,low,software=false) {
@@ -34,17 +35,57 @@ export class City {
     streetParking(world);
     cycleStands(world);
     addresses(world);
+    world.buildObjects?.();
     this.cycle=0;this.bytes=0;
+    this.debris=new Debris(scene);
+    this.bakedSites=new Map();
+    this.dirtySites=new Set();
     this.skyline=new Skyline(scene,world,low,this.landscape.children[0].material.map);
     scene.add(this.landscape);
     this.last=null;
   }
   detailLevel(d,last=-1){return detail(d,last,this.levels)}
+  registerProps(root,baked=true){
+    root?.traverse?.(m=>{
+      const list=m.userData?.props;
+      if(!list)return;
+      for(const p of list)this.world.addPropObject?.(p.kind,p.x,p.y,p.z,{a:p.a,scale:p.scale,baked});
+    });
+  }
+  breakProp(obj,context){
+    if(!obj)return;
+    this.debris.spawn(obj,context?.impact||0);
+    this.scenery.destroy(obj.key);
+    const site=this.bakedSites.get(obj.key);
+    if(site)this.dirtySites.add(site);
+  }
+  rebuildSite(site){
+    const old=site.mesh;
+    if(!old)return;
+    this.blend.finish(old);
+    this.scene.remove(old);
+    disposeObject(old);
+    this.bytes-=site.bytes;
+    if(site.spray){
+      site.spray.removeFromParent();site.spray.geometry.dispose();site.spray.material.dispose();site.spray=null;
+    }
+    site.mesh=null;site.showing=undefined;site.empty=false;
+    this.install(site);
+  }
   install(site){
     const b=new Batch();
+    b.blockedProps=this.world.destroyedProps;
     site.fn(b,this.world);
     if(!b.tex.length){site.empty=true;return}
     this.world.infra.clipBases(b.p);
+    if(b.props){
+      site.propKeys??=new Set();
+      for(const p of b.props){
+        if(!p.key)continue;
+        site.propKeys.add(p.key);
+        this.bakedSites.set(p.key,site);
+      }
+    }
     site.used=this.cycle;
     site.lights=b.lights;
     if(b.jets?.length){
@@ -53,6 +94,8 @@ export class City {
     }
     site.mesh=pack(b.mesh(this.materials.main));
     if(b.benches)site.mesh.userData.benches=b.benches;
+    if(b.props)site.mesh.userData.props=b.props;
+    if(b.props)this.registerProps(site.mesh,false);
     const g=site.mesh.geometry;
     site.bytes=g.index.array.byteLength+Object.values(g.attributes).reduce((sum,attr)=>sum+attr.array.byteLength,0);
     this.bytes+=site.bytes;
@@ -141,7 +184,10 @@ export class City {
     // contribute, so discarded tile builds never leave invisible obstacles.
     const {x,z}=this.last,near=[];
     const add=list=>{
-      if(list)for(const b of list)if(dist2(x,z,b.x,b.z)<16*16)near.push(b);
+      if(list)for(const b of list){
+        if(b.key&&this.world.destroyedProps?.has(b.key))continue;
+        if(dist2(x,z,b.x,b.z)<16*16)near.push(b);
+      }
     };
     add(this.scenery.benches);
     for(const site of this.sites)if(site.active)add(site.mesh?.userData.benches);
@@ -155,6 +201,11 @@ export class City {
   }
   update(x,z,force=false,agl=0,camera,dt=.016){
     const start=performance.now();
+    this.debris.update(dt);
+    if(this.dirtySites.size){
+      for(const site of this.dirtySites)this.rebuildSite(site);
+      this.dirtySites.clear();
+    }
     this.visibility.clear();
     this.agl=agl||0;
     const v=this.view;

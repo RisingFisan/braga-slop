@@ -117,7 +117,7 @@ function span(p,k){
   }
   return [low,high];
 }
-function gridCut(p,k,step,emit){
+export function gridCut(p,k,step,emit){
   while(k<3){
     const [lo,hi]=span(p,k);
     const mid=Math.round((lo+hi)*.5/step)*step;

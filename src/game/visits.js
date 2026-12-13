@@ -174,7 +174,7 @@ export class Visits{
     this.activities.bed=null;
     this.player={...this.room.spawn,v:0,jump:0};
     this.vx=this.vz=this.vy=0;
-    d.vx=d.vz=d.vy=d.jump=0;d.support=null;d.p.v=0;
+    d.vx=d.vz=d.vy=d.jump=0;d.support=null;d.p.v=0;d.climb=null;d.camGrace=0;d.top=null;
     this.room.scene.add(d.walker.root);
     if(stored&&[stored.x,stored.z,stored.a].every(Number.isFinite)){
       Object.assign(this.player,this.room.move(stored.x,stored.z,0,0),{a:stored.a});

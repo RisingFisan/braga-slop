@@ -8,6 +8,15 @@ import {Passage,coordinate,VIA,FEEDERS,viaIds,highway,put} from './passage.js';
 const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
 const tile=(x,z)=>Math.floor(x/96)*8192+Math.floor(z/96);
 
+// Fraction of the vector to the safe edge applied in one frame. Finite steps
+// are capped at 18 cm so an open-cut correction can never teleport; a query
+// without a previous position keeps the complete snap.
+export const EDGE_MAX_STEP=.18;
+export const EDGE_MIN_STEP=.02;
+export const EDGE_RATE=1.2;
+export const EDGE_EPS=.0001;
+export const edgeFraction=(step,len)=>len>EDGE_EPS?Number.isFinite(step)?Math.min(1,Math.min(EDGE_MAX_STEP,Math.max(EDGE_MIN_STEP,step*EDGE_RATE))/len):1:0;
+
 function sample(s,x,z){
   const u=(x-s.a.x)*s.dx+(z-s.a.z)*s.dz;
   const t=clamp(u/s.len,0,1);
@@ -358,7 +367,13 @@ export class Structures{
       }
       if(!q&&boundary){
         const f=(boundary.width+r+.14)*Math.sign(boundary.lat||1);
-        return {x:boundary.x+boundary.s.rx*f,z:boundary.z+boundary.s.rz*f,level:null,wall:true};
+        const bx=boundary.x+boundary.s.rx*f,bz=boundary.z+boundary.s.rz*f;
+        // Ease back from the lip of an open cut instead of snapping several
+        // metres sideways in a single frame. The limit follows the current
+        // movement step, so walking and fast motion both remain continuous.
+        const step=Number.isFinite(p.x)&&Number.isFinite(p.z)?Math.hypot(x-p.x,z-p.z):Infinity,len=Math.hypot(bx-x,bz-z);
+        const k=edgeFraction(step,len);
+        return {x:x+(bx-x)*k,z:z+(bz-z)*k,level:null,wall:true};
       }
     }
     if(!q)return {x,z,level:null};

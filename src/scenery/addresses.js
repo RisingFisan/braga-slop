@@ -575,5 +575,6 @@ export function addresses(w){
       (s.road.flags&8)&&dSegment2(x,z,s.ax,s.az,s.bx,s.bz)<20*20);
   }
   clearFurniture(w);
+  w.buildObjects?.();
 }
 

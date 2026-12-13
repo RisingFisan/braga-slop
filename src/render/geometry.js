@@ -1,6 +1,7 @@
 import * as T from 'three';
 import earcut from 'earcut';
 import {mod,TAU,clamp} from '../core/math.js';
+import {canonicalProp,propKey} from '../world/objects.js';
 
 const palette=new Map();
 const color=new T.Color();
@@ -46,6 +47,18 @@ export class Batch {
   }
   xyz(x,y,z){
     return [this.oX+x*this.cs-z*this.sn,this.oY+y,this.oZ+x*this.sn+z*this.cs];
+  }
+  // Record physical street furniture while drawing it. The world consumes
+  // these records when a batch is committed, so every authored bench, bin or
+  // bollard gains a collider without duplicating the placement code. Returning
+  // false lets a rebuild omit an object that was already destroyed.
+  prop(kind,x,y,z,extra){
+    const [X,Y,Z]=this.xyz(x,y,z);
+    const canonical=canonicalProp(kind);
+    const key=canonical?propKey(canonical,X,Z):null;
+    if(key&&this.blockedProps?.has(key))return false;
+    (this.props??=[]).push({key,kind,x:X,y:Y,z:Z,a:Math.atan2(this.sn,this.cs),...extra});
+    return true;
   }
   vert(x,y,z,nx,ny,nz,col,u,v,tex){
     const c=rgb(col),cs=this.cs,sn=this.sn;

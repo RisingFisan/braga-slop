@@ -23,7 +23,7 @@ export function setFlying(d,enabled,position){
     d.pitch=-.05;
   }
   d.flying=enabled;
-  d.contact=d.support=null;d.swimming=d.wading=false;
+  d.contact=d.support=null;d.swimming=d.wading=false;d.climb=null;d.camGrace=0;d.top=null;
   d.vx=d.vz=d.vy=d.jump=0;
   walker.shadow.visible=!enabled;
   walker.place(p.x,p.y,p.z,p.a);

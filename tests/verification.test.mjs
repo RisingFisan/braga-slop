@@ -3,6 +3,23 @@ import assert from 'node:assert/strict';
 import {init,killThreads} from 'z3-solver';
 import {translate} from '../verification/integers.mjs';
 import {validateSnapshot} from '../verification/snapshot.mjs';
+import {climbKind} from '../src/game/parkour.js';
+import {topHeight} from '../src/world/world.js';
+import {edgeFraction} from '../src/world/infrastructure/structures.js';
+
+test('the verified climb and open-cut boundaries match production',()=>{
+  assert.equal(climbKind(109,80),0);
+  assert.equal(climbKind(110,80),1);
+  assert.equal(climbKind(250,80),1);
+  assert.equal(climbKind(250,81),2);
+  assert.equal(climbKind(251,80),0);
+  assert.equal(topHeight(0),0);
+  assert.equal(topHeight(1),1);
+  assert.equal(topHeight(250),1);
+  assert.equal(topHeight(251),0);
+  assert.ok(edgeFraction(.05,4.35)<=.18);
+  assert.equal(edgeFraction(0,0),0);
+});
 
 test('the proof translator catches unsafe intermediates even if the result cancels out',async()=>{
   const {Context,em}=await init();

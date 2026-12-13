@@ -286,6 +286,7 @@ function column(tile,c){
   const h=tile.w.floor(x+Math.cos(dir)*pole,z+Math.sin(dir)*pole,deck?c.road.passage:null);
   if(!deck)stencil(tile,x,z,dir,.019).rect(c.center,.075,c.span-.329,.308);
   b.in(x,h,z,dir,()=>{
+    b.prop?.('sign',pole,0,0);
     b.cyl(pole,2.93,0,.065,.114,6.047,0x646e6d,8);
     b.cyl(pole,.355,0,.16,.177,.837,0x384343,8);
     b.beam([pole,5.878,0],[c.center-.294,6.512,0],.115,.165,0x7b8583);

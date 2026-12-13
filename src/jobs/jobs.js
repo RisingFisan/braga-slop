@@ -40,7 +40,9 @@ export class Jobs{
     Object.assign(this.data,{active:job?.id??null,stage:0,elapsed:0,lapDistance:0});
   }
   get racing(){return this.active?.id==='lap'&&this.data.stage===1}
-  get step(){return this.active?.steps[this.data.stage]||null}
+  // Contracts belong to Braga. Keep their saved stage while the player
+  // explores another map, but don't route to or trigger a distant objective.
+  get step(){return this.world.region==='tecmaia'?null:this.active?.steps[this.data.stage]||null}
   get locked(){return this.data.stage>0&&!!(this.active?.par||this.step?.kind==='drive'||this.active?.id==='sky'||this.active?.id==='line43')}
   get target(){return this.pin||this.step?.point||null}
   start(id){
@@ -185,7 +187,7 @@ export class Jobs{
       if(this.visits.size>1){
         const bonus=this.visits.size%10===0?55:5;
         const paid=credit(this.data,bonus);
-        this.events.discover?.(place,this.visits.size,paid);
+        this.events.discover?.(place,this.places.filter(p=>this.visits.has(p.id)).length,paid);
       }
       this.events.save?.();
     }

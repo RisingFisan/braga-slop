@@ -24,6 +24,11 @@ import {Weather} from './render/weather.js';
 import {WEATHER_ORDER} from './settings/weather.js';
 import {Atmosphere} from './render/sky.js';
 import {City} from './city/city.js';
+import {Campus} from './city/campus.js';
+import {TecMaia} from './world/tecmaia.js';
+import {campusPlaces,inbound} from './world/sites/tecmaia.js';
+import {minhoStop,nearShuttle,outbound} from './world/sites/shuttle.js';
+import {parkShuttle} from './vehicles/shuttle.js';
 import {Driver,HOME,HOME_CAR,disposeVehicle} from './game/drive.js';
 import {findParking,fits} from './vehicles/placement.js';
 import {Vehicle} from './vehicles/vehicles.js';
@@ -95,13 +100,20 @@ class Game{
     this.envProbe=new EnvProbe(this.renderer,this.mat);
     this.envProbe.setEnabled(!this.software&&!this.data.low);
     this.waterView=new WaterView(this);
-    this.city=new City(this.scene,this.w,this.mat,this.data.low,this.software);
+    const streets=new T.Group();
+    this.scene.add(streets);
+    this.city=new City(streets,this.w,this.mat,this.data.low,this.software);
+    this.regions={
+      braga:{w:this.w,places:this.places,stops:[...this.places,minhoStop],scene:streets,city:this.city,stop:outbound},
+      tecmaia:{w:new TecMaia(),places:campusPlaces,stops:campusPlaces,scene:new T.Group(),stop:inbound}
+    };
+    parkShuttle(streets,this.w,this.mat,outbound);
     const events={
       save:()=>this.save(),
       jump:()=>this.input.rumble(55,.08,.28),step:v=>this.audio.cue('foot',v),
       land:()=>{this.audio.cue('land');this.input.rumble(80,.28,.13)},
       bump:v=>{
-        this.audio.cue('bump',v);
+        this.audio.cue(v>14?'crash':'bump',v);
         if(this.t<(this.nextImpact??0))return;
         this.nextImpact=this.t+.28;
         const strength=clamp(v/18,.18,1);
@@ -128,13 +140,13 @@ class Game{
       visit:p=>this.visits.enter(p),
       penalty:()=>this.football.setup(),
     };
-    this.train=new UrbanTrain(this.scene,this.mat,this.w);
-    this.lift=new Elevador(this.scene,this.mat,this.w);
+    this.train=new UrbanTrain(streets,this.mat,this.w);
+    this.lift=new Elevador(streets,this.mat,this.w);
     this.driver=new Driver(this.scene,this.w,this.mat,this.camera,events,this.data.appearance);
     const model=this.data.model;
     if(model!==0||this.data.paint!==0)this.driver.spawn(model,PAINTS[this.data.paint].color,HOME_CAR);
     this.traffic=new Traffic(this);
-    this.pigeons=new Pigeons(this.scene,this.w,this.mat);
+    this.pigeons=new Pigeons(streets,this.w,this.mat);
     this.jobs=new Jobs(this.w,this.places,this.data,events);
     this.nav=new Navigator(this.w);
     this.lamps=new NightLights(this);
@@ -145,10 +157,21 @@ class Game{
     this.fuel=new Refuelling(this);
     this.input=new Input(this);
     this.hud=new HUD(this);
+    for(const region of Object.values(this.regions))region.w.onDestroy=(obj,context)=>{
+      region.city?.breakProp(obj,context);
+      const p=this.driver?.position;
+      if(p&&Math.hypot(obj.x-p.x,obj.z-p.z)>90)return;
+      this.audio.cue('smash',obj.material);
+      if(this.t<(this.nextSmash??0))return;
+      this.nextSmash=this.t+.16;
+      const strength=clamp((context?.impact||0)/18,.2,1);
+      this.input.rumble(45+95*strength,strength*.75,.55*strength);
+    };
     this.restore();
     this.follow(true);
     this.atmo.update(this.camera,this.driver.position,this.data.clock,0);
-    status.textContent=this.data.language==='pt'?(this.data.location?'A regressar a Braga…':'A chegar à Porta Nova…'):(this.data.location?'Returning to Braga…':'Arriving at Porta Nova…');await nextFrame();
+    const area=this.w.region==='tecmaia'?'TecMaia':'Braga';
+    status.textContent=this.data.language==='pt'?(this.data.location?`A regressar a ${area}…`:'A chegar à Porta Nova…'):(this.data.location?`Returning to ${area}…`:'Arriving at Porta Nova…');await nextFrame();
     const here=this.driver.position;
     this.city.update(here.x,here.z,true,here.agl||0);
     addEventListener('resize',()=>this.resize());
@@ -169,10 +192,38 @@ class Game{
     this.loop(this.start);
     if(this.test)window.debugGame=this;
   }
+  switchRegion(id){
+    if(id===this.w.region)return;
+    const next=this.regions[id],d=this.driver;
+    if(d.driving)d.exit(true);
+    if(!next.city){
+      next.city=new Campus(next.scene,next.w,this.mat,this.data.low,this.software);
+      parkShuttle(next.scene,next.w,this.mat,next.stop);
+    }
+    this.scene.remove(this.regions[this.w.region].scene);
+    this.scene.add(next.scene);
+    this.city=next.city;
+    if(this.city.low!==this.data.low)this.city.quality(this.data.low);
+    this.w=this.world=d.w=this.traffic.w=this.guide.w=this.markers.w=this.jobs.world=next.w;
+    d.home=next.w.entry||HOME;
+    d.external=[];
+    this.places=this.jobs.places=next.places;
+    this.byId=Object.fromEntries(this.places.map(p=>[p.id,p]));
+    this.jobs.pin=null;
+    this.nav=new Navigator(this.w);
+    this.visits.near=this.fuel.near=null;
+    this.hud.regionChanged(next);
+  }
+  get shuttle(){
+    const stop=this.regions[this.w.region].stop;
+    return !this.jobs.locked&&!this.visits.active&&nearShuttle(this.driver,stop)?stop:null;
+  }
   restore(){
-    const d=this.driver,l=this.data.location,w=this.w;
+    const d=this.driver,l=this.data.location;
+    if(l?.region==='tecmaia'&&!this.jobs.locked)this.switchRegion('tecmaia');
+    const w=this.w;
     const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.a)
-      &&p.x>w.bounds[0]&&p.z>w.bounds[1]&&p.x<w.bounds[2]&&p.z<w.bounds[3];
+      &&p.x>w.bounds[0]&&p.z>w.bounds[1]&&p.x<w.bounds[2]&&p.z<w.bounds[3]&&(!w.boundary||w.contains(p.x,p.z));
     d.runSpeed=this.data.runSpeed;
     if(l&&valid(l.foot)&&valid(l.car)){
       const f=l.foot,c=l.car;
@@ -190,13 +241,20 @@ class Game{
         const y=vehicleTop(d.car,d.p.x,d.p.z);
         if(y!==null)stepOnVehicle(d,w.floor(d.p.x,d.p.z,d.p.level),y,y,true);
       }
+      if(!l.driving&&l.top){
+        const t=w.walkTop(d.p.x,d.p.z,d.p.level);
+        if(t){
+          d.p.y=t.y;d.top=t.c;d.jump=0;d.vy=0;
+          d.walker.place(d.p.x,d.p.y+.024,d.p.z,d.p.a);
+        }
+      }
       if(!l.driving&&Number.isFinite(l.altitude)&&!l.inside&&!this.jobs.racing){
         d.p.a=f.a;setFlying(d,true,{...f,y:l.altitude});
       }
       if(Number.isFinite(l.yaw))d.yaw=l.yaw;
       if(Number.isFinite(l.pitch))d.pitch=clamp(l.pitch,-.8,.85);
       d.updateCamera(0,{},true);
-    }
+    }else if(w.entry)d.travel(w.entry.x,w.entry.z,w.entry.a);
     if(this.jobs.racing){
       const lap=this.jobs.lap;
       lap.begin(d,clamp(this.data.lapDistance||0,0,lap.course.length-1.6));
@@ -215,9 +273,10 @@ class Game{
     const indoor=this.visits?.active?this.visits:null;
     const inside=indoor?.activities.work?.m||indoor?.player;
     this.data.location={
+      region:this.w.region,
       inside:indoor?{id:indoor.stop.id,x:inside.x,z:inside.z,a:inside.a}:null,
       altitude:d.flying?d.p.y:undefined,
-      foot:at(d.seated||p),car:{...at(c),model:c.model,color:c.color,altitude:c.spec.flight&&c.airborne?c.y:undefined},driving:d.driving,wet:d.swimming||d.wading,roof:!d.driving&&d.support===c,
+      foot:at(d.seated||p),car:{...at(c),model:c.model,color:c.color,altitude:c.spec.flight&&c.airborne?c.y:undefined},driving:d.driving,wet:d.swimming||d.wading,roof:!d.driving&&d.support===c,top:!d.driving&&!!d.top,
       yaw:indoor?indoor.outside.yaw:d.ride?p.a:d.yaw,pitch:indoor?indoor.outside.pitch:d.ride ? .058 : d.pitch
     };
     this.saved=save(this.data,this.store);
@@ -291,6 +350,7 @@ class Game{
   }
   say(ic,title,text){this.hud.toast(ic,title,text)}
   nearStation=()=>{
+    if(!this.byId.funicular)return false;
     const p=this.driver.p;
     return distance(p,this.byId.funicular)<7.5||distance(p,inclineEnd)<10.3;
   };
@@ -317,6 +377,7 @@ class Game{
     this.football.leave();
     this.visits.leave(true);this.visits.preferred=p.business?p.id:null;
     const d=this.driver,returning=d.driving;
+    this.switchRegion(p.region||'braga');
     const driveJob=p.grid||p.id==='circuit';
     if(driveJob&&(d.car.spec.flight||d.car.spec.bus||d.car.spec.bike&&
       (p.id==='circuit'||gentleRide(d.car.spec)||this.jobs.active?.type==='Taxi'))){
@@ -362,6 +423,7 @@ class Game{
     if(this.jobs.pin&&this.jobs.step?.point&&distance(this.jobs.step.point,p)<1)this.jobs.route(null);
     this.jobs.elapsedDiff=0;this.hud.lastRoad=0;this.hud.el.discovery.hidden=true;
     this.city.update(p.x,p.z,true);this.traffic?.reset();
+    this.hud.refresh();
     this.follow(true);
     this.resume();
     this.say('pin',p.name||'Arco da Porta Nova',district(p.x,p.z,this.w));
@@ -433,7 +495,6 @@ class Game{
         case 'album':h.album();break;
         case 'backOptions':h.options();break;
         case 'language':h.language();this.save();break;
-        case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();this.save();h.options('traffic');break;
         case 'presetLow':case 'presetBalanced':case 'presetHigh':
           applyGraphicsPreset(s,cmd.slice(6).toLowerCase());
           this.applyGraphics();this.save();h.options(cmd);break;
@@ -457,18 +518,24 @@ class Game{
         case 'in':h.map.scale(1.46);break;
         case 'out':h.map.scale(1/1.46);break;
         case 'fit':h.map.fit();break;
-        case 'locate':h.unselect();h.map.center(d.position);break;
+        case 'locate':h.showRegion(this.w.region);h.map.center(d.position);break;
         case 'unselect':h.unselect();break;
         case 'missionMap':if(j.step)h.select({...j.step.place,...j.step.point,name:j.step.name});break;
-        case 'route':this.visits.preferred=h.selection?.business?h.selection.id:null;this.visits.leave(true);j.route(h.selection);this.resume();break;
+        case 'route':
+          if(!h.map.local)return;
+          this.visits.preferred=h.selection?.business?h.selection.id:null;this.visits.leave(true);j.route(h.selection);this.resume();break;
         case 'unpin':j.route(null);this.resume();break;
         case 'travel':this.jumpTo(h.selection);break;
-        case 'takeJob':this.visits.leave(true);j.start(h.focusJob);this.resume();break;
+        case 'takeJob':
+          this.visits.leave(true);j.start(h.focusJob);
+          if(this.w.region==='tecmaia')this.jumpTo(minhoStop);
+          else this.resume();
+          break;
         case 'roam':j.start(null);this.resume();break;
         case 'jobMap':{
           const job=j.list.find(v=>v.id===h.focusJob);
-          const step=job===j.active?j.step:job.steps[0];
-          this.open('map');h.select({...step.point,name:step.name});break;
+          const step=job.steps[job===j.active?s.stage:0];
+          this.open('map');h.showRegion('braga');h.select({...step.point,name:step.name});break;
         }
         case 'takeCar':{
           if(j.locked||d.ride)return;
@@ -501,6 +568,11 @@ class Game{
     if(d.ride&&cmd!=='postcard'){
       if(cmd==='camera'&&d.ride.rail)d.ride.cab=!d.ride.cab;
       if((cmd==='context'||cmd==='use')&&d.ride.elapsed>.54)(d.ride.rail?this.train:this.lift).step(this,d.ride.duration);
+      return;
+    }
+    if((cmd==='context'||cmd==='use'||cmd==='vehicle')&&this.shuttle){
+      this.audio.cue('doors');
+      this.jumpTo(this.w.region==='braga'?campusPlaces[0]:minhoStop);
       return;
     }
     switch(cmd){
@@ -600,7 +672,7 @@ class Game{
     const x=can.width*.037,h=can.height;
     let grad=g.createLinearGradient(0,.68*h,0,h);grad.addColorStop(0,'#11212c00');grad.addColorStop(1,'#0e1e29bb');
     g.fillStyle=grad;g.fillRect(0,0,can.width,h);
-    g.font='italic 900 '+Math.round(h*.077)+'px "Barlow Condensed"';g.fillStyle='white';g.fillText('BRAGA',x,.908*h);
+    g.font='italic 900 '+Math.round(h*.077)+'px "Barlow Condensed"';g.fillStyle='white';g.fillText(this.w.region==='tecmaia'?'TECMAIA':'BRAGA',x,.908*h);
     g.font='800 '+Math.round(h*.022)+'px Manrope';g.fillStyle='#ffce55';
     const title=place?.name||this.visits.stop?.name||this.hud.el.roadName.textContent||'Braga';
     g.fillText(title+'  ·  PORTUGAL',x,.952*h,can.width*.594);

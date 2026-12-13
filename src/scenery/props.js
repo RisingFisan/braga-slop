@@ -4,6 +4,7 @@ import {rng,hash,TAU,choose,dist2,dSegment2,inside} from '../core/math.js';
 import {S} from '../render/surfaces.js';
 import {Batch,tint} from '../render/geometry.js';
 import {inCentre} from '../world/spatial.js';
+import {canonicalProp,propKey} from '../world/objects.js';
 import {clearGround} from './addresses.js';
 import {broadleaf,clump,conifer,sprays,stem} from './foliage.js';
 import {foliageMaterials,treeInstance,uploadInstances} from './foliageScene.js';
@@ -13,16 +14,19 @@ const gold=0xb99b62;
 const ivory=0xf5ebce;
 export function tree(b,seed,low=false){
   const first=b.tex.length;
+  if(b.prop?.('tree',0,0,0)===false)return;
   broadleaf(b,seed,false,low?null:b);
   b.cutaway(first);
 }
 export function cypress(b){
   const first=b.tex.length;
+  if(b.prop?.('tree',0,0,0)===false)return;
   conifer(b);
   b.cutaway(first);
 }
 export function planter(b,x,y,z,seed=1,size=.7){
   let r=rng(seed);
+  if(b.prop?.('planter',x,y,z,{scale:size})===false)return;
   b.cyl(x,y+size*.38,z,size*.49,size*.34,size*.76,0xb05a3b,9);
   b.cyl(x,y+size*.777,z,size*.544,size*.54,size*.145,0xd4794e,9);
   b.cyl(x,y+size*.855,z,size*.456,size*.456,size*.018,0x463026,9);
@@ -34,6 +38,7 @@ export function planter(b,x,y,z,seed=1,size=.7){
 }
 export function orangeTree(b,x,y,z,seed=1,size=1,planted=false) {
   const r=rng(seed),first=b.tex.length;
+  if(b.prop?.('tree',x,y,z,{scale:size})===false)return;
   b.in(x,y,z,0,()=>{
     if(!planted){
       b.cyl(0,.35*size,0,.478*size,.331*size,.7*size,0xb9613e,12);
@@ -73,6 +78,7 @@ export function wallLantern(b){
   (b.lights??=[]).push(b.xyz(0,2.96,.51));
 }
 export function bin(b){
+  if(b.prop?.('bin',0,0,0)===false)return;
   b.cyl(0,.14,0,.052,.052,.028,iron,8);
   b.cyl(0,.45,0,.17,.145,.56,0x2f4d46,10);
   b.cyl(0,.758,0,.18,.155,.086,0x263f39,10);
@@ -82,6 +88,7 @@ export function bin(b){
 export function recycling(b){
   // OSM maps individual containers. One compact unit per node keeps the
   // footprint inside the pavement instead of a 3.4 m cluster per point.
+  if(b.prop?.('recycling',0,0,0)===false)return;
   b.box(0,.026,0,.94,.2,1.02,0x99978c,S.granite);
   b.box(0,.56,0,.76,.88,.8,0x757b73);
   b.box(0,.99,0,.84,.15,.86,0x398863);
@@ -90,6 +97,7 @@ export function recycling(b){
   b.panel(0,1.16,.305,.51,.12,0x1b2b31);
 }
 export function postBox(b){
+  if(b.prop?.('postBox',0,0,0)===false)return;
   b.cyl(0,.05,0,.27,.29,.1,0x6b6e6b,12);
   b.cyl(0,.69,0,.23,.24,1.3,0xb6222f,14);
   b.cyl(0,1.34,0,.18,.28,.17,0xcf2937,14);
@@ -98,6 +106,7 @@ export function postBox(b){
   b.panel(0,.58,.235,.2,.05,0xe7e3d5);
 }
 export function atm(b){
+  if(b.prop?.('atm',0,0,0)===false)return;
   b.box(0,.62,0,.62,1.22,.34,0x3d4748);
   b.box(0,1.25,0,.7,.12,.4,0x2d3536);
   b.panel(0,.93,.184,.48,.32,0x8da5a8,S.lamp);
@@ -106,6 +115,7 @@ export function atm(b){
   b.box(0,.08,0,.7,.1,.45,0x666b68);
 }
 export function charger(b){
+  if(b.prop?.('charger',0,0,0)===false)return;
   b.box(0,.04,0,.58,.08,.42,0x8f928d);
   b.box(0,.86,0,.5,1.62,.3,0xf1efe6);
   b.box(0,.8,.01,.39,1.65,.33,0x242a2a);
@@ -117,6 +127,7 @@ export function charger(b){
   }
 }
 export function classicLamp(b,x=0,y=0,z=0) {
+  if(b.prop?.('classicLamp',x,y,z)===false)return;
   (b.lights??=[]).push(b.xyz(x,y+4.092,z));
   b.in(x,y,z,0,()=>{
     b.cyl(0,.05,0,.29,.32,.12,0x8f897d,8,S.granite);
@@ -144,6 +155,7 @@ export function lampAngle(w,x,z){
   return road?Math.atan2(x-road.x,road.z-z):0;
 }
 function lamp(b){
+  if(b.prop?.('lamp',0,0,0)===false)return;
   const bulb=[0,7.52,2.06];
   b.lights=[bulb];
   b.cyl(0,.06,0,.185,.205,.14,0x454d4d,8);
@@ -163,6 +175,7 @@ function lamp(b){
 }
 export function bench(b,x,y,z,angle=0){
   b.in(x,y,z,angle,()=>{
+    if(b.prop?.('bench',0,0,0)===false)return;
     (b.benches??=[]).push({x:b.oX,y:b.oY,z:b.oZ,c:b.cs,s:b.sn});
     const slats=[0x945135,0x9c5739,0x8d4c32,0x975437];
     for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,slats[i]);
@@ -184,6 +197,7 @@ export function bench(b,x,y,z,angle=0){
   });
 }
 export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
+  if(b.prop?.('parasol',x,y,z)===false)return;
   b.in(x,y,z,0,()=>{
     b.cyl(0,1.287,0,.037,.047,2.764,iron,8);
     b.cyl(0,.075,0,.3,.38,.15,0x746e64,8);
@@ -213,6 +227,7 @@ export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
   });
 }
 export function bollard(b,x,y,z) {
+  if(b.prop?.('bollard',x,y,z)===false)return;
   b.cyl(x,y+.025,z,.126,.142,.056,0x344241,8);
   b.cyl(x,y+.16,z,.108,.118,.22,0x24302f,8);
   b.cyl(x,y+.352,z,.083,.101,.836,iron,8);
@@ -221,6 +236,7 @@ export function bollard(b,x,y,z) {
   b.ell(x,y+.766,z,.086,.084,.085,iron,8,4);
 }
 function stoneFountain(b){
+  if(b.prop?.('fountain',0,0,0)===false)return;
   b.cyl(0,.244,0,1.55,1.7,.56,0xafa08b,12,S.granite);
   b.cyl(0,.538,0,1.43,1.43,.04,0x80b1bb,12,S.water);
   b.lathe(0,.42,0,[[0,.44],[.65,.18],[.79,.65],[.887,.75],[1.14,.112],[1.48,.117],[1.61,.039]],0xd0c1a8,9);
@@ -281,12 +297,34 @@ export class Scenery {
     }
     if(this.world.hydro.at(x,z)||this.world.infra?.openCut(x,z))return;
     const floor=group.detail?this.world.height(x,z):this.world.floor(x,z,null);
-    if(name==='bench')this.benches.push({x,y:floor,z,c:Math.cos(a),s:Math.sin(a)});
+    const kind=canonicalProp(name);
+    const key=kind?propKey(kind,x,z):null;
+    if(key&&this.world.propDestroyed?.(kind,x,z))return;
+    this.world.addPropObject?.(name,x,floor,z,{a,scale});
+    if(name==='bench')this.benches.push({x,y:floor,z,c:Math.cos(a),s:Math.sin(a),key});
     t.position.set(x,floor,z);
     t.rotation.y=-a;t.scale.setScalar(scale);t.updateMatrix();
     const matrix=t.matrix.clone();
     group.instances.push(matrix);
+    (group.keys??=[]).push(key);
     if(group.detail&&dist2(x,z,this.last.x,this.last.z)<this.nearSquared)group.detail.instances.push(matrix);
+  }
+  destroy(key){
+    if(!key)return;
+    let changed=false;
+    for(const t of Object.values(this.types)){
+      const keys=t.keys;
+      if(!keys?.length||!keys.includes(key))continue;
+      let n=0;
+      for(let i=0;i<keys.length;i++){
+        if(keys[i]===key)continue;
+        t.instances[n]=t.instances[i];keys[n]=keys[i];n++;
+      }
+      t.instances.length=n;keys.length=n;changed=true;
+      uploadInstances(this.scene,t,t.detail?this.foliage.core:this.mat.main);
+    }
+    this.benches=this.benches.filter(b=>b.key!==key);
+    return changed;
   }
   update(x,z,low=false,forced=false,compact=false){
     if(!forced&&this.last&&this.low===low&&this.compact===compact&&dist2(x,z,this.last.x,this.last.z)<9*9)return;
@@ -297,6 +335,7 @@ export class Scenery {
     this.benches=[];
     for(const t of Object.values(this.types)){
       t.instances.length=0;
+      if(t.keys)t.keys.length=0;
       if(t.detail)t.detail.instances.length=0;
     }
     for(let p of w.points.query(x,z,radius)){

@@ -12,16 +12,22 @@ import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
 import {minhoCollisions} from './sites/minhocenter.js';
+import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
 import {MUNICIPAL,MAIO,fieldXY,localField} from './sites/pitches.js';
 import {localHill,terraceHeight} from './sites/hills.js';
 import {TILE,Spatial,keyFor,inCentre,cityLevel} from './spatial.js';
+import {canonicalProp,propKey,makeProp,worldPropRecords} from './objects.js';
 import {frame,hash,mix,clamp,smoothstep,rng,dist2,inside,extents,dSegment2,nearest,rect,heading} from '../core/math.js';
 
 function unpackRing(p) {
   for(let i=0;i<p.length;i++)p[i]/=10;
   return p;
 }
+// Low solids can carry a walker. Heights are tested in integer centimetres so
+// the bound can be model checked with the rest of the spatial keys.
+export const TOP_MAX_CM=250;
+export const topHeight=heightCm=>heightCm>0?heightCm<TOP_MAX_CM+1?1:0:0;
 const plazaIds=new Set([121022493,219034582,17396393,363528975,160393061,1343853591,827832127,1330426024]); // stadium, Santiago gate, roof structures
 export class World{
   constructor(data,elevation) {
@@ -30,6 +36,12 @@ export class World{
     this.segments=new Spatial();
     this.points=new Spatial();
     this.colliders=new Spatial();
+    this.tops=new Spatial();
+    this.objects=new Spatial();
+    this.propsByKey=new Map();
+    this.destroyedProps=new Set();
+    this.objectsBuilt=null;
+    this.onDestroy=null;
     this.byId=new Map();
     this.nodes=new Map();
     this.nodesList=[];
@@ -372,13 +384,70 @@ export class World{
     if(x>1596&&x<1644&&z>-187&&z<-122)return rodoviaDeck(x,z,surface);
     return surface;
   }
+  // Highest low solid whose footprint contains the point. The foot controller
+  // uses this to stand and walk on walls, planters, low roofs and similar.
+  walkTop(x,z,level=null,max=2.5){
+    let best=null;
+    const base=this.floor(x,z,level),limit=Math.round(max*100);
+    for(const c of this.tops?this.tops.query(x,z,.34):[]){
+      if(c.active===false)continue;
+      const cm=Math.round(c.height*100);
+      if(!topHeight(cm)||cm>limit)continue;
+      if(x<c.minX||x>c.maxX||z<c.minZ||z>c.maxZ)continue;
+      if(!inside(x,z,c.rings))continue;
+      const y=Number.isFinite(c.standY)?c.standY:base+c.height;
+      if(!best||y>best.y)best={y,c};
+    }
+    return best;
+  }
   collider(rings,height=20){
     const c={rings,height,...extents(rings[0])};
     this.colliders.add(c,c.minX,c.minZ,c.maxX,c.maxZ);
+    // Low solids can carry the player on their top surface. Keep a separate
+    // index so the foot controller does not scan every building each step.
+    if(topHeight(Math.round(height*100)))this.tops.add(c,c.minX,c.minZ,c.maxX,c.maxZ);
     return c;
   }
   solid(x,z,w,d,a=0,height=20){
     return this.collider([rect(x,z,w,d,a)],height);
+  }
+  // Street furniture is indexed separately from architecture. Its records come
+  // from the deterministic furniture survey (and from streamed artwork batches)
+  // so walking, traffic and the player all meet the same physical objects.
+  addPropObject(kind,x,y,z,opts={}){
+    const canonical=canonicalProp(kind);
+    if(!canonical)return null;
+    const key=propKey(canonical,x,z);
+    if(this.destroyedProps.has(key))return null;
+    const prior=this.propsByKey.get(key);
+    if(prior)return prior;
+    const obj=makeProp(canonical,x,Number.isFinite(y)?y:this.floor(x,z,null),z,opts);
+    if(!obj)return null;
+    this.propsByKey.set(key,obj);
+    this.objects.add(obj,obj.minX,obj.minZ,obj.maxX,obj.maxZ);
+    if(topHeight(Math.round(obj.height*100)))this.tops.add(obj,obj.minX,obj.minZ,obj.maxX,obj.maxZ);
+    return obj;
+  }
+  buildObjects(){
+    if(this.objectsBuilt===this.furniture)return 0;
+    this.objectsBuilt=this.furniture;
+    let added=0;
+    for(const [kind,x,y,z,opts] of worldPropRecords(this)){
+      if(this.addPropObject(kind,x,y,z,opts))added++;
+    }
+    return added;
+  }
+  propDestroyed(kind,x,z){
+    return this.destroyedProps.has(propKey(canonicalProp(kind)||kind,x,z));
+  }
+  destroyProp(obj,context=null){
+    if(!obj||obj.destroyed)return false;
+    obj.destroyed=true;obj.active=false;
+    this.destroyedProps.add(obj.key);
+    if(obj.kind==='bench'&&this.benches)
+      this.benches=this.benches.filter(b=>b.key?b.key!==obj.key:dist2(b.x,b.z,obj.x,obj.z)>.04);
+    this.onDestroy?.(obj,context);
+    return true;
   }
   addLandmarkBounds(){
     schoolBoundary(this);
@@ -401,6 +470,7 @@ export class World{
     bridgeBounds(this);
     marketCollisions(this);
     minhoCollisions(this);
+    shuttleCollisions(this,outbound);
     for(let k of [-1,1]){
       this.solid(...railXY(88.2,k*3.952),144,.173,INCLINE.a,1.52);
       this.solid(...railXY(208.2,k*3.952),48,.173,INCLINE.a,1.52);
@@ -445,35 +515,37 @@ export class World{
     return p;
   }
   /** Resolve a circle against the nearest edge of each solid, including holes. */
-  pushOut(p,r,altitude=0,early=false){
+  pushOut(p,r,altitude=0,early=false,withObjects=true,skip=null){
     let hits=0;
     for(let iter=0;iter<3;iter++){
       let moved=false;
-      for(let c of this.colliders.query(p.x,p.z,r+.03)){
-        if(c.height<altitude)continue;
-        let best=Infinity,dx=0,dz=0;
-        for(let q of c.rings){
-          for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){
-            const ax=q[j],az=q[j+1],vx=q[i]-ax,vz=q[i+1]-az;
-            const t=clamp(((p.x-ax)*vx+(p.z-az)*vz)/(vx*vx+vz*vz||1),0,1);
-            let u=p.x-ax-vx*t,v=p.z-az-vz*t,ds=u*u+v*v;
-            if(ds<best){best=ds;dx=u;dz=v}
+      for(const index of withObjects?[this.colliders,this.objects]:[this.colliders]){
+        for(let c of index.query(p.x,p.z,r+.03)){
+          if(c.active===false||c.height<altitude||c===skip)continue;
+          let best=Infinity,dx=0,dz=0;
+          for(let q of c.rings){
+            for(let i=0,j=q.length-2;i<q.length;j=i,i+=2){
+              const ax=q[j],az=q[j+1],vx=q[i]-ax,vz=q[i+1]-az;
+              const t=clamp(((p.x-ax)*vx+(p.z-az)*vz)/(vx*vx+vz*vz||1),0,1);
+              let u=p.x-ax-vx*t,v=p.z-az-vz*t,ds=u*u+v*v;
+              if(ds<best){best=ds;dx=u;dz=v}
+            }
           }
-        }
-        let within=inside(p.x,p.z,c.rings);
-        if(within||best<r*r){
-          if(early)return true;
-          if(best<1e-12){dx=.0001;dz=0;best=1e-8}
-          const force=(within?-1:1)*(r+.001)/Math.sqrt(best)-1;
-          p.x+=dx*force;p.z+=dz*force;
-          hits++;moved=true;
+          let within=inside(p.x,p.z,c.rings);
+          if(within||best<r*r){
+            if(early)return true;
+            if(best<1e-12){dx=.0001;dz=0;best=1e-8}
+            const force=(within?-1:1)*(r+.001)/Math.sqrt(best)-1;
+            p.x+=dx*force;p.z+=dz*force;
+            hits++;moved=true;
+          }
         }
       }
       if(!moved)break;
     }
     return hits;
   }
-  blocked(x,z,r=.32,y=0){return !!this.pushOut({x,z},r,y,true)}
+  blocked(x,z,r=.32,y=0,withObjects=true){return !!this.pushOut({x,z},r,y,true,withObjects)}
   // Clip the chase camera before walls. Short samples avoid numerical issues at corners.
   clearance(x,z,X,Z,alt) {
     const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.21));
