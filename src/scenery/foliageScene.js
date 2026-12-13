@@ -12,10 +12,11 @@ export function foliageRanges(low,software){
   return software?compact:low?light:high;
 }
 function fadeMaterial(main){
-  const mat=main.clone(),range={value:new T.Vector2()};
-  mat.customProgramCacheKey=()=>main.customProgramCacheKey()+'-foliage';
+  const base=main?._foliage||main;
+  const mat=base.clone(),range={value:new T.Vector2()};
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-fade';
   mat.onBeforeCompile=(shader,renderer)=>{
-    main.onBeforeCompile(shader,renderer);
+    base.onBeforeCompile(shader,renderer);
     shader.uniforms.leafDistances=range;
     shader.vertexShader='uniform vec2 leafDistances; varying float treeCoverage;\n'+
       shader.vertexShader.replace('#include <project_vertex>',[
@@ -65,7 +66,7 @@ export function uploadInstances(scene,t,material,fine=false){
   }
   if(!m||m.instanceMatrix.count<n){
     if(m){scene.remove(m);m.dispose()}
-    t.mesh=m=new T.InstancedMesh(t.geo,material,Math.max(4,n*2));
+    t.mesh=m=new T.InstancedMesh(t.geo,material?._instanced||material,Math.max(4,n*2));
     m.instanceMatrix.setUsage(T.DynamicDrawUsage);
     // The core casts the silhouette. Fine sprays receive shade but never
     // cast the rectangular boundaries of their masks onto the pavement.

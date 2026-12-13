@@ -222,9 +222,23 @@ export function shadowBlob(width,depth,opacity=.71){
 export class Walker{
   constructor(material,hero=false,seed=8,appearance=null) {
     this.root=new T.Group();this.pivot=pivot(this.root,0,0,0);
-    this.pelvis=pivot(this.pivot,0,.948,0);
-    this.chest=pivot(this.pelvis,0,.044,0);
-    this.head=pivot(this.chest,0,.49,-.007);
+    const bones=hero?null:[],skinBatch=hero?null:new Batch(),boneIds=hero?null:[];
+    const node=(parent,x,y,z)=>{
+      const g=hero?new T.Group():new T.Bone();
+      g.position.set(x,y,z);parent.add(g);
+      if(!hero)bones.push(g);
+      return g;
+    };
+    const addPart=(parent,build)=>{
+      if(hero)return part(parent,material,build);
+      const start=skinBatch.tex.length,bi=bones.indexOf(parent);
+      build(skinBatch);
+      for(let i=start;i<skinBatch.tex.length;i++)boneIds.push(bi);
+      return null;
+    };
+    this.pelvis=node(this.pivot,0,.948,0);
+    this.chest=node(this.pelvis,0,.044,0);
+    this.head=node(this.chest,0,.49,-.007);
     this.shadow=shadowBlob(1.05,.785);this.root.add(this.shadow);
     this.hero=hero;
     const r=rng(seed);
@@ -243,29 +257,29 @@ export class Walker{
       this.head.scale.set(1/size,1,1/this.chest.scale.z);
       this.pelvis.scale.set(1+(size-1)*.47,1,1.0);
     }
-    part(this.pelvis,material,b=>b.ell(0,-.008,.003,.174,.113,.108,pants,10,5));
-    this.torso=part(this.chest,material,b=>jacket(b,shirt,hero,skin,r,look));
+    addPart(this.pelvis,b=>b.ell(0,-.008,.003,.174,.113,.108,pants,10,5));
+    this.torso=addPart(this.chest,b=>jacket(b,shirt,hero,skin,r,look));
     part(this.head,material,b=>head(b,skin,hair,hero,this.style,look));
     this.legs=[];this.arms=[];
     for(let s of [-1,1]){
-      const thigh=pivot(this.pelvis,s*.091,0,0),shin=pivot(thigh,0,-.437,0),foot=pivot(shin,0,-.426,0);
-      const arm=pivot(this.chest,s*.212,.406,0),elbow=pivot(arm,0,-.298,0);
+      const thigh=node(this.pelvis,s*.091,0,0),shin=node(thigh,0,-.437,0),foot=node(shin,0,-.426,0);
+      const arm=node(this.chest,s*.212,.406,0),elbow=node(arm,0,-.298,0);
       this.legs.push({thigh,shin,foot,s});
       const joint={arm,elbow,s};this.arms.push(joint);
-      part(thigh,material,b=>{
+      addPart(thigh,b=>{
         ringShape(b,[[-.454,.069,.077],[-.379,.078,.09],[-.204,.085,.094,.006],[-.07,.091,.108,.009],[.025,.08,.096],[.045,.016,.046]],pants,9);
         if(hero){
           b.beam([s*.077,-.377,0],[s*.091,-.083,0],.013,.009,tint(pants,1.37));
           b.box(0,-.11,.107,.116,.113,.008,tint(pants,1.12));
         }
       });
-      part(shin,material,b=>{
+      addPart(shin,b=>{
         b.ell(0,.006,0,.072,.077,.075,pants,8,4);
         ringShape(b,[[-.409,.049,.05],[-.369,.063,.071],[-.17,.071,.082,.014],[-.046,.071,.073],[.014,.06,.072]],pants,9);
         b.cyl(0,-.389,0,.067,.066,.059,tint(pants,1.29),9,0,0,1.09);
       });
-      part(foot,material,b=>shoes(b,hero,shoe));
-      joint.upper=part(arm,material,b=>{
+      addPart(foot,b=>shoes(b,hero,shoe));
+      joint.upper=addPart(arm,b=>{
         b.ell(0,.002,0,.083,.086,.092,sleeve,9,5);
         ringShape(b,[[-.309,.065,.069],[-.257,.073,.077],[-.116,.079,.084],[0,.082,.094]],short?skin:sleeve,9);
         if(hero&&short){
@@ -277,7 +291,7 @@ export class Walker{
           b.cyl(0,-.163,0,.079,.078,.02,0xf3e7d0,10,0,0,1.118);
         }
       });
-      part(elbow,material,b=>{
+      addPart(elbow,b=>{
         const c=short?skin:sleeve;
         b.ell(0,.004,.002,.068,.071,.069,c,8,4);
         ringShape(b,[[-.273,.043,.047],[-.225,.05,.058],[-.108,.066,.073],[.001,.066,.068]],c,9);
@@ -289,6 +303,21 @@ export class Walker{
         b.ell(0,-.333,-.014,.045,.079,.047,skin,8,5);
         b.ell(-s*.026,-.32,-.05,.026,.045,.024,tint(skin,1.04),7,4);
       });
+    }
+    if(!hero){
+      const geo=skinBatch.build();
+      const count=boneIds.length;
+      const idx=new Uint16Array(count*4),w=new Float32Array(count*4);
+      for(let i=0;i<count;i++){idx[i*4]=boneIds[i];w[i*4]=1}
+      geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(idx,4));
+      geo.setAttribute('skinWeight',new T.Float32BufferAttribute(w,4));
+      const mesh=new T.SkinnedMesh(geo,material?._skinned||material);
+      mesh.castShadow=true;mesh.receiveShadow=true;
+      mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),1.55);
+      const skeleton=new T.Skeleton(bones,bones.map(()=>new T.Matrix4()));
+      this.pivot.add(mesh);
+      mesh.bind(skeleton,new T.Matrix4());
+      this.torso=mesh;
     }
     let scale=hero?1:.86+r()*.18;
     this.root.scale.setScalar(scale);

@@ -131,6 +131,7 @@ function vegetation(list,geometry,material){
     m.setColorAt(j,color.set(pine?0x385936:tones[seed%tones.length]));
   }
   m.computeBoundingSphere();
+  m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;
   return m;
 }
 
@@ -323,6 +324,7 @@ function waterBody(w,bodies,material){
   if(!material.isShaderMaterial)g.computeVertexNormals();
   const mesh=new T.Mesh(g,material);
   mesh.layers.set(2);
+  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   return mesh;
 }
 // Reuse the game's animated water program, right down to the shared wave
@@ -373,6 +375,7 @@ function roofscape(w,i,j,material){
   g.setAttribute('color',new T.Uint8BufferAttribute(Uint8Array.from(b.c,x=>Math.round(x*255)),3,true));
   const mesh=new T.Mesh(g,material);
   mesh.userData.fronts=fronts;
+  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   return mesh;
 }
 // In compact mode City also simplifies individual houses more than 120 m
@@ -500,7 +503,9 @@ function landmark(w,site,material){
   const g=b.build();
   const colors=Uint8Array.from(b.c,v=>Math.round(v*255));
   g.setAttribute('color',new T.BufferAttribute(colors,3,true));
-  return new T.Mesh(g,material);
+  const m=new T.Mesh(g,material);
+  m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;
+  return m;
 }
 
 // The same surveyed and generated lamps used by Scenery. Two additive
@@ -718,7 +723,7 @@ export class Aerial {
     }
     const t=old||{ground:new T.Mesh(relief(w,x,z,far),aerialMaterial(texture,this.uniforms)),precise,i,j};
     t.far=far;t.quality=this.quality;
-    if(!old)this.scene.add(t.ground);
+    if(!old){t.ground.matrixAutoUpdate=false;t.ground.matrixWorldAutoUpdate=false;this.scene.add(t.ground)}
     if(list.length){
       t.forest=vegetation(list,far?this.crowns:this.treeModel,this.treeMaterial);
       this.scene.add(t.forest);

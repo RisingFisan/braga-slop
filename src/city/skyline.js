@@ -138,6 +138,9 @@ function skylineMaterial(coverage,uniforms,lights){
   return mat;
 }
 
+export const SKYLINE_SPAN=1536;
+export const skylineCellKey=(cx,cz,pitched)=>((cx+100)*512+cz)*2+pitched;
+
 export class Skyline {
   constructor(scene,w,low,valley=null){
     this.scene=scene;this.w=w;
@@ -153,7 +156,7 @@ export class Skyline {
       return id;
     };
     const add=(x,z,width,depth,a,height,stone,pitched,ground,id)=>{
-      const key=((Math.floor(x/768)+100)*512+Math.floor(z/768))*2+(pitched?1:0);
+      const key=skylineCellKey(Math.floor(x/SKYLINE_SPAN),Math.floor(z/SKYLINE_SPAN),pitched?1:0);
       if(!cells.has(key))cells.set(key,[]);
       cells.get(key).push([x,z,width,depth,a,height,stone,ground,id]);
     };
@@ -186,6 +189,7 @@ export class Skyline {
         m.setMatrixAt(i,t.matrix);m.setColorAt(i,color.set(col));
       }
       m.computeBoundingSphere();m.visible=false;
+      m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;
       this.blocks.push(m);scene.add(m);
     }
     this.air=new Aerial(scene,w,this.cover,valley);

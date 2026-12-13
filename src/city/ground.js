@@ -264,6 +264,7 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
   const mesh=new T.Mesh(geom,mat.terrain(drawMask(w,tx,tz,res,mat.software)));
   mesh.receiveShadow=true;
   mesh.userData.ownMat=true;
+  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   return mesh;
 }
 // A single coarsely rasterized city layer for the hills across the valley.
@@ -276,7 +277,12 @@ function valleyMap(w,software=false){
   g.setTransform(n/18432,0,0,n/18432,n*.5,n*.5);
   g.beginPath();g.ellipse(145,-43,1856,1626,-.18,0,TAU);g.fillStyle='#b8ad96';g.fill();
   const palette=['#d7cdb5','#539eac','#526e42','#8da74d','#a9b866','#c2b49d','#969387','#73a35e','#729d54','#5197ae'];
-  for(let k of [5,4,0,2,3,7,1,6])for(let a of w.allAreas)if(a.kind===k&&a.maxX-a.minX+a.maxZ-a.minZ>28)fillArea(g,a,palette[k]);
+  for(let k of [5,4,0,2,3,7,1,6]){
+    g.fillStyle=palette[k];
+    for(let a of w.allAreas)if(a.kind===k&&a.maxX-a.minX+a.maxZ-a.minZ>28){
+      g.beginPath();for(let p of a.rings){trace(g,p);g.closePath()}g.fill('evenodd');
+    }
+  }
   g.lineJoin='round';
   for(let j of [10,5,4,3,2,1,0,12]){
     g.beginPath();
@@ -289,29 +295,43 @@ function valleyMap(w,software=false){
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=software?1:16;
   return tex;
 }
+export const LANDSCAPE_N=768,LANDSCAPE_GRID=48,LANDSCAPE_STEP=24,LANDSCAPE_RADIUS=900,LANDSCAPE_MARGIN=272;
+export const landscapeVertexIndex=(i,j)=>j*(LANDSCAPE_N+1)+i;
+
 // Lightweight terrain beyond the high-resolution street cells.
 export function landscape(w,software=false,materials=null){
-  const n=768,geom=new T.PlaneGeometry(n*24,n*24,n,n);
+  const n=LANDSCAPE_N,geom=new T.PlaneGeometry(n*LANDSCAPE_STEP,n*LANDSCAPE_STEP,n,n);
   geom.rotateX(-Math.PI*.5);
-  const pos=geom.attributes.position;
-  const color=new Float32Array(pos.count*3),c=new T.Color();
+  const pos=geom.attributes.position,arr=pos.array,count=pos.count;
+  const color=new Uint8Array(count*3);
+  const cHi=new T.Color(0xe1e7e4),cLo=new T.Color(0xf9f7f3);
+  const hiR=cHi.r*255,hiG=cHi.g*255,hiB=cHi.b*255;
+  const loR=cLo.r*255,loG=cLo.g*255,loB=cLo.b*255;
   let r=rng(182);
-  for(let i=0;i<pos.count;i++){
-    let x=pos.getX(i),z=pos.getZ(i),h=w.height(x,z);
+  for(let i=0,p3=0;i<count;i++,p3+=3){
+    const x=arr[p3],z=arr[p3+2],h=w.height(x,z);
     const bodies=w.hydro.cell(Math.floor(x/96),Math.floor(z/96));
     let floor=h-(byTracks(x,z,38)?21.6:2.85);
     if(bodies)for(const a of bodies)if(a.y!==undefined&&x>=a.minX-38&&x<=a.maxX+38&&z>=a.minZ-38&&z<=a.maxZ+38)floor=Math.min(floor,a.y-3.5);
-    pos.setY(i,floor);
-    c.set(h>145?0xe1e7e4:0xf9f7f3);
-    c.multiplyScalar(.77+r()*.33);
-    c.toArray(color,i*3);
+    arr[p3+1]=floor;
+    const s=.77+r()*.33;
+    if(h>145){
+      color[p3]=Math.min(255,(hiR*s+.5)|0);
+      color[p3+1]=Math.min(255,(hiG*s+.5)|0);
+      color[p3+2]=Math.min(255,(hiB*s+.5)|0);
+    }else{
+      color[p3]=Math.min(255,(loR*s+.5)|0);
+      color[p3+1]=Math.min(255,(loG*s+.5)|0);
+      color[p3+2]=Math.min(255,(loB*s+.5)|0);
+    }
   }
   w.infra.lowerBackdrop(pos,n,24);
-  geom.setAttribute('color',new T.BufferAttribute(color,3));
+  geom.setAttribute('color',new T.Uint8BufferAttribute(color,3,true));
   geom.computeVertexNormals();
   // Draw just the surrounding part of the DEM, not all 1.18 million triangles.
-  let grid=32;
+  let grid=LANDSCAPE_GRID;
   const group=new T.Group();
+  group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false;
   const material=new T.MeshLambertMaterial({vertexColors:true,map:valleyMap(w,software)});
   if(software)material.map.anisotropy=1;
   // The valley mesh is a distant backdrop. It must not form a second
@@ -333,20 +353,23 @@ export function landscape(w,software=false,materials=null){
     ].join('\n'));
     shader.fragmentShader=shared+'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor; uniform vec3 sunDirection;\n'+
       AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+[
-        'float mHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+        'float mHash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}',
         'float mNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mHash(i),mHash(i+vec2(1,0)),f.x),mix(mHash(i+vec2(0,1)),mHash(i+vec2(1,1)),f.x),f.y);}\n',
       ].join('\n')+shader.fragmentShader
       .replace('#include <clipping_planes_fragment>',
         '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<11664.)discard;')
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
-        'float n1=mNoise(vWorldPos.xz*.032), n2=mNoise(vWorldPos.xz*.009);',
-        'float canopy=n1*.6+n2*.4;',
-        'float slope=clamp((1.-vWorldNormal.y)*5.,0.,1.);',
-        'vec3 rock=mix(vec3(.52,.49,.44),vec3(.72,.66,.58),n1);',
+        'float n1=mNoise(vWorldPos.xz*.048), n2=mNoise(vWorldPos.xz*.015), n3=mNoise(vWorldPos.xz*.004);',
+        'float canopy=n1*.50+n2*.35+n3*.15;',
+        'float slope=clamp((1.-vWorldNormal.y)*5.2,0.,1.);',
+        'vec3 rock=mix(vec3(.48,.45,.40),vec3(.70,.64,.55),n1*.7+n2*.3);',
         'float isGreen=step(diffuseColor.r*1.04,diffuseColor.g);',
-        'diffuseColor.rgb*=mix(1.,.74+.48*canopy,isGreen);',
-        'diffuseColor.rgb=mix(diffuseColor.rgb,rock,slope*isGreen*.52);',
+        'vec3 forestTint=mix(vec3(.78,.86,.74),vec3(1.16,1.12,.92),n2*.65+n3*.35);',
+        'float crownShade=0.70+0.54*canopy;',
+        'diffuseColor.rgb*=mix(vec3(1.),forestTint*crownShade,isGreen);',
+        'float ridgeRock=smoothstep(.16,.72,slope+(n2-.45)*.28);',
+        'diffuseColor.rgb=mix(diffuseColor.rgb,rock,ridgeRock*isGreen*.58);',
       ].join('\n'))
       .replace('#include <lights_fragment_end>',[
         '#include <lights_fragment_end>',
@@ -360,18 +383,24 @@ export function landscape(w,software=false,materials=null){
       ].join('\n'))
       .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
   };
+  const posAttr=geom.getAttribute('position'),normAttr=geom.getAttribute('normal'),colAttr=geom.getAttribute('color'),uvAttr=geom.getAttribute('uv');
+  const stride=n+1;
   for(let iz=0;iz<n;iz+=grid)for(let ix=0;ix<n;ix+=grid){
-    let idx=[];
+    const idx=new Uint32Array(grid*grid*6);
+    let ptr=0;
     for(let j=iz;j<iz+grid;j++)for(let i=ix;i<ix+grid;i++){
-      let k=j*(n+1)+i;
-      idx.push(k,k+n+1,k+1,k+1,k+n+1,k+n+2);
+      const k=landscapeVertexIndex(i,j);
+      idx[ptr++]=k;idx[ptr++]=k+stride;idx[ptr++]=k+1;
+      idx[ptr++]=k+1;idx[ptr++]=k+stride;idx[ptr++]=k+stride+1;
     }
     let g=new T.BufferGeometry();
-    for(let k of ['position','normal','color','uv'])g.setAttribute(k,geom.getAttribute(k));
-    g.setIndex(idx);
-    let x=(ix+grid*.5-n*.5)*24,z=(iz+grid*.5-n*.5)*24;
-    g.boundingSphere=new T.Sphere(new T.Vector3(x,w.rawHeight(x,z),z),590);
-    const m=new T.Mesh(g,material);m.userData.x=x;m.userData.z=z;
+    g.setAttribute('position',posAttr);g.setAttribute('normal',normAttr);
+    g.setAttribute('color',colAttr);g.setAttribute('uv',uvAttr);
+    g.setIndex(new T.BufferAttribute(idx,1));
+    let x=(ix+grid*.5-n*.5)*LANDSCAPE_STEP,z=(iz+grid*.5-n*.5)*LANDSCAPE_STEP;
+    g.boundingSphere=new T.Sphere(new T.Vector3(x,w.rawHeight(x,z),z),LANDSCAPE_RADIUS);
+    const m=new T.Mesh(g,material);m.userData.x=x;m.userData.z=z;m.userData.margin=LANDSCAPE_MARGIN;
+    m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false;
     group.add(m);
   }
   return group;

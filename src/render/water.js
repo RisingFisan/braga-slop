@@ -32,12 +32,13 @@ const fragment=[
   ' vec2 c=texture2D(ripples,p*.317-flow.yx*t).xy-.5;',
   ' vec2 w=p-wake.xy;float radius=length(w);',
   ' float ring=sin(radius*15.-t*9.)*exp(-radius*.66)*wake.z;',
-  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.23:.50)+w/max(radius,.1)*ring*.19+rainRippleGrad(p,t,weather.z)*.42;',
+  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.34:.52)+w/max(radius,.1)*ring*.19+rainRippleGrad(p,t,weather.z)*.45;',
   ' vec3 n=normalize(vec3(d.x,1.,d.y));vec3 ray=reflect(-eye,n);',
   ' float facing=clamp(dot(n,eye),0.,1.);',
-  ' float gloss=.02+.98*pow(1.-facing,5.);',
-  ' vec3 base=water==0.?vec3(.015,.24,.34):water==1.?vec3(.009,.082,.095):water==3.?vec3(.012,.085,.105):vec3(.015,.095,.098);',
-  ' base*=.88+.28*a.y+.09*sin(dot(p,vec2(.35,.391))+t*.47);',
+  ' float gloss=.025+.975*pow(1.-facing,4.6);',
+  ' vec3 base=water==0.?vec3(.014,.145,.22):water==1.?vec3(.009,.075,.092):water==3.?vec3(.012,.082,.105):vec3(.015,.088,.094);',
+  ' float bedWave=sin(dot(p,vec2(.35,.391))+t*.47)*0.5+0.5;',
+  ' base*=.82+.32*a.y+.14*bedWave;',
   ' vec3 sunN=normalize(sunDirection);',
   ' base*=mix(vec3(.035,.048,.085),vec3(.95,.98,1.),daylight);',
   ' vec3 refl=skyEval(vec3(ray.x,max(ray.y,.01),ray.z),sunN,daylight,amber);',
@@ -51,15 +52,17 @@ const fragment=[
   '  reflected*=mix(vec3(.88,.96,1.),vec3(1.),gloss);',
   '  refl=mix(refl,reflected,smoothstep(0.,.04,border));',
   ' }',
-  ' vec3 liquid=mix(base,refl,clamp(.12+.88*gloss,.10,.92));',
+  ' vec3 liquid=mix(base,refl,clamp((water==0.?.22:.14)+.86*gloss,.12,.94));',
   ' float shine=max(dot(ray,sunN),0.);',
-  ' float caustic=smoothstep(.363,.508,abs(a.x)+abs(b.y)*.71)*(1.-smoothstep(8.,71.,depth));',
-  ' liquid+=vec3(.045,.075,.095)*(caustic+max(0.,ring)*1.6)*daylight;',
-  ' liquid+=vec3(.02,.14,.12)*pow(max(0.,dot(-eye,sunN)),4.)*(1.-facing)*daylight;',
-  ' float foamCrest=smoothstep(.32,.56,abs(a.x+b.y))*(water==2.||water==4.?.08:.03)*daylight*(1.-smoothstep(10.,65.,depth));',
-  ' liquid+=vec3(.18,.22,.24)*foamCrest;',
-  ' vec3 glitterCol=mix(vec3(1.,.94,.78),vec3(1.25,.62,.25),amber);',
-  ' liquid+=glitterCol*daylight*(1.-weather.x*.75)*(pow(shine,640.)*6.5+pow(shine,56.)*.30);',
+  ' float caustic1=smoothstep(.34,.52,abs(a.x)+abs(b.y)*.72);',
+  ' float caustic2=smoothstep(.38,.58,abs(b.x-c.y)+abs(c.x)*.65);',
+  ' float caustic=(caustic1*.65+caustic2*.45)*(1.-smoothstep(8.,75.,depth));',
+  ' liquid+=vec3(.055,.105,.125)*(caustic*(water==0.?1.35:1.0)+max(0.,ring)*1.6)*daylight*(1.-weather.x*.6);',
+  ' liquid+=vec3(.018,.15,.13)*pow(max(0.,dot(-eye,sunN)),3.6)*(1.-facing)*daylight;',
+  ' float foamCrest=smoothstep(.32,.56,abs(a.x+b.y))*(water==2.||water==4.?.085:.035)*daylight*(1.-smoothstep(10.,65.,depth));',
+  ' liquid+=vec3(.20,.24,.26)*foamCrest;',
+  ' vec3 glitterCol=mix(vec3(1.,.94,.78),vec3(1.30,.64,.25),amber);',
+  ' liquid+=glitterCol*daylight*(1.-weather.x*.75)*(pow(shine,540.)*7.5+pow(shine,48.)*.34);',
   ' float moonShine=max(dot(ray,normalize(-sunN)),0.);',
   ' liquid+=vec3(.35,.45,.70)*(pow(moonShine,120.)*.42+pow(moonShine,24.)*.06)*(1.-daylight);',
   ' float fog=1.-exp(-depth*depth*.0000017);',
@@ -220,7 +223,7 @@ export class WaterView{
     if(!this.buffer){
       const gl=renderer.getContext?.();
       const hf=!!(renderer.capabilities?.isWebGL2&&(gl?.getExtension?.('EXT_color_buffer_float')||gl?.getExtension?.('EXT_color_buffer_half_float')));
-      this.buffer=new T.WebGLRenderTarget(1024,640,hf?{type:T.HalfFloatType}:undefined);
+      this.buffer=new T.WebGLRenderTarget(768,480,hf?{type:T.HalfFloatType}:undefined);
       this.buffer.texture.name='Braga water reflections';u.reflectionMap.value=this.buffer.texture;
     }
     const mirror=this.cam;

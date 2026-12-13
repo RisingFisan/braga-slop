@@ -52,21 +52,36 @@ function lit(){
 }
 
 // Transparent glazing stays clear when viewed head-on and picks up a
-// stronger sky reflection at grazing angles. The three meshes share one
-// material so that opening the doors doesn't require a second shader.
-function glassMaterial(){
+// stronger sky/environment reflection at grazing angles, like real automotive
+// safety glass. The three meshes share one material so opening the doors
+// doesn't require a second shader.
+function glassMaterial(baseMat){
+  const u=baseMat?._uniforms;
   const m=new T.MeshPhongMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,
-    opacity:.303,depthWrite:false,shininess:71,specular:0x9bb7c8});
+    opacity:.11,depthWrite:false,shininess:180,specular:0xdcf0ff});
   m.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',[
-      'vec3 toward=normalize(vViewPosition);',
-      'vec3 horizon=inverseTransformDirection(reflect(-toward,normal),viewMatrix);',
-      'float rim=pow(1.-clamp(abs(dot(toward,normal)),0.,1.),2.3);',
-      'float sky=smoothstep(.03,.46,horizon.y);',
-      'outgoingLight+=vec3(.11,.19,.27)*sky*(.25+rim);',
-      'diffuseColor.a+=.38*rim;',
-      '#include <opaque_fragment>'
-    ].join('\n'));
+    const hasEnv=!!u?.envCube;
+    if(hasEnv)Object.assign(shader.uniforms,{
+      envCube:u.envCube,envStrength:u.envStrength,daylight:u.daylight,amber:u.amber,
+    });
+    shader.fragmentShader=(hasEnv?'uniform samplerCube envCube;uniform float envStrength;uniform float daylight;uniform float amber;\n':'')+
+      shader.fragmentShader.replace('#include <opaque_fragment>',[
+        'vec3 toward=normalize(vViewPosition);',
+        'vec3 glassN=gl_FrontFacing?normal:-normal;',
+        'vec3 horizon=inverseTransformDirection(reflect(-toward,glassN),viewMatrix);',
+        'float rim=pow(1.-clamp(dot(toward,glassN),0.,1.),3.8);',
+        'float sky=smoothstep(-.05,.42,horizon.y);',
+        ...(hasEnv?[
+          'vec3 envCol=mix(vec3(.02,.03,.05),mix(vec3(.34,.56,.78),vec3(.92,.48,.22),amber*.75),daylight)*sky;',
+          'if(envStrength>.01)envCol=mix(envCol,textureLod(envCube,horizon,.35).rgb,envStrength*.88);',
+          'outgoingLight+=envCol*(.08+.92*rim);',
+        ]:[
+          'outgoingLight+=vec3(.16,.28,.40)*sky*(.10+.90*rim);',
+        ]),
+        'float specLum=dot(reflectedLight.directSpecular,vec3(.333));',
+        'diffuseColor.a=clamp(diffuseColor.a+.40*rim+min(.38,specLum*.45),0.,.76);',
+        '#include <opaque_fragment>'
+      ].join('\n'));
   };
   return m;
 }
@@ -74,7 +89,7 @@ function glassMaterial(){
 export function buildBus(v,mat,detail=true){
   v.busDoors=[];v.doorProgress=0;v.doorsOpen=false;v.busCompact=!detail;
   const b=new Batch(),glass=new Batch(),lamps=new Batch();
-  const tintGlass=glassMaterial();
+  const tintGlass=glassMaterial(mat);
   chassis(b,detail);
   sides(b,glass,detail);
   front(b,glass,detail);

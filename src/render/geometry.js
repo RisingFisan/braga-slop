@@ -48,9 +48,9 @@ export class Batch {
     return [this.oX+x*this.cs-z*this.sn,this.oY+y,this.oZ+x*this.sn+z*this.cs];
   }
   vert(x,y,z,nx,ny,nz,col,u,v,tex){
-    const c=rgb(col);
-    this.p.push(this.oX+x*this.cs-z*this.sn,this.oY+y,this.oZ+x*this.sn+z*this.cs);
-    this.n.push((nx*this.cs-nz*this.sn)*127,ny*127,(nx*this.sn+nz*this.cs)*127);
+    const c=rgb(col),cs=this.cs,sn=this.sn;
+    this.p.push(this.oX+x*cs-z*sn,this.oY+y,this.oZ+x*sn+z*cs);
+    this.n.push((nx*cs-nz*sn)*127,ny*127,(nx*sn+nz*cs)*127);
     this.c.push(c[0],c[1],c[2]);
     this.uv.push(u,v);this.tex.push(tex);
   }
@@ -60,16 +60,30 @@ export class Batch {
     let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
     const k=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
     nx*=k;ny*=k;nz*=k;
-    const i=this.tex.length;
+    const cs=this.cs,sn=this.sn,oX=this.oX,oY=this.oY,oZ=this.oZ;
+    const nnx=(nx*cs-nz*sn)*127,nny=ny*127,nnz=(nx*sn+nz*cs)*127;
+    const P=this.p,N=this.n,C=this.c,UV=this.uv,T_=this.tex,I=this.index;
+    const i=T_.length;
     const mult=Array.isArray(col);
-    this.vert(a[0],a[1],a[2],nx,ny,nz,mult?col[0]:col,uv[0],uv[1],tex);
-    this.vert(b[0],b[1],b[2],nx,ny,nz,mult?col[1]:col,uv[2],uv[3],tex);
-    this.vert(c[0],c[1],c[2],nx,ny,nz,mult?col[2]:col,uv[4],uv[5],tex);
-    this.index.push(i,i+1,i+2);
+    const c0=rgb(mult?col[0]:col),c1=mult?rgb(col[1]):c0,c2=mult?rgb(col[2]):c0;
+    P.push(
+      oX+a[0]*cs-a[2]*sn,oY+a[1],oZ+a[0]*sn+a[2]*cs,
+      oX+b[0]*cs-b[2]*sn,oY+b[1],oZ+b[0]*sn+b[2]*cs,
+      oX+c[0]*cs-c[2]*sn,oY+c[1],oZ+c[0]*sn+c[2]*cs
+    );
+    N.push(nnx,nny,nnz,nnx,nny,nnz,nnx,nny,nnz);
+    C.push(c0[0],c0[1],c0[2],c1[0],c1[1],c1[2],c2[0],c2[1],c2[2]);
+    UV.push(uv[0],uv[1],uv[2],uv[3],uv[4],uv[5]);
+    T_.push(tex,tex,tex);
     if(d){
-      this.vert(d[0],d[1],d[2],nx,ny,nz,mult?col[3]:col,uv[6],uv[7],tex);
-      this.index.push(i,i+2,i+3);
-    }
+      const c3=mult?rgb(col[3]):c0;
+      P.push(oX+d[0]*cs-d[2]*sn,oY+d[1],oZ+d[0]*sn+d[2]*cs);
+      N.push(nnx,nny,nnz);
+      C.push(c3[0],c3[1],c3[2]);
+      UV.push(uv[6],uv[7]);
+      T_.push(tex);
+      I.push(i,i+1,i+2,i,i+2,i+3);
+    }else I.push(i,i+1,i+2);
   }
   tri(a,b,c,col,tex=0,uv=defaultUV){this.face(a,b,c,null,col,tex,uv)}
   // plane in local X/Y, facing +Z
@@ -192,6 +206,7 @@ export function disposeObject(obj) {
   obj.removeFromParent();
   obj.traverse(o=>{
     if(o.isInstancedMesh)o.dispose();
+    if(o.isSkinnedMesh)o.skeleton?.dispose();
     if(o.isMesh&&!o.userData.shared)o.geometry.dispose();
     if(o.userData.ownMat){
       if(o.material.map)o.material.map.dispose();

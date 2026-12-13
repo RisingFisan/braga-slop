@@ -21,7 +21,7 @@ export function spray(jets,{uniforms}){
   geo.setAttribute('destination',new T.Float32BufferAttribute(dest,3));
   geo.setAttribute('seed',new T.Float32BufferAttribute(phase,3));
   const mat=new T.ShaderMaterial({
-    uniforms:{gameTime:uniforms.gameTime,daylight:uniforms.daylight},
+    uniforms:{gameTime:uniforms.gameTime,daylight:uniforms.daylight,amber:uniforms.amber||{value:0}},
     depthWrite:false,transparent:true,toneMapped:true,
     vertexShader:[
       'uniform float gameTime;attribute vec3 destination,seed;varying float alpha;',
@@ -31,14 +31,14 @@ export function spray(jets,{uniforms}){
       'p.y+=4.*destination.y*t*(1.-t);',
       'p.xz+=vec2(.055,-.044)*t*sin(gameTime*2.+t*7.+seed.z);',
       'vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;',
-      'gl_PointSize=clamp((18.+seed.z*32.)/max(-mv.z,.15),.75,9.);',
-      'alpha=(.41+.38*seed.z)*smoothstep(0.,.24,t)*(1.-smoothstep(42.,95.,-mv.z));',
+      'gl_PointSize=clamp((16.+seed.z*28.)/max(-mv.z,.15),.85,8.5);',
+      'alpha=(.36+.34*seed.z)*smoothstep(0.,.18,t)*(1.-smoothstep(.82,1.,t))*(1.-smoothstep(42.,95.,-mv.z));',
       '}'
     ].join('\n'),
     fragmentShader:[
-      'uniform float daylight;varying float alpha;',
-      'void main(){float blob=1.-smoothstep(.17,.5,length(gl_PointCoord-.5));',
-      'vec3 col=mix(vec3(.24,.28,.36),vec3(.92,.98,1.),daylight);',
+      'uniform float daylight;uniform float amber;varying float alpha;',
+      'void main(){float r=length(gl_PointCoord-.5);float blob=exp(-r*r*14.)*(1.-smoothstep(.35,.5,r));',
+      'vec3 col=mix(vec3(.24,.29,.38),mix(vec3(.96,.99,1.04),vec3(1.12,.86,.64),amber*.7),daylight);',
       'gl_FragColor=vec4(col,alpha*blob);',
       '#include <tonemapping_fragment>',
       '#include <colorspace_fragment>}'
@@ -92,7 +92,7 @@ export class Pigeons{
       }
     }
     const add=(g,n)=>{
-      const m=new T.InstancedMesh(g,mat.main,n);
+      const m=new T.InstancedMesh(g,mat.main?._instanced||mat.main,n);
       m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.castShadow=true;m.receiveShadow=true;m.count=0;scene.add(m);return m;
     };

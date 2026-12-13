@@ -29,7 +29,7 @@ export class EnvProbe{
       magFilter:T.LinearFilter,
     });
     this.target.texture.name='Braga env probe';
-    this.cubeCam=new T.CubeCamera(.25,8000,this.target);
+    this.cubeCam=new T.CubeCamera(.25,1400,this.target);
     for(const c of this.cubeCam.children)c.layers.enable(2);
     return true;
   }
@@ -83,6 +83,21 @@ export class EnvProbe{
     const prevMarked=game.markers?.group?.visible;
     const prevGuide=game.guide?.mesh?.visible;
     const prevRain=game.weather?.rainMesh?.visible;
+    const prevPigeonB=game.pigeons?.bodies?.visible;
+    const prevPigeonW=game.pigeons?.wings?.visible;
+    const hidden=[];
+    if(!room){
+      const people=game.traffic?.people;
+      if(people)for(let i=0;i<people.length;i++){
+        const root=people[i]?.root;
+        if(root?.visible){root.visible=false;hidden.push(root)}
+      }
+      const types=game.city?.scenery?.types;
+      if(types)for(const k in types){
+        const dm=types[k]?.detail?.mesh;
+        if(dm?.visible){dm.visible=false;hidden.push(dm)}
+      }
+    }
     const floor=room?.floorMesh?.material;
     const prevFloorEnv=floor?.envMap;
     const prevFloorRefl=floor?.reflectivity;
@@ -95,6 +110,8 @@ export class EnvProbe{
     if(game.markers?.group)game.markers.group.visible=false;
     if(game.guide?.mesh)game.guide.mesh.visible=false;
     if(game.weather?.rainMesh)game.weather.rainMesh.visible=false;
+    if(game.pigeons?.bodies)game.pigeons.bodies.visible=false;
+    if(game.pigeons?.wings)game.pigeons.wings.visible=false;
     if(u.envCube&&this.materials.dummyCube)u.envCube.value=this.materials.dummyCube;
     if(u.envStrength)u.envStrength.value=0;
     if(u.followTarget?.value)u.followTarget.value.w=0;
@@ -136,6 +153,9 @@ export class EnvProbe{
       if(game.markers?.group)game.markers.group.visible=prevMarked;
       if(game.guide?.mesh)game.guide.mesh.visible=prevGuide;
       if(game.weather?.rainMesh)game.weather.rainMesh.visible=prevRain;
+      if(game.pigeons?.bodies)game.pigeons.bodies.visible=prevPigeonB;
+      if(game.pigeons?.wings)game.pigeons.wings.visible=prevPigeonW;
+      for(let i=0;i<hidden.length;i++)hidden[i].visible=true;
       u.outdoor.value=prevOutdoor;
       if(floor){
         floor.envMap=prevFloorEnv;
@@ -179,7 +199,7 @@ export class EnvProbe{
       return;
     }
     if(this.sweepFace<0){
-      if(d2>36*36||(!queueBusy&&(d2>18*18||clockDelta>=6))){
+      if(d2>44*44||(!queueBusy&&(d2>28*28||clockDelta>=8))){
         this.sweepFace=0;
         this.sweepPos.copy(pos);
         this.lastPos.copy(pos);

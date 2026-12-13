@@ -132,7 +132,8 @@ export class City {
     const altitude=Math.max(elevation+this.agl,this.agl*.89);
     const range=compact?clamp(1130+altitude*21,1130,4350):clamp(2900+altitude*36,2900,8000);
     for(const m of this.landscape.children){
-      m.visible=dist2(x,z,m.userData.x,m.userData.z)<range*range;
+      const reach=range+(m.userData.margin||0);
+      m.visible=dist2(x,z,m.userData.x,m.userData.z)<reach*reach;
     }
   }
   collectBenches(){

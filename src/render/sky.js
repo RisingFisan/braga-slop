@@ -73,30 +73,39 @@ const skyFrag=software=>[
     '   float lit=.55+.45*vapor;',
   ]:[
     '   vec2 warp=vec2(fbm2(p*.85),fbm2(p*.85+vec2(5.2,1.3)));',
-    '   float base=fbm(p+warp*.42);',
-    '   float billow=1.-abs(noise(p*5.6+warp)*2.-1.);',
-    '   float vapor=base+billow*.085*smoothstep(.34,.68,base);',
-    '   float cloud=smoothstep(cLo,cHi,vapor)*smoothstep(.012,.14,h);',
+    '   float base=fbm(p+warp*.44);',
+    '   float billow=1.-abs(noise(p*5.8+warp*1.1)*2.-1.);',
+    '   float fineEdge=noise(p*11.5-warp*.8)*0.045;',
+    '   float vapor=base+(billow*.105+fineEdge)*smoothstep(.30,.66,base);',
+    '   float cloud=smoothstep(cLo,cHi,vapor)*smoothstep(.010,.13,h);',
     '   float lit=.72;',
+    '   float powder=1.0;',
     '   if(cloud>.01){',
-    '     float s1=fbm2(p+warp*.38+sun.xz*.13);',
-    '     float s2=fbm2(p+warp*.36+sun.xz*.32);',
+    '     float s1=fbm2(p+warp*.38+sun.xz*.12);',
+    '     float s2=fbm2(p+warp*.36+sun.xz*.30);',
     '     float optical=(s1*.62+s2*.38)-vapor;',
-    '     lit=clamp(.52-optical*3.4,0.10,1.);',
+    '     lit=clamp(.55-optical*3.8,0.08,1.);',
+    '     powder=mix(0.76,1.16,smoothstep(.15,.72,1.-cloud*.55));',
     '   }',
-    '   vec2 cp=mat2(.82,-.57,.57,.82)*p*vec2(.55,1.35)+warp*.45;',
-    '   float cirrus=cloud<.95?smoothstep(.61,.86,fbm2(cp+vec2(3.1,gameTime*.002)))*smoothstep(.08,.35,h)*.18:0.;',
+    '   vec2 cp=mat2(.82,-.57,.57,.82)*p*vec2(.52,1.42)+warp*.48;',
+    '   float cirrus=cloud<.95?smoothstep(.59,.85,fbm2(cp+vec2(3.1,gameTime*.002)))*smoothstep(.08,.35,h)*.22:0.;',
   ]),
-  '   vec3 dayTop=vec3(1.16,1.12,1.06), dayBase=vec3(.38,.47,.60);',
-  '   vec3 goldTop=vec3(1.62,.76,.32), goldBase=vec3(.40,.25,.35);',
-  '   vec3 cTop=mix(dayTop,goldTop,amber*.85);',
-  '   vec3 cBase=mix(dayBase,goldBase,amber*.82);',
+  '   vec3 dayTop=vec3(1.22,1.18,1.12), dayBase=vec3(.34,.45,.62);',
+  '   vec3 goldTop=vec3(1.78,.80,.30), goldBase=vec3(.44,.25,.38);',
+  '   vec3 cTop=mix(dayTop,goldTop,amber*.88);',
+  '   vec3 cBase=mix(dayBase,goldBase,amber*.85);',
   '   cTop=mix(cTop,vec3(.50,.54,.60),cover*.65);',
-  '   cBase=mix(cBase,vec3(.14,.17,.22),cover*.65);',
-  '   vec3 cotton=mix(cBase,cTop,lit);',
-  '   cotton+=mix(vec3(.55,.50,.40),vec3(.95,.48,.20),amber)*(pow(delta,8.)*.34+pow(delta,36.)*.44)*(1.-cloud*.55)*(1.-cover*.85);',
-  '   vec3 nightCloud=mix(vec3(.012,.018,.034),vec3(.048,.062,.105),lit);',
-  '   nightCloud=mix(nightCloud,vec3(.022,.028,.040),cover*.55);',
+  '   cBase=mix(cBase,vec3(.13,.16,.22),cover*.65);',
+  ...(software?[
+    '   vec3 cotton=mix(cBase,cTop,lit);',
+  ]:[
+    '   vec3 cotton=mix(cBase,cTop,lit)*powder;',
+  ]),
+  '   float hg=0.22/pow(max(0.08,1.52-1.44*delta),1.5);',
+  '   cotton+=mix(vec3(.65,.58,.46),vec3(1.18,.54,.20),amber)*(hg*.14+pow(delta,10.)*.36+pow(delta,44.)*.52)*(1.-cloud*.52)*(1.-cover*.82);',
+  '   cotton+=vec3(1.05,.42,.18)*amber*smoothstep(.05,.45,cloud)*(1.-lit*.65)*.28*(1.-cover*.7);',
+  '   vec3 nightCloud=mix(vec3(.011,.017,.034),vec3(.052,.068,.115),lit);',
+  '   nightCloud=mix(nightCloud,vec3(.020,.027,.040),cover*.55);',
   '   vec3 finalCloud=mix(nightCloud,cotton,daylight);',
   ...(software?[]:[
     '   sky=mix(sky,mix(vec3(.03,.04,.07),mix(vec3(.95,.96,1.),vec3(1.12,.72,.45),amber),daylight),cirrus*(1.-cloud));',
@@ -130,20 +139,20 @@ export class Atmosphere {
     this.sunFar.castShadow=csm;
     const sh=this.sun.shadow;
     sh.autoUpdate=!low;sh.needsUpdate=true;
-    const side=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
+    const side=low?1024:(!this.software&&this.maxTex>=2048?2048:1024);
     sh.mapSize.set(side,side);
-    this.shadowExtent=csm?38:54;
-    Object.assign(sh.camera,{left:-this.shadowExtent,right:this.shadowExtent,top:this.shadowExtent,bottom:-this.shadowExtent,near:.5,far:csm?210:245});
+    this.shadowExtent=csm?34:54;
+    Object.assign(sh.camera,{left:-this.shadowExtent,right:this.shadowExtent,top:this.shadowExtent,bottom:-this.shadowExtent,near:.5,far:csm?200:245});
     sh.camera.updateProjectionMatrix();
-    sh.bias=csm?-.00016:-.00020;sh.normalBias=csm?.016:.022;sh.radius=csm?2.35:2.4;
+    sh.bias=csm?-.00018:-.00020;sh.normalBias=csm?.018:.022;sh.radius=csm?2.2:2.4;
     const shFar=this.sunFar.shadow;
     shFar.autoUpdate=false;shFar.needsUpdate=csm;
-    const farSide=!this.software&&this.maxTex>=4096?2048:1024;
+    const farSide=!this.software&&this.maxTex>=2048?1536:1024;
     shFar.mapSize.set(farSide,farSide);
-    this.farShadowExtent=165;
-    Object.assign(shFar.camera,{left:-165,right:165,top:165,bottom:-165,near:.5,far:420});
+    this.farShadowExtent=155;
+    Object.assign(shFar.camera,{left:-155,right:155,top:155,bottom:-155,near:.5,far:400});
     shFar.camera.updateProjectionMatrix();
-    shFar.bias=-.00055;shFar.normalBias=.11;shFar.radius=2.6;
+    shFar.bias=-.00055;shFar.normalBias=.11;shFar.radius=2.4;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFShadowMap;
     this.uniforms=material.uniforms;
@@ -178,14 +187,14 @@ export class Atmosphere {
   }
   quality(low){
     this.low=!!low;
-    const sh=this.sun.shadow,res=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
+    const sh=this.sun.shadow,res=low?1024:(!this.software&&this.maxTex>=2048?2048:1024);
     sh.autoUpdate=!low;this.shadowAt=null;this.farShadowAt=null;
     const csm=!low&&!this.software&&this.renderer.shadowMap.enabled;
     if(this.sunFar.castShadow!==csm){
       this.sunFar.castShadow=csm;
       if(!csm){this.sunFar.shadow.map?.dispose();this.sunFar.shadow.map=null;}
     }
-    const shFar=this.sunFar.shadow,farRes=!this.software&&this.maxTex>=4096?2048:1024;
+    const shFar=this.sunFar.shadow,farRes=!this.software&&this.maxTex>=2048?1536:1024;
     if(shFar.mapSize.x!==farRes){
       shFar.mapSize.set(farRes,farRes);
       shFar.map?.dispose();shFar.map=null;
@@ -246,15 +255,15 @@ export class Atmosphere {
     else this.tempFwd.set(0,0,-1);
     const csm=this.sunFar.castShadow;
     const air=smoothstep(14,115,player.agl||0);
-    const extent=csm?mix(38,105,air):mix(54,155,air);
+    const extent=csm?mix(34,100,air):mix(54,155,air);
     if(Math.abs(extent-this.shadowExtent)>.75){
       this.shadowExtent=extent;
-      Object.assign(sh.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:csm?mix(210,360,air):mix(245,420,air)});
+      Object.assign(sh.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:csm?mix(200,350,air):mix(245,420,air)});
       sh.camera.updateProjectionMatrix();
     }
-    sh.bias=csm?mix(-.00016,-.00032,air):mix(-.00020,-.00044,air);
-    sh.normalBias=csm?mix(.016,.055,air):mix(.022,.085,air);
-    const ahead=csm?mix(14,22,air):mix(18,28,air);
+    sh.bias=csm?mix(-.00018,-.00034,air):mix(-.00020,-.00044,air);
+    sh.normalBias=csm?mix(.018,.055,air):mix(.022,.085,air);
+    const ahead=csm?mix(13,22,air):mix(18,28,air);
     this.tempFocus.set(player.x+this.tempFwd.x*ahead,player.y+3,player.z+this.tempFwd.z*ahead);
     this.tempRight.crossVectors(this.worldUp,dir).normalize();
     this.tempUp.crossVectors(dir,this.tempRight);
@@ -266,21 +275,21 @@ export class Atmosphere {
       .addScaledVector(this.tempRight,tx)
       .addScaledVector(this.tempUp,ty)
       .addScaledVector(dir,tz);
-    this.sun.position.copy(this.sun.target.position).addScaledVector(dir,csm?mix(115,180,air):mix(128,215,air));
+    this.sun.position.copy(this.sun.target.position).addScaledVector(dir,csm?mix(110,175,air):mix(128,215,air));
     if(csm){
       const shFar=this.sunFar.shadow;
-      const farExtent=mix(165,300,air);
+      const farExtent=mix(155,285,air);
       if(Math.abs(farExtent-this.farShadowExtent)>2.5){
         this.farShadowExtent=farExtent;
-        Object.assign(shFar.camera,{left:-farExtent,right:farExtent,top:farExtent,bottom:-farExtent,far:mix(420,560,air)});
+        Object.assign(shFar.camera,{left:-farExtent,right:farExtent,top:farExtent,bottom:-farExtent,far:mix(400,540,air)});
         shFar.camera.updateProjectionMatrix();
       }
       shFar.bias=mix(-.00055,-.0009,air);
       shFar.normalBias=mix(.11,.18,air);
-      const farAhead=mix(55,80,air);
+      const farAhead=mix(52,78,air);
       const fx=player.x+this.tempFwd.x*farAhead,fz=player.z+this.tempFwd.z*farAhead;
       const fLast=this.farShadowAt;
-      if(!fLast||Math.hypot(fLast.x-fx,fLast.z-fz)>6||Math.abs(fLast.m-minutes)>.5||Math.abs(fLast.e-farExtent)>3||t-fLast.t>.25){
+      if(!fLast||Math.hypot(fLast.x-fx,fLast.z-fz)>9||Math.abs(fLast.m-minutes)>.6||Math.abs(fLast.e-farExtent)>3||t-fLast.t>.42){
         this.tempFocus.set(fx,player.y+3,fz);
         const stepF=(this.farShadowExtent*2)/shFar.mapSize.x;
         const ftx=Math.round(this.tempRight.dot(this.tempFocus)/stepF)*stepF;

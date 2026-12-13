@@ -11,23 +11,36 @@ const amber=0xffbb33,navy=0x142f41;
 const sides=[-1,1];
 const stripe=paint=>paint===0xf0ede1?0x1e5266:white;
 
-function glassMesh(b){
+function glassMesh(b,baseMat){
+  const u=baseMat?._uniforms;
   const material=new T.MeshPhongMaterial({
-    color:0x528ca9,specular:0xdeffff,shininess:85,transparent:true,
-    opacity:.36,depthWrite:false,side:T.FrontSide
+    color:0x9ec8d8,specular:0xf2faff,shininess:190,transparent:true,
+    opacity:.12,depthWrite:false,side:T.FrontSide
   });
-  // A subtle sky reflection around the edges of the bubble canopy. Its
-  // centre stays clear enough to see the pilot and instrument panel.
+  // Clear head-on canopy glass with realistic Fresnel sky/environment
+  // reflection around the curved bubble edges.
   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',[
-      'vec3 eyeDir=normalize(vViewPosition);',
-      'vec3 refl=inverseTransformDirection(reflect(-eyeDir,normal),viewMatrix);',
-      'float f=pow(1.-clamp(dot(eyeDir,normal),0.,1.),2.75);',
-      'float sky=smoothstep(-.02,.35,refl.y);',
-      'outgoingLight+=vec3(.18,.32,.49)*sky*(.45+f);',
-      'diffuseColor.a+=f*.46+sky*.12;',
-      '#include <opaque_fragment>'
-    ].join('\n'));
+    const hasEnv=!!u?.envCube;
+    if(hasEnv)Object.assign(shader.uniforms,{
+      envCube:u.envCube,envStrength:u.envStrength,daylight:u.daylight,amber:u.amber,
+    });
+    shader.fragmentShader=(hasEnv?'uniform samplerCube envCube;uniform float envStrength;uniform float daylight;uniform float amber;\n':'')+
+      shader.fragmentShader.replace('#include <opaque_fragment>',[
+        'vec3 eyeDir=normalize(vViewPosition);',
+        'vec3 refl=inverseTransformDirection(reflect(-eyeDir,normal),viewMatrix);',
+        'float f=pow(1.-clamp(dot(eyeDir,normal),0.,1.),3.6);',
+        'float sky=smoothstep(-.06,.38,refl.y);',
+        ...(hasEnv?[
+          'vec3 envCol=mix(vec3(.02,.03,.05),mix(vec3(.38,.62,.86),vec3(.96,.52,.24),amber*.75),daylight)*sky;',
+          'if(envStrength>.01)envCol=mix(envCol,textureLod(envCube,refl,.35).rgb,envStrength*.88);',
+          'outgoingLight+=envCol*(.09+.95*f);',
+        ]:[
+          'outgoingLight+=vec3(.20,.34,.50)*sky*(.12+.95*f);',
+        ]),
+        'float specLum=dot(reflectedLight.directSpecular,vec3(.333));',
+        'diffuseColor.a=clamp(diffuseColor.a+f*.42+min(.38,specLum*.45),0.,.78);',
+        '#include <opaque_fragment>'
+      ].join('\n'));
   };
   const m=b.mesh(material,false,false);
   m.userData.ownMat=true;
@@ -431,7 +444,7 @@ export function buildHelicopter(c,mat,detail=true){
   skids(b,detail);
   powerplant(b,paint,detail);
   boom(b,paint,detail);
-  c.body.add(b.mesh(mat),glassMesh(windows));
+  c.body.add(b.mesh(mat),glassMesh(windows,mat));
   pilot(p,c.pilotLook);c.drawnLook=c.pilotLook;
   c.pilot=p.mesh(mat);
   c.pilot.visible=!!c.occupied;
