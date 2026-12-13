@@ -5,6 +5,7 @@ import {TILE,cellKey} from './world.js';
 // Hold the installed version on the return trip across a threshold. Steer
 // and camera turns change job order, never the geometry at a given range.
 export const ranges=(low,compact)=>compact?[33,68,139,220]:low?[45,106,191,305]:[58,137,261,458];
+export const LEAD_SECONDS=.91,LEAD_METRES=54;
 
 export function detail(d,last=-1,levels){
   for(let i=0;i<levels.length;i++){
@@ -34,7 +35,7 @@ export class StreamView{
     this.sampled=true;
     this.x=x;this.z=z;this.agl=agl;
     this.speed=Math.min(88,Math.hypot(this.vx,this.vz));
-    const lead=Math.min(.91,54/Math.max(1,Math.hypot(this.vx,this.vz)));
+    const lead=Math.min(LEAD_SECONDS,LEAD_METRES/Math.max(1,Math.hypot(this.vx,this.vz)));
     this.aheadX=x+this.vx*lead;this.aheadZ=z+this.vz*lead;
     this.hasCamera=!!camera;
     if(camera){
