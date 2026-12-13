@@ -82,6 +82,7 @@ export class EnvProbe{
     const prevOutdoor=u.outdoor.value;
     const prevMarked=game.markers?.group?.visible;
     const prevGuide=game.guide?.mesh?.visible;
+    const prevRain=game.weather?.rainMesh?.visible;
     const floor=room?.floorMesh?.material;
     const prevFloorEnv=floor?.envMap;
     const prevFloorRefl=floor?.reflectivity;
@@ -93,6 +94,7 @@ export class EnvProbe{
     if(sky)sky.position.copy(pos);
     if(game.markers?.group)game.markers.group.visible=false;
     if(game.guide?.mesh)game.guide.mesh.visible=false;
+    if(game.weather?.rainMesh)game.weather.rainMesh.visible=false;
     if(u.envCube&&this.materials.dummyCube)u.envCube.value=this.materials.dummyCube;
     if(u.envStrength)u.envStrength.value=0;
     if(u.followTarget?.value)u.followTarget.value.w=0;
@@ -133,6 +135,7 @@ export class EnvProbe{
       if(sky)sky.position.copy(this.tmpSkyPos);
       if(game.markers?.group)game.markers.group.visible=prevMarked;
       if(game.guide?.mesh)game.guide.mesh.visible=prevGuide;
+      if(game.weather?.rainMesh)game.weather.rainMesh.visible=prevRain;
       u.outdoor.value=prevOutdoor;
       if(floor){
         floor.envMap=prevFloorEnv;

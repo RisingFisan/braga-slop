@@ -45,7 +45,9 @@ export class Display{
       }else if(m)cfg[name]=(cfg[name]+1)%m[2].length;
       else if(toggles.some(([key])=>key===name))cfg[name]=!cfg[name];
       else return;
-      this.update();this.g.save();this.settings(name);
+      this.update();this.g.save();
+      if(c.subPane.querySelector('.hudSettings'))this.settings(name);
+      else this.h.options(null,name);
     });
   }
   update(){
@@ -92,16 +94,22 @@ export class Display{
     c.play.classList.toggle('hasLabels',visible(o.labels,recent(this.newRoad))||dial||playing||controls&&(o.hints||i.touch));
     this.worldGuide=guidance;
   }
-  settings(focus){
-    const el=this.h.el.subPane,c=this.cfg;
+  controlsHTML(headingTag='h3',includeViewBtn=false){
+    const c=this.cfg;
     const selection=(key,title,val,isBool)=>'<button data-hud="'+key+'" class="setting"'+(isBool?' aria-pressed="'+c[key]+'"':'')+'><span>'+title+'</span><b class="'+(isBool?c[key]?'on':'off':'')+'">'+val+(isBool?'':icon('chevron',14))+'</b></button>';
+    return '<div class="optionsGrid hudGrid"><div><'+headingTag+'>Minimap and timing</'+headingTag+'>'+
+      modes.map(([key,title,values])=>selection(key,title,values[c[key]],false)).join('')+
+      '<div class="actions"><button class="action" data-hud="minimal">'+icon('locate',16)+'Minimap only</button><button class="action" data-hud="reset">'+icon('restart',16)+'Reset HUD</button>'+
+      (includeViewBtn?'<button class="action" data-action="hud">'+icon('settings',16)+'Dynamic HUD</button>':'')+
+      '</div></div>'+
+      '<div><'+headingTag+'>Show when relevant</'+headingTag+'>'+toggles.map(([key,title])=>selection(key,title,c[key]?'On':'Off',true)).join('')+'</div></div>';
+  }
+  settings(focus){
+    const el=this.h.el.subPane;
     const top=focus?el.querySelector('.scroll')?.scrollTop||0:0;
     el.innerHTML='<div class="single scroll hudSettings"><div class="eyebrow">'+icon('settings',15)+' Settings</div><h2>Dynamic HUD</h2>'+
       '<p>The minimap stays on screen. Other details appear as you play and fade when idle. Hold Tab to check everything, or tap the scene to bring back the controls.</p>'+
-      '<div class="optionsGrid"><div><h3>Minimap and timing</h3>'+
-      modes.map(([key,title,values])=>selection(key,title,values[c[key]],false)).join('')+
-      '<div class="actions"><button class="action" data-hud="minimal">'+icon('locate',16)+'Minimap only</button><button class="action" data-hud="reset">'+icon('restart',16)+'Reset HUD</button></div></div>'+
-      '<div><h3>Show when relevant</h3>'+toggles.map(([key,title])=>selection(key,title,c[key]?'On':'Off',true)).join('')+'</div></div>'+
+      this.controlsHTML('h3',false)+
       '<div class="actions"><button class="action" data-action="backOptions">'+icon('settings',16)+'Back to settings</button><button class="action strong" data-action="resume">'+icon('play',16)+'Back to Braga</button></div></div>';
     this.h.lang.apply(el);
     el.querySelector('.scroll').scrollTop=top;

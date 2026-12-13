@@ -106,6 +106,41 @@ float cloudShadow(vec3 worldPos, vec3 sun, float gameTime, float daylight){
   return mix(1.0, 0.70, shade * sunFade);
 }
 `;
+export const PUDDLE_GLSL=`
+float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wNoise(vec2 p){
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(wHash(i), wHash(i+vec2(1.0,0.0)), f.x),
+             mix(wHash(i+vec2(0.0,1.0)), wHash(i+vec2(1.0,1.0)), f.x), f.y);
+}
+float puddleMask(vec2 xz, float wetness){
+  if(wetness < 0.03) return 0.0;
+  float n = wNoise(xz * 0.095) * 0.62 + wNoise(xz * 0.27 + vec2(4.1, 7.3)) * 0.38;
+  return smoothstep(0.60 - wetness * 0.25, 0.75 - wetness * 0.21, n) * smoothstep(0.04, 0.35, wetness);
+}
+vec2 rainRippleGrad(vec2 xz, float t, float rain){
+  if(rain < 0.02) return vec2(0.0);
+  vec2 g = vec2(0.0);
+  for(int k = 0; k < 2; k++){
+    float sc = k == 0 ? 1.35 : 2.25;
+    vec2 p = xz * sc + vec2(float(k) * 13.7, float(k) * 7.1);
+    vec2 id = floor(p), f = fract(p) - 0.5;
+    float h = wHash(id + float(k) * 31.0);
+    float phase = fract(t * (0.85 + 0.45 * h) + h * 6.283);
+    if(phase < 0.58){
+      float p01 = phase / 0.58;
+      vec2 c = (vec2(wHash(id + 3.1), wHash(id + 9.7)) - 0.5) * 0.42;
+      vec2 d = f - c;
+      float dist = length(d);
+      float rDist = dist - p01 * 0.42;
+      float env = exp(-rDist * rDist * 135.0) * (1.0 - p01) * smoothstep(0.0, 0.14, p01) * smoothstep(0.45, 0.18, dist);
+      float ring = sin(rDist * 24.0) * env;
+      g += (d / max(dist, 0.005)) * ring;
+    }
+  }
+  return g * rain * 0.15;
+}
+`;
 
 import {letterLayers,makeAlphabets} from './lettering.js';
 const N=512;
@@ -771,11 +806,13 @@ const fragmentExtra = [
   'uniform float envStrength;',
   'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor;',
   'uniform vec3 sunDirection;',
+  'uniform vec4 weather;',
   'uniform vec4 headlights; uniform vec3 travelDir; uniform vec4 followTarget;',
   LAMP_GRID_GLSL,
   'varying vec3 vSurfacePosition;',
   AERIAL_FOG_GLSL,
   CLOUD_SHADOW_GLSL,
+  PUDDLE_GLSL,
   'float macroHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float macroNoise(vec2 p){',
   '  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);',
@@ -794,7 +831,7 @@ const fragmentExtra = [
 ].join('\n')+'\n';
 
 const matLocals = [
-  'float matRough = 0.85, matSpec = 0.08, matF0 = 0.04, matBump = 0.0, matCav = 1.0;',
+  'float matRough = 0.85, matSpec = 0.08, matF0 = 0.04, matBump = 0.0, matCav = 1.0, matPuddle = 0.0;',
   'int bumpIdx = -1; vec2 bumpUV = vec2(0.0), bumpDx = vec2(0.0), bumpDy = vec2(0.0);',
 ].join('\n');
 
@@ -910,6 +947,7 @@ const materialSample=(isVehicle,software)=>[
       'if(luma < .045){ matRough=.80; matSpec=.08; matF0=.03; }',
       'else if(luma > .28 && sat < .085){ matRough=.15; matSpec=.90; matF0=.65; }',
       'else{ matRough=.13; matSpec=.56; matF0=.045; }',
+      'if(outdoor>.5 && weather.y>.05){ matRough=mix(matRough,.06,weather.y*.55); matSpec=mix(matSpec,.82,weather.y*.45); }',
     ]:[]),
   '}',
   ...(!isVehicle?[
@@ -929,6 +967,20 @@ const materialSample=(isVehicle,software)=>[
     '  }else if(kind==14.0||kind==10.0||kind==11.0||kind==12.0||kind==24.0||kind==29.0){',
     '    float m1=macroNoise(vSurfacePosition.xz*.065);',
     '    pix*=vec3(.93+.14*m1);',
+    '  }',
+    '  if(weather.y>.01){',
+    '    bool isPave=(kind==10.0||kind==11.0||kind==12.0||kind==24.0||kind==29.0||kind=='+S.hexPavers+'.0||kind=='+S.interlock+'.0);',
+    '    bool isWetStone=(kind==2.0||kind==3.0||kind==15.0||kind==31.0);',
+    '    if(isPave||isWetStone){',
+    '      vec3 fN=normalize(cross(dFdx(vSurfacePosition),dFdy(vSurfacePosition)));',
+    '      float isTop=smoothstep(.70,.90,abs(fN.y));',
+    '      float wetFac=weather.y*mix(.32,1.0,isTop);',
+    '      if(isPave)matPuddle=isTop*puddleMask(vSurfacePosition.xz,weather.y);',
+    '      pix*=mix(1.0,.68,wetFac*(.55+.45*matPuddle));',
+    '      matRough=mix(matRough,.22,wetFac*.72);matRough=mix(matRough,.04,matPuddle);',
+    '      matSpec=mix(matSpec,.74,wetFac*.72);matSpec=mix(matSpec,.95,matPuddle);matF0=mix(matF0,.055,matPuddle);',
+    '      matBump*=(1.0-matPuddle*.90);',
+    '    }',
     '  }',
     '}',
   ]:[]),
@@ -1054,6 +1106,19 @@ const terrainSample = [
   'else if(layer==10.) macroTint = vec3(.93+.14*mNoise);',
   'else if(layer==14.) macroTint = vec3(.91+.18*mNoise);',
   'else if(layer!=19.) macroTint = vec3(.95+.10*mNoise);',
+  'float tWet = weather.y * outdoor;',
+  'float tPud = (layer==19.||layer==13.||layer==14.) ? 0.0 : puddleMask(vSurfacePosition.xz, tWet);',
+  'if(tWet > 0.01 && layer != 19.){',
+  '  float gScale = (layer == 13. || layer == 14.) ? 0.25 : 0.75;',
+  '  texel *= mix(1.0, layer == 13. ? 0.86 : 0.68, tWet * (0.65 + 0.35 * tPud));',
+  '  matRough = mix(matRough, 0.22, tWet * gScale);',
+  '  matRough = mix(matRough, 0.04, tPud);',
+  '  matSpec = mix(matSpec, 0.72, tWet * gScale);',
+  '  matSpec = mix(matSpec, 0.95, tPud);',
+  '  matF0 = mix(matF0, 0.055, tPud);',
+  '  matBump *= (1.0 - tPud * 0.90);',
+  '  matPuddle = tPud;',
+  '}',
   'diffuseColor.rgb *= pow(base,vec3(2.16))*texel*macroTint*mix(0.76,1.0,matCav);',
 ].join('\n');
 
@@ -1067,6 +1132,9 @@ const envReflectAndNightSpec = [
     'vec3 sunNrm = normalize(sunDirection);',
     'vec3 skyHoriz = mix(vec3(.022,.029,.052), mix(vec3(.48,.72,.92), vec3(.86,.45,.26), amber*.75), daylight);',
     'vec3 skyZen = mix(vec3(.005,.011,.028), mix(vec3(.04,.22,.60), vec3(.14,.16,.34), amber*.7), daylight);',
+    'vec3 overSky = mix(vec3(.028,.032,.042), mix(vec3(.42,.46,.52), vec3(.48,.36,.34), amber*.6), daylight);',
+    'skyHoriz = mix(skyHoriz, overSky * 1.10, weather.x * .72);',
+    'skyZen = mix(skyZen, overSky * 0.88, weather.x * .72);',
     'float hBand = exp(-abs(envRef.y) * 9.0);',
     'float archMod = .88 + .12 * sin(envRef.x * 11.0 + envRef.z * 7.0);',
     'vec3 skyCol = mix(skyHoriz, skyZen, clamp(envRef.y, 0.0, 1.0)) * archMod + vec3(.75,.48,.22)*pow(max(0.,dot(envRef,sunNrm)),6.)*(.12*daylight+.38*amber);',
@@ -1105,7 +1173,7 @@ const envReflectAndNightSpec = [
         '}',
       '}',
       'reflectedLight.directDiffuse += lampDiff * vec3(1.0, 0.62, 0.27) * (1.0 - daylight);',
-      'reflectedLight.directDiffuse += lampSpecAcc * matSpec * vec3(1.0, 0.68, 0.32) * (1.0 - daylight);',
+      'reflectedLight.directDiffuse += lampSpecAcc * matSpec * vec3(1.0, 0.68, 0.32) * (1.0 - daylight) * (1.0 + weather.y * 0.85);',
     '}',
     'if(headlights.w < 0.0){',
       'vec3 ray = vSurfacePosition - headlights.xyz;',
@@ -1160,6 +1228,7 @@ export function makeMaterials(software=false,maxAniso=16){
     tiles:{value:tiles},normals:{value:normals},
     envCube:{value:dummyCube},envStrength:{value:0},
     daylight:{value:1},amber:{value:0},gameTime:{value:0},outdoor:{value:1},
+    weather:{value:new T.Vector4(0,0,0,0)},
   };
   function patch(mat,mode){
     const isLand=mode==='land',isVehicle=mode==='vehicle';
@@ -1205,6 +1274,16 @@ export function makeMaterials(software=false,maxAniso=16){
             'vec3 _gDndv = dFdy( normal );',
             'float _gVar = clamp( 0.55 * max( dot( _gDndu, _gDndu ), dot( _gDndv, _gDndv ) ), 0.0, 0.32 );',
             'float matRoughAA = sqrt( clamp( matRough * matRough + _gVar, 0.0025, 1.0 ) );',
+            ...(software?[]:[
+              'if(outdoor > 0.5 && weather.z > 0.02 && viewDist < 42.0 && matPuddle > 0.04){',
+              '  vec3 wNrm = inverseTransformDirection(normal, viewMatrix);',
+              '  if(wNrm.y > 0.86){',
+              '    float ripFade = (1.0 - smoothstep(20.0, 42.0, viewDist)) * matPuddle;',
+              '    vec2 rg = rainRippleGrad(vSurfacePosition.xz, gameTime, weather.z) * ripFade * 0.75;',
+              '    normal = normalize(normal + (viewMatrix * vec4(rg.x, 0.0, rg.y, 0.0)).xyz);',
+              '  }',
+              '}',
+            ]),
             'LambertMaterial material;',
             'material.diffuseColor = diffuseColor.rgb;',
             'material.specularStrength = specularStrength;',
@@ -1227,7 +1306,7 @@ export function makeMaterials(software=false,maxAniso=16){
             '}',
           ].join('\n'));
     };
-    mat.customProgramCacheKey=()=>isLand?'land-v5':isVehicle?'vehicle-v5':'surface-v5';
+    mat.customProgramCacheKey=()=>isLand?'land-v7':isVehicle?'vehicle-v7':'surface-v7';
     return mat;
   }
   const main=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,alphaToCoverage:!software}),'main');

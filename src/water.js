@@ -2,7 +2,7 @@ import * as T from 'three';
 import earcut from 'earcut';
 import {POOL,RESERVOIR,TANK,RIVER,CREEK} from './hydrology.js';
 import {Batch,tint} from './geometry.js';
-import {S,SKY_COLOR_GLSL} from './surfaces.js';
+import {S,SKY_COLOR_GLSL,PUDDLE_GLSL} from './surfaces.js';
 import {rng,hash,TAU,clamp,mix} from './math.js';
 
 const vertex=[
@@ -20,8 +20,9 @@ const fragment=[
   'varying float vKind; varying vec3 vWorld; varying vec4 vReflect;',
   'uniform sampler2D reflectionMap;uniform sampler2D ripples;',
   'uniform float gameTime;uniform float daylight;uniform float amber;uniform float planeY;',
-  'uniform vec3 sunDirection;uniform vec3 fogCol;uniform vec4 wake;',
+  'uniform vec3 sunDirection;uniform vec3 fogCol;uniform vec4 wake;uniform vec4 weather;',
   SKY_COLOR_GLSL,
+  PUDDLE_GLSL,
   'void main(){',
   ' float t=gameTime;float water=vKind;',
   ' vec3 eye=cameraPosition-vWorld;float depth=length(eye);eye/=max(depth,.001);',
@@ -31,7 +32,7 @@ const fragment=[
   ' vec2 c=texture2D(ripples,p*.317-flow.yx*t).xy-.5;',
   ' vec2 w=p-wake.xy;float radius=length(w);',
   ' float ring=sin(radius*15.-t*9.)*exp(-radius*.66)*wake.z;',
-  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.23:.50)+w/max(radius,.1)*ring*.19;',
+  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.23:.50)+w/max(radius,.1)*ring*.19+rainRippleGrad(p,t,weather.z)*.42;',
   ' vec3 n=normalize(vec3(d.x,1.,d.y));vec3 ray=reflect(-eye,n);',
   ' float facing=clamp(dot(n,eye),0.,1.);',
   ' float gloss=.02+.98*pow(1.-facing,5.);',
@@ -40,6 +41,7 @@ const fragment=[
   ' vec3 sunN=normalize(sunDirection);',
   ' base*=mix(vec3(.035,.048,.085),vec3(.95,.98,1.),daylight);',
   ' vec3 refl=skyEval(vec3(ray.x,max(ray.y,.01),ray.z),sunN,daylight,amber);',
+  ' refl=mix(refl,mix(vec3(.028,.032,.042),vec3(.42,.47,.54),daylight),weather.x*.62);',
   ' refl*=mix(.55,1.,smoothstep(-.02,.14,ray.y));',
   ' vec2 uv=vReflect.xy/max(.001,vReflect.w);',
   ' float border=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));',
@@ -57,7 +59,7 @@ const fragment=[
   ' float foamCrest=smoothstep(.32,.56,abs(a.x+b.y))*(water==2.||water==4.?.08:.03)*daylight*(1.-smoothstep(10.,65.,depth));',
   ' liquid+=vec3(.18,.22,.24)*foamCrest;',
   ' vec3 glitterCol=mix(vec3(1.,.94,.78),vec3(1.25,.62,.25),amber);',
-  ' liquid+=glitterCol*daylight*(pow(shine,640.)*6.5+pow(shine,56.)*.30);',
+  ' liquid+=glitterCol*daylight*(1.-weather.x*.75)*(pow(shine,640.)*6.5+pow(shine,56.)*.30);',
   ' float moonShine=max(dot(ray,normalize(-sunN)),0.);',
   ' liquid+=vec3(.35,.45,.70)*(pow(moonShine,120.)*.42+pow(moonShine,24.)*.06)*(1.-daylight);',
   ' float fog=1.-exp(-depth*depth*.0000017);',
@@ -181,7 +183,7 @@ export class WaterView{
       gameTime:g.mat.uniforms.gameTime,daylight:g.mat.uniforms.daylight,
       amber:g.atmo.uniforms.amber||{value:0},sunDirection:g.atmo.uniforms.sunDirection,
       fogCol:{value:g.scene.fog.color},ripples:{value:rippleMap()},planeY:{value:-9000},
-      wake:{value:new T.Vector4(0,0,0,0)},reflection:{value:this.uv},reflectionMap:{value:null}
+      wake:{value:new T.Vector4(0,0,0,0)},weather:g.mat.uniforms.weather,reflection:{value:this.uv},reflectionMap:{value:null}
     };
     g.mat.water=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,toneMapped:true});
   }
@@ -243,13 +245,16 @@ export class WaterView{
     const old=renderer.getRenderTarget(),sky=game.atmo.sky;
     renderer.shadowMap.autoUpdate=false;sun.needsUpdate=false;if(sunFar)sunFar.needsUpdate=false;
     const marked=game.markers.group.visible,guide=game.guide.mesh.visible;
+    const rainVis=game.weather?.rainMesh?.visible;
     game.markers.group.visible=false;game.guide.mesh.visible=false;
+    if(game.weather?.rainMesh)game.weather.rainMesh.visible=false;
     sky.position.copy(mirror.position);
     try{
       renderer.setRenderTarget(this.buffer);renderer.render(scene,mirror);
     }finally{
       renderer.setRenderTarget(old);sky.position.copy(viewer);
       game.markers.group.visible=marked;game.guide.mesh.visible=guide;
+      if(game.weather?.rainMesh)game.weather.rainMesh.visible=rainVis;
       renderer.shadowMap.autoUpdate=shadow;sun.needsUpdate=need;if(sunFar)sunFar.needsUpdate=needFar;
     }
   }

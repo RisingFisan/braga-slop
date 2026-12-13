@@ -20,6 +20,7 @@ import {unpack} from './world.js';
 import {makeMaterials} from './surfaces.js';
 import {PostFX} from './post.js';
 import {EnvProbe} from './envprobe.js';
+import {Weather,WEATHER_ORDER} from './weather.js';
 import {Atmosphere} from './sky.js';
 import {City} from './city.js';
 import {Driver,HOME,HOME_CAR,findParking,fits,disposeVehicle} from './drive.js';
@@ -59,6 +60,8 @@ class Game{
     const compact=this.software||matchMedia('(pointer:coarse)').matches;
     this.data=profile(this.store,compact);
     if(new URL(location.href).searchParams.has('low')){this.data.low=true;this.data.effects=false}
+const wp=new URL(location.href).searchParams.get('weather');
+if(wp&&WEATHER_ORDER.includes(wp))this.data.weather=wp;
     this.audio=new Sound(this.data);
     this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
     this.renderer.toneMapping=T.NeutralToneMapping;
@@ -81,6 +84,8 @@ class Game{
     this.post.setEnabled(!this.software&&this.data.effects);
     this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
     this.atmo.setShadows(!this.software&&this.data.shadows);
+    this.weather=new Weather(this.scene,this.mat,this.software,this.data.low);
+    this.weather.setMode(this.data.weather,true,this.t);
     this.envProbe=new EnvProbe(this.renderer,this.mat);
     this.envProbe.setEnabled(!this.software&&!this.data.low);
     this.waterView=new WaterView(this);
@@ -218,11 +223,24 @@ class Game{
     this.atmo?.setShadows(!this.software&&s.shadows);
     if(detail){
       this.atmo?.quality(s.low);
+      this.weather?.quality(s.low);
       this.envProbe?.setEnabled(!this.software&&!s.low);
       this.city.quality(s.low);
       this.traffic?.reset();
     }
     if(scale!==s.renderScale||detail)this.resize();
+  }
+  setWeather(mode,instant=true){
+    const valid=WEATHER_ORDER.includes(mode)?mode:'clear';
+    this.data.weather=valid;
+    this.weather?.setMode(valid,instant,this.t);
+    this.weather?.sync(!!this.visits?.active);
+    if(instant&&this.atmo&&!this.visits?.active){
+      this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t,this.weather);
+      this.lamps?.update(this);
+      this.waterView?.update();
+    }
+    this.save();
   }
   resize(){
     this.camera.aspect=innerWidth/innerHeight;
@@ -392,7 +410,7 @@ class Game{
       if(this.visits.choose(cmd)||this.fuel.choose(cmd))return;
       switch(cmd){
         case 'cheats':h.cheats();break;
-        case 'pins':s.pins=!s.pins;h.options();break;
+        case 'pins':s.pins=!s.pins;h.options('pins');break;
         case 'database':case 'licenses':{
           const map=cmd==='database';
           const payload=map?Uint8Array.from(atob(document.getElementById('city').textContent.trim()),c=>c.charCodeAt(0)):document.getElementById('notices').textContent;
@@ -413,6 +431,11 @@ class Game{
         case 'presetLow':case 'presetBalanced':case 'presetHigh':
           applyGraphicsPreset(s,cmd.slice(6).toLowerCase());
           this.applyGraphics();this.save();h.options(cmd);break;
+        case 'weatherClear':case 'weatherOvercast':case 'weatherWet':case 'weatherRain':case 'weatherStorm':case 'weatherAuto':{
+          const mode=cmd.slice(7).toLowerCase();
+          this.setWeather(mode,!!this.hud?.screen);
+          h.options(cmd);break;
+        }
         case 'renderScale':{
           const i=RENDER_SCALES.indexOf(s.renderScale);
           s.renderScale=RENDER_SCALES[(i+1)%RENDER_SCALES.length];
@@ -420,8 +443,8 @@ class Game{
         }
         case 'shadows':s.shadows=!s.shadows;this.applyGraphics();this.save();h.options('shadows');break;
         case 'effects':s.effects=!s.effects;this.applyGraphics();this.save();h.options('effects');break;
-        case 'cycle':s.cycle=!s.cycle;h.options();break;
-        case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options();break;
+        case 'cycle':s.cycle=!s.cycle;h.options('cycle');break;
+        case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options('clock');break;
         case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});break;
         case 'in':h.map.scale(1.46);break;
         case 'out':h.map.scale(1/1.46);break;
@@ -542,6 +565,8 @@ class Game{
         sunDirection:this.mat.uniforms.sunDirection.value,
         lightDirection:this._lightDir,
         sunIntensity:sun.intensity,
+        weather:this.weather,
+        gameTime:this.t,
       });
     }else{
       this.renderer.setRenderTarget(null);
@@ -625,9 +650,11 @@ class Game{
     }
     const prevOut=u.outdoor.value,prevDay=u.daylight.value,prevAmb=u.amber.value,prevSun=u.sunDirection.value.clone();
     const prevEnv=u.envCube?.value,prevEnvStr=u.envStrength?.value??0;
+    const prevW=u.weather?.value.clone();
     u.outdoor.value=0;u.daylight.value=1;u.amber.value=0;u.sunDirection.value.set(.45,.78,-.42).normalize();
     if(u.envCube&&this.mat.dummyCube)u.envCube.value=this.mat.dummyCube;
     if(u.envStrength)u.envStrength.value=0;
+    if(u.weather)u.weather.value.set(0,0,0,0);
     const size=new T.Vector2();renderer.getSize(size);
     const ratio=renderer.getPixelRatio();renderer.setPixelRatio(1);
     renderer.setRenderTarget(null);
@@ -637,6 +664,7 @@ class Game{
     u.outdoor.value=prevOut;u.daylight.value=prevDay;u.amber.value=prevAmb;u.sunDirection.value.copy(prevSun);
     if(u.envCube)u.envCube.value=prevEnv;
     if(u.envStrength)u.envStrength.value=prevEnvStr;
+    if(u.weather&&prevW)u.weather.value.copy(prevW);
     renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);
     floorTex.dispose();plinthGeo.dispose();plinthMat.dispose();
     shTex.dispose();shGeo.dispose();shMat.dispose();
@@ -712,8 +740,9 @@ class Game{
         if(moving!==!!this.motionResolution){this.motionResolution=moving;this.resize()}
       }
       this.camera.updateMatrixWorld(true);
+      this.weather?.update(this,dt);
       if(!this.visits.active){
-        this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t);
+        this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t,this.weather);
         this.lamps.update(this);
         this.mat.uniforms.followTarget.value.w=0;
         this.waterView.update();

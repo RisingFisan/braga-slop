@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { PUDDLE_GLSL } from './surfaces.js';
 
 const fullVert = [
   'varying vec2 vUv;',
@@ -264,14 +265,135 @@ const shaftFrag = [
   '}',
 ].join('\n');
 
+const ssrFrag = [
+  'uniform sampler2D tScene;',
+  'uniform sampler2D tDepth;',
+  'uniform mat4 invProj;',
+  'uniform mat4 proj;',
+  'uniform mat4 invView;',
+  'uniform mat4 viewMat;',
+  'uniform vec2 depthTexel;',
+  'uniform float outdoor;',
+  'uniform float wetness;',
+  'uniform float rain;',
+  'uniform float gameTime;',
+  'varying vec2 vUv;',
+  PUDDLE_GLSL,
+  'float ignNoise(vec2 p){',
+  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
+  '}',
+  'vec3 viewPosFromDepth(vec2 uv, float d){',
+  '  vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
+  '  vec4 v = invProj * clip;',
+  '  return v.xyz / v.w;',
+  '}',
+  'void main(){',
+  '  float d = textureLod(tDepth, vUv, 0.0).r;',
+  '  if(d >= 0.99995){ gl_FragColor = vec4(0.0); return; }',
+  '  vec3 p = viewPosFromDepth(vUv, d);',
+  '  float dist = -p.z;',
+  '  if(dist > (outdoor > 0.5 ? 85.0 : 24.0)){ gl_FragColor = vec4(0.0); return; }',
+  '  float dR = textureLod(tDepth, vUv + vec2(depthTexel.x, 0.0), 0.0).r;',
+  '  float dL = textureLod(tDepth, vUv - vec2(depthTexel.x, 0.0), 0.0).r;',
+  '  float dU = textureLod(tDepth, vUv + vec2(0.0, depthTexel.y), 0.0).r;',
+  '  float dD = textureLod(tDepth, vUv - vec2(0.0, depthTexel.y), 0.0).r;',
+  '  vec3 dx = abs(dR - d) < abs(dL - d)',
+  '    ? viewPosFromDepth(vUv + vec2(depthTexel.x, 0.0), dR) - p',
+  '    : p - viewPosFromDepth(vUv - vec2(depthTexel.x, 0.0), dL);',
+  '  vec3 dy = abs(dU - d) < abs(dD - d)',
+  '    ? viewPosFromDepth(vUv + vec2(0.0, depthTexel.y), dU) - p',
+  '    : p - viewPosFromDepth(vUv - vec2(0.0, depthTexel.y), dD);',
+  '  vec3 n = normalize(cross(dx, dy));',
+  '  if(dot(n, -p) < 0.0) n = -n;',
+  '  vec3 worldPos = (invView * vec4(p, 1.0)).xyz;',
+  '  vec3 worldN = normalize(mat3(invView) * n);',
+  '  float reflWeight = 0.0;',
+  '  vec3 nRefl = n;',
+  '  if(outdoor > 0.5){',
+  '    if(worldN.y < 0.85 || wetness < 0.04){ gl_FragColor = vec4(0.0); return; }',
+  '    vec3 scCol = max(textureLod(tScene, vUv, 0.0).rgb, vec3(0.0));',
+  '    float maxC = max(scCol.r, max(scCol.g, scCol.b));',
+  '    float relGreen = (scCol.g - max(scCol.r, scCol.b)) / (maxC + 0.015);',
+  '    float relRed = (scCol.r - max(scCol.g, scCol.b)) / (maxC + 0.02);',
+  '    float relBlue = (scCol.b - max(scCol.r, scCol.g)) / (maxC + 0.02);',
+  '    float surfKeep = (1.0 - smoothstep(0.06, 0.24, relGreen))',
+  '      * (1.0 - smoothstep(0.56, 0.78, relRed))',
+  '      * (1.0 - smoothstep(0.56, 0.78, relBlue));',
+  '    float pud = puddleMask(worldPos.xz, wetness);',
+  '    reflWeight = (wetness * 0.34 + pud * 0.58) * surfKeep * (1.0 - smoothstep(45.0, 85.0, dist));',
+  '    if(rain > 0.02 && pud > 0.05){',
+  '      vec2 rg = rainRippleGrad(worldPos.xz, gameTime, rain) * 0.65 * pud;',
+  '      vec3 wPert = normalize(worldN + vec3(rg.x, 0.0, rg.y));',
+  '      nRefl = normalize(mat3(viewMat) * wPert);',
+  '    }',
+  '  }else{',
+  '    if(worldN.y < 0.94 || abs(worldPos.y) > 0.25){ gl_FragColor = vec4(0.0); return; }',
+  '    reflWeight = 0.28 * (1.0 - smoothstep(14.0, 24.0, dist));',
+  '  }',
+  '  if(reflWeight < 0.015){ gl_FragColor = vec4(0.0); return; }',
+  '  vec3 viewDir = normalize(p);',
+  '  vec3 rDir = normalize(reflect(viewDir, nRefl));',
+  '  if(rDir.z > 0.15){ gl_FragColor = vec4(0.0); return; }',
+  '  vec3 rayOrigin = p + nRefl * (0.02 + dist * 0.0025);',
+  '  float maxDist = outdoor > 0.5 ? min(52.0, 14.0 + dist * 0.75) : 14.0;',
+  '  float ign = ignNoise(gl_FragCoord.xy);',
+  '  float prevT = 0.0;',
+  '  float hitT = -1.0;',
+  '  vec2 coarseUv = vec2(0.0);',
+  '  for(int i = 0; i < 24; i++){',
+  '    float f = (float(i) + ign) / 24.0;',
+  '    float t = 0.15 + maxDist * f * f;',
+  '    vec3 sPos = rayOrigin + rDir * t;',
+  '    vec4 sc = proj * vec4(sPos, 1.0);',
+  '    if(sc.w <= 0.0) break;',
+  '    vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
+  '    if(suv.x < 0.002 || suv.x > 0.998 || suv.y < 0.002 || suv.y > 0.998) break;',
+  '    float sd = textureLod(tDepth, suv, 0.0).r;',
+  '    if(sd < 0.99995){',
+  '      vec3 hitPos = viewPosFromDepth(suv, sd);',
+  '      float depthDiff = (-sPos.z) - (-hitPos.z);',
+  '      float stepSize = max(0.25, t - prevT);',
+  '      float thickness = max(0.35, stepSize * 1.45 + dist * 0.02);',
+  '      if(depthDiff > 0.012 && depthDiff < thickness){',
+  '        hitT = t;',
+  '        coarseUv = suv;',
+  '        break;',
+  '      }',
+  '    }',
+  '    prevT = t;',
+  '  }',
+  '  if(hitT < 0.0){ gl_FragColor = vec4(0.0); return; }',
+  '  float lo = prevT, hi = hitT;',
+  '  vec2 bestUv = coarseUv;',
+  '  for(int b = 0; b < 4; b++){',
+  '    float mid = 0.5 * (lo + hi);',
+  '    vec3 sPos = rayOrigin + rDir * mid;',
+  '    vec4 sc = proj * vec4(sPos, 1.0);',
+  '    vec2 suv = clamp((sc.xy / sc.w) * 0.5 + 0.5, vec2(0.002), vec2(0.998));',
+  '    float sd = textureLod(tDepth, suv, 0.0).r;',
+  '    float zHit = sd < 0.99995 ? -viewPosFromDepth(suv, sd).z : 1e6;',
+  '    if((-sPos.z) - zHit > 0.0){ hi = mid; bestUv = suv; }',
+  '    else { lo = mid; }',
+  '  }',
+  '  vec3 hitColor = min(textureLod(tScene, clamp(bestUv, vec2(0.002), vec2(0.998)), 0.0).rgb, vec3(6.5));',
+  '  float edge = min(min(bestUv.x, 1.0 - bestUv.x), min(bestUv.y, 1.0 - bestUv.y));',
+  '  float confidence = smoothstep(0.0, 0.10, edge) * (1.0 - smoothstep(maxDist * 0.65, maxDist, hi)) * smoothstep(0.15, -0.15, rDir.z);',
+  '  float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(nRefl, -viewDir), 0.0, 1.0), 4.0);',
+  '  float alpha = clamp(confidence * (0.28 + 0.72 * fres) * reflWeight, 0.0, 0.72);',
+  '  gl_FragColor = vec4(hitColor * alpha, alpha);',
+  '}',
+].join('\n');
+
 const compositeFrag = [
   'uniform sampler2D tScene;',
   'uniform sampler2D tAO;',
   'uniform sampler2D tBloom;',
   'uniform sampler2D tShaft;',
+  'uniform sampler2D tSSR;',
   'uniform sampler2D tDepth;',
   'uniform vec2 sceneTexel;',
   'uniform vec2 shaftTexel;',
+  'uniform vec2 ssrTexel;',
   'uniform vec4 sunScreen;',
   'uniform float aspect;',
   'uniform float outdoor;',
@@ -279,6 +401,7 @@ const compositeFrag = [
   'uniform float amber;',
   'uniform float sunPower;',
   'uniform float shaftPower;',
+  'uniform float ssrPower;',
   'uniform float exposure;',
   'varying vec2 vUv;',
   'vec3 neutralToneMap(vec3 color, float expScale){',
@@ -325,6 +448,17 @@ const compositeFrag = [
   '      col *= mix(mix(0.62, 1.0, aoData.g), 1.0, clamp(luma * 0.28, 0.0, 0.70));',
   '    }else if(outdoor <= 0.5){',
   '      col *= mix(0.68, 1.0, aoData.g);',
+  '    }',
+  '    if(ssrPower > 0.01){',
+  '      vec2 so = ssrTexel * 0.5;',
+  '      vec4 ssr = (',
+  '        texture2D(tSSR, vUv + vec2(-so.x, -so.y)) +',
+  '        texture2D(tSSR, vUv + vec2( so.x, -so.y)) +',
+  '        texture2D(tSSR, vUv + vec2(-so.x,  so.y)) +',
+  '        texture2D(tSSR, vUv + vec2( so.x,  so.y))',
+  '      ) * 0.25;',
+  '      float blendA = clamp(ssr.a * ssrPower, 0.0, 0.72);',
+  '      col = col * (1.0 - blendA) + ssr.rgb * ssrPower;',
   '    }',
   '  }',
   '  if(outdoor > 0.5 && sunScreen.z > 0.01 && sunScreen.w > 0.01){',
@@ -494,11 +628,14 @@ export class PostFX {
     this.aoTargetA = null;
     this.aoTargetB = null;
     this.shaftTarget = null;
+    this.ssrTarget = null;
     this.ldrTarget = null;
     this.bloomTargets = [];
 
     this._size = new T.Vector2();
     this._invProj = new T.Matrix4();
+    this._invView = new T.Matrix4();
+    this._viewMat = new T.Matrix4();
     this._sunViewDir = new T.Vector3();
     this._sunWorldPos = new T.Vector3();
 
@@ -591,15 +728,38 @@ export class PostFX {
       toneMapped: false,
     });
 
+    this.ssrMat = new T.ShaderMaterial({
+      uniforms: {
+        tScene: { value: null },
+        tDepth: { value: null },
+        invProj: { value: this._invProj },
+        proj: { value: new T.Matrix4() },
+        invView: { value: this._invView },
+        viewMat: { value: this._viewMat },
+        depthTexel: { value: new T.Vector2() },
+        outdoor: { value: 1 },
+        wetness: { value: 0 },
+        rain: { value: 0 },
+        gameTime: { value: 0 },
+      },
+      vertexShader: fullVert,
+      fragmentShader: ssrFrag,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+
     this.compositeMat = new T.ShaderMaterial({
       uniforms: {
         tScene: { value: null },
         tAO: { value: null },
         tBloom: { value: null },
         tShaft: { value: null },
+        tSSR: { value: null },
         tDepth: { value: null },
         sceneTexel: { value: new T.Vector2() },
         shaftTexel: { value: new T.Vector2() },
+        ssrTexel: { value: new T.Vector2() },
         sunScreen: { value: new T.Vector4() },
         aspect: { value: 1.6 },
         outdoor: { value: 1 },
@@ -607,6 +767,7 @@ export class PostFX {
         amber: { value: 0 },
         sunPower: { value: 1 },
         shaftPower: { value: 0 },
+        ssrPower: { value: 0 },
         exposure: { value: 1.02 },
       },
       vertexShader: fullVert,
@@ -654,6 +815,10 @@ export class PostFX {
     if (this.shaftTarget) {
       this.shaftTarget.dispose();
       this.shaftTarget = null;
+    }
+    if (this.ssrTarget) {
+      this.ssrTarget.dispose();
+      this.ssrTarget = null;
     }
     if (this.ldrTarget) {
       this.ldrTarget.dispose();
@@ -704,6 +869,16 @@ export class PostFX {
     this.aoTargetB = new T.WebGLRenderTarget(aoW, aoH, aoOpts);
 
     this.shaftTarget = new T.WebGLRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), {
+      type: T.HalfFloatType,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+      wrapS: T.ClampToEdgeWrapping,
+      wrapT: T.ClampToEdgeWrapping,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
+
+    this.ssrTarget = new T.WebGLRenderTarget(aoW, aoH, {
       type: T.HalfFloatType,
       minFilter: T.LinearFilter,
       magFilter: T.LinearFilter,
@@ -772,11 +947,17 @@ export class PostFX {
     const amber = env?.amber ?? 0;
     const sunDir = env?.sunDirection;
     const lightDir = env?.lightDirection || sunDir;
+    const cloudCover = env?.weather?.cloudCover ?? 0;
+    const wetness = env?.weather?.wetness ?? 0;
+    const rain = env?.weather?.rain ?? 0;
+    const gameTime = env?.gameTime ?? 0;
     const sunY = sunDir ? sunDir.y : 0.6;
     const elevFactor = Math.max(0, Math.min(1, (sunY + 0.04) / 0.12));
-    const sunPower = outdoor && daylight > 0.02 ? daylight * elevFactor : 0;
+    const sunPower = outdoor && daylight > 0.02 ? daylight * elevFactor * (1 - cloudCover * 0.85) : 0;
 
     this._invProj.copy(camera.projectionMatrixInverse);
+    this._invView.copy(camera.matrixWorld);
+    this._viewMat.copy(camera.matrixWorldInverse);
     if (!outdoor) {
       this._sunViewDir.set(0, 1, 0).transformDirection(camera.matrixWorldInverse).normalize();
     } else if (lightDir) {
@@ -857,7 +1038,7 @@ export class PostFX {
             frontW,
             elevFactor
           );
-          if (daylight > 0.02) {
+          if (daylight > 0.02 && cloudCover < 0.88) {
             const shU = this.shaftMat.uniforms;
             shU.tDepth.value = this.sceneTarget.depthTexture;
             shU.sunScreen.value.copy(compU.sunScreen.value);
@@ -874,20 +1055,39 @@ export class PostFX {
         compU.sunScreen.value.set(0, 0, 0, 0);
       }
 
-      // 6. Composite (CAS sharpen + AO/contact shadows + sun glare + shafts + bloom + NeutralToneMapping)
+      // 5b. Half-res screen-space reflections (wet streets outdoors, floors indoors)
+      let ssrActive = false;
+      if ((outdoor && wetness > 0.04) || !outdoor) {
+        const ssrU = this.ssrMat.uniforms;
+        ssrU.tScene.value = this.sceneTarget.texture;
+        ssrU.tDepth.value = this.sceneTarget.depthTexture;
+        ssrU.proj.value.copy(camera.projectionMatrix);
+        ssrU.depthTexel.value.set(1 / w, 1 / h);
+        ssrU.outdoor.value = outdoor;
+        ssrU.wetness.value = wetness;
+        ssrU.rain.value = rain;
+        ssrU.gameTime.value = gameTime;
+        this.pass(this.ssrMat, this.ssrTarget, true);
+        ssrActive = true;
+      }
+
+      // 6. Composite (CAS sharpen + AO/contact shadows + SSR + sun glare + shafts + bloom + NeutralToneMapping)
       compU.tScene.value = this.sceneTarget.texture;
       compU.tAO.value = this.aoTargetA.texture;
       compU.tBloom.value = this.bloomTargets[0].texture;
       compU.tShaft.value = this.shaftTarget.texture;
+      compU.tSSR.value = this.ssrTarget.texture;
       compU.tDepth.value = this.sceneTarget.depthTexture;
       compU.sceneTexel.value.set(1 / w, 1 / h);
       compU.shaftTexel.value.set(1 / this.shaftTarget.width, 1 / this.shaftTarget.height);
+      compU.ssrTexel.value.set(1 / this.ssrTarget.width, 1 / this.ssrTarget.height);
       compU.aspect.value = w / h;
       compU.outdoor.value = outdoor;
       compU.daylight.value = daylight;
       compU.amber.value = amber;
       compU.sunPower.value = sunPower;
-      compU.shaftPower.value = shaftActive ? 1 : 0;
+      compU.shaftPower.value = shaftActive ? (1 - cloudCover * 0.85) : 0;
+      compU.ssrPower.value = ssrActive ? 1 : 0;
       compU.exposure.value = r.toneMappingExposure ?? 1.02;
 
       this.pass(this.compositeMat, this.ldrTarget, true);
@@ -911,6 +1111,7 @@ export class PostFX {
     this.bloomDownMat.dispose();
     this.bloomUpMat.dispose();
     this.shaftMat.dispose();
+    this.ssrMat.dispose();
     this.compositeMat.dispose();
     this.fxaaMat.dispose();
     this._geo.dispose();

@@ -8,13 +8,14 @@ import {marketXY} from './market.js';
 import {distance,heading,angDif,money} from './math.js';
 import {findParking} from './drive.js';
 import {RENDER_SCALES,graphicsDefaults} from './graphics.js';
+import {WEATHER_ORDER} from './weather.js';
 import {MODELS,gentleRide} from './vehicles.js';
 
 const included=MODELS.flatMap((m,i)=>m.price===0?[i]:[]);
 export const SAVE_KEY='braga.openCity.1';
 export function profile(store,compact=false){
   const fresh={version:1,cash:0,runSpeed:1,vibration:true,done:{},best:{},visits:[],active:'courier',stage:0,elapsed:0,lapDistance:0,
-    venues:[],refreshments:0,energy:0,order:null,hotel:null,stays:0,sets:{},tanks:{},refills:0,cars:[...included],model:0,paint:0,muted:false,...graphicsDefaults(compact),traffic:true,clock:946,cycle:true,pins:true,km:0,language:'en',mouseLook:true,sensitivity:1};
+    venues:[],refreshments:0,energy:0,order:null,hotel:null,stays:0,sets:{},tanks:{},refills:0,cars:[...included],model:0,paint:0,muted:false,...graphicsDefaults(compact),weather:'clear',traffic:true,clock:946,cycle:true,pins:true,km:0,language:'en',mouseLook:true,sensitivity:1};
   try{
     const s=JSON.parse(store?.getItem(SAVE_KEY));
     if(s&&s.version===1&&Array.isArray(s.visits)&&Array.isArray(s.cars)){
@@ -30,6 +31,7 @@ export function profile(store,compact=false){
       p.vibration=p.vibration!==false;
       p.low=p.low===true;
       p.shadows=s.shadows!==false;
+      if(!WEATHER_ORDER.includes(p.weather))p.weather='clear';
       // Older saves used "low" alone to switch lighting effects off. Keep
       // that appearance until the player chooses a preset or changes it.
       p.effects=s.effects===undefined?!p.low:s.effects!==false;

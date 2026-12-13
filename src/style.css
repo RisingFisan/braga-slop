@@ -666,15 +666,30 @@ body.touch #dial{bottom:max(147px,calc(env(safe-area-inset-bottom) + 145px))}
 
 
 /* Settings */
-.graphicsSection{border-top:1px solid var(--line);margin:6px 0 26px;padding-top:22px}
-.graphicsSection h3{margin-bottom:10px}
+.quickBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 26px}
+.quickBar .action{justify-content:flex-start}
+.settingsSection,.graphicsSection{border-top:1px solid var(--line);margin:0 0 26px;padding-top:22px}
+.settingsSection h3,.graphicsSection h3{margin-bottom:10px}
 .presetRow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0;font-size:13px;font-weight:800;color:#d5e0e3}
 .presets{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .presets .action{min-height:32px;padding:6px 13px;font-size:12px}
 .customPreset{font-size:12px;color:var(--gold);font-weight:800;padding:0 4px}
-.graphicsGrid{margin:0}
-.graphicsSection .setting:disabled{opacity:.55;cursor:default}
+.settingsGrid,.graphicsGrid{margin:0}
+.settingsSection .setting:disabled,.graphicsSection .setting:disabled{opacity:.55;cursor:default}
 .graphicsNote{font-size:12px;color:var(--muted);margin:10px 0 0}
+.settingsSub{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.settingsSub h4{font-size:15px;font-weight:800;color:#fff;margin:0 0 4px}
+.settingsHint{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+.settingsSection h5{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:6px 0 8px;font-weight:800}
+.hudGrid{margin:6px 0 0}
+.hudGrid .setting{padding:10px 6px}
+.hudGrid .setting b{gap:4px}
+.hudGrid .actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.generalSection p{font-size:12px;color:var(--muted);margin:12px 0 0;line-height:1.45}
+@media(max-width:780px),(max-height:540px){
+  .quickBar{grid-template-columns:1fr 1fr;gap:8px}
+  .quickBar .action{padding:8px 10px;font-size:12px}
+}
 .cheats.single{width:min(915px,100%);padding-block:clamp(16px,4vh,41px)}
 .cheats .optionsGrid{margin-block:20px 28px}
 .cheats section{min-width:0}

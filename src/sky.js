@@ -14,7 +14,7 @@ const skyVertex = [
 const skyFrag=software=>[
   'varying vec3 dir;',
   'uniform float daylight; uniform float gameTime; uniform float amber;',
-  'uniform vec3 sunDirection;',
+  'uniform vec3 sunDirection; uniform vec4 weather;',
   SKY_COLOR_GLSL,
   'float hash(vec2 p){',
   ' vec3 p3=fract(vec3(p.xyx)*.1031);',
@@ -38,41 +38,45 @@ const skyFrag=software=>[
   ' vec3 ray=normalize(dir); float h=max(.0,ray.y);',
   ' vec3 sun=normalize(sunDirection);',
   ' vec3 sky=skyEval(vec3(ray.x,h,ray.z),sun,daylight,amber);',
+  ' float cover=weather.x, lightning=weather.w;',
+  ' vec3 overTint=mix(vec3(.025,.030,.044),mix(vec3(.42,.47,.54),vec3(.48,.36,.34),amber*.6),daylight);',
+  ' sky=mix(sky,overTint,cover*.78);',
   ' float delta=max(dot(ray,sun),0.);',
   ' float moon=max(dot(ray,-sun),0.);',
   // Warm city horizon glow at night, Belt-of-Venus anti-solar glow, and HDR sun + cratered moon discs
-  ' sky+=vec3(.048,.032,.018)*(1.-daylight)*exp(-h*10.);',
+  ' sky+=vec3(.048,.032,.018)*(1.-daylight)*exp(-h*10.)*(1.-cover*.65);',
   ' float antiSun=max(-dot(normalize(ray.xz+vec2(1e-5)),normalize(sun.xz+vec2(1e-5))),0.);',
-  ' sky+=vec3(.42,.20,.34)*pow(antiSun,2.)*exp(-h*8.5)*amber*.55*daylight;',
+  ' sky+=vec3(.42,.20,.34)*pow(antiSun,2.)*exp(-h*8.5)*amber*.55*daylight*(1.-cover*.85);',
   ' float sunMask=smoothstep(.99968,.99987,delta);',
   ' vec3 sunDisk=mix(vec3(6.8,5.4,3.6),vec3(6.2,2.2,.65),amber);',
-  ' sky+=sunDisk*sunMask*smoothstep(-.05,.04,sun.y);',
+  ' sky+=sunDisk*sunMask*smoothstep(-.05,.04,sun.y)*(1.-cover*.92);',
   ' float moonMask=smoothstep(.99962,.99976,moon);',
   ' float maria=.76+.24*noise(ray.xz*95.+ray.y*70.);',
-  ' sky+=vec3(.45,.56,.75)*(.08*pow(moon,80.)+1.65*moonMask*maria)*(1.-daylight*.85);',
+  ' sky+=vec3(.45,.56,.75)*(.08*pow(moon,80.)+1.65*moonMask*maria)*(1.-daylight*.85)*(1.-cover*.92);',
   ' if(h>.012){',
   // Twinkling multi-layer starfield + subtle Milky Way at night
-  '   if(daylight<.35){',
+  '   if(daylight<.35 && cover<.88){',
   '     vec2 co=ray.xz/(h+.14)*165.;',
   '     float r1=hash(floor(co));',
   '     float star=step(.9972,r1)*(1.-smoothstep(.05,.26,length(fract(co)-.5)));',
   '     float twinkle=.65+.35*sin(gameTime*(1.8+r1*4.)+r1*62.8);',
   '     vec3 starCol=mix(vec3(1.,.86,.72),vec3(.75,.88,1.),fract(r1*31.7));',
   '     float band=exp(-pow((ray.x*.6-ray.z*.8+.18),2.)*7.)*fbm(ray.xz*3.2+1.7);',
-  '     sky+=(starCol*star*twinkle*1.65+vec3(.018,.024,.045)*band)*smoothstep(.35,.05,daylight)*smoothstep(.06,.38,h);',
+  '     sky+=(starCol*star*twinkle*1.65+vec3(.018,.024,.045)*band)*smoothstep(.35,.05,daylight)*smoothstep(.06,.38,h)*(1.-cover*.92);',
   '   }',
   '   float tShell=sqrt(6371.*6371.*h*h+2.*6371.*2.6+6.76)-6371.*h;',
   '   vec2 p=ray.xz*(tShell*.55); p+=vec2(gameTime*.0055,-gameTime*.0018);',
+  '   float cLo=mix(.50,.14,cover), cHi=mix(.70,.40,cover);',
   ...(software?[
     '   float vapor=noise(p)*.72+.28*noise(p*2.15);',
-    '   float cloud=smoothstep(.52,.72,vapor)*smoothstep(.012,.14,h);',
+    '   float cloud=smoothstep(cLo,cHi,vapor)*smoothstep(.012,.14,h);',
     '   float lit=.55+.45*vapor;',
   ]:[
     '   vec2 warp=vec2(fbm2(p*.85),fbm2(p*.85+vec2(5.2,1.3)));',
     '   float base=fbm(p+warp*.42);',
     '   float billow=1.-abs(noise(p*5.6+warp)*2.-1.);',
     '   float vapor=base+billow*.085*smoothstep(.34,.68,base);',
-    '   float cloud=smoothstep(.50,.70,vapor)*smoothstep(.012,.14,h);',
+    '   float cloud=smoothstep(cLo,cHi,vapor)*smoothstep(.012,.14,h);',
     '   float lit=.72;',
     '   if(cloud>.01){',
     '     float s1=fbm2(p+warp*.38+sun.xz*.13);',
@@ -87,14 +91,18 @@ const skyFrag=software=>[
   '   vec3 goldTop=vec3(1.62,.76,.32), goldBase=vec3(.40,.25,.35);',
   '   vec3 cTop=mix(dayTop,goldTop,amber*.85);',
   '   vec3 cBase=mix(dayBase,goldBase,amber*.82);',
+  '   cTop=mix(cTop,vec3(.50,.54,.60),cover*.65);',
+  '   cBase=mix(cBase,vec3(.14,.17,.22),cover*.65);',
   '   vec3 cotton=mix(cBase,cTop,lit);',
-  '   cotton+=mix(vec3(.55,.50,.40),vec3(.95,.48,.20),amber)*(pow(delta,8.)*.34+pow(delta,36.)*.44)*(1.-cloud*.55);',
+  '   cotton+=mix(vec3(.55,.50,.40),vec3(.95,.48,.20),amber)*(pow(delta,8.)*.34+pow(delta,36.)*.44)*(1.-cloud*.55)*(1.-cover*.85);',
   '   vec3 nightCloud=mix(vec3(.012,.018,.034),vec3(.048,.062,.105),lit);',
+  '   nightCloud=mix(nightCloud,vec3(.022,.028,.040),cover*.55);',
   '   vec3 finalCloud=mix(nightCloud,cotton,daylight);',
   ...(software?[]:[
     '   sky=mix(sky,mix(vec3(.03,.04,.07),mix(vec3(.95,.96,1.),vec3(1.12,.72,.45),amber),daylight),cirrus*(1.-cloud));',
   ]),
   '   sky=mix(sky,finalCloud,cloud*.94);',
+  '   sky+=vec3(.75,.85,1.)*lightning*(.35+.65*cloud);',
   ' }',
   ' gl_FragColor=vec4(sky,1.);',
   ' #include <tonemapping_fragment>',
@@ -187,11 +195,12 @@ export class Atmosphere {
     sh.mapSize.set(res,res);
     sh.map?.dispose();sh.map=null;sh.needsUpdate=true;
   }
-  update(camera,player,minutes,t){
+  update(camera,player,minutes,t,weather=null){
     const phi=(minutes/60-6)/24*TAU;
     const sunH=Math.sin(phi)*.81+.084;
     const day=smoothstep(-.16,.16,sunH);
     const amber=smoothstep(-.18,.03,sunH)*(1-smoothstep(.08,.50,sunH));
+    const cover=weather?.cloudCover??0,fogBoost=weather?.fogBoost??0,lightning=weather?.lightning??0;
     this.daylight=day;
     this.sky.position.copy(camera.position);
     this.uniforms.gameTime.value=t;
@@ -206,22 +215,22 @@ export class Atmosphere {
       dir.negate();
       dir.y=Math.max(.36,dir.y);
       dir.normalize();
-      this.sun.intensity=.42*moonFactor;
-      this.sun.color.setHex(0x6890dc);
+      this.sun.intensity=.42*moonFactor*(1-cover*.55)+lightning*1.4;
+      this.sun.color.setHex(0x6890dc).lerp(color.setHex(0xc8dcff),lightning*.75);
     }else{
       dir.y=Math.max(.33,dir.y);
       dir.normalize();
-      this.sun.intensity=3.35*sunFactor;
-      this.sun.color.setHex(0xfff3de).lerp(color.setHex(0xff9842),amber);
+      this.sun.intensity=3.35*sunFactor*(1-cover*.84)+lightning*1.8;
+      this.sun.color.setHex(0xfff3de).lerp(color.setHex(0xff9842),amber).lerp(color.setHex(0xd4dde6),cover*.48);
     }
-    this.hemi.color.setHex(0x1b2b52).lerp(color.setHex(0x9bcaff),day).lerp(color.setHex(0x788ac8),amber*.65);
-    this.hemi.groundColor.setHex(0x201a22).lerp(color.setHex(0xc99c74),day).lerp(color.setHex(0xd48252),amber*.7);
-    this.hemi.intensity=mix(.36,1.15,day);
+    this.hemi.color.setHex(0x1b2b52).lerp(color.setHex(0x9bcaff),day).lerp(color.setHex(0x788ac8),amber*.65).lerp(color.setHex(0x7e8d9e),cover*.58*day);
+    this.hemi.groundColor.setHex(0x201a22).lerp(color.setHex(0xc99c74),day).lerp(color.setHex(0xd48252),amber*.7).lerp(color.setHex(0x666d74),cover*.52*day);
+    this.hemi.intensity=mix(.36,1.15,day)*(1-cover*.12)+lightning*.9;
     this.rim.position.set(-dir.x,.55,-dir.z).normalize();
-    this.rim.color.setHex(0x3a5688).lerp(color.setHex(0x9ecaff),day).lerp(color.setHex(0xc68ab6),amber*.7);
-    this.rim.intensity=mix(.12,.36,day);
-    this.scene.fog.color.setHex(0x22293e).lerp(color.setHex(0xbccfe6),day).lerp(color.setHex(0xf2a46f),amber*.65);
-    this.scene.fog.density=mix(.00105,.00024,smoothstep(26,107,player.y))*(1+.22*(1-day));
+    this.rim.color.setHex(0x3a5688).lerp(color.setHex(0x9ecaff),day).lerp(color.setHex(0xc68ab6),amber*.7).lerp(color.setHex(0x8896a6),cover*.5*day);
+    this.rim.intensity=mix(.12,.36,day)*(1-cover*.45);
+    this.scene.fog.color.setHex(0x22293e).lerp(color.setHex(0xbccfe6),day).lerp(color.setHex(0xf2a46f),amber*.65).lerp(color.setHex(0x7e8a96),cover*.65*day);
+    this.scene.fog.density=mix(.00105,.00024,smoothstep(26,107,player.y))*(1+.22*(1-day))*(1+fogBoost*.72);
     const sh=this.sun.shadow;
     if(!sh.autoUpdate){
       const last=this.shadowAt;
