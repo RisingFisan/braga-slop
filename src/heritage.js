@@ -39,7 +39,7 @@ function monastery(b,w){
       }
       portal(b,0,.143,.383,2.464,3.556);
       herald(b,0,9.414,.621,1.045);
-      flag(b,-1.318,6.685,1.053,1.321);
+      flag(b,-.986,6.657,.718,1.321);
       for(let s of both)classicLamp(b,s*15.683,0,3.426);
       plaque(b,4.973,0,3.222,0,29,2.647);
     });
@@ -105,6 +105,7 @@ function waterHouse(b,w,x,z,A,domeColor=0xd34f32){
 function fontes(b,w){
   waterHouse(b,w,1710.92,-2186.398,1.034);
   waterHouse(b,w,1811.814,-2219.481,2.183,0xcf5737);
+  waterHouse(b,w,1919.7,-2262,1.03,0xd66c39);
   waterHouse(b,w,1740.786,-2134.082,-.797,0xbd5030);
   waterHouse(b,w,1745.687,-2074.622,2.515,0xe0a377);
   waterHouse(b,w,1743.206,-2080.941,.733,0xbbb2a4);
@@ -214,7 +215,7 @@ function termas(b,w){
     plaque(b,5.299,.052,16.585,0,47);
   });
   // Remnants of the adjacent Roman theatre, visible from the path.
-  b.in(-411.52,w.height(-411,-398),-398.4,.528,()=>{
+  b.in(-411.52,w.height(-411,398),398.4,.528,()=>{
     for(let i=0;i<8;i++){
       let R=5.261+i*1.268,Y=.331+i*.373;
       for(let k=0;k<17;k++){
@@ -250,7 +251,7 @@ function domus(b,w){
     }
     cap(b,0,5.977,.053,28.083,.637);
     label(b,-3.775,4.321,.111,3.382,.511,18);
-    flag(b,0,4.334,.331,1.136);
+    flag(b,0,4.334,.04,1.136);
   });
 }
 function mound(b,w){
@@ -274,7 +275,7 @@ function mound(b,w){
 }
 export function registerHeritage(w,site,remove,dress){
   remove(159104082,131049722,185016732,1589963367,1589963366,1590294759,
-    1590294760,1590294761,1354762317,819854796,146343020,207757484);
+    1590294760,1590294761,1589952400,1354762317,819854796,146343020,207757484);
   dress(2271296,10.741,2,white);
   dress(159104084,8.812,2,cream);
   site(-4525,-606,680,monastery);

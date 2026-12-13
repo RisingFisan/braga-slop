@@ -24,7 +24,7 @@ export class City {
     this.view=new StreamView();
     this.blend=new Handover(scene,materials.main);
     this.visibility=new StreetVisibility();
-    this.landscape=landscape(world,software);
+    this.landscape=landscape(world,software,materials);
     this.scenery=new Scenery(scene,world,materials);
     this.world.flightScenery=this.scenery;
     this.queue=[];this.tiles=new Map();
@@ -76,7 +76,7 @@ export class City {
     }
     if(active)site.used=this.cycle;
     if(site.spray)site.spray.visible=active&&!this.low&&d<130;
-    mesh.castShadow=active&&d<200;
+    mesh.castShadow=active&&d<(this.low||this.software?140:175);
   }
   landmarks(pending,elevation){
     const {view,compact}=this;

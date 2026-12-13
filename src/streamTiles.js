@@ -122,7 +122,7 @@ export function* buildSteps(city,job){
         yield;
       }
     }
-    const opaque=city.software&&p.items.every(h=>!h.exteriorModel&&!h.store);
+    const opaque=(city.software||level>=1)&&p.items.every(h=>!h.exteriorModel&&!h.store);
     if(opaque)closeShell(b);
     p.mesh=assemble(b,w,materials,tx,tz,level);
     delete p.items;

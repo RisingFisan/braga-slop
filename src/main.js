@@ -18,6 +18,7 @@ import {inclineStart,inclineEnd} from './incline.js';
 import * as T from 'three';
 import {unpack} from './world.js';
 import {makeMaterials} from './surfaces.js';
+import {PostFX} from './post.js';
 import {Atmosphere} from './sky.js';
 import {City} from './city.js';
 import {Driver,HOME,HOME_CAR,findParking,fits,disposeVehicle} from './drive.js';
@@ -57,9 +58,12 @@ class Game{
     if(new URL(location.href).searchParams.has('low'))this.data.low=true;
     this.audio=new Sound(this.data);
     this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
+    this.renderer.toneMapping=T.NeutralToneMapping;
+    this.renderer.toneMappingExposure=1.02;
     this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.065,6240);
     this.pixelScale=1;
+    this._lightDir=new T.Vector3();
     this.resize();
     this.frames=0;this.last=0;this.t=0;this.nextSave=8;
   }
@@ -69,7 +73,9 @@ class Game{
     this.world=this.w;
     this.places=placesFor(this.w);this.byId=Object.fromEntries(this.places.map(p=>[p.id,p]));
     status.textContent=this.data.language==='pt'?'A preparar as ruas…':'Building the streets…';await nextFrame();
-    this.mat=makeMaterials(this.software);
+    this.mat=makeMaterials(this.software,this.renderer.capabilities.getMaxAnisotropy());
+    this.post=new PostFX(this.renderer,this.mat);
+    this.post.setEnabled(!this.software&&!this.data.low);
     this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
     if(this.software){this.renderer.shadowMap.enabled=false;this.atmo.sun.castShadow=false}
     this.waterView=new WaterView(this);
@@ -132,7 +138,7 @@ class Game{
       event.preventDefault();this.save();this.open('pause');
     });
     this.canvas.addEventListener('webglcontextrestored',()=>{
-      this.renderer.resetState();this.city.update(this.driver.position.x,this.driver.position.z,true);
+      this.renderer.resetState();this.post?.reset();this.city.update(this.driver.position.x,this.driver.position.z,true);
     });
     this.start=performance.now();
     this.loop=this.loop.bind(this);
@@ -361,7 +367,7 @@ class Game{
           s.sensitivity=values[(values.indexOf(s.sensitivity)+1)%values.length];h.options();this.save();break;
         }
         case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();h.options();break;
-        case 'quality':s.low=!s.low;this.atmo.quality(s.low);this.city.quality(s.low);this.traffic.reset();this.resize();h.options();break;
+        case 'quality':s.low=!s.low;this.post?.setEnabled(!this.software&&!s.low);this.atmo.quality(s.low);this.city.quality(s.low);this.traffic.reset();this.resize();h.options();break;
         case 'cycle':s.cycle=!s.cycle;h.options();break;
         case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options();break;
         case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});break;
@@ -469,8 +475,27 @@ class Game{
         break;
     }
   }
+  renderView(scene,camera){
+    const outdoor=!this.visits?.active;
+    this.mat.uniforms.outdoor.value=outdoor?1:0;
+    if(this.post?.enabled){
+      const sun=this.atmo.sun;
+      this._lightDir.copy(sun.position).sub(sun.target.position).normalize();
+      this.post.render(scene,camera,{
+        outdoor,
+        daylight:this.mat.uniforms.daylight.value,
+        amber:this.mat.uniforms.amber.value,
+        sunDirection:this.mat.uniforms.sunDirection.value,
+        lightDirection:this._lightDir,
+        sunIntensity:sun.intensity,
+      });
+    }else{
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(scene,camera);
+    }
+  }
   takePhoto(download,place=null){
-    const {renderer,scene,camera,driver}=this;
+    const {scene,camera,driver}=this;
     const visible=driver.walker.root.visible,marked=this.markers.group.visible;
     driver.walker.root.visible=false;this.markers.group.visible=false;
     const guide=this.guide.mesh.visible;this.guide.mesh.visible=false;
@@ -481,8 +506,8 @@ class Game{
       const desired=Math.atan2(place.tx-camera.position.x,camera.position.z-place.tz);
       camera.rotation.set(place.pitch??.086,-desired,0);
     }
-    renderer.render(this.visits.room?.scene||scene,camera);
-    let source=renderer.domElement,can=document.createElement('canvas'),g=can.getContext('2d');
+    this.renderView(this.visits.room?.scene||scene,camera);
+    let source=this.renderer.domElement,can=document.createElement('canvas'),g=can.getContext('2d');
     can.width=source.width;can.height=source.height;
     g.drawImage(source,0,0);
     const x=can.width*.037,h=can.height;
@@ -505,14 +530,35 @@ class Game{
     }
   }
   previewCar(canvas,model,paint){
-    const renderer=this.renderer;
-    const v=new Vehicle(this.mat.main,model,PAINTS[paint].color);
+    const renderer=this.renderer,u=this.mat.uniforms;
+    const v=new Vehicle(this.mat.vehicle||this.mat.main,model,PAINTS[paint].color);
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(25,2.52,.1,80);
     scene.fog=new T.FogExp2(0x233d47,.001);
     scene.background=new T.Color(0x14232a);
-    const sun=new T.DirectionalLight(0xffeed9,2.64);
-    sun.position.set(1,2,-1);
-    scene.add(v.root,sun,new T.HemisphereLight(0xffffff,0xdfd5c6,2.55));
+    const sun=new T.DirectionalLight(0xffeed9,2.8);
+    sun.position.set(1.2,2.1,-1.1);
+    const rim=new T.DirectionalLight(0xc8e4ff,1.15);
+    rim.position.set(-2,1.8,2.5);
+    const rad=Math.max(v.spec.len,v.spec.w)*.64;
+    const fCan=document.createElement('canvas');fCan.width=fCan.height=128;
+    const fg=fCan.getContext('2d');
+    const fGrad=fg.createRadialGradient(64,64,6,64,64,62);
+    fGrad.addColorStop(0,'rgba(44,74,90,0.68)');fGrad.addColorStop(.52,'rgba(28,50,62,0.34)');fGrad.addColorStop(1,'rgba(20,35,42,0)');
+    fg.fillStyle=fGrad;fg.fillRect(0,0,128,128);
+    const floorTex=new T.CanvasTexture(fCan);floorTex.colorSpace=T.SRGBColorSpace;
+    const plinthGeo=new T.CircleGeometry(rad*1.12,40);plinthGeo.rotateX(-Math.PI*.5);
+    const plinthMat=new T.MeshBasicMaterial({map:floorTex,transparent:true,depthWrite:false});
+    const plinth=new T.Mesh(plinthGeo,plinthMat);plinth.position.y=-.002;
+    const sCan=document.createElement('canvas');sCan.width=sCan.height=64;
+    const sg=sCan.getContext('2d');
+    const sGrad=sg.createRadialGradient(32,32,4,32,32,31);
+    sGrad.addColorStop(0,'rgba(4,8,12,0.86)');sGrad.addColorStop(.58,'rgba(4,8,12,0.42)');sGrad.addColorStop(1,'rgba(4,8,12,0)');
+    sg.fillStyle=sGrad;sg.fillRect(0,0,64,64);
+    const shTex=new T.CanvasTexture(sCan);
+    const shGeo=new T.PlaneGeometry(v.spec.w*1.12,v.spec.len*1.08);shGeo.rotateX(-Math.PI*.5);
+    const shMat=new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false});
+    const contact=new T.Mesh(shGeo,shMat);contact.position.y=.003;
+    scene.add(v.root,plinth,contact,sun,rim,new T.HemisphereLight(0xfffcf8,0x766e64,1.65));
     if(v.spec.bike){
       const pos={motorcycle:[3.03,1.64,-1.69],bicycle:[2.67,1.49,-1.42],scooter:[3.12,1.31,-1.22]};
       camera.position.fromArray(pos[v.spec.kind]);camera.lookAt(0,v.spec.roof*.5,0);
@@ -523,14 +569,20 @@ class Game{
     }else{
       camera.position.set(4.643,2.52,-4.531);if(model===3)camera.position.multiplyScalar(1.184);camera.lookAt(0,v.spec.roof*.45,0);
     }
+    const prevOut=u.outdoor.value,prevDay=u.daylight.value,prevAmb=u.amber.value,prevSun=u.sunDirection.value.clone();
+    u.outdoor.value=0;u.daylight.value=1;u.amber.value=0;u.sunDirection.value.set(.45,.78,-.42).normalize();
     const size=new T.Vector2();renderer.getSize(size);
     const ratio=renderer.getPixelRatio();renderer.setPixelRatio(1);
+    renderer.setRenderTarget(null);
     renderer.setSize(1008,400,false);renderer.render(scene,camera);
     canvas.width=1008;canvas.height=400;
     canvas.getContext('2d').drawImage(renderer.domElement,0,0);
+    u.outdoor.value=prevOut;u.daylight.value=prevDay;u.amber.value=prevAmb;u.sunDirection.value.copy(prevSun);
     renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);
+    floorTex.dispose();plinthGeo.dispose();plinthMat.dispose();
+    shTex.dispose();shGeo.dispose();shMat.dispose();
     disposeVehicle(v);
-    renderer.render(this.visits.room?.scene||this.scene,this.camera);
+    this.renderView(this.visits.room?.scene||this.scene,this.camera);
   }
   tick(dt,input,present=true){
     this.t+=dt;
@@ -603,7 +655,7 @@ class Game{
         const radius=d.mode===1||d.mode===3?0:p.spec?.bus?2.16:p.spec&&!p.spec.bike?1.435:1.074;
         this.mat.uniforms.followTarget.value.set(p.x,p.y+(p.spec?.bus?1.63:d.driving?1.09:1.02+d.jump),p.z,radius);
       }
-      this.renderer.render(this.visits.room?.scene||this.scene,this.camera);
+      this.renderView(this.visits.room?.scene||this.scene,this.camera);
       this.hud.draw(this.t,dt);
       this.frames++;
       if(this.frames===1)document.getElementById('loading').hidden=true;

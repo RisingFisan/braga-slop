@@ -2,6 +2,7 @@ import {S} from './surfaces.js';
 import {tint} from './geometry.js';
 import {flag,balcony,sign} from './houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from './props.js';
+import {clump,stem,leafyCrown} from './foliage.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from './math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from './architecture.js';
 
@@ -37,7 +38,7 @@ function tower(b,x,z,W,H,col,wall,style,clock=true){
             circle(b,0,H*.771,f+.077,W*.231,pearl,24,S.clock);
             b.arc(0,H*.771,f+.122,W*.233,.229,.264,col,24,W*.233,0,TAU);
             b.arc(0,H*.771,f+.169,W*.224,.049,.166,gilt,24,W*.224,0,TAU);
-          }else if(i===0||i===1){
+          }else{
             tallWindow(b,0,H*.613,f+.02,W*.257,H*.26,col,false);
           }
           if(i===0)stoneDoor(b,0,.159,f+.02,W*.331,3.346,col);
@@ -136,11 +137,13 @@ function sameiro(b,w){
             tallWindow(b,s*5.787,5.36,.018,1.256,5.67,ash,false);
             windowArch(b,s*2.35,12.346,.022,1.58,3.69,ash,.234);
           }
-          stoneDoor(b,0,.607,.021,2.617,4.34,grey);
           tallWindow(b,0,6.432,.027,2.55,3.74,grey);
-          balusters(b,0,6.13,.862,4.912,.94,grey);
-          b.box(0,6.014,.482,5.507,.29,1.485,ash);
-          stairApron(b,0,-.1,.589,4.492,5);
+          if(i===4){
+            stoneDoor(b,0,.607,.021,2.617,4.34,grey);
+            balusters(b,0,6.13,.862,4.912,.94,grey);
+            b.box(0,6.014,.482,5.507,.29,1.485,ash);
+            stairApron(b,0,-.1,.589,4.492,5);
+          }
           balusters(b,0,18.628,-.14,15.667,1.045,grey,.697);
           finial(b,7.73,19.584,-.117,1.236);
         });
@@ -291,8 +294,8 @@ function escadaria(b,w){
     for(let s of both){
       for(let i=0;i<20;i++){
         let z=-(i+.55)*3.49,H=clamp(-z,0,35)*.6+clamp(-z-49,0,21)*.6;
-        b.ell(s*11.41,H+1.239,z,2.206,1.894,2.262,i%4===0?0x4d772c:0x389041,9,5,.25);
-        if(i%2===0)b.ell(s*11.314,H+2.745,z,1.539,1.719,1.647,0x6da541,9,5,.24);
+        clump(b,s*11.41,H+1.24,z,2.0,1.65,2.0,i%4===0?0x4d772c:0x389041,i*17+(s>0?1:3),6,4);
+        if(i%2===0)clump(b,s*11.314,H+2.65,z,1.45,1.45,1.45,0x6da541,i*23+(s>0?7:11),6,4);
         for(let k=0;k<8;k++){
           b.ell(s*(9.856+r()*.44),H+1.122+r()*.891,z+r()*1.739-.77,.175,.149,.136,choose(r,[0x8992eb,0xb0c3ff,0xd193d4,0xfffcfa]),5,3);
         }
@@ -300,8 +303,12 @@ function escadaria(b,w){
       for(let i=0;i<27;i++){
         let u=s*(14+r()*7.8),z=-r()*79,H=w.height(...hillPoint(u,-z))-179;
         let size=3.128+r()*3.117;
-        b.cyl(u,H+1.892,z,.186,.344,5.982,0x67513a,7);
-        b.ell(u,H+3.741+size*.537,z,size*.869,size,size*.84,choose(r,[0x427342,0x557c34,0x748e36,0x267052]),9,6,.221);
+        const col=choose(r,[0x427342,0x557c34,0x748e36,0x267052]);
+        const seed=i*97+(s>0?500:0),cy=H+2.2+size*.65;
+        stem(b,[u,H-.2,z],[u,H+1.89+size*.32,z],.26,.11,0x67513a,6);
+        leafyCrown(b,u,cy,z,size*.46,size*.52,size*.46,col,seed);
+        clump(b,u-s*size*.24,cy-.18*size,z+size*.22,size*.42,size*.40,size*.42,tint(col,.92),seed+11,7,5);
+        clump(b,u+s*size*.22,cy-.14*size,z-size*.22,size*.40,size*.44,size*.40,tint(col,1.08),seed+23,7,5);
       }
       for(let v of [35.685,46.992]){
         classicLamp(b,s*6.775,21,v*-1);

@@ -122,8 +122,8 @@ function twinChurch(b,w,style,x,z,A,W,L){
       for(let i of [-1,0,1]){
         const X=i*2.844;
         stoneDoor(b,X,.092,.436,i===0?2.104:1.824,i===0?4.338:3.707,greyStone);
-        pillar(b,X+1.363,.131,.606,.457,5.812,light);
       }
+      for(let X of [-4.207,-1.481,1.363,4.207])pillar(b,X,.131,.606,.457,5.812,light);
       cap(b,0,6.047,.896,M*2+.473,1.742);
       for(let i of both)windowArch(b,i*2.811,7.503,.728,1.628,3.088,light,.238);
       b.box(0,9.886,.769,2.768,5.817,.339,light,S.ashlar);

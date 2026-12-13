@@ -69,12 +69,14 @@ export class Wardrobe{
     if(this.renderer)return;
     const renderer=this.renderer=new T.WebGLRenderer({alpha:true,antialias:!this.g.software,powerPreference:'low-power'});
     renderer.setClearColor(0,0);
+    renderer.toneMapping=T.NeutralToneMapping;
+    renderer.toneMappingExposure=1.02;
     this.scene=new T.Scene();
     this.mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-    this.scene.add(new T.HemisphereLight(0xfffbf4,0xe1dfec,1.98));
-    const key=new T.DirectionalLight(0xffedde,2.52);
+    this.scene.add(new T.HemisphereLight(0xfffbf4,0xc8c4d4,1.35));
+    const key=new T.DirectionalLight(0xffedde,2.6);
     key.position.set(1.64,2.46,-2.14);
-    const rim=new T.DirectionalLight(0xbdedff,2.85);
+    const rim=new T.DirectionalLight(0xbdedff,1.8);
     rim.position.set(-1.32,1.1,2.52);
     this.scene.add(key,rim);
     this.camera=new T.PerspectiveCamera(30,1,.05,30);

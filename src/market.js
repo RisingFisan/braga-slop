@@ -65,11 +65,13 @@ export function market(b,w) {
   b.in(x,y,z,a,()=>{
     b.box(0,-.331,-35.591,94.24,.709,71.34,0xa49584,S.slabs,4);
     b.box(0,7.859,-35.652,96.85,.54,74.456,0xb6aea1,S.stone,2.86);
+    // Recess the backing walls .7 m so they sit behind the shopfront plane.
+    for(let s of both)b.in(0,0,-35.83+s*.7,s===1?0:Math.PI,()=>{
+      b.box(0,5.877,-35.77,96,3.394,1.81,white,S.stucco);
+      for(let j of both)b.box(25.64*j,1.82,-35.77,42,4.72,1.81,0xa9977a,S.granite);
+    });
     for(let s of both)b.in(0,0,-35.83,s===1?0:Math.PI,()=>{
-      b.box(0,4.715,-35.77,96,5.717,1.81,white,S.stucco);
       for(let j of both){
-        b.box(25.64*j,1.16,-35.77,42,3.397,1.81,0xa9977a,S.granite);
-        b.box(25.64*j,2.592,35.28,42,6.127,1.4,white,S.stucco);
         for(let k=0;k<8;k++){
           let u=j*(7.512+5.137*k);
           b.box(u,2.034,36.03,4.694,4.067,.32,iron);
@@ -88,7 +90,7 @@ export function market(b,w) {
       for(let k of both)b.box(k*5.096,2.219,37.44,.642,4.59,1.97,stone,S.granite);
       b.box(47.07,3.236,0,1.873,9.25,71,white,S.stucco);
       for(let i=0;i<=18;i++){
-        b.box(46.119,4.647,(i-9)*3.572,.283,2.97,3.287,0x344c53,S.glass);
+        b.box(48.02,4.647,(i-9)*3.572,.283,2.97,3.287,0x344c53,S.glass);
       }
     });
     for(let i=0;i<18;i++){

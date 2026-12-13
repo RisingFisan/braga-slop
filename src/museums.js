@@ -29,7 +29,7 @@ function nogueira(b,w) {
       cap(b,0,4.303,.275,21.35,.58,stone);
       cap(b,0,11.544,.12,21.444,.504,light);
       for(let k of both)pillar(b,10.22*k,-.284,.093,.533,11.824,stone);
-      flag(b,-2.131,6.927,.304,.747);
+      flag(b,-2.01,6.927,.24,.747);
       label(b,0,4.088,.666,6.084,.502,21);
     });
   });
@@ -221,7 +221,7 @@ function strings(b,w){
   });
 }
 export function registerMuseums(w,site,remove,dress) {
-  for(let [id,h,f,c,t,flat] of [[10537692,10.7,2,white],[3766474,13.11,3,white],[17305242,11.981,2,white],[108351556,6.99,2,marble,S.stucco,true],[439194283,6.98,2,marble,S.stucco,true],[146342994,7.65,2,white],[166656891,3.91,1,white,S.stucco,true],[159104086,4.68,1,light,S.granite],[1573164095,9.26,2,white],[843199151,7.115,2,white],[538544504,10.113,2,white]]){
+  for(let [id,h,f,c,t,flat] of [[3766474,13.11,3,white],[17305242,11.981,2,white],[108351556,6.99,2,marble,S.stucco,true],[439194283,6.98,2,marble,S.stucco,true],[146342994,7.65,2,white],[166656891,3.91,1,white,S.stucco,true],[159104086,4.68,1,light,S.granite],[1573164095,9.26,2,white],[843199151,7.115,2,white],[538544504,10.113,2,white]]){
     dress(id,h,f,c,t);w.byId.get(id).roof=!flat;
   }
   site(261,-263,264,nogueira);

@@ -39,7 +39,7 @@ function station(b,w){
       }
       b.beam([0,-4.62,4.15],[0,-12.45,1.39],.12,.122,iron);
     });
-    for(let s of both)flag(b,10.7*s,5.477,2.414,1.174);
+    for(let s of both)flag(b,10.7*s,6.642,3.94,1.174);
   });
   plaque(b,-772.62,y,116.25,-2.786,19,3.54);
   for(let i=0;i<7;i++){

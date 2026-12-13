@@ -107,7 +107,10 @@ export function floorSurface(room){
 
   const t=new T.CanvasTexture(canvas);
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-  const floor=new T.Mesh(paving(room),new T.MeshLambertMaterial({map:t}));
+  const floor=new T.Mesh(paving(room),new T.MeshPhongMaterial({
+    map:t,shininess:q.tile||q.heritage||q.white?44:20,
+    specular:q.tile||q.heritage||q.white?0x3c372f:0x221c17
+  }));
   floor.userData.ownMat=true;
   return floor;
 }

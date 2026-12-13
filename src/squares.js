@@ -1,6 +1,7 @@
 import {words} from './lettering.js';
 import {S} from './surfaces.js';
 import {tint} from './geometry.js';
+import {clump} from './foliage.js';
 import {flag,balcony,sign} from './houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from './props.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from './math.js';
@@ -155,7 +156,7 @@ function arcade(b,w){
         parasol(b,X,0,3.962,j%3?0xffeed3:0x8e3832,2.029);
         if(j%2)planter(b,X+1.891,0,6.751,28+j,.841);
       }
-      flag(b,i*6.055,7.724,.673,1.26);
+      flag(b,i*6.055,7.349,.926,1.26);
       classicLamp(b,i*7.041,0,7.073);
       classicLamp(b,i*25.913,0,8.145);
     }
@@ -252,12 +253,12 @@ function garden(b,w) {
         b.ell(u+d*Math.sin(a),.502+r()*.101,v+d*Math.cos(a),.183,.149,.143,d<1.6?(j%2?rose:0xe791ce):yellow,5,3);
       }
       b.cyl(u,.96,v,.12,.476,1.413,0x416822,8);
-      b.ell(u,1.722,v,.557,.557,.556,0x658d30,8,5);
+      clump(b,u,1.722,v,.56,.56,.56,0x658d30,Math.round(u*17+v*31),7,5);
       for(let [U,V] of [[2.129,5.763],[5.304,1.895],[19.688,1.739],[21.914,14.148],[1.952,14.401]]){
         let X=s*U,Z=f*V;
         b.box(X,.372,Z,.687,.734,.697,0x689126,S.grass);
-        b.ell(X,.905,Z,.342,.409,.354,0x456b2c,8,5);
-        b.ell(X,1.213,Z,.192,.197,.191,0x648e34,8,4);
+        clump(b,X,.905,Z,.35,.41,.36,0x456b2c,Math.round(X*13+Z*29),7,5);
+        clump(b,X,1.213,Z,.20,.20,.20,0x648e34,Math.round(X*23+Z*17),7,5);
       }
       bench(b,s*5.858,0,f*17.479,f>0?Math.PI:0);
       classicLamp(b,s*23.805,0,f*17.649);
@@ -341,7 +342,7 @@ function palace(b,w){
     for(let i=-1;i<=1;i++)windowArch(b,i*2.76,5.337,.18,1.493,3.633,light,.253);
     balusters(b,0,5.284,1.845,9.137,.954,stone);
     pediment(b,0,12.019,.303,11.014,3.557,1.574,stone,true);
-    flag(b,3.921,6.052,1.898,1.075);
+    flag(b,3.921,6.238,1.845,1.075);
   });
   fountain(b,-112,w.height(-112,-79),-79,2.218,'paco');
   fountain(b,-236,w.height(-236,-122),-122,2.812,'municipal');

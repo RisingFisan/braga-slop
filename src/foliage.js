@@ -46,7 +46,7 @@ export function clump(b,x,y,z,w,h,d,color,seed,n=5,m=3){
     for(let i=0;i<=n;i++){
       const angle=phase+(i%n)/n*TAU+swirl*j;
       const t=Math.cos(angle),s=Math.sin(angle);
-      const variant=i===n?first:.822+r()*.332;
+      const variant=i===n?first:.86+r()*.26;
       if(!i)first=variant;
       const dx=t*radius,dz=s*radius;
       const Y=dy+radius*(variant-1)*.86;
@@ -105,7 +105,7 @@ export function broadleaf(b,seed,street=false,detail=b){
     const R=1.416+r()*.29;
     const height=street?1.527:1.736;
     stem(b,F,L,.123,.039,trunk,3);
-    clump(b,L[0],h,L[2],R,height,R*.967,shade,seed*43+i,4,3);
+    clump(b,L[0],h,L[2],R,height,R*.967,shade,seed*43+i,6,4);
     if(!detail)continue;
     const twig=rng(3173*seed+i*799+341);
     stem(detail,F,J,.117,.084,tint(trunk,.967),5);
@@ -114,7 +114,7 @@ export function broadleaf(b,seed,street=false,detail=b){
       const y=h-.336+twig()*.996;
       stem(detail,J,[x,y,z],.081,.018,tint(trunk,.921),4);
       const highlight=tint(shade,1.119+twig()*.156);
-      clump(detail,x,y,z,.977,1.086,.978,highlight,seed*37+i*3+k,4,3);
+      clump(detail,x,y,z,.977,1.086,.978,highlight,seed*37+i*3+k,6,4);
       sprays(detail,x,y,z,1.029,1.021,1.033,highlight,seed*31+i*3+k,6);
     }
     sprays(detail,L[0],h,L[2],R,height,R,shade,seed*71+i,9);
@@ -123,14 +123,14 @@ export function broadleaf(b,seed,street=false,detail=b){
     stem(detail,[s*.426,-.068,v*.426],p,.073,.081,tint(trunk,.835),3);
   }
   const cap=H+3.455+r()*.486;
-  clump(b,fork[0],cap,fork[2],2.116,1.779,2.067,tint(c,1.193),seed*47+17,5,3);
+  clump(b,fork[0],cap,fork[2],2.116,1.779,2.067,tint(c,1.193),seed*47+17,6,4);
   if(!detail)return;
   stem(detail,fork,[fork[0]-.227,cap,fork[2]+.334],.136,.032,tint(trunk,.938),5);
   for(let k=0;k<4;k++){
     const a=phase+k*TAU/4+.574,u=Math.cos(a),v=Math.sin(a);
     const Y=cap-.561+.544*r();
     const col=tint(c,1.078+r()*.172);
-    clump(detail,u*1.367,Y,v*1.369,1.328,1.415,1.277,col,seed*173+k,4,3);
+    clump(detail,u*1.367,Y,v*1.369,1.328,1.415,1.277,col,seed*173+k,6,4);
     sprays(detail,u*1.416,Y,v*1.38,1.291,1.391,1.311,col,seed*361+k,6);
   }
   sprays(detail,fork[0],cap,fork[2],2.204,1.861,2.155,tint(c,1.183),seed*411,11);
@@ -153,6 +153,6 @@ export function conifer(b,detail=b){
 
 
 export function leafyCrown(b,x,y,z,w,h,d,color,seed){
-  clump(b,x,y,z,w,h,d,color,seed,5,3);
+  clump(b,x,y,z,w,h,d,color,seed,7,5);
   sprays(b,x,y,z,w*.948,h*.959,d*.948,color,seed,6);
 }

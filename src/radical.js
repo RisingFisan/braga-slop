@@ -70,6 +70,11 @@ export function setupRadical(w,sites){
   sites.push({x:-306.5,z:526.8,r:308,fn:radicalPark});
   if(installed.has(w))return;
   installed.add(w);
+  const h=w.byId.get(439189847);
+  if(h){
+    h.height=15.53;h.floors=5;
+    h.style={color:0xf6f5eb,tex:S.stucco,trim:0xd3d9d8,shop:-1,balconies:false,shutter:false};
+  }
   w.solid(...at(21.42,.37),42.84,.327,angle,3.5);
   w.solid(...at(-7.465,13.212),30.083,.327,angle-1.047,3.9);
 }

@@ -1,7 +1,7 @@
 import {S} from './surfaces.js';
 import {tint} from './geometry.js';
 import {words} from './lettering.js';
-import {flag} from './houses.js';
+import {flag,flagCloth} from './houses.js';
 import {building} from './modernkit.js';
 import {both,opening,archRim,herald,hipRoof,pediment,pillar,circle} from './architecture.js';
 import {ink,gold,cream,pearl,iron,granite,boxTree,wallLamp,blade,canopy,
@@ -98,11 +98,10 @@ export function vilaGale(b,f){
 }
 
 function pennant(b,x,y,z,c){
-  const high=y+1.591,D=z+1.759;
-  b.beam([x,y,z],[x,high,D],.046,.044,iron);
-  b.ell(x,high,D,.061,.061,.061,gold,6,4);
-  const at=(t,v)=>[x+Math.sin(7.044*t)*.102+v*.023,high-.067-t*1.312-v*.084,D+t*.086+v*.899];
-  for(let i=0;i<8;i++)b.face(at(i/8,0),at(i/8,1),at((i+1)/8,1),at((i+1)/8,0),tint(c,i%5===3?.89:1));
+  const base=[x,y,z],tip=[x,y+1.591,z+1.759];
+  b.beam(base,tip,.046,.044,iron);
+  b.ell(...tip,.061,.061,.061,gold,6,4);
+  flagCloth(b,base,tip,1.312,c,S.plain);
 }
 
 export function bracara(b,f){
@@ -134,9 +133,9 @@ export function bracara(b,f){
     wallLamp(b,a*1.866,2.242,.527,iron);
     const X=a*2.391;
     boxTree(b,X,floor(X,.979),.979,jade,true);
-    pennant(b,a*2.617,4.03,1.131,a===1?0x425080:0x9a8b61);
+    pennant(b,a*2.617,4.03,.34,a===1?0x425080:0x9a8b61);
   }
-  flag(b,0,4.055,1.161,1.221);
+  flag(b,0,4.055,.34,1.221);
   blade(b,left+.538,4.879,.469,jade,'HOTEL');
 }
 

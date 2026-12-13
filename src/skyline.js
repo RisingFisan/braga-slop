@@ -2,6 +2,7 @@ import * as T from 'three';
 import {Batch} from './geometry.js';
 import {TILE} from './world.js';
 import {Aerial,coverageTexture,coverageIndex,coverageGLSL} from './aerial.js';
+import {AERIAL_FOG_GLSL} from './surfaces.js';
 import {dist2,clamp,smoothstep} from './math.js';
 
 function blockModel(pitched){
@@ -55,12 +56,17 @@ const extra=[
 // This pass uses one extra texture fetch per vertex to hide silhouettes only
 // where the streamed representation has really been installed. A spherical
 // near cut leaves gaps at tile corners and while moving faster than the queue.
-function skylineMaterial(coverage,uniforms){
+function skylineMaterial(coverage,uniforms,lights){
   const mat=new T.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile=shader=>{
     shader.uniforms.streetCover={value:coverage};
-    Object.assign(shader.uniforms,uniforms);
-    const varyings='varying vec4 vFace; varying vec2 vBlock;\n';
+    Object.assign(shader.uniforms,uniforms,{
+      sunDirection:lights?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
+      daylight:lights?.daylight||{value:1},
+      amber:lights?.amber||{value:0},
+      outdoor:lights?.outdoor||{value:1},
+    });
+    const varyings='varying vec4 vFace; varying vec2 vBlock; varying vec3 vWorldPos;\n';
     shader.vertexShader=coverageGLSL+varyings+'attribute float owner;uniform sampler2D streetCover;uniform float skylineReach;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',[
         '#include <begin_vertex>',
@@ -77,9 +83,11 @@ function skylineMaterial(coverage,uniforms){
         'vFace=vec4(column,transformed.y*H-5.,abs(normal.y),lengthWall);',
         'vBlock=vec2(fract(dot(floor(center),vec2(.197,.151))),dist);',
         'transformed.y*=farScale;',
-        'if(street>.003||farScale<.001)transformed.y-=1000.;'
+        'if(street>.003||farScale<.001)transformed.y-=1000.;',
+        'vWorldPos=(instanceMatrix*vec4(transformed,1.)).xyz;'
       ].join('\n'));
-    shader.fragmentShader=varyings+shader.fragmentShader
+    shader.fragmentShader=varyings+'uniform float daylight; uniform float amber; uniform float outdoor; uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
         'float nearAmount=1.-smoothstep(480.,1660.,vBlock.y);',
@@ -91,14 +99,24 @@ function skylineMaterial(coverage,uniforms){
           'float window=pane.x*pane.y*smoothstep(.15,.83,vFace.y);',
           'float light=fract(dot(floor(grid),vec2(.417,.695))+vBlock.x);',
           'diffuseColor.rgb*=1.-nearAmount*window*(.56+.21*light);',
+          'diffuseColor.rgb*=.72+.28*smoothstep(-2.,5.5,vFace.y);',
           '#if NUM_DIR_LIGHTS > 0',
           'float night=1.-smoothstep(.15,1.34,directionalLights[0].color.r);',
-          'totalEmissiveRadiance+=vec3(.37,.23,.086)*window*nearAmount*night*step(.692,light);',
+          'totalEmissiveRadiance+=vec3(.11,.21,.34)*window*nearAmount*(1.-night)*.65;',
+          'vec3 winTone=mix(vec3(.88,.44,.12),vec3(1.12,.72,.30),fract(light*5.7));',
+          'totalEmissiveRadiance+=winTone*window*nearAmount*night*step(.692,light)*.85;',
           '#endif',
         '}else if(vFace.z>.01){',
           'diffuseColor.rgb*=.872+.219*vBlock.x;',
         '}'
-      ].join('\n'));
+      ].join('\n'))
+      .replace('#include <tonemapping_fragment>',[
+        '#if defined(USE_FOG) && defined(FOG_EXP2)',
+        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
+        '#endif',
+        '#include <tonemapping_fragment>',
+      ].join('\n'))
+      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
   };
   return mat;
 }
@@ -135,7 +153,7 @@ export class Skyline {
     for(let [x,z,W,D,h,a] of extra)add(x,z,W,D,a,h,0xf2e5d6,true,w.height(x,z),owner(x,z,true));
     const boxes=[blockModel(false),blockModel(true)];
     this.uniforms={skylineReach:{value:low?852:1580}};
-    const mat=skylineMaterial(this.cover,this.uniforms);
+    const mat=skylineMaterial(this.cover,this.uniforms,w.flightScenery?.mat?.uniforms);
     const t=new T.Object3D(),color=new T.Color();
     for(let [key,items] of cells){
       const model=boxes[key&1],g=new T.BufferGeometry();

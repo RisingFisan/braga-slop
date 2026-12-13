@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {TAU,clamp,smoothstep,mix,rng} from './math.js';
+import {TAU,clamp,smoothstep,mix} from './math.js';
+import {SKY_COLOR_GLSL} from './surfaces.js';
 
 const skyVertex = [
   'varying vec3 dir;',
@@ -10,10 +11,11 @@ const skyVertex = [
   '}',
 ].join('\n');
 
-const skyFragment = [
+const skyFrag=software=>[
   'varying vec3 dir;',
   'uniform float daylight; uniform float gameTime; uniform float amber;',
   'uniform vec3 sunDirection;',
+  SKY_COLOR_GLSL,
   'float hash(vec2 p){',
   ' vec3 p3=fract(vec3(p.xyx)*.1031);',
   ' p3+=dot(p3,p3.yzx+33.33);',
@@ -23,66 +25,111 @@ const skyFragment = [
   ' vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);',
   ' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);',
   '}',
+  'float fbm2(vec2 p){',
+  ' mat2 rot=mat2(1.63,1.19,-1.19,1.63);',
+  ' return .67*noise(p)+.33*noise(rot*p);',
+  '}',
   'float fbm(vec2 p){',
   ' mat2 rot=mat2(1.63,1.19,-1.19,1.63); float f=.5*noise(p);',
-  ' p=rot*p; f+=.25*noise(p); p=rot*p;f+=.125*noise(p);',
-  ' p=rot*p; f+=.0625*noise(p); p=rot*p; f+=.03125*noise(p); return f;',
+  ' p=rot*p; f+=.25*noise(p); p=rot*p; f+=.125*noise(p);',
+  ' p=rot*p; f+=.0625*noise(p); return f;',
   '}',
   'void main(){',
-  ' vec3 ray=normalize(dir);float h=max(.0,ray.y);',
-  ' vec3 horizon=mix(vec3(.86,.95,1.),vec3(1.,.72,.46),amber);',
-  ' vec3 day=mix(horizon,vec3(.245,.625,.89),smoothstep(.0,.48,pow(h,.67)));',
-  ' day=mix(day,vec3(.08,.38,.72),smoothstep(.18,1.,h));',
-  ' vec3 night=mix(vec3(.17,.21,.35),vec3(.025,.056,.133),pow(h,.38));',
-  ' vec3 sky=mix(night,day,daylight);',
-  ' vec3 sun=normalize(sunDirection); float delta=max(dot(ray,sun),0.);',
+  ' vec3 ray=normalize(dir); float h=max(.0,ray.y);',
+  ' vec3 sun=normalize(sunDirection);',
+  ' vec3 sky=skyEval(vec3(ray.x,h,ray.z),sun,daylight,amber);',
+  ' float delta=max(dot(ray,sun),0.);',
   ' float moon=max(dot(ray,-sun),0.);',
-  ' sky+=vec3(.9,.6,.34)*pow(delta,8.)*(.44*amber+.14);',
-  ' sky+=vec3(.9,.8,.54)*(pow(delta,230.)*.48+smoothstep(.99968,.99987,delta));',
-  ' sky+=vec3(.73,.83,.94)*(.12*pow(moon,80.)+.9*smoothstep(.9996,.99976,moon));',
+  // Warm city horizon glow at night, Belt-of-Venus anti-solar glow, and HDR sun + cratered moon discs
+  ' sky+=vec3(.048,.032,.018)*(1.-daylight)*exp(-h*10.);',
+  ' float antiSun=max(-dot(normalize(ray.xz+vec2(1e-5)),normalize(sun.xz+vec2(1e-5))),0.);',
+  ' sky+=vec3(.42,.20,.34)*pow(antiSun,2.)*exp(-h*8.5)*amber*.55*daylight;',
+  ' float sunMask=smoothstep(.99968,.99987,delta);',
+  ' vec3 sunDisk=mix(vec3(6.8,5.4,3.6),vec3(6.2,2.2,.65),amber);',
+  ' sky+=sunDisk*sunMask*smoothstep(-.05,.04,sun.y);',
+  ' float moonMask=smoothstep(.99962,.99976,moon);',
+  ' float maria=.76+.24*noise(ray.xz*95.+ray.y*70.);',
+  ' sky+=vec3(.45,.56,.75)*(.08*pow(moon,80.)+1.65*moonMask*maria)*(1.-daylight*.85);',
   ' if(h>.012){',
-  '   vec2 p=ray.xz/(h+.08)*2.25; p.x+=gameTime*.006;',
-  '   float vapor=fbm(p+fbm(p*1.35)*.45);',
-  '   float cloud=smoothstep(.50,.685,vapor)*smoothstep(.0,.17,h);',
-  '   float glow=fbm(p*.84+vec2(.1,.2));',
-  '   vec3 cotton=mix(vec3(.73,.83,.9),vec3(1.,1.,.99),clamp(glow*1.6-.13,0.,1.));',
-  '   cotton=mix(cotton,vec3(1.,.77,.57),amber*.65);',
-  '   sky=mix(sky,cotton*(.25+.75*daylight),cloud*.94);',
-  '   vec2 co=ray.xz/(h+.01)*200.;',
-  '   float star=step(.998,hash(floor(co)))*(1.-smoothstep(.08,.32,length(fract(co)-.5)));',
-  '   sky+=star*(1.-daylight)*smoothstep(.1,.43,h);',
+  // Twinkling multi-layer starfield + subtle Milky Way at night
+  '   if(daylight<.35){',
+  '     vec2 co=ray.xz/(h+.14)*165.;',
+  '     float r1=hash(floor(co));',
+  '     float star=step(.9972,r1)*(1.-smoothstep(.05,.26,length(fract(co)-.5)));',
+  '     float twinkle=.65+.35*sin(gameTime*(1.8+r1*4.)+r1*62.8);',
+  '     vec3 starCol=mix(vec3(1.,.86,.72),vec3(.75,.88,1.),fract(r1*31.7));',
+  '     float band=exp(-pow((ray.x*.6-ray.z*.8+.18),2.)*7.)*fbm(ray.xz*3.2+1.7);',
+  '     sky+=(starCol*star*twinkle*1.65+vec3(.018,.024,.045)*band)*smoothstep(.35,.05,daylight)*smoothstep(.06,.38,h);',
+  '   }',
+  '   float tShell=sqrt(6371.*6371.*h*h+2.*6371.*2.6+6.76)-6371.*h;',
+  '   vec2 p=ray.xz*(tShell*.55); p+=vec2(gameTime*.0055,-gameTime*.0018);',
+  ...(software?[
+    '   float vapor=noise(p)*.72+.28*noise(p*2.15);',
+    '   float cloud=smoothstep(.52,.72,vapor)*smoothstep(.012,.14,h);',
+    '   float lit=.55+.45*vapor;',
+  ]:[
+    '   vec2 warp=vec2(fbm2(p*.85),fbm2(p*.85+vec2(5.2,1.3)));',
+    '   float base=fbm(p+warp*.42);',
+    '   float billow=1.-abs(noise(p*5.6+warp)*2.-1.);',
+    '   float vapor=base+billow*.085*smoothstep(.34,.68,base);',
+    '   float cloud=smoothstep(.50,.70,vapor)*smoothstep(.012,.14,h);',
+    '   float lit=.72;',
+    '   if(cloud>.01){',
+    '     float s1=fbm2(p+warp*.38+sun.xz*.13);',
+    '     float s2=fbm2(p+warp*.36+sun.xz*.32);',
+    '     float optical=(s1*.62+s2*.38)-vapor;',
+    '     lit=clamp(.52-optical*3.4,0.10,1.);',
+    '   }',
+    '   vec2 cp=mat2(.82,-.57,.57,.82)*p*vec2(.55,1.35)+warp*.45;',
+    '   float cirrus=cloud<.95?smoothstep(.61,.86,fbm2(cp+vec2(3.1,gameTime*.002)))*smoothstep(.08,.35,h)*.18:0.;',
+  ]),
+  '   vec3 dayTop=vec3(1.16,1.12,1.06), dayBase=vec3(.38,.47,.60);',
+  '   vec3 goldTop=vec3(1.62,.76,.32), goldBase=vec3(.40,.25,.35);',
+  '   vec3 cTop=mix(dayTop,goldTop,amber*.85);',
+  '   vec3 cBase=mix(dayBase,goldBase,amber*.82);',
+  '   vec3 cotton=mix(cBase,cTop,lit);',
+  '   cotton+=mix(vec3(.55,.50,.40),vec3(.95,.48,.20),amber)*(pow(delta,8.)*.34+pow(delta,36.)*.44)*(1.-cloud*.55);',
+  '   vec3 nightCloud=mix(vec3(.012,.018,.034),vec3(.048,.062,.105),lit);',
+  '   vec3 finalCloud=mix(nightCloud,cotton,daylight);',
+  ...(software?[]:[
+    '   sky=mix(sky,mix(vec3(.03,.04,.07),mix(vec3(.95,.96,1.),vec3(1.12,.72,.45),amber),daylight),cirrus*(1.-cloud));',
+  ]),
+  '   sky=mix(sky,finalCloud,cloud*.94);',
   ' }',
   ' gl_FragColor=vec4(sky,1.);',
+  ' #include <tonemapping_fragment>',
+  ' #include <colorspace_fragment>',
   '}',
 ].join('\n');
 
 export class Atmosphere {
   constructor(scene,renderer,material,low){
     this.scene=scene;
-    scene.background=new T.Color(0xbde2ff);
-    scene.fog=new T.FogExp2(0xc4e0fa,.00158);
-    this.hemi=new T.HemisphereLight(0xfffcf4,0xe2c9b8,2);
-    this.sun=new T.DirectionalLight(0xffedd6,2.50);
-    this.rim=new T.DirectionalLight(0xc9e7ff,.45);
-    this.rim.position.set(1,1,-1);
+    scene.background=new T.Color(0x8bbde8);
+    scene.fog=new T.FogExp2(0xbccfe6,.00105);
+    this.hemi=new T.HemisphereLight(0x9bcaff,0xc99c74,1.15);
+    this.sun=new T.DirectionalLight(0xfff3de,3.35);
+    this.rim=new T.DirectionalLight(0x9ecaff,.36);
+    this.rim.position.set(1,.55,-1);
     scene.add(this.hemi,this.sun,this.sun.target,this.rim);
     this.sun.castShadow=true;
+    this.maxTex=renderer.capabilities?.maxTextureSize||2048;
+    this.software=!!material.software;
     const sh=this.sun.shadow;
     sh.autoUpdate=!low;sh.needsUpdate=true;
-    const side=low?1024:2048;
+    const side=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
     sh.mapSize.set(side,side);
-    Object.assign(sh.camera,{left:-40,right:40,top:40,bottom:-40,near:.5,far:215});
+    this.shadowExtent=54;
+    Object.assign(sh.camera,{left:-54,right:54,top:54,bottom:-54,near:.5,far:245});
     sh.camera.updateProjectionMatrix();
-    sh.bias=-.00016;sh.normalBias=.026;sh.radius=1.6;
+    sh.bias=-.00020;sh.normalBias=.022;sh.radius=2.4;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFShadowMap;
-    this.uniforms={...material.uniforms,sunDirection:{value:new T.Vector3(-.6,.64,.4)},amber:{value:0}};
+    this.uniforms=material.uniforms;
     this.sky=new T.Mesh(new T.SphereGeometry(5540,34,16),new T.ShaderMaterial({
       vertexShader:skyVertex,
-      fragmentShader:material.software?skyFragment
-        .replace('fbm(p+fbm(p*1.35)*.45)','noise(p)*.75+.25*noise(p*2.15)')
-        .replace('fbm(p*.84+vec2(.1,.2))','vapor'):skyFragment,
-      depthWrite:false,depthTest:true,
+      fragmentShader:skyFrag(material.software),
+      depthWrite:false,depthTest:true,toneMapped:true,
       uniforms:this.uniforms,side:T.BackSide,
     }));
     this.sky.frustumCulled=false;
@@ -90,9 +137,14 @@ export class Atmosphere {
     scene.add(this.sky);
     this.tmp=new T.Color();
     this.tempSun=new T.Vector3();
+    this.tempFwd=new T.Vector3();
+    this.tempRight=new T.Vector3();
+    this.tempUp=new T.Vector3();
+    this.tempFocus=new T.Vector3();
+    this.worldUp=new T.Vector3(0,1,0);
   }
   quality(low){
-    const sh=this.sun.shadow,res=low?1024:2048;
+    const sh=this.sun.shadow,res=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
     sh.autoUpdate=!low;this.shadowAt=null;
     if(sh.mapSize.x===res)return;
     sh.mapSize.set(res,res);
@@ -101,8 +153,8 @@ export class Atmosphere {
   update(camera,player,minutes,t){
     const phi=(minutes/60-6)/24*TAU;
     const sunH=Math.sin(phi)*.81+.084;
-    const day=smoothstep(-.19,.23,sunH);
-    const amber=smoothstep(-.25,.04,sunH)*(1-smoothstep(.1,.61,sunH));
+    const day=smoothstep(-.16,.16,sunH);
+    const amber=smoothstep(-.18,.03,sunH)*(1-smoothstep(.08,.50,sunH));
     this.daylight=day;
     this.sky.position.copy(camera.position);
     this.uniforms.gameTime.value=t;
@@ -110,20 +162,30 @@ export class Atmosphere {
     this.uniforms.amber.value=amber;
     this.uniforms.sunDirection.value.set(Math.cos(phi),sunH,Math.sin(phi)*.51+.23).normalize();
     const dir=this.tempSun.copy(this.uniforms.sunDirection.value);
-    dir.y=Math.max(.33,dir.y);
-    dir.normalize();
+    const sunFactor=smoothstep(-.08,.15,sunH);
+    const moonFactor=1-smoothstep(-.11,-.07,sunH);
     const color=this.tmp;
-    this.hemi.color.set(0x99b5f9).lerp(color.set(0xdcecff),day);
-    this.hemi.groundColor.set(0x8c7c97).lerp(color.set(0xffdbbd),day);
-    this.hemi.intensity=mix(1.06,1.89,day);
-    this.sun.intensity=2.83*smoothstep(-.06,.40,sunH);
-    this.sun.color.set(0xffeed4).lerp(color.set(0xffaf68),amber);
-    this.rim.intensity=.22+.12*day;
-    this.scene.fog.color.set(0x253252).lerp(color.set(0xc5deed),day).lerp(color.set(0xffc7a2),amber*.7);
-    this.scene.fog.density=mix(.00126,.000255,smoothstep(26,107,player.y))*(1+.275*(1-day));
+    if(sunH<=-.07){
+      dir.negate();
+      dir.y=Math.max(.36,dir.y);
+      dir.normalize();
+      this.sun.intensity=.42*moonFactor;
+      this.sun.color.setHex(0x6890dc);
+    }else{
+      dir.y=Math.max(.33,dir.y);
+      dir.normalize();
+      this.sun.intensity=3.35*sunFactor;
+      this.sun.color.setHex(0xfff3de).lerp(color.setHex(0xff9842),amber);
+    }
+    this.hemi.color.setHex(0x1b2b52).lerp(color.setHex(0x9bcaff),day).lerp(color.setHex(0x788ac8),amber*.65);
+    this.hemi.groundColor.setHex(0x201a22).lerp(color.setHex(0xc99c74),day).lerp(color.setHex(0xd48252),amber*.7);
+    this.hemi.intensity=mix(.36,1.15,day);
+    this.rim.position.set(-dir.x,.55,-dir.z).normalize();
+    this.rim.color.setHex(0x3a5688).lerp(color.setHex(0x9ecaff),day).lerp(color.setHex(0xc68ab6),amber*.7);
+    this.rim.intensity=mix(.12,.36,day);
+    this.scene.fog.color.setHex(0x22293e).lerp(color.setHex(0xbccfe6),day).lerp(color.setHex(0xf2a46f),amber*.65);
+    this.scene.fog.density=mix(.00105,.00024,smoothstep(26,107,player.y))*(1+.22*(1-day));
     const sh=this.sun.shadow;
-    // In the lighter preset the baked contact shadows and moving actor
-    // shadows are combined with a less frequent sun shadow pass.
     if(!sh.autoUpdate){
       const last=this.shadowAt;
       if(!last||Math.abs(last.m-minutes)>1||Math.hypot(last.x-player.x,last.z-player.z)>1.87||t-last.t>.187){
@@ -131,9 +193,32 @@ export class Atmosphere {
         this.shadowAt={x:player.x,z:player.z,m:minutes,t};
       }
     }
-    const step=80/sh.mapSize.x;
-    const target=this.sun.target.position;
-    target.set(Math.round(player.x/step)*step,Math.round((player.y+3)/step)*step,Math.round(player.z/step)*step);
-    this.sun.position.copy(target).addScaledVector(dir,108);
+    camera.getWorldDirection(this.tempFwd);
+    this.tempFwd.y=0;
+    const fLen=this.tempFwd.length();
+    if(fLen>1e-4)this.tempFwd.multiplyScalar(1/fLen);
+    else this.tempFwd.set(0,0,-1);
+    const air=smoothstep(14,115,player.agl||0);
+    const extent=mix(54,155,air);
+    if(Math.abs(extent-this.shadowExtent)>.75){
+      this.shadowExtent=extent;
+      Object.assign(sh.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:mix(245,420,air)});
+      sh.camera.updateProjectionMatrix();
+    }
+    sh.bias=mix(-.00020,-.00044,air);
+    sh.normalBias=mix(.022,.085,air);
+    const ahead=mix(18,28,air);
+    this.tempFocus.set(player.x+this.tempFwd.x*ahead,player.y+3,player.z+this.tempFwd.z*ahead);
+    this.tempRight.crossVectors(this.worldUp,dir).normalize();
+    this.tempUp.crossVectors(dir,this.tempRight);
+    const step=(this.shadowExtent*2)/sh.mapSize.x;
+    const tx=Math.round(this.tempRight.dot(this.tempFocus)/step)*step;
+    const ty=Math.round(this.tempUp.dot(this.tempFocus)/step)*step;
+    const tz=dir.dot(this.tempFocus);
+    this.sun.target.position.set(0,0,0)
+      .addScaledVector(this.tempRight,tx)
+      .addScaledVector(this.tempUp,ty)
+      .addScaledVector(dir,tz);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(dir,mix(128,215,air));
   }
 }

@@ -9,7 +9,7 @@ function glow(){
   can.width=can.height=128;
   const g=can.getContext('2d');
   const grad=g.createRadialGradient(64,64,0,64,64,64);
-  for(let [d,c] of [[0,'#fffffff2'],[.084,'#ffffffaa'],[.19,'#ffffff54'],[.46,'#ffffff17'],[1,'#ffffff00']])grad.addColorStop(d,c);
+  for(let [d,c] of [[0,'#ffffffff'],[.06,'#fff5c8d8'],[.16,'#ffca6e66'],[.42,'#ff9b381a'],[1,'#ff882200']])grad.addColorStop(d,c);
   g.fillStyle=grad;g.fillRect(0,0,128,128);
   return new T.CanvasTexture(can);
 }
@@ -18,8 +18,8 @@ export class NightLights{
     this.on=false;this.lightPos=new T.Vector3();
     const texture=glow(),scene=game.scene;
     this.material=new T.SpriteMaterial({map:texture,color:amber,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.6,fog:true});
-    this.halos=Array.from({length:8},()=>{
-      const s=new T.Sprite(this.material);s.scale.set(4.09,4.09,1);s.visible=false;scene.add(s);return s;
+    this.halos=Array.from({length:12},()=>{
+      const s=new T.Sprite(this.material);s.scale.set(4.55,4.55,1);s.visible=false;scene.add(s);return s;
     });
     this.last=null;
     this.lampMat=new T.SpriteMaterial({map:texture,color:0xfff1c1,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.57});
@@ -46,7 +46,7 @@ export class NightLights{
     this.green.visible=game.jobs.racing&&game.jobs.lap.countdown===0;
     this.on=driver.driving&&(game.manualLights??day<.66);
     if(!driver.driving)game.manualLights=undefined;
-    this.material.opacity=(1-day)*.86;
+    this.material.opacity=(1-day)*(!game.software&&!game.data.low?.44:.86);
     if(this.on){
       const car=driver.car,s=Math.sin(car.a),c=Math.cos(car.a),l=car.spec.len*.5+.082;
       let x=car.x+s*l,z=car.z-c*l,y=car.y+car.spec.hood-.178+l*Math.sin(car.root.rotation.x);
@@ -95,7 +95,7 @@ export class NightLights{
     for(let o of city.sites)if(o.lights&&o.mesh?.visible)candidates.push(...o.lights);
     const range=a=>dist2(p.x,p.z,a[0],a[2]);
     candidates.sort((a,b)=>range(a)-range(b));
-    for(let i=0;i<8;i++){
+    for(let i=0;i<12;i++){
       const node=this.halos[i],v=candidates[i];
       if(v&&range(v)<48*48){
         lamps[i].set(...v);

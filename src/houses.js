@@ -26,16 +26,25 @@ export function sign(b,x,y,z,w,h,id,col=0xffeed4){
   b.panel(x,y,z,w,h,col,S.sign,.997,.057,.0015,(15-id)/16+.003);
 }
 export function flag(b,x,y,z,scale=1){
-  const w=scale*1.48;
-  b.beam([x,y,z],[x,y+1.15*scale,z+w],.043,.043,0x3b4146);
-  b.ell(x,y+1.15*scale,z+w,.052,.052,.052,0xe4bd6d,6,4);
-  let p;
-  for(let i=0;i<9;i++){
-    let t=i/8;
-    let u=x+Math.sin(t*7)*.14*scale,v=y+(1.065-t*1.32)*scale,f=z+w+.10*scale;
-    let left=[u,v,f],right=[u-.1*scale,v+.15*scale,f+.82*scale];
-    if(i)b.face(p[0],left,right,p[1],0xffffff,S.flag,[(i-1)/8,1,t,1,t,0,(i-1)/8,0]);
-    p=[left,right];
+  const base=[x,y,z],tip=[x,y+1.15*scale,z+1.48*scale];
+  b.beam(base,tip,.043,.043,0x3b4146);
+  b.ell(...tip,.052,.052,.052,0xe4bd6d,6,4);
+  flagCloth(b,base,tip,1.32*scale);
+}
+export function flagCloth(b,base,tip,width,color=0xffffff,tex=S.flag){
+  // The hoist runs down the shaft. Both the folds and shader wind vanish at u=0.
+  const dy=tip[1]-base[1],dz=tip[2]-base[2],length=Math.hypot(dy,dz);
+  const up=dy/length,out=dz/length;
+  const at=(u,v)=>{
+    const along=.08+(1-v)*width*2/3,across=u*width;
+    return [tip[0]+.09*across*Math.sin(7*u),
+      tip[1]-along*up-across*out,tip[2]-along*out+across*up];
+  };
+  let bottom=at(0,0),top=at(0,1);
+  for(let i=1;i<=8;i++){
+    const u=i/8,lo=at(u,0),hi=at(u,1);
+    b.face(bottom,lo,hi,top,color,tex,[(i-1)/8,0,u,0,u,1,(i-1)/8,1]);
+    bottom=lo;top=hi;
   }
 }
 function capRoof(b,h,col,tex,y) {
@@ -254,7 +263,10 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
       b.box(0,ground+f*pitch-.07,.035,L,.105,.17,tint(trim,1.04));
     }
     if(shopFront)shop(b,style,L,Math.min(.03,ground),Math.max(3,ground+pitch-.06),r);
-    if((h.id===446995764||r()>.927)&&L>4&&L<15&&rows>1)flag(b,L*.26,pitch+ground+.77,.45);
+    if((h.id===446995764||r()>.927)&&L>4&&L<15&&rows>1){
+      // Mount on the wall beside the last window, clear of balcony planters.
+      flag(b,n>1?L/2-dx:(L+W)/4,pitch+ground+.77,0);
+    }
   } else if(lod===1){
     b.panel(0,height-.17,.078,L,.19,trim);
   }

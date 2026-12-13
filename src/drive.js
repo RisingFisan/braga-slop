@@ -231,7 +231,7 @@ export class Driver {
     dismountCycle(this.walker);
     if(this.car)disposeVehicle(this.car);
     this.driving=false;
-    let c=this.car=new Vehicle(this.mat.main,model,color);
+    let c=this.car=new Vehicle(this.mat.vehicle||this.mat.main,model,color);
     if(!pos)pos=findParking(this.w,this.p,c.spec,this.external,true);
     c.set(pos.x,pos.z,pos.a,this.w,pos.level,pos.altitude??pos.y);this.scene.add(c.root);
     if(driveNow)this.enter(c);

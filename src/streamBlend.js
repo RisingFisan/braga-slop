@@ -38,7 +38,7 @@ const steps=12;
 // A moving car never needs to synchronously compile it on a detail change.
 function farMaterial(main,phase=0,front=false){
   const mat=main.clone();
-  if(front)mat.side=FrontSide;
+  if(front){mat.side=FrontSide;mat.shadowSide=FrontSide;}
   mat.customProgramCacheKey=()=>main.customProgramCacheKey()+'-distant';
   mat.onBeforeCompile=(shader,renderer)=>{
     main.onBeforeCompile(shader,renderer);
@@ -59,7 +59,10 @@ function farMaterial(main,phase=0,front=false){
       '  float shade=fract(dot(floor(grid),vec2(.427,.395)));',
       '  float win=pane.x*pane.y*smoothstep(.04,.25,grid.y);',
       '  diffuseColor.rgb*=1.-win*(.595+.242*shade);',
-      '  totalEmissiveRadiance+=vec3(.39,.25,.096)*win*(1.-daylight)*step(.708,shade);',
+      '  vec3 winSky=mix(vec3(.08,.18,.32),vec3(.32,.52,.78),daylight);',
+      '  totalEmissiveRadiance+=winSky*win*(.12+.14*fract(shade*2.3))*daylight;',
+      '  vec3 winGlow=mix(vec3(.92,.58,.24),vec3(1.,.78,.42),fract(shade*3.7));',
+      '  totalEmissiveRadiance+=winGlow*win*(1.-daylight)*step(.708,shade)*.58;',
       '}'
     ].join('\n'));
   };

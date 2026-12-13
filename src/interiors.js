@@ -101,18 +101,20 @@ export class Interior extends InteriorSpace {
     this.people.forEach((p,i)=>employee(this,p,i,materials.main));
     this.update(0,this.spawn);
 
-    const ambient=new T.HemisphereLight(q.market?0xfcfaff:0xfff1de,0xd7d3de,1.568);
-    const window=new T.DirectionalLight(0xfff6e8,.432+this.daylight*1.175);
+    const ambient=new T.HemisphereLight(q.market?0xfcfaff:0xfff1de,0x9c928c,1.05);
+    const window=new T.DirectionalLight(0xfff4e0,.55+this.daylight*1.35);
     window.position.set(-2.083,4.497,4.833);
-    const fill=new T.DirectionalLight(0xe0f3ff,.637);
+    const fill=new T.DirectionalLight(0xe0f3ff,.58);
     fill.position.set(3.21,4.604,-3.22);
     this.root.add(ambient,window,fill);
     const service=this.parts.find(p=>p.kind==='service');
-    const light=new T.PointLight(q.market?0xfff9dd:0xffdfa0,3.546,6.821,1.648);
+    const light=new T.PointLight(q.market?0xfff9dd:0xffdfa0,4.2,7.5,1.65);
     light.position.set(this.counter.x,.712*this.height,this.counter.z);
-    const opposite=new T.PointLight(0xffe6c3,q.market?8.526:3.231,q.big?11.36:7.46,1.891);
+    const opposite=new T.PointLight(0xffe6c3,q.market?8.5:3.8,q.big?11.5:8.0,1.85);
     opposite.position.set(-service.x*.496,this.height*.729,this.sizeZ*.553);
-    this.root.add(light,opposite);
+    const center=new T.PointLight(0xffdfb0,q.market?4.5:2.2,8.5,1.8);
+    center.position.set(0,this.height*.74,0);
+    this.root.add(light,opposite,center);
   }
   update(dt,player=this.spawn){
     for(const p of this.people)animate(p,dt,player);

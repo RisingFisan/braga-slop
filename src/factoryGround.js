@@ -91,7 +91,7 @@ function aptivCourt(b,w){
     const u=-12.661+j*3.171,v=71.229,y=floor(w,u,v);
     b.cyl(u,y+5.741,v,.043,.079,11.475,steel,9);
     b.in(u,y+9.609,v,-.438,()=>{
-      const p=(k,h)=>[k*.189,h-.16*k/7,.093*Math.sin(k*1.243+j)];
+      const p=(k,h)=>[k*.189,h-.16*k/7,.093*(k/7)*Math.sin(k*1.243+j)];
       for(let k=0;k<7;k++)b.face(p(k,-1.741),p(k+1,-1.741),p(k+1,1.739),p(k,1.739),ivory);
       for(let k=0;k<5;k++)words(b,.646,1.043-.542*k,.158,.296,.302,'APTIV'[k],0x23252a,1);
       for(let s of [-1,1])b.ell(.639,s*1.37,.121,.089,.092,.057,0xe44c2d,6,3);

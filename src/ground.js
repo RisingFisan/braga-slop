@@ -3,6 +3,7 @@ import {byTracks} from './incline.js';
 import {MUNICIPAL,MAIO} from './pitches.js';
 import * as T from 'three';
 import {TILE,cellKey,inCentre} from './world.js';
+import {AERIAL_FOG_GLSL} from './surfaces.js';
 import {clamp,dist2,TAU,dSegment2,mix,rng,hash} from './math.js';
 
 const surfaces=[
@@ -42,12 +43,12 @@ function decorate(g,cx,cz){
     g.fillStyle='#ded9d1';g.fill();g.clip();
     g.fillStyle='#b1a99f';g.fillRect(-28,-2.5,42,5);
     for(let s of [-1,1]){
-      g.fillStyle='#675f5a';g.fillRect(-30,s*2.35-.13,35,.26);
-      g.fillStyle='#f9ebd9';g.fillRect(-30,s*2.08-.15,35,.30);
+      g.fillStyle='#696867';g.fillRect(-30,s*2.35-.13,35,.26);
+      g.fillStyle='#f3efe8';g.fillRect(-30,s*2.08-.15,35,.30);
       for(let i=-1;i>-32;i-=2.96){
         const x=i,z=s*3.90;
         g.beginPath();trace(g,[x-1.42,z,x,z-1.25,x+1.42,z,x,z+1.25,x-1.42,z]);
-        g.strokeStyle='#807168';g.lineWidth=.2;g.stroke();point(g,x,z,.32,'#7c7265');
+        g.strokeStyle='#747372';g.lineWidth=.2;g.stroke();point(g,x,z,.32,'#706f6e');
       }
     }
     for(let i=-.5;i>-30;i-=4.2){
@@ -212,7 +213,7 @@ export function drawMask(w,tx,tz,res,software=false) {
   let texture=new T.CanvasTexture(can);
   texture.generateMipmaps=true;
   texture.minFilter=T.LinearMipmapLinearFilter;
-  texture.anisotropy=software?1:6;
+  texture.anisotropy=software?1:8;
   return texture;
 }
 export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
@@ -248,7 +249,7 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
 }
 // A single coarsely rasterized city layer for the hills across the valley.
 // The full road textures stream in only around the camera.
-function valleyMap(w){
+function valleyMap(w,software=false){
   const n=2048,can=document.createElement('canvas');
   can.width=n;can.height=n;
   const g=can.getContext('2d',{alpha:false});
@@ -266,11 +267,11 @@ function valleyMap(w){
     g.stroke();
   }
   const tex=new T.CanvasTexture(can);
-  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=software?1:8;
   return tex;
 }
 // Lightweight terrain beyond the high-resolution street cells.
-export function landscape(w,software=false){
+export function landscape(w,software=false,materials=null){
   const n=768,geom=new T.PlaneGeometry(n*24,n*24,n,n);
   geom.rotateX(-Math.PI*.5);
   const pos=geom.attributes.position;
@@ -292,13 +293,48 @@ export function landscape(w,software=false){
   // Draw just the surrounding part of the DEM, not all 1.18 million triangles.
   let grid=32;
   const group=new T.Group();
-  const material=new T.MeshLambertMaterial({vertexColors:true,map:valleyMap(w)});
+  const material=new T.MeshLambertMaterial({vertexColors:true,map:valleyMap(w,software)});
   if(software)material.map.anisotropy=1;
   // The valley mesh is a distant backdrop. It must not form a second
   // ceiling through the ramps underneath the detailed street geometry.
+  const u=materials?.uniforms;
   material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<11664.)discard;');
+    Object.assign(shader.uniforms,{
+      sunDirection:u?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
+      daylight:u?.daylight||{value:1},
+      amber:u?.amber||{value:0},
+      outdoor:u?.outdoor||{value:1},
+    });
+    const shared='varying vec3 vWorldPos; varying vec3 vWorldNormal;\n';
+    shader.vertexShader=shared+shader.vertexShader.replace('#include <begin_vertex>',[
+      '#include <begin_vertex>',
+      'vWorldPos = transformed;',
+      'vWorldNormal = normal;'
+    ].join('\n'));
+    shader.fragmentShader=shared+'uniform float daylight; uniform float amber; uniform float outdoor; uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+[
+        'float mHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+        'float mNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mHash(i),mHash(i+vec2(1,0)),f.x),mix(mHash(i+vec2(0,1)),mHash(i+vec2(1,1)),f.x),f.y);}\n',
+      ].join('\n')+shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>',
+        '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<11664.)discard;')
+      .replace('#include <color_fragment>',[
+        '#include <color_fragment>',
+        'float n1=mNoise(vWorldPos.xz*.032), n2=mNoise(vWorldPos.xz*.009);',
+        'float canopy=n1*.6+n2*.4;',
+        'float slope=clamp((1.-vWorldNormal.y)*5.,0.,1.);',
+        'vec3 rock=mix(vec3(.52,.49,.44),vec3(.72,.66,.58),n1);',
+        'float isGreen=step(diffuseColor.r*1.04,diffuseColor.g);',
+        'diffuseColor.rgb*=mix(1.,.74+.48*canopy,isGreen);',
+        'diffuseColor.rgb=mix(diffuseColor.rgb,rock,slope*isGreen*.52);',
+      ].join('\n'))
+      .replace('#include <tonemapping_fragment>',[
+        '#if defined(USE_FOG) && defined(FOG_EXP2)',
+        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
+        '#endif',
+        '#include <tonemapping_fragment>',
+      ].join('\n'))
+      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
   };
   for(let iz=0;iz<n;iz+=grid)for(let ix=0;ix<n;ix+=grid){
     let idx=[];

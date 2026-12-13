@@ -83,7 +83,7 @@ export class Traffic{
     const models=[1,2,1,1,3,2,0,1,2,1,1,2,3,1,2,1,0,1,1,2,2,6,7,5,8,9,6,7,5];
     while(this.cars.length<this.countCars){
       const i=this.cars.length;
-      const v=new Vehicle(this.mat,models[i],trafficColors[(i*5+2)%trafficColors.length],false);
+      const v=new Vehicle(this.game.mat.vehicle||this.mat,models[i],trafficColors[(i*5+2)%trafficColors.length],false);
       v.r=rng(1337+i*563);v.traffic=true;v.parked=i%3===0||i>=21;
       v.root.visible=false;this.scene.add(v.root);this.cars.push(v);
     }

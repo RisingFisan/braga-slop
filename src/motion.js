@@ -22,7 +22,7 @@ export function spray(jets,{uniforms}){
   geo.setAttribute('seed',new T.Float32BufferAttribute(phase,3));
   const mat=new T.ShaderMaterial({
     uniforms:{gameTime:uniforms.gameTime,daylight:uniforms.daylight},
-    depthWrite:false,transparent:true,
+    depthWrite:false,transparent:true,toneMapped:true,
     vertexShader:[
       'uniform float gameTime;attribute vec3 destination,seed;varying float alpha;',
       'void main(){',
@@ -38,7 +38,10 @@ export function spray(jets,{uniforms}){
     fragmentShader:[
       'uniform float daylight;varying float alpha;',
       'void main(){float blob=1.-smoothstep(.17,.5,length(gl_PointCoord-.5));',
-      'gl_FragColor=vec4(mix(vec3(.41,.69,.93),vec3(.923,.994,1.),daylight),alpha*blob);}'
+      'vec3 col=mix(vec3(.24,.28,.36),vec3(.92,.98,1.),daylight);',
+      'gl_FragColor=vec4(col,alpha*blob);',
+      '#include <tonemapping_fragment>',
+      '#include <colorspace_fragment>}'
     ].join('\n')
   });
   const result=new T.Points(geo,mat);

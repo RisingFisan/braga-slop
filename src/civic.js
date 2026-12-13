@@ -162,7 +162,7 @@ function municipal(b,w){
     scroll(b,0,11.527,.815,2.82,grey);
     herald(b,0,12.65,.962,1.874);
     b.cyl(0,17.705,0,.041,.065,5.53,iron,6);
-    flag(b,1.734,6.896,1.325,1.268);
+    flag(b,1.734,6.752,1.507,1.268);
     b.box(0,.092,.936,8.617,.233,1.947,light,S.granite);
     for(let s of both){
       classicLamp(b,s*7.533,0,3.439);
@@ -210,7 +210,7 @@ function palaces(b,w){
       b.arc(i*3.972,9.931,.226,.398,.125,.253,stone,14,.317,0,TAU);
       circle(b,i*3.972,9.93,.171,.336,0x7487a2);
     }
-    flag(b,1.629,5.735,.85,1.094);
+    flag(b,1.629,5.735,.04,1.094);
   });
 }
 
@@ -260,7 +260,7 @@ function theatre(b,w){
     for(let s of both){
       classicLamp(b,s*9.152,0,3.192);
       planter(b,s*7.549,0,2.912,524,.971);
-      flag(b,s*7.038,6.556,1.189,.962);
+      flag(b,s*7.551,6.556,1.189,.962);
     }
   });
 }
@@ -270,7 +270,7 @@ function shopfronts(b,w){
     b.panel(0,6.784,.436,12.524,7.912,white,S.crivos,6,3);
     for(let i=-6;i<=6;i++){
       b.box(i*1.024,6.735,.511,.11,8.169,.149,0x25464c);
-      for(let h of [3.592,7.359])b.panel(i*1.022+.488,h,.534,.843,.344,white);
+      if(i<6)for(let h of [3.592,7.359])b.panel(i*1.022+.488,h,.534,.843,.344,white);
     }
     for(let h of [2.83,3.292,3.821,5.416,6.876,7.115,7.617,9.529,10.76])b.box(0,h,.52,12.722,.186,.21,0x274448);
     b.box(0,10.962,.226,13.124,.301,1.459,tiles);
@@ -302,6 +302,7 @@ function shopfronts(b,w){
 export function registerCivic(w,site,remove,dress){
   remove(269246992,108390206,108153358);
   dress(13337528,10.596,2,0xf3dc9e);
+  dress(1469195533,14.5,3,white,S.stucco,{roof:tiles});
   dress(1038849964,10.876,3,0xe1e6d3);
   dress(363504378,10.199,2,0xe4c793);
   dress(108252055,11.294,3,0xf2eee3);
