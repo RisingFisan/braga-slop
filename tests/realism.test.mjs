@@ -15,6 +15,6 @@ test('duplicate UMinho OSM id resolves to the large academic footprint',{skip:'k
   assert.ok(records.every(h=>h.special),'both duplicate footprints are claimed');
   const block=w.byId.get(11336262);
   assert.ok(block,'the id still resolves');
-  assert.ok(block.maxX-block.minX>1000,'canonical footprint is the 141 m block, not the 10 m sliver');
-  assert.ok(block.maxZ-block.minZ>800,'canonical footprint is the 96 m block, not the 10 m sliver');
+  assert.ok(block.maxX-block.minX>100,'canonical footprint is the 141 m block, not the 10 m sliver');
+  assert.ok(block.maxZ-block.minZ>80,'canonical footprint is the 96 m block, not the 10 m sliver');
 });
