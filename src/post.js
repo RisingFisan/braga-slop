@@ -54,7 +54,7 @@ const aoFrag = [
   '      float fi = (float(i) + 0.5) * 0.125;',
   '      float ang = float(i) * 2.3999632 + phi;',
   '      vec2 suv = clamp(vUv + vec2(cos(ang), sin(ang)) * (0.15 + 0.85 * fi) * uvScale, vec2(0.001), vec2(0.999));',
-  '      float sd = texture2D(tDepth, suv).r;',
+  '      float sd = textureLod(tDepth, suv, 0.0).r;',
   '      if(sd < 0.99995){',
   '        vec3 diff = viewPosFromDepth(suv, sd) - p;',
   '        float len = length(diff);',
@@ -70,22 +70,22 @@ const aoFrag = [
   '  float contact = 1.0;',
   '  float sunAlign = dot(n, sunViewDir);',
   '  if(outdoor > 0.5 && sunPower > 0.05 && dist < 88.0 && sunAlign > -0.02){',
-  '    vec3 rayPos = p + n * (0.018 + dist * 0.0018);',
-  '    float maxLen = clamp(dist * 0.016, 0.18, 0.85);',
-  '    float stepLen = maxLen / 6.0;',
+  '    vec3 rayPos = p + n * (0.016 + dist * 0.0016);',
+  '    float maxLen = clamp(dist * 0.015, 0.14, 0.90);',
+  '    float stepLen = maxLen / 8.0;',
   '    float jitter = fract(ign + 0.381966);',
-  '    float thickness = max(0.22, dist * 0.016);',
+  '    float thickness = max(0.16, dist * 0.014);',
   '    float cShadow = 0.0;',
-  '    for(int i = 0; i < 6; i++){',
+  '    for(int i = 0; i < 8; i++){',
   '      vec3 sPos = rayPos + sunViewDir * ((float(i) + jitter) * stepLen);',
   '      vec4 sc = proj * vec4(sPos, 1.0);',
   '      vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
   '      if(suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998){',
-  '        float sd = texture2D(tDepth, suv).r;',
+  '        float sd = textureLod(tDepth, suv, 0.0).r;',
   '        if(sd < 0.99995){',
   '          vec3 hitPos = viewPosFromDepth(suv, sd);',
   '          float depthDiff = (-sPos.z) - (-hitPos.z);',
-  '          if(depthDiff > 0.014 && depthDiff < thickness){',
+  '          if(depthDiff > 0.012 && depthDiff < thickness){',
   '            float edgeFade = smoothstep(0.0, 0.04, min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)));',
   '            cShadow = max(cShadow, edgeFade * smoothstep(thickness, thickness * 0.25, depthDiff));',
   '          }',
@@ -93,6 +93,30 @@ const aoFrag = [
   '      }',
   '    }',
   '    contact = 1.0 - cShadow * (1.0 - smoothstep(55.0, 88.0, dist)) * sunPower * smoothstep(-0.02, 0.16, sunAlign);',
+  '  }else if(outdoor <= 0.5 && dist < 24.0 && sunAlign > -0.05){',
+  '    vec3 rayPos = p + n * (0.012 + dist * 0.0015);',
+  '    float maxLen = clamp(dist * 0.025, 0.12, 0.42);',
+  '    float stepLen = maxLen / 5.0;',
+  '    float jitter = fract(ign + 0.381966);',
+  '    float thickness = max(0.14, dist * 0.022);',
+  '    float cShadow = 0.0;',
+  '    for(int i = 0; i < 5; i++){',
+  '      vec3 sPos = rayPos + sunViewDir * ((float(i) + jitter) * stepLen);',
+  '      vec4 sc = proj * vec4(sPos, 1.0);',
+  '      vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
+  '      if(suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998){',
+  '        float sd = textureLod(tDepth, suv, 0.0).r;',
+  '        if(sd < 0.99995){',
+  '          vec3 hitPos = viewPosFromDepth(suv, sd);',
+  '          float depthDiff = (-sPos.z) - (-hitPos.z);',
+  '          if(depthDiff > 0.010 && depthDiff < thickness){',
+  '            float edgeFade = smoothstep(0.0, 0.04, min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)));',
+  '            cShadow = max(cShadow, edgeFade * smoothstep(thickness, thickness * 0.25, depthDiff));',
+  '          }',
+  '        }',
+  '      }',
+  '    }',
+  '    contact = 1.0 - cShadow * 0.48 * (1.0 - smoothstep(14.0, 24.0, dist)) * smoothstep(-0.05, 0.25, sunAlign);',
   '  }',
   '  gl_FragColor = vec4(ao, contact, 0.0, 1.0);',
   '}',
@@ -120,10 +144,10 @@ const blurFrag = [
   '  float offs[4]; offs[0] = -1.0; offs[1] = 1.0; offs[2] = -2.0; offs[3] = 2.0;',
   '  for(int i = 0; i < 4; i++){',
   '    vec2 suv = clamp(vUv + stepUV * offs[i], vec2(0.001), vec2(0.999));',
-  '    float ds = texture2D(tDepth, suv).r;',
+  '    float ds = textureLod(tDepth, suv, 0.0).r;',
   '    float zs = fastLinZ(suv, ds);',
   '    float w = weights[i] * (ds >= 0.99995 ? 0.0 : exp(-abs(zs - z0) * wInv));',
-  '    sum += texture2D(tInput, suv).rg * w;',
+  '    sum += textureLod(tInput, suv, 0.0).rg * w;',
   '    wSum += w;',
   '  }',
   '  gl_FragColor = vec4(sum / max(wSum, 1e-4), 0.0, 1.0);',
@@ -206,21 +230,78 @@ const bloomUpFrag = [
   '}',
 ].join('\n');
 
+const shaftFrag = [
+  'uniform sampler2D tDepth;',
+  'uniform vec4 sunScreen;',
+  'uniform float aspect;',
+  'uniform float daylight;',
+  'uniform float amber;',
+  'varying vec2 vUv;',
+  'float ignNoise(vec2 p){',
+  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
+  '}',
+  'void main(){',
+  '  vec2 sunUV = sunScreen.xy;',
+  '  vec2 deltaUV = sunUV - vUv;',
+  '  float lenUV = length(deltaUV);',
+  '  vec2 stepUV = (deltaUV / max(lenUV, 1e-4)) * (min(lenUV, 0.90) / 24.0);',
+  '  float ign = ignNoise(gl_FragCoord.xy);',
+  '  float decay = 0.942;',
+  '  float illum = 1.0;',
+  '  float acc = 0.0;',
+  '  for(int i = 0; i < 24; i++){',
+  '    vec2 suv = clamp(vUv + stepUV * (float(i) + ign), vec2(0.002), vec2(0.998));',
+  '    float sd = textureLod(tDepth, suv, 0.0).r;',
+  '    float skyOpen = step(0.9996, sd);',
+  '    acc += skyOpen * illum;',
+  '    illum *= decay;',
+  '  }',
+  '  acc *= (1.0 / 24.0);',
+  '  float sunDist = length((vUv - sunUV) * vec2(aspect, 1.0));',
+  '  float radial = exp(-sunDist * 2.2) * (0.45 + 0.55 * sunScreen.z);',
+  '  vec3 tint = mix(vec3(1.0, 0.88, 0.66), vec3(1.22, 0.54, 0.20), amber);',
+  '  gl_FragColor = vec4(tint * acc * radial * sunScreen.z * sunScreen.w * daylight, 1.0);',
+  '}',
+].join('\n');
+
 const compositeFrag = [
   'uniform sampler2D tScene;',
   'uniform sampler2D tAO;',
   'uniform sampler2D tBloom;',
+  'uniform sampler2D tShaft;',
   'uniform sampler2D tDepth;',
   'uniform vec2 sceneTexel;',
+  'uniform vec2 shaftTexel;',
   'uniform vec4 sunScreen;',
   'uniform float aspect;',
   'uniform float outdoor;',
   'uniform float daylight;',
   'uniform float amber;',
   'uniform float sunPower;',
+  'uniform float shaftPower;',
+  'uniform float exposure;',
   'varying vec2 vUv;',
-  'float ignNoise(vec2 p){',
-  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
+  'vec3 neutralToneMap(vec3 color, float expScale){',
+  '  const float StartCompression = 0.76;',
+  '  const float Desaturation = 0.15;',
+  '  color *= expScale;',
+  '  float x = min(color.r, min(color.g, color.b));',
+  '  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;',
+  '  color -= offset;',
+  '  float peak = max(color.r, max(color.g, color.b));',
+  '  if(peak >= StartCompression){',
+  '    float d = 1.0 - StartCompression;',
+  '    float newPeak = 1.0 - d * d / (peak + d - StartCompression);',
+  '    color *= newPeak / peak;',
+  '    float g = 1.0 - 1.0 / (Desaturation * (peak - newPeak) + 1.0);',
+  '    color = mix(color, vec3(newPeak), g);',
+  '  }',
+  '  return clamp(color, 0.0, 1.0);',
+  '}',
+  'vec3 linearToSRGB(vec3 c){',
+  '  vec3 lo = c * 12.92;',
+  '  vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;',
+  '  return clamp(mix(lo, hi, step(vec3(0.0031308), c)), 0.0, 1.0);',
   '}',
   'void main(){',
   '  vec3 col = texture2D(tScene, vUv).rgb;',
@@ -242,6 +323,8 @@ const compositeFrag = [
   '    col *= mix(mix(aoFloor, 1.0, aoData.r), 1.0, emissiveKeep);',
   '    if(outdoor > 0.5 && sunPower > 0.05){',
   '      col *= mix(mix(0.62, 1.0, aoData.g), 1.0, clamp(luma * 0.28, 0.0, 0.70));',
+  '    }else if(outdoor <= 0.5){',
+  '      col *= mix(0.68, 1.0, aoData.g);',
   '    }',
   '  }',
   '  if(outdoor > 0.5 && sunScreen.z > 0.01 && sunScreen.w > 0.01){',
@@ -260,6 +343,16 @@ const compositeFrag = [
   '      }',
   '    }',
   '  }',
+  '  if(shaftPower > 0.01){',
+  '    vec2 o = shaftTexel * 0.5;',
+  '    vec3 shaft = (',
+  '      texture2D(tShaft, vUv + vec2(-o.x, -o.y)).rgb +',
+  '      texture2D(tShaft, vUv + vec2( o.x, -o.y)).rgb +',
+  '      texture2D(tShaft, vUv + vec2(-o.x,  o.y)).rgb +',
+  '      texture2D(tShaft, vUv + vec2( o.x,  o.y)).rgb',
+  '    ) * 0.25;',
+  '    col += shaft * (0.20 * daylight + 0.36 * amber) * shaftPower;',
+  '  }',
   '  vec3 bloom = texture2D(tBloom, vUv).rgb;',
   '  float bloomGain = outdoor > 0.5 ? (mix(0.30, 0.15, daylight) + amber * 0.09) : 0.20;',
   '  col += bloom * bloomGain;',
@@ -269,10 +362,111 @@ const compositeFrag = [
   '  col = mix(vec3(lumaC), col, 1.0 + 0.045 * (1.0 - sat * sat));',
   '  vec2 vig = vUv * 2.0 - 1.0;',
   '  col *= 1.0 - 0.065 * dot(vig, vig);',
-  '  gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);',
-  '  #include <tonemapping_fragment>',
-  '  #include <colorspace_fragment>',
-  '  gl_FragColor.rgb += (ignNoise(gl_FragCoord.xy) - 0.5) / 255.0;',
+  '  vec3 srgb = linearToSRGB(neutralToneMap(max(col, vec3(0.0)), exposure));',
+  '  float outLuma = dot(srgb, vec3(0.299, 0.587, 0.114));',
+  '  gl_FragColor = vec4(srgb, outLuma);',
+  '}',
+].join('\n');
+
+const fxaaFrag = [
+  'uniform sampler2D tDiffuse;',
+  'uniform vec2 texelSize;',
+  'varying vec2 vUv;',
+  'float ignNoise(vec2 p){',
+  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
+  '}',
+  'void main(){',
+  '  vec4 cM = texture2D(tDiffuse, vUv);',
+  '  vec3 rgbM = cM.rgb;',
+  '  float lumaM = cM.a;',
+  '  float lumaN = texture2D(tDiffuse, vUv + vec2(0.0,  texelSize.y)).a;',
+  '  float lumaS = texture2D(tDiffuse, vUv + vec2(0.0, -texelSize.y)).a;',
+  '  float lumaW = texture2D(tDiffuse, vUv + vec2(-texelSize.x, 0.0)).a;',
+  '  float lumaE = texture2D(tDiffuse, vUv + vec2( texelSize.x, 0.0)).a;',
+  '  float lumaMin = min(lumaM, min(min(lumaN, lumaS), min(lumaW, lumaE)));',
+  '  float lumaMax = max(lumaM, max(max(lumaN, lumaS), max(lumaW, lumaE)));',
+  '  float lumaRange = lumaMax - lumaMin;',
+  '  if(lumaRange < max(0.0312, lumaMax * 0.125)){',
+  '    vec3 dithered = rgbM + (ignNoise(gl_FragCoord.xy) - 0.5) / 255.0;',
+  '    gl_FragColor = vec4(clamp(dithered, 0.0, 1.0), 1.0);',
+  '    return;',
+  '  }',
+  '  float lumaNW = texture2D(tDiffuse, vUv + vec2(-texelSize.x,  texelSize.y)).a;',
+  '  float lumaNE = texture2D(tDiffuse, vUv + vec2( texelSize.x,  texelSize.y)).a;',
+  '  float lumaSW = texture2D(tDiffuse, vUv + vec2(-texelSize.x, -texelSize.y)).a;',
+  '  float lumaSE = texture2D(tDiffuse, vUv + vec2( texelSize.x, -texelSize.y)).a;',
+  '  float lumaDownUp = lumaN + lumaS;',
+  '  float lumaLeftRight = lumaW + lumaE;',
+  '  float lumaLeftCorners = lumaNW + lumaSW;',
+  '  float lumaRightCorners = lumaNE + lumaSE;',
+  '  float lumaUpCorners = lumaNW + lumaNE;',
+  '  float lumaDownCorners = lumaSW + lumaSE;',
+  '  float edgeHorz = abs(-2.0 * lumaW + lumaLeftCorners) + abs(-2.0 * lumaM + lumaDownUp) * 2.0 + abs(-2.0 * lumaE + lumaRightCorners);',
+  '  float edgeVert = abs(-2.0 * lumaN + lumaUpCorners) + abs(-2.0 * lumaM + lumaLeftRight) * 2.0 + abs(-2.0 * lumaS + lumaDownCorners);',
+  '  bool isHorizontal = (edgeHorz >= edgeVert);',
+  '  float luma1 = isHorizontal ? lumaS : lumaW;',
+  '  float luma2 = isHorizontal ? lumaN : lumaE;',
+  '  float gradient1 = luma1 - lumaM;',
+  '  float gradient2 = luma2 - lumaM;',
+  '  bool is1Steepest = abs(gradient1) >= abs(gradient2);',
+  '  float gradientScaled = 0.25 * max(abs(gradient1), abs(gradient2));',
+  '  float stepLength = isHorizontal ? texelSize.y : texelSize.x;',
+  '  float lumaLocalAverage = 0.0;',
+  '  if(is1Steepest){',
+  '    stepLength = -stepLength;',
+  '    lumaLocalAverage = 0.5 * (luma1 + lumaM);',
+  '  }else{',
+  '    lumaLocalAverage = 0.5 * (luma2 + lumaM);',
+  '  }',
+  '  vec2 currentUv = vUv;',
+  '  if(isHorizontal) currentUv.y += stepLength * 0.5;',
+  '  else currentUv.x += stepLength * 0.5;',
+  '  vec2 offset = isHorizontal ? vec2(texelSize.x, 0.0) : vec2(0.0, texelSize.y);',
+  '  vec2 uv1 = currentUv - offset;',
+  '  vec2 uv2 = currentUv + offset;',
+  '  float lumaEnd1 = textureLod(tDiffuse, uv1, 0.0).a - lumaLocalAverage;',
+  '  float lumaEnd2 = textureLod(tDiffuse, uv2, 0.0).a - lumaLocalAverage;',
+  '  bool reached1 = abs(lumaEnd1) >= gradientScaled;',
+  '  bool reached2 = abs(lumaEnd2) >= gradientScaled;',
+  '  bool reachedBoth = reached1 && reached2;',
+  '  if(!reached1) uv1 -= offset;',
+  '  if(!reached2) uv2 += offset;',
+  '  if(!reachedBoth){',
+  '    for(int i = 2; i < 8; i++){',
+  '      float stepQ = i < 4 ? 1.5 : (i < 6 ? 2.0 : 4.0);',
+  '      if(!reached1){',
+  '        lumaEnd1 = textureLod(tDiffuse, uv1, 0.0).a - lumaLocalAverage;',
+  '        reached1 = abs(lumaEnd1) >= gradientScaled;',
+  '        if(!reached1) uv1 -= offset * stepQ;',
+  '      }',
+  '      if(!reached2){',
+  '        lumaEnd2 = textureLod(tDiffuse, uv2, 0.0).a - lumaLocalAverage;',
+  '        reached2 = abs(lumaEnd2) >= gradientScaled;',
+  '        if(!reached2) uv2 += offset * stepQ;',
+  '      }',
+  '      if(reached1 && reached2) break;',
+  '    }',
+  '  }',
+  '  float dist1 = isHorizontal ? (vUv.x - uv1.x) : (vUv.y - uv1.y);',
+  '  float dist2 = isHorizontal ? (uv2.x - vUv.x) : (uv2.y - vUv.y);',
+  '  bool isDir1 = dist1 < dist2;',
+  '  float distMin = min(dist1, dist2);',
+  '  float edgeLen = dist1 + dist2;',
+  '  float pixelOffset = -distMin / max(edgeLen, 1e-6) + 0.5;',
+  '  bool isLumaCenterSmaller = lumaM < lumaLocalAverage;',
+  '  bool correctVariation = ((isDir1 ? lumaEnd1 : lumaEnd2) < 0.0) != isLumaCenterSmaller;',
+  '  float finalOffset = correctVariation ? pixelOffset : 0.0;',
+  '  float lumaAvg = (1.0 / 12.0) * (2.0 * (lumaDownUp + lumaLeftRight) + lumaLeftCorners + lumaRightCorners);',
+  '  float subpixOffset1 = clamp(abs(lumaAvg - lumaM) / lumaRange, 0.0, 1.0);',
+  '  float subpixOffset2 = (-2.0 * subpixOffset1 + 3.0) * subpixOffset1 * subpixOffset1;',
+  '  float subpixOffsetFinal = subpixOffset2 * subpixOffset2 * 0.65;',
+  '  finalOffset = max(finalOffset, subpixOffsetFinal);',
+  '  vec2 finalUv = vUv;',
+  '  if(isHorizontal) finalUv.y += finalOffset * stepLength;',
+  '  else finalUv.x += finalOffset * stepLength;',
+  '  vec3 aaCol = texture2D(tDiffuse, clamp(finalUv, vec2(0.0), vec2(1.0))).rgb;',
+  '  aaCol += (ignNoise(gl_FragCoord.xy) - 0.5) / 255.0;',
+  '  gl_FragColor = vec4(clamp(aaCol, 0.0, 1.0), 1.0);',
   '}',
 ].join('\n');
 
@@ -299,6 +493,8 @@ export class PostFX {
     this.sceneTarget = null;
     this.aoTargetA = null;
     this.aoTargetB = null;
+    this.shaftTarget = null;
+    this.ldrTarget = null;
     this.bloomTargets = [];
 
     this._size = new T.Vector2();
@@ -380,25 +576,56 @@ export class PostFX {
       toneMapped: false,
     });
 
+    this.shaftMat = new T.ShaderMaterial({
+      uniforms: {
+        tDepth: { value: null },
+        sunScreen: { value: new T.Vector4() },
+        aspect: { value: 1.6 },
+        daylight: { value: 1 },
+        amber: { value: 0 },
+      },
+      vertexShader: fullVert,
+      fragmentShader: shaftFrag,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+
     this.compositeMat = new T.ShaderMaterial({
       uniforms: {
         tScene: { value: null },
         tAO: { value: null },
         tBloom: { value: null },
+        tShaft: { value: null },
         tDepth: { value: null },
         sceneTexel: { value: new T.Vector2() },
+        shaftTexel: { value: new T.Vector2() },
         sunScreen: { value: new T.Vector4() },
         aspect: { value: 1.6 },
         outdoor: { value: 1 },
         daylight: { value: 1 },
         amber: { value: 0 },
         sunPower: { value: 1 },
+        shaftPower: { value: 0 },
+        exposure: { value: 1.02 },
       },
       vertexShader: fullVert,
       fragmentShader: compositeFrag,
       depthTest: false,
       depthWrite: false,
-      toneMapped: true,
+      toneMapped: false,
+    });
+
+    this.fxaaMat = new T.ShaderMaterial({
+      uniforms: {
+        tDiffuse: { value: null },
+        texelSize: { value: new T.Vector2() },
+      },
+      vertexShader: fullVert,
+      fragmentShader: fxaaFrag,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
     });
 
     this._quad = new T.Mesh(this._geo, this.compositeMat);
@@ -423,6 +650,14 @@ export class PostFX {
     if (this.aoTargetB) {
       this.aoTargetB.dispose();
       this.aoTargetB = null;
+    }
+    if (this.shaftTarget) {
+      this.shaftTarget.dispose();
+      this.shaftTarget = null;
+    }
+    if (this.ldrTarget) {
+      this.ldrTarget.dispose();
+      this.ldrTarget = null;
     }
     for (const rt of this.bloomTargets) rt.dispose();
     this.bloomTargets.length = 0;
@@ -467,6 +702,27 @@ export class PostFX {
     };
     this.aoTargetA = new T.WebGLRenderTarget(aoW, aoH, aoOpts);
     this.aoTargetB = new T.WebGLRenderTarget(aoW, aoH, aoOpts);
+
+    this.shaftTarget = new T.WebGLRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), {
+      type: T.HalfFloatType,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+      wrapS: T.ClampToEdgeWrapping,
+      wrapT: T.ClampToEdgeWrapping,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
+
+    this.ldrTarget = new T.WebGLRenderTarget(w, h, {
+      type: T.UnsignedByteType,
+      format: T.RGBAFormat,
+      minFilter: T.LinearFilter,
+      magFilter: T.LinearFilter,
+      wrapS: T.ClampToEdgeWrapping,
+      wrapT: T.ClampToEdgeWrapping,
+      depthBuffer: false,
+      stencilBuffer: false,
+    });
 
     let bw = w;
     let bh = h;
@@ -521,7 +777,9 @@ export class PostFX {
     const sunPower = outdoor && daylight > 0.02 ? daylight * elevFactor : 0;
 
     this._invProj.copy(camera.projectionMatrixInverse);
-    if (lightDir) {
+    if (!outdoor) {
+      this._sunViewDir.set(0, 1, 0).transformDirection(camera.matrixWorldInverse).normalize();
+    } else if (lightDir) {
       this._sunViewDir.copy(lightDir).transformDirection(camera.matrixWorldInverse).normalize();
     } else {
       this._sunViewDir.set(0, 0.7, 0.7).normalize();
@@ -585,22 +843,12 @@ export class PostFX {
         this.pass(this.bloomUpMat, dst, false);
       }
 
-      // 5. Final composite (CAS sharpen + AO/contact shadows + sun glare + bloom + tone map + dither)
+      // 5. Compute sun screen position + optional quarter-res volumetric sun shafts
       const compU = this.compositeMat.uniforms;
-      compU.tScene.value = this.sceneTarget.texture;
-      compU.tAO.value = this.aoTargetA.texture;
-      compU.tBloom.value = this.bloomTargets[0].texture;
-      compU.tDepth.value = this.sceneTarget.depthTexture;
-      compU.sceneTexel.value.set(1 / w, 1 / h);
-      compU.aspect.value = w / h;
-      compU.outdoor.value = outdoor;
-      compU.daylight.value = daylight;
-      compU.amber.value = amber;
-      compU.sunPower.value = sunPower;
-
+      let shaftActive = false;
       if (outdoor && sunDir && elevFactor > 0.01) {
         this._sunViewDir.copy(sunDir).transformDirection(camera.matrixWorldInverse).normalize();
-        const frontW = Math.max(0, Math.min(1, (-this._sunViewDir.z - 0.05) / 0.30));
+        const frontW = Math.max(0, Math.min(1, (-this._sunViewDir.z - 0.01) / 0.28));
         if (frontW > 0.01) {
           this._sunWorldPos.copy(camera.position).addScaledVector(sunDir, 4000).project(camera);
           compU.sunScreen.value.set(
@@ -609,6 +857,16 @@ export class PostFX {
             frontW,
             elevFactor
           );
+          if (daylight > 0.02) {
+            const shU = this.shaftMat.uniforms;
+            shU.tDepth.value = this.sceneTarget.depthTexture;
+            shU.sunScreen.value.copy(compU.sunScreen.value);
+            shU.aspect.value = w / h;
+            shU.daylight.value = daylight;
+            shU.amber.value = amber;
+            this.pass(this.shaftMat, this.shaftTarget, true);
+            shaftActive = true;
+          }
         } else {
           compU.sunScreen.value.set(0, 0, 0, 0);
         }
@@ -616,7 +874,29 @@ export class PostFX {
         compU.sunScreen.value.set(0, 0, 0, 0);
       }
 
-      this.pass(this.compositeMat, null, true);
+      // 6. Composite (CAS sharpen + AO/contact shadows + sun glare + shafts + bloom + NeutralToneMapping)
+      compU.tScene.value = this.sceneTarget.texture;
+      compU.tAO.value = this.aoTargetA.texture;
+      compU.tBloom.value = this.bloomTargets[0].texture;
+      compU.tShaft.value = this.shaftTarget.texture;
+      compU.tDepth.value = this.sceneTarget.depthTexture;
+      compU.sceneTexel.value.set(1 / w, 1 / h);
+      compU.shaftTexel.value.set(1 / this.shaftTarget.width, 1 / this.shaftTarget.height);
+      compU.aspect.value = w / h;
+      compU.outdoor.value = outdoor;
+      compU.daylight.value = daylight;
+      compU.amber.value = amber;
+      compU.sunPower.value = sunPower;
+      compU.shaftPower.value = shaftActive ? 1 : 0;
+      compU.exposure.value = r.toneMappingExposure ?? 1.02;
+
+      this.pass(this.compositeMat, this.ldrTarget, true);
+
+      // 7. Post-tonemap FXAA 3.11 Quality + 8-bit IGN dither
+      const fxU = this.fxaaMat.uniforms;
+      fxU.tDiffuse.value = this.ldrTarget.texture;
+      fxU.texelSize.value.set(1 / w, 1 / h);
+      this.pass(this.fxaaMat, null, true);
     } finally {
       r.autoClear = prevAutoClear;
       r.info.autoReset = prevAutoReset;
@@ -630,7 +910,9 @@ export class PostFX {
     this.bloomPrefilterMat.dispose();
     this.bloomDownMat.dispose();
     this.bloomUpMat.dispose();
+    this.shaftMat.dispose();
     this.compositeMat.dispose();
+    this.fxaaMat.dispose();
     this._geo.dispose();
   }
 }

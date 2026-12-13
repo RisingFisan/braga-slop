@@ -89,7 +89,7 @@ export class Interior extends InteriorSpace {
     this.root=new T.Group();
     this.scene.add(this.root);
     const q=this.style,b=new Fittings();
-    this.root.add(floorSurface(this));
+    this.root.add(floorSurface(this,materials));
     architecture(b,this);
     if(this.dig)romanHouse(b,this,materials.main);
     for(const p of this.parts)b.in(p.x,0,p.z,p.a,()=>{

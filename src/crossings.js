@@ -4,6 +4,7 @@ import {ceilingHeight} from './tunnelfit.js';
 import {label,circle} from './architecture.js';
 import {words} from './lettering.js';
 import {TAU,clamp,mix} from './math.js';
+import {liberdadeBridge} from './liberdadeBridge.js';
 
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
 const point=(p,u=0,y=0)=>[p.x+p.rx*u,p.h+y,p.z+p.rz*u];
@@ -319,6 +320,10 @@ export function crossingTile(w,materials,group,tx,tz,lod){
   const b=new Batch();
   for(let s of parts){
     const detail=lod<2;
+    if(s.route.liberdadeDeck){
+      liberdadeBridge(b,w,s,detail);
+      continue;
+    }
     bed(b,w,s,detail);
     if(s.route.road.meta?.[2]==='park')rustic(b,s);
     else if(s.route.tunnel)tunnel(b,w,s,detail);

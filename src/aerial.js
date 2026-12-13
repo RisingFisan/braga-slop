@@ -4,7 +4,7 @@ import {Batch} from './geometry.js';
 import {cellKey,TILE,inCentre} from './world.js';
 import {house} from './houses.js';
 import {MUNICIPAL,MAIO} from './pitches.js';
-import {AERIAL_FOG_GLSL} from './surfaces.js';
+import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from './surfaces.js';
 import {hash,inside,rng,smoothstep,TAU} from './math.js';
 
 const SPAN=TILE*4;
@@ -101,8 +101,12 @@ function treeMaterial(uniforms){
         'transformed*=visibility*airBlend;',
         'vWorldPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;'
       ].join('\n'));
-    shader.fragmentShader=shared+'uniform float daylight;uniform float amber;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+shader.fragmentShader
+    shader.fragmentShader=shared+'uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
+      .replace('#include <lights_fragment_end>',[
+        '#include <lights_fragment_end>',
+        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
+      ].join('\n'))
       .replace('#include <tonemapping_fragment>',[
         '#if defined(USE_FOG) && defined(FOG_EXP2)',
         'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
@@ -272,8 +276,8 @@ function aerialMaterial(tex,uniforms){
         'transformed.y-=2.689*(1.-districtMix);',
         'vWorldPos=transformed;'
       ].join('\n'));
-    shader.fragmentShader=coverageGLSL+shared+'uniform sampler2D streetCover;uniform sampler2D valley;uniform float daylight;uniform float amber;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+shader.fragmentShader
+    shader.fragmentShader=coverageGLSL+shared+'uniform sampler2D streetCover;uniform sampler2D valley;uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
       .replace('#include <map_fragment>',[
         'vec2 tile=coverageUV(worldXZ);',
         'if(texture2D(streetCover,tile).r>.8||districtMix<.016)discard;',
@@ -281,6 +285,10 @@ function aerialMaterial(tex,uniforms){
         'if(diffuseColor.a<.51)discard;',
         'vec3 remote=texture2D(valley,vec2(.5)+worldXZ*vec2(1.,-1.)/18432.).rgb;',
         'diffuseColor.rgb=mix(remote,diffuseColor.rgb,districtMix);'
+      ].join('\n'))
+      .replace('#include <lights_fragment_end>',[
+        '#include <lights_fragment_end>',
+        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
       ].join('\n'))
       .replace('#include <tonemapping_fragment>',[
         '#if defined(USE_FOG) && defined(FOG_EXP2)',
@@ -400,8 +408,8 @@ function facadeMaterial(uniforms){
         'vWorldPos=transformed;',
         'if(cover<.1||(cover>.65&&uv.x>=0.)||(cover>.40&&facade<.5))transformed.y-=1000.;'
       ].join('\n'));
-    shader.fragmentShader=varyings+'uniform float daylight;uniform float amber;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+shader.fragmentShader
+    shader.fragmentShader=varyings+'uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
         'if(vHouse.x>.5){',
@@ -409,19 +417,35 @@ function facadeMaterial(uniforms){
           'vec2 d=abs(fract(grid)-.5);',
           'vec2 aa=clamp(fwidth(grid)*.6,.035,.23);',
           'vec2 pane=1.-smoothstep(vec2(.224,.247)-aa,vec2(.224,.247)+aa,d);',
-          'float window=pane.x*pane.y*smoothstep(.03,.213,vHouse.z);',
+          'vec2 frameOuter=1.-smoothstep(vec2(.298,.322)-aa,vec2(.298,.322)+aa,d);',
+          'float floorMask=smoothstep(.03,.213,vHouse.z);',
+          'float window=pane.x*pane.y*floorMask;',
+          'float surround=max(0.,frameOuter.x*frameOuter.y-pane.x*pane.y)*floorMask;',
+          'float mullion=(1.-smoothstep(.022,.022+aa.x,d.x))*window;',
+          'float stringCourse=(1.-smoothstep(.035,.035+aa.y,abs(fract(grid.y+.5)-.5)))*floorMask;',
+          'float glass=max(0.,window-mullion*.85);',
           'float light=fract(dot(floor(grid),vec2(.427,.395)));',
-          'diffuseColor.rgb*=1.-window*(.61+.214*light);',
+          'diffuseColor.rgb*=mix(1.,1.12,surround);',
+          'diffuseColor.rgb*=1.-stringCourse*.09;',
+          'diffuseColor.rgb*=1.-glass*(.63+.214*light);',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.84,.76),mullion*.42);',
           'diffuseColor.rgb*=.72+.28*smoothstep(-.45,1.9,vHouse.z);',
           '#if NUM_DIR_LIGHTS > 0',
           'float night=1.-smoothstep(.15,1.34,directionalLights[0].color.r);',
-          'totalEmissiveRadiance+=vec3(.12,.22,.34)*window*(1.-night)*.65;',
+          'vec3 winDayCol=mix(vec3(.14,.26,.42),vec3(.88,.48,.24),amber);',
+          'totalEmissiveRadiance+=winDayCol*glass*(1.-night)*.65;',
           'vec3 winTone=mix(vec3(.88,.45,.14),vec3(1.12,.72,.30),fract(light*5.3));',
-          'totalEmissiveRadiance+=winTone*window*night*step(.692,light)*.85;',
+          'totalEmissiveRadiance+=winTone*glass*night*step(.692,light)*.85;',
           '#endif',
         '}else if(vHouse.y>2.5&&vHouse.y<3.5){',
-          'diffuseColor.rgb*=vec3(.499,.453,.464);',
+          'float tileFade=1.-smoothstep(.15,.75,length(fwidth(vWorldPos.xz)));',
+          'float tileRipple=sin(vWorldPos.x*6.4+vWorldPos.z*6.4)*.5+.5;',
+          'diffuseColor.rgb*=vec3(.499,.453,.464)*(1.+.05*(tileRipple-.5)*tileFade);',
         '}'
+      ].join('\n'))
+      .replace('#include <lights_fragment_end>',[
+        '#include <lights_fragment_end>',
+        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
       ].join('\n'))
       .replace('#include <tonemapping_fragment>',[
         '#if defined(USE_FOG) && defined(FOG_EXP2)',
@@ -558,17 +582,17 @@ export class Aerial {
     this.waterMaterial=null;
   }
   request(x,z,low,compact,agl,view){
-    const mid=compact?841:low?978:1154,farRange=compact?1564:low?1848:2177;
+    const mid=compact?841:low?978:1560,farRange=compact?1564:low?1848:3200;
     // A small ring of the same districts backs the far ends of avenues
     // and descending hills. On takeoff it expands instead of popping in.
     const altitude=Math.max(agl,view?this.w.height(x,z)-24:0);
     const rise=view?smoothstep(9,77,altitude):1;
-    const nearby=compact?382:low?556:742;
+    const nearby=compact?382:low?556:1040;
     const range=nearby+(farRange-nearby)*rise;
     const overview=!view||rise>.085;
     this.flying=agl>7;
     this.quality=compact?0:low?1:2;
-    this.roofRange=compact?548:low?631:753;
+    this.roofRange=compact?548:low?631:1080;
     this.uniforms.airBlend.value=view?1:smoothstep(8,38,agl);
     this.uniforms.airRange.value.set(x,z,compact?81:low?145:270,range);
     const keep=new Set(),pending=[],features=new Set();
@@ -625,9 +649,9 @@ export class Aerial {
       if(t.forest){t.forest.removeFromParent();t.forest.dispose()}
       this.tiles.delete(id);
     }
-    this.res=compact?184:low?200:216;
-    this.coarse=compact?99:low?112:124;
-    this.fine=compact?480:low?512:576;
+    this.res=compact?184:low?200:256;
+    this.coarse=compact?99:low?112:144;
+    this.fine=compact?480:low?512:768;
     this.pending=pending.sort((a,b)=>b.d-a.d);
   }
   mark(data,tiles){

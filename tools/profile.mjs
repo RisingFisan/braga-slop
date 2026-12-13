@@ -57,7 +57,7 @@ const summarize=samples=>{
   return {
     samples:samples.length,
     fps:dt.length?+(1000/mean(dt)).toFixed(1):null,
-    frameMs:{p50:pct(dt,.5),p95:pct(dt,.95),max:pct(dt,1)},
+    frameMs:{mean:mean(dt),p50:pct(dt,.5),p95:pct(dt,.95),p99:pct(dt,.99),max:pct(dt,1)},
     calls:{p50:pct(calls,.5),p95:pct(calls,.95),max:Math.max(0,...calls)},
     triangles:{p50:pct(tris,.5),p95:pct(tris,.95),max:Math.max(0,...tris)},
     heapMB:{start:+(samples[0]?.heap/1048576||0).toFixed(1),end:+(samples.at(-1)?.heap/1048576||0).toFixed(1)},
@@ -159,6 +159,7 @@ async function readStartup(page,htmlPath){
   const game=await page.evaluate(()=>({
     start:+debugGame.start.toFixed(1),
     frames:debugGame.frames,
+    programs:debugGame.renderer.info.programs.length,
     heapMB:performance.memory?+(performance.memory.usedJSHeapSize/1048576).toFixed(1):null,
     perf:window.__perf,
     renderer:(()=>{
@@ -302,16 +303,18 @@ try{
     const set=async o=>page.evaluate(o=>{
       const g=debugGame,s=g.atmo.sun.shadow;
       g.data.shadows=o.shadows;g.data.effects=o.effects;g.data.renderScale=o.scale;g.applyGraphics();
-      if(o.freeze){s.autoUpdate=false;s.needsUpdate=false}
+      if(o.people!==undefined)for(const p of g.traffic.people)
+        p.root.traverse(v=>{if(v.isMesh)v.castShadow=o.people});
       if(o.throttle){s.autoUpdate=false;s.needsUpdate=true}
     },o);
     const conditions=[
-      {name:'high',o:{shadows:true,effects:true,scale:1}},
-      {name:'shadows frozen (throttled)',o:{shadows:true,effects:true,scale:1,throttle:true}},
-      {name:'no shadows',o:{shadows:false,effects:true,scale:1}},
-      {name:'high again',o:{shadows:true,effects:true,scale:1}},
-      {name:'half resolution',o:{shadows:true,effects:true,scale:.5}},
-      {name:'no effects',o:{shadows:true,effects:false,scale:1}},
+      {name:'high',o:{shadows:true,effects:true,scale:1,people:true}},
+      {name:'pedestrians cast no shadows',o:{shadows:true,effects:true,scale:1,people:false}},
+      {name:'shadows at 5 Hz',o:{shadows:true,effects:true,scale:1,people:true,throttle:true}},
+      {name:'pedestrians off + shadows at 5 Hz',o:{shadows:true,effects:true,scale:1,people:false,throttle:true}},
+      {name:'high again',o:{shadows:true,effects:true,scale:1,people:true}},
+      {name:'half resolution',o:{shadows:true,effects:true,scale:.5,people:true}},
+      {name:'no effects',o:{shadows:true,effects:false,scale:1,people:true}},
     ];
     for(const c of conditions){
       await page.evaluate(()=>{const g=debugGame;g.jobs.start(null);g.jumpTo(g.byId.arco||g.places[0])});
@@ -319,6 +322,7 @@ try{
       // Re-apply the full High state first so a previous condition cannot leak
       // into this one, then apply the switch under test.
       await page.evaluate(()=>{const g=debugGame;g.data.shadows=true;g.data.effects=true;g.data.renderScale=1;g.applyGraphics();
+        for(const p of g.traffic.people)p.root.traverse(o=>{if(o.isMesh)o.castShadow=true});
         const s=g.atmo.sun.shadow;s.autoUpdate=true;s.needsUpdate=true});
       await page.waitForTimeout(300);
       await set(c.o);
@@ -329,7 +333,8 @@ try{
       await page.waitForTimeout(seconds*1000);
       if(!flag('still')){await page.keyboard.up('w');await page.keyboard.up('Shift')}
       const s=(await stopFrames(page)).slice(Math.ceil(seconds*1000/16/4));
-      report.ablate.push({name:c.name,...summarize(s),
+      const programs=await page.evaluate(()=>debugGame.renderer.info.programs.length);
+      report.ablate.push({name:c.name,programs,...summarize(s),
         cpuMs:{p50:pct(s.map(x=>x.cpu),.5),p95:pct(s.map(x=>x.cpu),.95)}});
     }
     await page.close();
@@ -395,9 +400,9 @@ const lines=[
 ];
 if(report.ablate){
   lines.push('','## Ablation (one graphics switch at a time)','',
-    '| Condition | frame p50 | frame p95 | CPU p50 | CPU p95 | calls p50 | triangles p50 |',
-    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
-    ...report.ablate.map(a=>`| ${a.name} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.cpuMs.p50} | ${a.cpuMs.p95} | ${a.calls.p50} | ${a.triangles.p50} |`));
+    '| Condition | mean | p50 | p95 | p99 | CPU p50 | calls p50 | triangles p50 | programs |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...report.ablate.map(a=>`| ${a.name} | ${a.frameMs.mean} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.frameMs.p99} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} | ${a.programs} |`));
 }
 if(report.bootCpu){
   lines.push('',`## CPU self time during startup (unminified build, ${report.bootSampledMs} ms sampled)`,'',

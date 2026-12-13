@@ -3,6 +3,7 @@ import {clamp,mix,smoothstep,distance,dist2,heading,angDif,dSegment2} from './ma
 import {connectLowerTurns,groundPassages} from './portalclearance.js';
 import {fitTunnels,isCovered} from './tunnelfit.js';
 import {connectFerreiros} from './stationways.js';
+import {fitLiberdadeBridge,liberdadeDeck} from './liberdadeBridge.js';
 import {Passage,coordinate,VIA,FEEDERS,viaIds,highway,put} from './passage.js';
 const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
 const tile=(x,z)=>Math.floor(x/96)*8192+Math.floor(z/96);
@@ -112,6 +113,7 @@ export class Structures{
         }
       }
     }
+    fitLiberdadeBridge(this.byOsm);
     for(const route of this.routes){
       route.links=new Set([...route.startLinks,...route.endLinks].map(r=>r.passage).filter(id=>id!==undefined));
       if(route.via)for(const id of viaIds)if(this.byOsm.has(id))route.links.add(this.byOsm.get(id).id);
@@ -249,19 +251,24 @@ export class Structures{
   }
   // With no assigned route choose the surface a pedestrian could see from
   // above. Subterranean traffic is only reached via a ramp or prior level.
-  visible(x,z){
+  visible(x,z,deck=liberdadeDeck(x,z)){
     let best=null,score=Infinity;
     for(const s of this.at(x,z)||[]){
       if(s.bore||s.route.rail)continue;
+      if(deck&&!s.route.liberdadeDeck)continue;
       const d=dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z);
-      if(d>=score||d>Math.max(s.a.half,s.b.half)**2)continue;
+      if(d>=score||!deck&&d>Math.max(s.a.half,s.b.half)**2)continue;
       const q=sample(s,x,z);
-      if(q.margin>.18||q.dist>q.width)continue;
+      if(!deck&&(q.margin>.18||q.dist>q.width))continue;
       if(q.delta>1.44&&!this.w.hydro.at(x,z)){
         const road=this.w.nearestRoad(x,z,{limit:8});
         if(road&&road.road.passage!==s.route.id&&road.dist<q.dist+.1)continue;
       }
       score=d;best=q;
+    }
+    if(deck&&best){
+      best.delta=deck.delta;
+      best.y=this.w.height(x,z)+deck.delta;
     }
     return best;
   }
@@ -309,6 +316,13 @@ export class Structures{
   move(p,x,z,r,dir){
     const list=this.at(x,z),prior=this.routes[p.level],car=dir!==undefined;
     if(!list)return {x,z,level:null};
+    if(!car&&!prior?.tunnel){
+      const deck=liberdadeDeck(x,z,r);
+      if(deck){
+        const q=this.visible(deck.x,deck.z,deck);
+        if(q)return {...deck,level:q.route.id,y:q.y,q};
+      }
+    }
     let q=prior?this.pick(x,z,prior.id,3.8,true):null;
     if(q&&Math.abs(q.delta)<.38&&q.route.road.flags&1&&car&&Math.cos(q.dir-dir)<0){
       // At a split into opposing one-way decks, attach to the arm that

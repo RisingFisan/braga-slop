@@ -26,6 +26,25 @@ On a touchscreen use the left pad to move, swipe across the city to turn and tap
 
 The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, open **Esc → Settings** and use the **Graphics** section to choose **Low** or **Balanced**, or adjust world detail, render resolution, shadows and lighting effects individually. Street activity is in the same section and can be reduced separately.
 
+### Controller
+
+Connect a standard gamepad and press a button with the game focused. The prompts switch automatically. Labels use the Xbox layout (A bottom, B right, X left, Y top).
+
+| Action | Controller |
+| --- | --- |
+| Move or steer, look around, change camera | Left stick, right stick, click right stick |
+| Sprint, jump, interact, enter or exit | Hold RT, A, X, Y |
+| Drive or ride | RT accelerates, LT brakes or reverses, A handbrakes, RB pedals faster |
+| Vehicle extras | Click left stick for horn, B to look back, D-pad up for lights, right for bus doors |
+| Personal flight | D-pad up to take off or land, A to climb, B to descend, RT to boost |
+| Helicopter | Left stick to move and turn, RT to climb, A to descend, LB/RB to slide |
+| Map, jobs, postcard, pause | View, D-pad down, D-pad left, Menu |
+| Menus | LB/RB switch tabs, D-pad or left stick moves selection, A selects, B resumes, right stick scrolls. Left/right adjust sliders. |
+
+On supported controllers and browsers, vibration is on by default for jumps, landings, vehicle entry, hard braking, collisions and job completion. **Settings → Controller vibration** turns feedback on or off.
+
+For a wired PS5 DualSense without browser rumble, open the game in desktop Chrome or Edge. Click **Settings → Connect DualSense USB** with the mouse and select **DualSense Wireless Controller** in the browser picker. Repeat after reloading the game. This uses WebHID for vibration only.
+
 ## Map symbols
 
 Choose **Map key** in the top left of the city map to see the symbols for places and jobs. The minimap, city map and search results use the same symbols for places. Look for a tree for parks, a mortarboard for schools, a cross for the hospital and a train for stations. A small mint check marks destinations you have visited. In crowded areas, zoom in to see the individual icons or select a place by name.
@@ -42,13 +61,14 @@ Open **Esc → Settings → Cheats**. Changes apply to the current local game.
 
 ## Things to try
 
+- Press **M** and search for **Avenida da Liberdade**. Follow the flower beds past Theatro Circo, then explore the shopfronts and balconies beyond Avenida João XXI down to the Rio Este. Search for **Forum Braga** to see the timber-screened entrance and the blue sculpture across the square from **IPCA**.
 - In **M → Streets**, the five featured streets come first. Follow Avenida Imaculada Conceição west through the underpass at Praça dos Santos da Cunha, continue down Rua Cidade do Porto, then take the train at Ferreiros. Try the contrasting shop arcades along Rua Nova de Santa Cruz, the apartments and school at Rua Irmãos Sousa, and the quieter Rua do Sol Nascente. Search also recognises Rua Irmãos de Sousa and Rua Sol Nascente.
 - Choose a vehicle at **G**, including cars, a van, a motorcycle, a bicycle, an electric kick scooter, a helicopter and a minibus. The garage can find enough space for the selected vehicle. Some cars are bought with game earnings. For fuel or charging, find a station on the map, stop beside a pump and press E.
 - Visit the markets and cafés, order something, or collect a delivery from the counter. Shopping centres can have several tenants at the same entrance. Choose a tenant, walk to its counter and press E. At fast-food restaurants you can also press E at either self-order screen near the entrance.
 - Check in at a hotel reception and choose one of three rooms. Walk to its numbered door, then press E by the bed to set the time. At a gym, walk up to the treadmill, bike, rowing machine or press. Use E to start. Change pace with W and S, tap E for reps, or hold Space for continuous effort. F steps away.
 - Board the train between Braga and Ferreiros, take the Bom Jesus funicular in either direction, swim at Parque da Ponte, explore the river beach at Prado, or take a postcard with P. The last twelve postcard previews are in Settings.
 - Try **The university bus** for eight stops along TUB line 43. Stop on the correct side facing the direction of travel and press E or O. Wait for boarding before accelerating. **Along the Este** follows the cycle route. **Braga from the air** ends at the hospital helipad. **Two grounds, two goals** uses A and D to aim and E to shoot.
-- The [landmark and job guide](LANDMARKS.md) lists all 102 destinations and 18 jobs. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
+- The [landmark and job guide](LANDMARKS.md) lists all 105 destinations and 18 jobs. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
 
 ## Saves and scope
 

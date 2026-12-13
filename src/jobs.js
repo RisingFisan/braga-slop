@@ -13,7 +13,7 @@ import {MODELS,gentleRide} from './vehicles.js';
 const included=MODELS.flatMap((m,i)=>m.price===0?[i]:[]);
 export const SAVE_KEY='braga.openCity.1';
 export function profile(store,compact=false){
-  const fresh={version:1,cash:0,runSpeed:1,done:{},best:{},visits:[],active:'courier',stage:0,elapsed:0,lapDistance:0,
+  const fresh={version:1,cash:0,runSpeed:1,vibration:true,done:{},best:{},visits:[],active:'courier',stage:0,elapsed:0,lapDistance:0,
     venues:[],refreshments:0,energy:0,order:null,hotel:null,stays:0,sets:{},tanks:{},refills:0,cars:[...included],model:0,paint:0,muted:false,...graphicsDefaults(compact),traffic:true,clock:946,cycle:true,pins:true,km:0,language:'en',mouseLook:true,sensitivity:1};
   try{
     const s=JSON.parse(store?.getItem(SAVE_KEY));
@@ -27,6 +27,7 @@ export function profile(store,compact=false){
       if(!p.cars.includes(p.model))p.model=0;
       if(p.language!=='pt')p.language='en';
       p.mouseLook=p.mouseLook!==false;
+      p.vibration=p.vibration!==false;
       p.low=p.low===true;
       p.shadows=s.shadows!==false;
       // Older saves used "low" alone to switch lighting effects off. Keep

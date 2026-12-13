@@ -8,6 +8,7 @@ export function setFlying(d,enabled,position){
   if(enabled&&(d.driving||d.ride))return false;
   if(!!d.flying===enabled)return true;
   if(enabled){
+    if(d.seated)d.stand();
     const x=position?.x??p.x,z=position?.z??p.z;
     const min=flightFloor(w,x,z)+.46;
     const y=Number.isFinite(position?.y)?position.y:Math.max(p.y+d.jump+2.6,min);

@@ -18,7 +18,7 @@ export function toggleFlight(g){
   g.hud.refresh();g.follow(true);
   g.save();
   if(!g.hud.screen)g.say('cheats',d.flying?'Flying mode':'Back on foot',
-    d.flying?(g.input.touch?'Hold Up to climb. Tap Land to return.':'Space to climb · Q to descend · Y to land'):'');
+    d.flying?(g.input.usingController?'A to climb · B to descend · ↑ to land':g.input.touch?'Hold Up to climb. Tap Land to return.':'Space to climb · Q to descend · Y to land'):'');
 }
 
 export function showCheats(h,action){

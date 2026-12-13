@@ -192,8 +192,8 @@ export class WaterView{
     if(game.data.low||game.software){u.planeY.value=-9000;return}
     const x=Math.floor(viewer.x/96),z=Math.floor(viewer.z/96);
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-    let closest=96**2,level=null;
-    for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
+    let closest=180**2,level=null;
+    for(let i=x-2;i<=x+2;i++)for(let j=z-2;j<=z+2;j++){
       const areas=w.hydro.cell(i,j);
       if(!areas)continue;
       for(let a of areas){
@@ -218,7 +218,7 @@ export class WaterView{
     if(!this.buffer){
       const gl=renderer.getContext?.();
       const hf=!!(renderer.capabilities?.isWebGL2&&(gl?.getExtension?.('EXT_color_buffer_float')||gl?.getExtension?.('EXT_color_buffer_half_float')));
-      this.buffer=new T.WebGLRenderTarget(800,480,hf?{type:T.HalfFloatType}:undefined);
+      this.buffer=new T.WebGLRenderTarget(1024,640,hf?{type:T.HalfFloatType}:undefined);
       this.buffer.texture.name='Braga water reflections';u.reflectionMap.value=this.buffer.texture;
     }
     const mirror=this.cam;
@@ -239,8 +239,9 @@ export class WaterView{
     E[2]=clip.x;E[6]=clip.y;E[10]=clip.z+1-.000016;E[14]=clip.w;
     mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
     const shadow=renderer.shadowMap.autoUpdate,sun=game.atmo.sun.shadow,need=sun.needsUpdate;
+    const sunFar=game.atmo.sunFar?.shadow,needFar=sunFar?.needsUpdate;
     const old=renderer.getRenderTarget(),sky=game.atmo.sky;
-    renderer.shadowMap.autoUpdate=false;sun.needsUpdate=false;
+    renderer.shadowMap.autoUpdate=false;sun.needsUpdate=false;if(sunFar)sunFar.needsUpdate=false;
     const marked=game.markers.group.visible,guide=game.guide.mesh.visible;
     game.markers.group.visible=false;game.guide.mesh.visible=false;
     sky.position.copy(mirror.position);
@@ -249,7 +250,7 @@ export class WaterView{
     }finally{
       renderer.setRenderTarget(old);sky.position.copy(viewer);
       game.markers.group.visible=marked;game.guide.mesh.visible=guide;
-      renderer.shadowMap.autoUpdate=shadow;sun.needsUpdate=need;
+      renderer.shadowMap.autoUpdate=shadow;sun.needsUpdate=need;if(sunFar)sunFar.needsUpdate=needFar;
     }
   }
 }

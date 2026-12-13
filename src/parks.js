@@ -140,7 +140,10 @@ function avenida(b,w){
     });
     bed(b,pts,Math.floor(x*19),choose(r,shrubs),.423,.245,w.height(x,z));
     for(let s of both){
-      const X=x+s*.313*W;
+      // The lawn beside McDonald's narrows at its eastern end. Keep
+      // the tree and bench back from the curved glass dining room.
+      const inset=x>230&&x<231&&s>0?3.72:0;
+      const X=x+s*.313*W-inset;
       let Z=z+(z<-165?-1.927:1.04);
       planted(b,w,X,Z,Math.floor(43*X));
       bench(b,X+1.231,w.height(X+1.231,Z-3.023*s),Z-3.023*s,.081);

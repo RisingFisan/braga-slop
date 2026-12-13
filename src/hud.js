@@ -18,7 +18,8 @@ const $=s=>document.querySelector(s);
 const fill=(node,text)=>{if(node.textContent!==text)node.textContent=text};
 const btn=(a,ic,title,key='')=>'<button type="button" class="iconBtn" data-action="'+a+'" aria-label="'+title+'" title="'+title+(key?' ('+key+')':'')+'">'+icon(ic)+'</button>';
 const action=(a,s,ic,primary=false)=>'<button class="action'+(primary?' strong':'')+'" data-action="'+a+'">'+icon(ic,17)+s+'</button>';
-const labelled=(key,tag,cmd='')=>'<button class="hint" data-action="'+cmd+'"><kbd>'+key+'</kbd>'+tag+'</button>';
+const padKeys={E:'X',F:'Y',Space:'A',Q:'B',Y:'↑',C:'R3',P:'←',M:'View',J:'↓',O:'→',
+  'W / S':'LS','A / D':'LS','Q / E':'LB / RB'};
 const cash=n=>money(n);
 
 
@@ -105,6 +106,16 @@ export class HUD{
   }
   renderHints(){
     let d=this.game.driver,v=d.driving,c=this.el;
+    const road=v&&!d.car.spec.flight;
+    const labelled=(key,tag,cmd='')=>{
+      if(this.game.input.usingController){
+        if(key==='WASD')key=road?'LS + RT / LT':'LS';
+        else if(key==='Shift')key=road?'RB':'RT';
+        else if(key==='?'){key='Menu';tag='Settings';cmd='pause'}
+        else key=padKeys[key]||key;
+      }
+      return '<button class="hint" data-action="'+cmd+'"><kbd>'+key+'</kbd>'+tag+'</button>';
+    };
     this.wasDriving=v;this.wasFlying=d.flying;
     c.touchBtns.classList.toggle('pilot',d.flying||v&&!!d.car.spec.flight);
     c.dial.classList.toggle('flight',d.flying||v&&!!d.car.spec.flight);
@@ -218,8 +229,9 @@ export class HUD{
     if(driver.flying){c.interact.hidden=true;return}
     if(visit.active){label=visit.prompt||'';key='E'}
     else if(this.game.football.active){
-      if(this.game.football.elapsed<0){label=this.game.input.touch?'Aim with the pad':'Aim with A / D  ·  Shoot';key='E'}
-    }else if(driver.driving&&driver.car.boardTime>0){label='Boarding passengers'}
+      if(this.game.football.elapsed<0){label=this.game.input.touch||this.game.input.usingController?'Aim with the pad':'Aim with A / D  ·  Shoot';key='E'}
+    }else if(driver.seated){key='E';label='Stand up'}
+    else if(driver.driving&&driver.car.boardTime>0){label='Boarding passengers'}
     else if(jobs.racing){label='';}
     else if(driver.ride){
       label='Skip ride';key='E';
@@ -237,11 +249,13 @@ export class HUD{
       key='E';label=this.game.train.nearby(this.game)==='station'?'Train to Braga':'Train to Ferreiros';
     }else if(this.game.fuel.nearby()){key='E';label=this.game.fuel.prompt}
     else if(visit.near){key='E';label=visit.prompt}
+    else if(driver.nearbyBench){key='E';label='Sit on bench'}
     else if(v){
       car=v;key='F';label='Enter vehicle';
     }
     if(car?.spec?.kind&&label==='Enter vehicle')label=this.lang.text(car.spec.flight?'Fly':car.spec.bus?'Drive':'Ride')+' · '+car.spec.name;
     const node=c.interact;
+    if(this.game.input.usingController)key=padKeys[key]||key;
     node.hidden=!label;
     let cache=key+label;
     if(cache!==this.lastText){
@@ -406,6 +420,7 @@ export class HUD{
       '<button aria-label="'+s+'" title="'+s+'" data-action="'+(key==='pause'?'options':key)+'" class="'+(key===screen?'chosen':'')+'">'+icon(i,18)+'<span>'+s+'</span></button>').join('');
     c.mapPane.hidden=screen!=='map';c.subPane.hidden=screen==='map';
     c.footer.innerHTML='<span>'+icon('pin',15)+esc(district(driver.position.x,driver.position.z,this.game.w))+' &nbsp; · &nbsp; Braga, Portugal</span><span class="wallet">'+cash(data.cash)+'</span><span class="footResume"><kbd>Esc</kbd> Resume</span>';
+    if(this.game.input.usingController)c.footer.querySelector('kbd').textContent='B';
     this.lang.apply(c.tabs,c.footer);
     c.subPane.className=screen+'Pane';
     if(screen==='tenant'){this.game.visits.doorway();return}
@@ -480,6 +495,8 @@ export class HUD{
   }
   showHelp(){
     const list=[
+      ['Controller',[['LS / RS','Move or steer / look around'],['A','Jump, handbrake or descend in a helicopter'],['X / Y','Interact / enter or exit'],['RT','Sprint, boost or climb in a helicopter'],['RT / LT','Accelerate, brake and reverse'],['RB','Pedal faster on a bicycle'],['LB / RB','Slide left or right'],['↑','Personal flight or headlights'],['A / B','Climb or descend in flying mode'],['L3 / R3','Horn / cycle camera'],['B','Look behind you'],['← / →','Postcard / bus doors'],['View / ↓','City map or jobs'],['Menu','Pause or resume']]],
+      ['Controller menus',[['D-pad / LS','Move selection'],['A / B','Select / resume'],['LB / RB','Switch tabs'],['RS','Scroll']]],
       ['On foot',[['W A S D','Move relative to the camera'],['Shift','Sprint'],['Space','Jump'],['A / D · E','Aim and shoot a penalty. F steps away.'],['F','Enter a nearby stopped vehicle'],['E','Interact, deliver, take a photo or board a train']]],
       ['Driving',[['W / S','Accelerate, brake and reverse'],['A / D','Steer'],['Space','Handbrake'],['F','Park and exit'],['H','Sound the horn'],['O','Open or close bus doors'],['L','Toggle headlights'],['X','Look behind you'],['R','Return to the nearest road']]],
       ['Two wheels',[['G','Choose a motorcycle, bicycle or scooter'],['W / S','Ride forward, brake and roll back'],['Shift','Pedal faster on a bicycle'],['F','Mount or dismount']]],
@@ -503,7 +520,10 @@ export class HUD{
     const note=software?'Software rendering keeps shadows and lighting effects off.':postSupported?'':'Lighting effects are unavailable on this device.';
     this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">'+icon('pause',16)+' Paused</div><h2>Take a break</h2><div class="optionsGrid"><div><h3>Game</h3>'+
       '<button class="setting" data-action="language"><span>Language</span><b>'+(this.lang.pt?'Português':'English')+' '+icon('chevron',13)+'</b></button>'+
-      toggle('sound','Sound',!data.muted)+toggle('mouseLook','Mouse look',data.mouseLook)+
+      toggle('sound','Sound',!data.muted)+toggle('vibration','Controller vibration',data.vibration)+
+      (data.vibration?'<button class="setting" data-action="connectUSB"><span>Connect DualSense USB</span><b>'+icon('chevron',13)+'</b></button>'+
+        '<p id="rumbleStatus" role="status" hidden></p>':'')+
+      toggle('mouseLook','Mouse look',data.mouseLook)+
       '<button class="setting" data-action="sensitivity"><span>Mouse sensitivity</span><b>'+Math.round(data.sensitivity*100)+'% '+icon('chevron',13)+'</b></button>'+
       toggle('pins','Route guidance',data.pins)+toggle('cycle','Time of day cycle',data.cycle)+
       '<button class="setting" data-action="clock"><span>Set time of day</span><b>'+clockText(data.clock)+' '+icon('chevron',13)+'</b></button></div><div><h3>Quick actions</h3><div class="quick">'+

@@ -1,11 +1,12 @@
 import {S} from './surfaces.js';
 import {tint} from './geometry.js';
 import {flag,balcony,sign} from './houses.js';
-import {classicLamp,orangeTree,parasol,bollard,bench,planter} from './props.js';
+import {classicLamp,parasol,bollard,bench,planter} from './props.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from './math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from './architecture.js';
 import {label,plaque} from './architecture.js';
-import {curtain,glass,metal,black,umber,concrete} from './modernkit.js';
+import {curtain,glass,metal,black,concrete} from './modernkit.js';
+import {registerForum} from './forum.js';
 
 function station(b,w){
   const y=w.height(-756,124);
@@ -149,32 +150,6 @@ function gnration(b,w) {
     for(let i of both)planter(b,i*6.452,0,2.764,45,1.013);
   });
 }
-function forum(b,w){
-  b.in(224.8,w.height(224,906),906.24,2.873,()=>{
-    // Deep white concrete portal around a wood-screened foyer.
-    b.box(0,5.221,-4.47,68.12,14.72,10.56,chalk,S.stucco);
-    curtain(b,0,-1.7,.89,65.48,7.97,42,3,metal);
-    b.box(0,8.29,.94,65.87,8.21,1.4,umber);
-    b.box(0,12.553,4.141,68.669,.621,20.07,0xfffcf4);
-    for(let s of both){
-      b.box(s*33.53,5.443,5.18,1.15,14.2,17.984,concrete);
-      b.box(s*16.156,5.322,4.466,.872,14.17,20.74,chalk);
-      b.box(s*17.335,3.474,6.884,30.73,.66,9.662,0xf4f3ea);
-      for(let i=0;i<39;i++)b.box(s*(16.95+i*.404),8.108,11.967,.28,8.327,.62,tint(umber,1+.07*(i%3)));
-      for(let k=0;k<=9;k++)b.box((k+1)*1.46*s,8.204,1.805,.188,7.99,.336,0xbe8053);
-    }
-    b.box(0,5.574,3.8,31.414,.182,5.785,0x675e55);
-    label(b,0,6.934,2.19,21.224,2.32,8);
-    for(let j=0;j<31;j++)b.box(j*2.081-31.2,12.16,7.694,.13,.289,12.293,concrete);
-    for(let i=-2;i<=2;i++)b.box(i*4.204,2.207,1.511,.226,5.4,.51,metal);
-  });
-  for(let i=0;i<6;i++) {
-    let x=199+9*i,z=891-2.7*i;
-    if(i===3||i===4)continue;
-    planter(b,x,w.height(x,z),z,71+i,1.161);
-    orangeTree(b,x+1,w.height(x+1,z+2),z+2,71+i,.951);
-  }
-}
 function caranda(b,w) {
   b.in(770.17,w.height(770,412),412.19,.6738,()=>{
     b.box(0,1.63,-38.39,25.05,6.319,76.66,concrete,S.stucco);
@@ -258,13 +233,12 @@ function airfield(b,w) {
 }
 export function registerModern(w,site,remove,dress){
   remove(570465035,267328255,1289182495,14291979,507427837,507427836);
-  for(let [id,h,f,c] of [[16344195,11.79,2,0xe0d5c9],[19915703,11.77,2,concrete]]){
-    dress(id,h,f,c,S.stucco,{modern:true});w.byId.get(id).roof=false;
-  }
+  dress(16344195,11.79,2,0xe0d5c9,S.stucco,{modern:true});
+  w.byId.get(16344195).roof=false;
   site(-774,169,490,station);
   site(-219,-471,342,market);
   site(-108,-366,282,gnration);
-  site(225,906,389,forum);
+  registerForum(w,site);
   site(795,390,368,caranda);
   site(-1535,-4107,542,airfield);
 }

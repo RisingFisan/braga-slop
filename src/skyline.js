@@ -2,7 +2,7 @@ import * as T from 'three';
 import {Batch} from './geometry.js';
 import {TILE} from './world.js';
 import {Aerial,coverageTexture,coverageIndex,coverageGLSL} from './aerial.js';
-import {AERIAL_FOG_GLSL} from './surfaces.js';
+import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from './surfaces.js';
 import {dist2,clamp,smoothstep} from './math.js';
 
 function blockModel(pitched){
@@ -64,6 +64,7 @@ function skylineMaterial(coverage,uniforms,lights){
       sunDirection:lights?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
       daylight:lights?.daylight||{value:1},
       amber:lights?.amber||{value:0},
+      gameTime:lights?.gameTime||{value:0},
       outdoor:lights?.outdoor||{value:1},
     });
     const varyings='varying vec4 vFace; varying vec2 vBlock; varying vec3 vWorldPos;\n';
@@ -86,8 +87,8 @@ function skylineMaterial(coverage,uniforms,lights){
         'if(street>.003||farScale<.001)transformed.y-=1000.;',
         'vWorldPos=(instanceMatrix*vec4(transformed,1.)).xyz;'
       ].join('\n'));
-    shader.fragmentShader=varyings+'uniform float daylight; uniform float amber; uniform float outdoor; uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+shader.fragmentShader
+    shader.fragmentShader=varyings+'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor; uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
         'float nearAmount=1.-smoothstep(480.,1660.,vBlock.y);',
@@ -96,19 +97,35 @@ function skylineMaterial(coverage,uniforms,lights){
           'vec2 d=abs(fract(grid)-.5);',
           'vec2 aa=clamp(fwidth(grid)*.6,.035,.23);',
           'vec2 pane=1.-smoothstep(vec2(.231,.264)-aa,vec2(.231,.264)+aa,d);',
-          'float window=pane.x*pane.y*smoothstep(.15,.83,vFace.y);',
+          'vec2 frameOuter=1.-smoothstep(vec2(.305,.338)-aa,vec2(.305,.338)+aa,d);',
+          'float floorMask=smoothstep(.15,.83,vFace.y);',
+          'float window=pane.x*pane.y*floorMask;',
+          'float surround=max(0.,frameOuter.x*frameOuter.y-pane.x*pane.y)*floorMask;',
+          'float mullion=(1.-smoothstep(.022,.022+aa.x,d.x))*window;',
+          'float stringCourse=(1.-smoothstep(.035,.035+aa.y,abs(fract(grid.y+.5)-.5)))*floorMask;',
+          'float glass=max(0.,window-mullion*.85);',
           'float light=fract(dot(floor(grid),vec2(.417,.695))+vBlock.x);',
-          'diffuseColor.rgb*=1.-nearAmount*window*(.56+.21*light);',
+          'diffuseColor.rgb*=mix(1.,1.12,surround*nearAmount);',
+          'diffuseColor.rgb*=1.-nearAmount*stringCourse*.09;',
+          'diffuseColor.rgb*=1.-nearAmount*glass*(.58+.21*light);',
+          'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.84,.76),mullion*.42*nearAmount);',
           'diffuseColor.rgb*=.72+.28*smoothstep(-2.,5.5,vFace.y);',
           '#if NUM_DIR_LIGHTS > 0',
           'float night=1.-smoothstep(.15,1.34,directionalLights[0].color.r);',
-          'totalEmissiveRadiance+=vec3(.11,.21,.34)*window*nearAmount*(1.-night)*.65;',
+          'vec3 winDayCol=mix(vec3(.14,.26,.42),vec3(.88,.48,.24),amber);',
+          'totalEmissiveRadiance+=winDayCol*glass*nearAmount*(1.-night)*.65;',
           'vec3 winTone=mix(vec3(.88,.44,.12),vec3(1.12,.72,.30),fract(light*5.7));',
-          'totalEmissiveRadiance+=winTone*window*nearAmount*night*step(.692,light)*.85;',
+          'totalEmissiveRadiance+=winTone*glass*nearAmount*night*step(.692,light)*.85;',
           '#endif',
         '}else if(vFace.z>.01){',
-          'diffuseColor.rgb*=.872+.219*vBlock.x;',
+          'float tileFade=1.-smoothstep(.15,.75,length(fwidth(vWorldPos.xz)));',
+          'float tileRipple=sin(vWorldPos.x*6.2+vWorldPos.z*6.2)*.5+.5;',
+          'diffuseColor.rgb*=(.872+.219*vBlock.x)*(1.+.045*(tileRipple-.5)*tileFade);',
         '}'
+      ].join('\n'))
+      .replace('#include <lights_fragment_end>',[
+        '#include <lights_fragment_end>',
+        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
       ].join('\n'))
       .replace('#include <tonemapping_fragment>',[
         '#if defined(USE_FOG) && defined(FOG_EXP2)',
@@ -152,7 +169,7 @@ export class Skyline {
     }
     for(let [x,z,W,D,h,a] of extra)add(x,z,W,D,a,h,0xf2e5d6,true,w.height(x,z),owner(x,z,true));
     const boxes=[blockModel(false),blockModel(true)];
-    this.uniforms={skylineReach:{value:low?852:1580}};
+    this.uniforms={skylineReach:{value:low?852:2450}};
     const mat=skylineMaterial(this.cover,this.uniforms,w.flightScenery?.mat?.uniforms);
     const t=new T.Object3D(),color=new T.Color();
     for(let [key,items] of cells){
@@ -198,7 +215,7 @@ export class Skyline {
   update(x,z,low,compact=false,agl=0,view){
     const altitude=this.w.height(x,z)+agl;
     const t=smoothstep(29,98,Math.max(altitude,agl*.852)),air=smoothstep(14,101,agl);
-    const d=compact?385+2130*t+1160*air:(low?846:1570)+(low?2815:3650)*t+air*(low?712:451);
+    const d=compact?385+2130*t+1160*air:(low?846:2450)+(low?2815:4800)*t+air*(low?712:650);
     this.uniforms.skylineReach.value=d;
     for(let b of this.blocks){
       const o=b.boundingSphere;

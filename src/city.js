@@ -52,6 +52,7 @@ export class City {
       this.scene.add(site.spray);
     }
     site.mesh=pack(b.mesh(this.materials.main));
+    if(b.benches)site.mesh.userData.benches=b.benches;
     const g=site.mesh.geometry;
     site.bytes=g.index.array.byteLength+Object.values(g.attributes).reduce((sum,attr)=>sum+attr.array.byteLength,0);
     this.bytes+=site.bytes;
@@ -76,7 +77,7 @@ export class City {
     }
     if(active)site.used=this.cycle;
     if(site.spray)site.spray.visible=active&&!this.low&&d<130;
-    mesh.castShadow=active&&d<(this.low||this.software?140:175);
+    mesh.castShadow=active&&d<(this.low||this.software?140:280);
   }
   landmarks(pending,elevation){
     const {view,compact}=this;
@@ -94,7 +95,7 @@ export class City {
         pending.push({site,d,score});
       }
     }
-    const limit=(this.low?32:72)*1048576;
+    const limit=(this.low?32:160)*1048576;
     if(this.bytes<=limit)return;
     const inactive=this.sites.filter(v=>v.mesh&&!v.mesh.visible&&v.used<this.cycle-1).sort((a,b)=>a.used-b.used);
     for(const site of inactive){
@@ -129,10 +130,27 @@ export class City {
     this.queue=pending.sort((a,b)=>a.steps?-1:b.steps?1:a.score-b.score);
     this.skyline.update(x,z,this.low,compact,this.agl,view);
     const altitude=Math.max(elevation+this.agl,this.agl*.89);
-    const range=compact?clamp(1130+altitude*21,1130,4350):clamp(2247+altitude*31,2250,6110);
+    const range=compact?clamp(1130+altitude*21,1130,4350):clamp(2900+altitude*36,2900,8000);
     for(const m of this.landscape.children){
       m.visible=dist2(x,z,m.userData.x,m.userData.z)<range*range;
     }
+  }
+  collectBenches(){
+    // Keep a margin beyond the 9 m streaming step. Only committed meshes
+    // contribute, so discarded tile builds never leave invisible obstacles.
+    const {x,z}=this.last,near=[];
+    const add=list=>{
+      if(list)for(const b of list)if(dist2(x,z,b.x,b.z)<16*16)near.push(b);
+    };
+    add(this.scenery.benches);
+    for(const site of this.sites)if(site.active)add(site.mesh?.userData.benches);
+    for(const tile of this.tiles.values()){
+      const {street,blocks,lod}=tile.userData;
+      if(lod>1)continue;
+      add(street?.userData.benches);
+      for(const block of blocks.values())add(block.mesh?.userData.benches);
+    }
+    this.world.benches=near;
   }
   update(x,z,force=false,agl=0,camera,dt=.016){
     const start=performance.now();
@@ -143,10 +161,12 @@ export class City {
     if(this.blend.tick(v,dt,force,this.compact))this.skyline.air.changed=true;
     // A partially built tile from the previous view must not delay a teleport.
     if(force&&this.queue[0]?.steps)disposeObject(this.queue.shift().group);
+    let changed=false;
     if(!this.last||dist2(x,z,this.last.x,this.last.z)>9*9||Math.abs(this.agl-this.last.agl)>9||
        (this.agl>7)!==(this.last.agl>7)||force||
        this.queue.length&&dist2(v.dir.x,v.dir.z,this.last.dx,this.last.dz)>.728){
       this.request(x,z);
+      changed=true;
     }
     const transport=clamp((dt-.043)*54,0,4.35)*Math.min(1,v.speed/25);
     const end=start+(this.compact?3.9:4.71)+transport;
@@ -163,7 +183,9 @@ export class City {
         commit(this,job);
       }
       this.queue.shift();
+      changed=true;
     }while(performance.now()<end||force&&this.queue.length&&this.queue[0].score<125);
+    if(changed)this.collectBenches();
     this.skyline.sync(this.tiles,end,force);
     this.visibility.apply(this,camera);
   }

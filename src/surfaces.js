@@ -74,14 +74,41 @@ vec3 applyAerialFog(vec3 col, vec3 worldPos, vec3 camPos, vec3 sun, float daylig
   float fogAmt = 1.0 - exp(-d2);
   float haze = min(0.16, sqrt(max(dist - 22.0, 0.0)) * 0.0038) * (0.40 + 0.60 * daylight);
   fogAmt = clamp(fogAmt + haze * (1.0 - fogAmt), 0.0, 1.0);
+  float yAvg = 0.5 * (camPos.y + worldPos.y);
+  float lowMist = exp(-max(yAvg - 12.0, 0.0) * 0.011) * (1.0 - exp(-max(dist - 120.0, 0.0) * 0.00055));
+  float mistGain = 0.16 * daylight + 0.24 * amber + 0.06 * (1.0 - daylight);
+  float valleyMist = clamp(lowMist * mistGain, 0.0, 0.42);
+  fogAmt = clamp(fogAmt + valleyMist * (1.0 - fogAmt), 0.0, 1.0);
   vec3 scatterRay = normalize(vec3(dir.x, clamp(dir.y, 0.015, 0.45), dir.z));
   vec3 scatterCol = skyEval(scatterRay, sun, daylight, amber);
   return mix(col, scatterCol, fogAmt);
 }
 `;
+export const CLOUD_SHADOW_GLSL=`
+float csHash(vec2 p){
+  vec3 p3=fract(vec3(p.xyx)*0.1031);
+  p3+=dot(p3,p3.yzx+33.33);
+  return fract((p3.x+p3.y)*p3.z);
+}
+float csNoise(vec2 p){
+  vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(csHash(i),csHash(i+vec2(1.0,0.0)),f.x),
+             mix(csHash(i+vec2(0.0,1.0)),csHash(i+vec2(1.0,1.0)),f.x),f.y);
+}
+float cloudShadow(vec3 worldPos, vec3 sun, float gameTime, float daylight){
+  if(daylight < 0.02 || sun.y < 0.05) return 1.0;
+  vec2 cloudXZ = worldPos.xz + sun.xz * ((2600.0 - worldPos.y) / max(sun.y, 0.22));
+  vec2 cp = cloudXZ * 0.00055 + vec2(gameTime * 0.0055, -gameTime * 0.0018);
+  mat2 rot = mat2(1.63, 1.19, -1.19, 1.63);
+  float vapor = 0.65 * csNoise(cp) + 0.35 * csNoise(rot * cp);
+  float shade = smoothstep(0.50, 0.75, vapor);
+  float sunFade = smoothstep(0.05, 0.25, sun.y) * daylight;
+  return mix(1.0, 0.70, shade * sunFade);
+}
+`;
 
 import {letterLayers,makeAlphabets} from './lettering.js';
-const N=512,BN=256;
+const N=512;
 const BUMP_CONFIG=[
   [S.granite, 2.2, 1.3], [S.ashlar, 2.1, 1.2], [S.brick, 2.4, 1.4],
   [S.calçada, 2.3, 1.5], [S.graniteFloor, 2.1, 1.4], [S.roof, 2.2, 1.3],
@@ -97,7 +124,7 @@ const BUMP_CONFIG=[
 const bumpSlot=new Map(BUMP_CONFIG.map(([id],i)=>[id,i]));
 const slotOf=id=>bumpSlot.get(id)??-1;
 function generate(software,maxAniso) {
-  const count=S.sprig+1;
+  const count=S.sprig+1,BN=software?256:512,mask=BN-1,cStep=BN===N?2:1;
   const data=new Uint8Array(N*N*count*4),can=document.createElement('canvas');
   const normalData=software?null:new Uint8Array(BN*BN*BUMP_CONFIG.length*2);
   const hBuf=new Float32Array(BN*BN),tmpBuf=new Float32Array(BN*BN),cavBuf=new Float32Array(BN*BN);
@@ -146,45 +173,66 @@ function generate(software,maxAniso) {
     const slot=bumpSlot.get(id);
     if(slot!==undefined){
       const [,strength,cavGain]=BUMP_CONFIG[slot];
-      const inv=1/(255*4);
-      for(let y=0;y<BN;y++){
-        const y0=offset+(y*2)*N*4,y1=y0+N*4;
-        for(let x=0;x<BN;x++){
-          const p0=y0+(x*2)*4,p1=p0+4,p2=y1+(x*2)*4,p3=p2+4;
-          const r=data[p0]+data[p1]+data[p2]+data[p3];
-          const gr=data[p0+1]+data[p1+1]+data[p2+1]+data[p3+1];
-          const bl=data[p0+2]+data[p1+2]+data[p2+2]+data[p3+2];
-          hBuf[y*BN+x]=(r*.299+gr*.587+bl*.114)*inv;
+      if(BN===N){
+        const inv=1/255;
+        for(let y=0;y<BN;y++){
+          const row=y*BN,yOff=offset+row*4;
+          for(let x=0;x<BN;x++){
+            const p=yOff+x*4;
+            hBuf[row+x]=(data[p]*.299+data[p+1]*.587+data[p+2]*.114)*inv;
+          }
+        }
+      }else{
+        const inv=1/(255*4);
+        for(let y=0;y<BN;y++){
+          const y0=offset+(y*2)*N*4,y1=y0+N*4;
+          for(let x=0;x<BN;x++){
+            const p0=y0+(x*2)*4,p1=p0+4,p2=y1+(x*2)*4,p3=p2+4;
+            const r=data[p0]+data[p1]+data[p2]+data[p3];
+            const gr=data[p0+1]+data[p1+1]+data[p2+1]+data[p3+1];
+            const bl=data[p0+2]+data[p1+2]+data[p2+2]+data[p3+2];
+            hBuf[y*BN+x]=(r*.299+gr*.587+bl*.114)*inv;
+          }
         }
       }
       for(let y=0;y<BN;y++){
         const row=y*BN;
         for(let x=0;x<BN;x++){
-          tmpBuf[row+x]=(hBuf[row+((x-2)&255)]+hBuf[row+((x-1)&255)]+hBuf[row+x]+hBuf[row+((x+1)&255)]+hBuf[row+((x+2)&255)])*.2;
+          tmpBuf[row+x]=(hBuf[row+((x-2*cStep)&mask)]+hBuf[row+((x-cStep)&mask)]+hBuf[row+x]+hBuf[row+((x+cStep)&mask)]+hBuf[row+((x+2*cStep)&mask)])*.2;
         }
       }
       for(let y=0;y<BN;y++){
-        const y0=((y-2)&255)*BN,y1=((y-1)&255)*BN,y2=y*BN,y3=((y+1)&255)*BN,y4=((y+2)&255)*BN;
+        const y0=((y-2*cStep)&mask)*BN,y1=((y-cStep)&mask)*BN,y2=y*BN,y3=((y+cStep)&mask)*BN,y4=((y+2*cStep)&mask)*BN;
         for(let x=0;x<BN;x++){
           const idx=y2+x;
           cavBuf[idx]=hBuf[idx]-(tmpBuf[y0+x]+tmpBuf[y1+x]+tmpBuf[y2+x]+tmpBuf[y3+x]+tmpBuf[y4+x])*.2;
         }
       }
-      for(let y=0;y<BN;y++){
-        const y0=offset+(y*2)*N*4,y1=y0+N*4,row=y*BN;
-        for(let x=0;x<BN;x++){
-          const c=cavBuf[row+x];
-          const ao=Math.min(255,Math.max(145,Math.round((0.98+Math.min(0.02,c*cavGain))*255)));
-          const p0=y0+(x*2)*4,p2=y1+(x*2)*4;
-          data[p0+3]=data[p0+7]=data[p2+3]=data[p2+7]=ao;
+      if(BN===N){
+        for(let y=0;y<BN;y++){
+          const row=y*BN,yOff=offset+row*4;
+          for(let x=0;x<BN;x++){
+            const c=cavBuf[row+x];
+            data[yOff+x*4+3]=Math.min(255,Math.max(145,Math.round((0.98+Math.min(0.02,c*cavGain))*255)));
+          }
+        }
+      }else{
+        for(let y=0;y<BN;y++){
+          const y0=offset+(y*2)*N*4,y1=y0+N*4,row=y*BN;
+          for(let x=0;x<BN;x++){
+            const c=cavBuf[row+x];
+            const ao=Math.min(255,Math.max(145,Math.round((0.98+Math.min(0.02,c*cavGain))*255)));
+            const p0=y0+(x*2)*4,p2=y1+(x*2)*4;
+            data[p0+3]=data[p0+7]=data[p2+3]=data[p2+7]=ao;
+          }
         }
       }
       if(normalData){
-        const nOff=slot*BN*BN*2,scale=-strength*.5;
+        const nOff=slot*BN*BN*2,scale=-strength*(BN===N?.62:.5);
         for(let y=0;y<BN;y++){
-          const ym=((y-1)&255)*BN,y0=y*BN,yp=((y+1)&255)*BN;
+          const ym=((y-1)&mask)*BN,y0=y*BN,yp=((y+1)&mask)*BN;
           for(let x=0;x<BN;x++){
-            const xm=(x-1)&255,xp=(x+1)&255;
+            const xm=(x-1)&mask,xp=(x+1)&mask;
             const gx=(hBuf[yp+xp]+2*hBuf[y0+xp]+hBuf[ym+xp])-(hBuf[yp+xm]+2*hBuf[y0+xm]+hBuf[ym+xm]);
             const gy=(hBuf[yp+xm]+2*hBuf[yp+x]+hBuf[yp+xp])-(hBuf[ym+xm]+2*hBuf[ym+x]+hBuf[ym+xp]);
             const k=nOff+(y0+x)*2;
@@ -558,7 +606,7 @@ function generate(software,maxAniso) {
   makeAlphabets(g,finish);
   makeFinishes({g,S,box,fleck,grad,line,masonry,finish,R,N});
   makeFoliage(g,S,finish);
-  const aniso=software?1:Math.min(8,maxAniso||8);
+  const aniso=software?1:Math.min(16,maxAniso||16);
   const a=new T.DataArrayTexture(data,N,N,count);
   a.format=T.RGBAFormat;
   a.magFilter=T.LinearFilter;a.minFilter=T.LinearMipmapLinearFilter;
@@ -575,7 +623,7 @@ function generate(software,maxAniso) {
   nTex.minFilter=software?T.LinearFilter:T.LinearMipmapLinearFilter;
   nTex.wrapS=nTex.wrapT=T.RepeatWrapping;
   nTex.generateMipmaps=!software;
-  nTex.anisotropy=software?1:Math.min(4,aniso);
+  nTex.anisotropy=software?1:Math.min(8,aniso);
   nTex.needsUpdate=true;
   return {tiles:a,normals:nTex};
 }
@@ -594,14 +642,92 @@ const patchedShadowPars=T.ShaderChunk.shadowmap_pars_fragment.replace(
   ].join('\n'),
   [
     '\t\t\t\tshadow = 0.0;',
-    '\t\t\t\tfor ( int i = 0; i < 9; i ++ ) {',
-    '\t\t\t\t\tshadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 9, phi ) * radius, shadowCoord.z ) );',
+    '\t\t\t\tfor ( int i = 0; i < 12; i ++ ) {',
+    '\t\t\t\t\tshadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 12, phi ) * radius, shadowCoord.z ) );',
     '\t\t\t\t}',
-    '\t\t\t\tshadow *= ( 1.0 / 9.0 );',
+    '\t\t\t\tshadow *= ( 1.0 / 12.0 );',
     '\t\t\t}',
+    '\t\t\t#if NUM_DIR_LIGHT_SHADOWS < 2',
     '\t\t\tvec2 sEdge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );',
     '\t\t\tshadow = mix( 1.0, shadow, smoothstep( 0.0, 0.12, min( sEdge.x, sEdge.y ) ) );',
+    '\t\t\t#endif',
     '\t\t\treturn mix( 1.0, shadow, shadowIntensity );',
+  ].join('\n')
+);
+
+const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
+  [
+    '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',
+    '\tDirectionalLight directionalLight;',
+    '\t#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0',
+    '\tDirectionalLightShadow directionalLightShadow;',
+    '\t#endif',
+    '\t#pragma unroll_loop_start',
+    '\tfor ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {',
+    '\t\tdirectionalLight = directionalLights[ i ];',
+    '\t\tgetDirectionalLightInfo( directionalLight, directLight );',
+    '\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )',
+    '\t\tdirectionalLightShadow = directionalLightShadows[ i ];',
+    '\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
+    '\t\t#endif',
+    '\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t}',
+    '\t#pragma unroll_loop_end',
+    '#endif',
+  ].join('\n'),
+  [
+    '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )',
+    '\tDirectionalLight directionalLight;',
+    '\t#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0',
+    '\tDirectionalLightShadow directionalLightShadow;',
+    '\t#endif',
+    '\t#pragma unroll_loop_start',
+    '\tfor ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {',
+    '\t\t#if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS >= 2 )',
+    '\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
+    '\t\t\t\tdirectionalLight = directionalLights[ 0 ];',
+    '\t\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
+    '\t\t\t\tif ( directLight.visible && receiveShadow ) {',
+    '\t\t\t\t\tvec3 _csmC0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
+    '\t\t\t\t\tbool _csmIn0 = all( bvec4( _csmC0.x > 0.0, _csmC0.x < 1.0, _csmC0.y > 0.0, _csmC0.y < 1.0 ) ) && _csmC0.z >= 0.0 && _csmC0.z <= 1.0;',
+    '\t\t\t\t\tvec2 _csmE0 = min( _csmC0.xy, 1.0 - _csmC0.xy );',
+    '\t\t\t\t\tfloat _csmF0 = _csmIn0 ? smoothstep( 0.02, 0.16, min( _csmE0.x, _csmE0.y ) ) : 0.0;',
+    '\t\t\t\t\tfloat _csmS0 = ( _csmF0 > 0.001 ) ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;',
+    '\t\t\t\t\tfloat _csmS1 = 1.0;',
+    '\t\t\t\t\tif ( _csmF0 < 0.999 ) {',
+    '\t\t\t\t\t\tvec3 _csmC1 = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;',
+    '\t\t\t\t\t\tbool _csmIn1 = all( bvec4( _csmC1.x > 0.0, _csmC1.x < 1.0, _csmC1.y > 0.0, _csmC1.y < 1.0 ) ) && _csmC1.z >= 0.0 && _csmC1.z <= 1.0;',
+    '\t\t\t\t\t\tvec2 _csmE1 = min( _csmC1.xy, 1.0 - _csmC1.xy );',
+    '\t\t\t\t\t\tfloat _csmF1 = _csmIn1 ? smoothstep( 0.0, 0.12, min( _csmE1.x, _csmE1.y ) ) : 0.0;',
+    '\t\t\t\t\t\tif ( _csmF1 > 0.001 ) {',
+    '\t\t\t\t\t\t\tfloat _csmRaw1 = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
+    '\t\t\t\t\t\t\t_csmS1 = mix( 1.0, _csmRaw1, _csmF1 );',
+    '\t\t\t\t\t\t}',
+    '\t\t\t\t\t}',
+    '\t\t\t\t\tdirectLight.color *= mix( _csmS1, _csmS0, _csmF0 );',
+    '\t\t\t\t}',
+    '\t\t\t\tif ( outdoor > 0.5 ) directLight.color *= cloudShadow( vSurfacePosition, normalize( sunDirection ), gameTime, daylight );',
+    '\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t\t\t#elif ( UNROLLED_LOOP_INDEX != 1 )',
+    '\t\t\t\tdirectionalLight = directionalLights[ i ];',
+    '\t\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
+    '\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t\t\t#endif',
+    '\t\t#else',
+    '\t\t\tdirectionalLight = directionalLights[ i ];',
+    '\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
+    '\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
+    '\t\t\tif ( outdoor > 0.5 ) directLight.color *= cloudShadow( vSurfacePosition, normalize( sunDirection ), gameTime, daylight );',
+    '\t\t\t#endif',
+    '\t\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )',
+    '\t\t\tdirectionalLightShadow = directionalLightShadows[ i ];',
+    '\t\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
+    '\t\t\t#endif',
+    '\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t\t#endif',
+    '\t}',
+    '\t#pragma unroll_loop_end',
+    '#endif',
   ].join('\n')
 );
 
@@ -641,12 +767,15 @@ const vertexExtra = 'varying vec3 vSurfacePosition;\n';
 const fragmentExtra = [
   'uniform highp sampler2DArray tiles;',
   'uniform highp sampler2DArray normals;',
+  'uniform samplerCube envCube;',
+  'uniform float envStrength;',
   'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor;',
   'uniform vec3 sunDirection;',
   'uniform vec4 headlights; uniform vec3 travelDir; uniform vec4 followTarget;',
   LAMP_GRID_GLSL,
   'varying vec3 vSurfacePosition;',
   AERIAL_FOG_GLSL,
+  CLOUD_SHADOW_GLSL,
   'float macroHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
   'float macroNoise(vec2 p){',
   '  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);',
@@ -738,11 +867,15 @@ const materialSample=(isVehicle,software)=>[
     'float fw=clamp(length(fwidth(uvv)),.008,.41);',
     'float glass=smoothstep(.013-.46*fw,.017+.46*fw,edge);',
     'vec3 sky=skyEval(vec3(ref.x,max(ref.y,.01),ref.z),sunN,daylight,amber);',
+    'if(envStrength>0.01){',
+      'vec3 cube=textureLod(envCube,ref,1.2).rgb;',
+      'sky=mix(sky,cube,envStrength*(0.45+0.35*outdoor));',
+    '}',
     'float glint=pow(max(0.,dot(ref,sunN)),48.);',
     'float lit=step(.49,fract(sin(dot(floor(cell/vec2(3.,3.)),vec2(3.21,21.5)))*1353.));',
     'lit*=step(.068,fract(uvv.x/3.))*step(.4,fract(uvv.y/3.))*step(.1,fract(uvv.x*.5));',
     'vec3 offGlow=mix(vec3(.88,.62,.28),vec3(.65,.82,.95),fract(jitter*4.3));',
-    'totalEmissiveRadiance+=((sky*(.45+jitter*.1)+vec3(1.,.86,.65)*glint*1.15)*daylight+lit*offGlow*(1.-daylight)*.85)*glass;',
+    'totalEmissiveRadiance+=((sky*(.45+jitter*.1)*(.22+.78*daylight)+vec3(1.,.86,.65)*glint*1.15*daylight)+lit*offGlow*(1.-daylight)*.85)*glass;',
     'pix=vec3((.09+.38*glass)*(.94+jitter*.095));',
     'matRough=.10;matSpec=.85;matF0=.06;',
   '}',
@@ -754,7 +887,12 @@ const materialSample=(isVehicle,software)=>[
   '}else if(kind=='+S.leaves+'.0 || kind=='+S.sprig+'.0){',
     'float blade=pix.r;',
     'float density=kind=='+S.leaves+'.0?blade:blade*clamp(1.47-length(uvv-.5)*2.1,0.,1.);',
-    'if(density<.149)discard;',
+    'if(density<.12)discard;',
+    '#ifdef ALPHA_TO_COVERAGE',
+      'diffuseColor.a=smoothstep(.12,.52,density);',
+    '#else',
+      'if(density<.149)discard;',
+    '#endif',
     'pix=mix(vec3(.46,.51,.50),vec3(1.36,1.30,1.12),smoothstep(.122,.951,blade));',
     'matRough=.64;matSpec=.08;',
     '#if NUM_DIR_LIGHTS > 0',
@@ -800,19 +938,23 @@ const materialSample=(isVehicle,software)=>[
     'vec3 ref = reflect(-vv,nrm);',
     'float fresnel = pow(1.0-clamp(abs(dot(nrm,vv)),0.,1.),3.0);',
     'vec3 envSky = skyEval(vec3(ref.x,max(ref.y,.01),ref.z),sunN,daylight,amber);',
+    'if(envStrength>0.01){',
+      'vec3 cubeGlass=textureLod(envCube,ref,'+(isVehicle?'0.4':'1.0')+').rgb;',
+      'envSky=mix(envSky,cubeGlass,envStrength*'+(isVehicle?'0.82':'0.65')+');',
+    '}',
     'float sunGlint = pow(max(0.,dot(ref,sunN)),96.)*daylight;',
     'float isWin = (kind==6.0||kind==21.0||kind==40.0)?1.0:0.0;',
     'float glassMask = isWin>.5?texSample.a:1.0;',
     'if(isWin>.5)matCav=1.0;',
     ...(isVehicle?[
       'if(kind!=8.0)totalEmissiveRadiance += (envSky*(.12+.32*fresnel)+vec3(1.,.9,.7)*sunGlint*.6)*(.18+.82*outdoor);',
-      'else totalEmissiveRadiance += (envSky*(.14+.48*fresnel)*(.28+.72*outdoor)+vec3(1.,.9,.7)*sunGlint*.65*(.25+.75*outdoor));',
+      'else totalEmissiveRadiance += (envSky*(.08+.72*fresnel)*(.28+.72*outdoor)+vec3(1.,.9,.7)*sunGlint*.85*(.25+.75*outdoor));',
     ]:[
       'totalEmissiveRadiance += (envSky*(.055+.26*fresnel)+vec3(1.,.9,.7)*sunGlint*.55)*(.18+.82*outdoor)*glassMask;',
     ]),
     'matRough=isWin>.5?mix(.68,.12,glassMask):.14;matSpec=isWin>.5?mix(.14,.48,glassMask):.42;matF0=.045;',
     'if(kind==8.0){',
-    ...(isVehicle?['pix*=.42;matRough=.07;matSpec=.88;matF0=.06;']:['pix*=.72;matRough=.12;matSpec=.55;matF0=.05;']),
+    ...(isVehicle?['pix*=mix(.26,.16,outdoor);matRough=.05;matSpec=.92;matF0=.07;']:['pix*=.72;matRough=.12;matSpec=.55;matF0=.05;']),
     'vec2 glassUV = uvv + ref.xz*.19;',
     'float seam = smoothstep(.49,.495,abs(fract(glassUV.x*.51 - ref.x*.169)-.5));',
     'float band = smoothstep(.814,.833,fract(glassUV.y*.831 + ref.y*.425 + .637));',
@@ -825,7 +967,7 @@ const materialSample=(isVehicle,software)=>[
       'float win=step(kind==21.0?.76:.48,winRand);',
       'vec3 roomCol=vec3(0.0);',
       ...(!software&&!isVehicle?[
-        'if(outdoor>.5&&glassMask>.04&&length(vViewPosition)<48.0&&abs(nrm.y)<.85){',
+        'if(outdoor>.5&&glassMask>.04&&length(vViewPosition)<82.0&&abs(nrm.y)<.85){',
           'vec3 rT=normalize(cross(vec3(0.,1.,0.),nrm));vec3 rB=cross(nrm,rT);',
           'vec3 rd=vec3(dot(-vv,rT),dot(-vv,rB),min(dot(-vv,nrm),-.05));',
           'vec3 ro=vec3(fract(uvv),0.0);',
@@ -856,7 +998,12 @@ const materialSample=(isVehicle,software)=>[
   'if(kind==44.0||kind==45.0)totalEmissiveRadiance+=pix*vec3(.385,.402,.475);',
   'if(kind>=41.0&&kind<=43.0)totalEmissiveRadiance+=pix*vec3(.59,.62,.65);',
   'if(kind>=60.0&&kind<'+letterLayers+'.0){',
-    'if(pix.r<.23)discard;',
+    'if(pix.r<.16)discard;',
+    '#ifdef ALPHA_TO_COVERAGE',
+      'diffuseColor.a=smoothstep(.16,.62,pix.r);',
+    '#else',
+      'if(pix.r<.23)discard;',
+    '#endif',
     'totalEmissiveRadiance+=vColor.rgb*(.33+.94*(1.-daylight));pix=vec3(1.0);',
   '}',
   'if(kind>=54.0&&kind<60.0){',
@@ -866,7 +1013,12 @@ const materialSample=(isVehicle,software)=>[
     'totalEmissiveRadiance+=vColor.rgb*activeLens*2.8;pix=vec3(.11+.84*activeLens);',
   '}',
   'if(kind>=46.0&&kind<54.0){',
-    'if(pix.r<.255)discard;',
+    'if(pix.r<.18)discard;',
+    '#ifdef ALPHA_TO_COVERAGE',
+      'diffuseColor.a=smoothstep(.18,.64,pix.r);',
+    '#else',
+      'if(pix.r<.255)discard;',
+    '#endif',
     'totalEmissiveRadiance+=vColor.rgb*(1.37-.96*daylight);pix=vec3(1.0);',
   '}',
   'if(kind==19.0){',
@@ -923,13 +1075,17 @@ const envReflectAndNightSpec = [
     'vec3 envCol = mix(gndCol, skyCol, smoothstep(-0.18, 0.22, envRef.y));',
     'vec3 indoorCol = mix(vec3(.15,.13,.11), vec3(.58,.55,.50), smoothstep(-0.15, 0.45, envRef.y)) + vec3(.95,.86,.72)*smoothstep(.65,.95,envRef.y)*.35;',
     'envCol = mix(indoorCol, envCol, outdoor);',
-    'reflectedLight.indirectDiffuse += envCol * envFres * matSpec * (1.0 - matRough * .78) * matCav;',
+    'if(envStrength > 0.01){',
+      'vec3 cubeCol = textureLod(envCube, envRef, matRoughAA * 5.2).rgb;',
+      'envCol = mix(envCol, cubeCol, envStrength * mix(0.88, 0.45, matRoughAA));',
+    '}',
+    'reflectedLight.indirectDiffuse += envCol * envFres * matSpec * (1.0 - matRoughAA * .78) * matCav;',
   '}',
   'if(outdoor > .5){',
     'if(daylight < .998){',
       'vec3 lampDiff = vec3(0.0);',
       'vec3 lampSpecAcc = vec3(0.0);',
-      'float specP = mix(12.0, 96.0, 1.0 - matRough);',
+      'float specP = mix(12.0, 96.0, 1.0 - matRoughAA);',
       'float doSpec = step(0.12, matSpec);',
       'ivec2 lamps = lampsNear(vSurfacePosition.xz);',
       'for(int j=lamps.x;j<lamps.y;j++){',
@@ -978,14 +1134,31 @@ const envReflectAndNightSpec = [
   '}',
 ].join('\n');
 
-export function makeMaterials(software=false,maxAniso=8){
+function makeDummyCube(){
+  const px=new Uint8Array([0,0,0,255]);
+  const imgs=[];
+  for(let i=0;i<6;i++)imgs.push(new T.DataTexture(px,1,1,T.RGBAFormat));
+  const cube=new T.CubeTexture(imgs);
+  cube.format=T.RGBAFormat;
+  cube.type=T.UnsignedByteType;
+  cube.mapping=T.CubeReflectionMapping;
+  cube.minFilter=T.LinearFilter;
+  cube.magFilter=T.LinearFilter;
+  cube.generateMipmaps=false;
+  cube.needsUpdate=true;
+  return cube;
+}
+
+export function makeMaterials(software=false,maxAniso=16){
   const {tiles,normals}=generate(software,maxAniso);
+  const dummyCube=makeDummyCube();
   const uniforms={
     followTarget:{value:new T.Vector4()},
     headlights:{value:new T.Vector4(0,0,0,0)},travelDir:{value:new T.Vector3()},
     lampGrid:{value:null},
     sunDirection:{value:new T.Vector3(-0.6,0.64,0.4)},
     tiles:{value:tiles},normals:{value:normals},
+    envCube:{value:dummyCube},envStrength:{value:0},
     daylight:{value:1},amber:{value:0},gameTime:{value:0},outdoor:{value:1},
   };
   function patch(mat,mode){
@@ -1016,21 +1189,26 @@ export function makeMaterials(software=false,maxAniso=8){
         shader.fragmentShader
           .replace('#include <shadowmap_pars_fragment>',patchedShadowPars)
           .replace('#include <lights_lambert_pars_fragment>',enhancedLambertPars)
+          .replace('#include <lights_fragment_begin>',patchedLightsBegin)
           .replace('#include <map_fragment>',isLand?terrainSample:materialSample(isVehicle,software))
           .replace('#include <normal_fragment_maps>',software?'#include <normal_fragment_maps>':[
             '#include <normal_fragment_maps>',
             'float viewDist = length(vViewPosition);',
-            'if(bumpIdx >= 0 && matBump > 0.0 && viewDist < 52.0){',
-            '  float bFade = (1.0 - smoothstep(22.0, 52.0, viewDist)) * matBump;',
+            'if(bumpIdx >= 0 && matBump > 0.0 && viewDist < 96.0){',
+            '  float bFade = (1.0 - smoothstep(42.0, 96.0, viewDist)) * matBump;',
             '  vec2 mapN = (textureGrad(normals, vec3(bumpUV, float(bumpIdx)), bumpDx, bumpDy).rg * 2.0 - 1.0 - vec2(1.0/255.0)) * bFade;',
             '  normal = perturbBumpNormal(-vViewPosition, normal, mapN, bumpDx, bumpDy);',
             '}',
           ].join('\n'))
           .replace('#include <lights_lambert_fragment>',[
+            'vec3 _gDndu = dFdx( normal );',
+            'vec3 _gDndv = dFdy( normal );',
+            'float _gVar = clamp( 0.55 * max( dot( _gDndu, _gDndu ), dot( _gDndv, _gDndv ) ), 0.0, 0.32 );',
+            'float matRoughAA = sqrt( clamp( matRough * matRough + _gVar, 0.0025, 1.0 ) );',
             'LambertMaterial material;',
             'material.diffuseColor = diffuseColor.rgb;',
             'material.specularStrength = specularStrength;',
-            'material.roughness = matRough;',
+            'material.roughness = matRoughAA;',
             'material.specStrength = matSpec;',
             'material.f0 = matF0;',
           ].join('\n'))
@@ -1049,12 +1227,12 @@ export function makeMaterials(software=false,maxAniso=8){
             '}',
           ].join('\n'));
     };
-    mat.customProgramCacheKey=()=>isLand?'land-v3':isVehicle?'vehicle-v3':'surface-v3';
+    mat.customProgramCacheKey=()=>isLand?'land-v5':isVehicle?'vehicle-v5':'surface-v5';
     return mat;
   }
-  const main=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide}),'main');
+  const main=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,alphaToCoverage:!software}),'main');
   const vehicle=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide}),'vehicle');
   const terrain=map=>patch(new T.MeshLambertMaterial({map}),'land');
-  return {main,vehicle,terrain,uniforms,software};
+  return {main,vehicle,terrain,uniforms,software,dummyCube};
 }
 

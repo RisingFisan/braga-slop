@@ -52,8 +52,10 @@ export function clump(b,x,y,z,w,h,d,color,seed,n=5,m=3){
       const Y=dy+radius*(variant-1)*.86;
       const ny=dy+.348;
       const k=1/Math.hypot(radius,ny);
+      const lobe=.84+.28*(variant-.86)/.26;
+      const vShade=tint(shade,lobe);
       b.vert(x+w*(dx*variant+growth*dy),y+Y*h,z+dz*d*variant,dx*k,ny*k,dz*k,
-        shade,offset+(i/n+swirl*j/TAU)*repeat,lift+j/m*(.34+h*.896),S.leaves);
+        vShade,offset+(i/n+swirl*j/TAU)*repeat,lift+j/m*(.34+h*.896),S.leaves);
       if(!i||!j)continue;
       if(j>1)b.index.push(previous+i-1,base+i-1,previous+i);
       if(j<m)b.index.push(previous+i,base+i-1,base+i);
@@ -77,8 +79,8 @@ export function sprays(b,x,y,z,w,h,d,color,seed,n=7){
       const K=W*k*(base?.744:1);
       return [x+w*s*reach+c*K,y+h*level+tilt*K,z+d*c*reach-s*K];
     };
-    const f=tint(color,(hanging?.844:1.036)+r()*.172);
-    const root=tint(f,.781);
+    const f=tint(color,(hanging?.844:1.07)+r()*.17);
+    const root=tint(f,.65);
     b.face(at(true,-1),at(true,1),at(false,1),at(false,-1),[root,root,f,f],S.sprig);
   }
 }

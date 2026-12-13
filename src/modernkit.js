@@ -3,8 +3,43 @@ import {S} from './surfaces.js';
 import {tint} from './geometry.js';
 import {clamp,mix} from './math.js';
 import {both,iron} from './architecture.js';
+import {clump} from './foliage.js';
 
 export const glass=0x456880,metal=0xa7acaa,black=0x252c34,umber=0x965837,concrete=0xdfddd5;
+
+// In the current façade frame, including nested frames for a side wing.
+export function localFloor(b,w,u,v){
+  const [x,y,z]=b.xyz(u,0,v);
+  return w.floor(x,z,null)-y;
+}
+
+// Keep long, sloping forecourts on the terrain, with continuous paving UVs.
+export function forecourt(b,w,left,right,back,front,color,tex=S.slabs,repeat=4,rise=.026){
+  const cols=Math.ceil((right-left)/3),rows=Math.ceil((front-back)/3);
+  const pt=(x,z)=>[x,localFloor(b,w,x,z)+rise,z];
+  for(let i=0;i<cols;i++){
+    const x=mix(left,right,i/cols),u=mix(left,right,(i+1)/cols);
+    for(let j=0;j<rows;j++){
+      const z=mix(back,front,j/rows),v=mix(back,front,(j+1)/rows);
+      b.face(pt(x,z),pt(x,v),pt(u,v),pt(u,z),color,tex,
+        [x/repeat,z/repeat,x/repeat,v/repeat,u/repeat,v/repeat,u/repeat,z/repeat]);
+    }
+  }
+}
+
+// Young, narrow-crowned trees along the approaches to the newer buildings.
+export function sapling(b,w,x,z,seed){
+  const y=localFloor(b,w,x,z),h=3.54+(seed%5)*.33;
+  const start=b.tex.length;
+  b.cyl(x,y+h*.45,z,.036,.087,h*.96,0x776044,6);
+  for(let j=0;j<4;j++){
+    const a=seed+j*2.39,dx=.57*Math.cos(a),dz=.57*Math.sin(a);
+    b.beam([x,y+h*.42,z],[x+dx,y+h*.86,z+dz],.041,.035,0x836849);
+    clump(b,x+dx,y+h*.92+j*.136,z+dz,.714,1.19,.686,0x86a04c,seed*17+j);
+  }
+  clump(b,x,y+h*1.31,z,.73,1.25,.78,0x94a95a,seed);
+  b.cutaway(start);
+}
 
 export function letters(b,x,y,z,width,height,index,c=0xfff9ef){
   if(index<48||index>=112)throw Error('Missing lettering '+index);

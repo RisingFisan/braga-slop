@@ -166,7 +166,7 @@ export function parallelLines(tile,r,pattern){
     for(const [u,w,on=4.37,off=0,c=white] of pattern)stripe(tile,r,p,q,u,w,on,off,ASPHALT,c);
   }
 }
-export {stencil,divider};
+export {stencil,divider,arrows};
 function divider(t,r) {
   const bike=r.kind===7,ring=r.flags&8,ow=r.flags&1;
   if(r.kind>3&&!bike&&!r.track||r.flags&6&&!r.underDeck||r.style===2)return;
@@ -244,10 +244,12 @@ function column(tile,c){
   const {x,z,dir,half,phase}=c;
   const b=tile.main;
   const width=half*2;
-  const pole=half+.521;
-  const h=tile.w.floor(x+Math.cos(dir)*pole,z+Math.sin(dir)*pole,null);
-  const mark=stencil(tile,x,z,dir,.019);
-  mark.rect(c.center,.075,c.span-.329,.308);
+  // The mapped ways converge before the Rio Este bridge. Use the actual
+  // outer lane edge here, rather than a constant offset from the median.
+  const deck=tile.w.infra.routes[c.road.passage]?.liberdadeDeck;
+  const pole=(deck?tile.w.infra.pick(x,z,c.road.passage)?.width??half:half)+.521;
+  const h=tile.w.floor(x+Math.cos(dir)*pole,z+Math.sin(dir)*pole,deck?c.road.passage:null);
+  if(!deck)stencil(tile,x,z,dir,.019).rect(c.center,.075,c.span-.329,.308);
   b.in(x,h,z,dir,()=>{
     b.cyl(pole,2.93,0,.065,.114,6.047,0x646e6d,8);
     b.cyl(pole,.355,0,.16,.177,.837,0x384343,8);
@@ -287,7 +289,7 @@ export function streetSignals(w){
     }
     const sign=Math.cos(dir-road.dir)<0?-1:1;
     const lanes=r.lanes===1?1:sign<0?r.lanes-r.forward:r.forward;
-    const span=r.width*clamp(lanes,1,r.lanes)/r.lanes;
+    const span=r.stopSpan??r.width*clamp(lanes,1,r.lanes)/r.lanes;
     const phase=Math.abs(Math.sin(dir+.219))>.707?1:0;
     const x=q.x,z=q.z;
     if(result.some(o=>dist2(o.x,o.z,x,z)<3.125**2&&o.phase===phase))continue;

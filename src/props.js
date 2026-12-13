@@ -88,6 +88,7 @@ function lamp(b){
 }
 export function bench(b,x,y,z,angle=0){
   b.in(x,y,z,angle,()=>{
+    (b.benches??=[]).push({x:b.oX,y:b.oY,z:b.oZ,c:b.cs,s:b.sn});
     for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,0x945135);
     for(let i=0;i<3;i++)b.box(0,.679+i*.143,-.246,1.94,.11,.08,0x9d5736);
     for(let u of [-.744,.744]){
@@ -184,6 +185,7 @@ export class Scenery {
     }
     if(this.world.hydro.at(x,z)||this.world.infra?.openCut(x,z))return;
     const floor=group.detail?this.world.height(x,z):this.world.floor(x,z,null);
+    if(name==='bench')this.benches.push({x,y:floor,z,c:Math.cos(a),s:Math.sin(a)});
     t.position.set(x,floor,z);
     t.rotation.y=-a;t.scale.setScalar(scale);t.updateMatrix();
     const matrix=t.matrix.clone();
@@ -196,6 +198,7 @@ export class Scenery {
     const w=this.world,{radius,near}=this.foliage.limits(low,compact);
     this.nearSquared=near*near;
     this.found.clear();
+    this.benches=[];
     for(const t of Object.values(this.types)){
       t.instances.length=0;
       if(t.detail)t.detail.instances.length=0;
@@ -203,7 +206,7 @@ export class Scenery {
     for(let p of w.points.query(x,z,radius)){
       let d=dist2(x,z,p.x,p.z);
       if(d>radius*radius)continue;
-      if(p.kind>1&&d>145*145)continue;
+      if(p.kind>1&&d>225*225)continue;
       if(p.display===false)continue;
       const {x:X,z:Z}=p.display||p,r=rng(hash(p.x*7,p.z*17));
       if(p.kind===0||p.kind===1) {
@@ -232,7 +235,7 @@ export class Scenery {
         const key='treeStreet'+(seed%4);
         this.add(key,o.x,o.z,o.scale,(seed%90)*TAU/90);
       }else if(o.kind==='lamp'||o.kind==='classic'){
-        if(d>180**2)continue;
+        if(d>280**2)continue;
         this.add(o.kind,o.x,o.z,o.ref?.id==='circular'?1.215:1,o.a);
       }
     }

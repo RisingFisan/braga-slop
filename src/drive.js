@@ -14,6 +14,24 @@ import {disposeObject} from './geometry.js';
 export const HOME={x:-383,z:-23.5,a:1.425};
 export const HOME_CAR={x:-380.22,z:-20.58,a:1.257};
 
+// Bench-local X runs along the slats; +Z points away from the backrest.
+function pushBenches(benches,p,feet){
+  for(const b of benches){
+    if(feet>b.y+1.04||feet<b.y-1.75)continue;
+    const dx=p.x-b.x,dz=p.z-b.z;
+    const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
+    const side=.97+.307-Math.abs(u),end=.31+.307-Math.abs(v);
+    if(side<=0||end<=0)continue;
+    if(side<end){
+      const shift=u<0?-side:side;
+      p.x+=b.c*shift;p.z+=b.s*shift;
+    }else{
+      const shift=v<0?-end:end;
+      p.x-=b.s*shift;p.z+=b.c*shift;
+    }
+  }
+}
+
 export function carOutline(car,x=car.x,z=car.z,a=car.a){
   const r=car.spec.w*.487;
   let l=car.spec.len*.5-r,dx=Math.sin(a)*l,dz=-Math.cos(a)*l;
@@ -216,6 +234,41 @@ export class Driver {
     this.updateCamera(0,{},true);
   }
   get position(){return this.driving?this.car:this.p}
+  get nearbyBench(){
+    if(this.driving||this.ride||this.flying||this.swimming||this.wading||this.support||this.jump||this.vy||this.seated)return null;
+    const p=this.p;
+    let best=null,range=1.45**2;
+    for(const b of this.w.benches||[]){
+      if(Math.abs(p.y-b.y)>.48)continue;
+      const dx=p.x-b.x,dz=p.z-b.z;
+      const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
+      const offset=clamp(u,-.67,.67),d=(u-offset)**2+v*v;
+      if(d>=range)continue;
+      range=d;
+      best={x:b.x+b.c*offset-b.s*.055,y:b.y,z:b.z+b.s*offset+b.c*.055,a:Math.atan2(-b.s,-b.c)};
+    }
+    return best;
+  }
+  sit(){
+    const seat=this.nearbyBench;
+    if(!seat)return false;
+    this.vx=this.vz=this.p.v=0;
+    this.seated={...this.p};
+    this.seatReady=false;
+    Object.assign(this.p,seat);
+    this.walker.place(seat.x,seat.y,seat.z,seat.a);
+    this.walker.sit(0);
+    if(this.mode===1)this.yaw=seat.a;
+    return true;
+  }
+  stand(){
+    if(!this.seated)return;
+    const p=this.p;
+    Object.assign(p,this.seated);
+    this.seated=null;
+    this.walker.place(p.x,p.y+.024,p.z,p.a);
+    this.walker.pose(0,0);
+  }
   get nearby(){
     if(this.driving||this.ride||this.flying)return null;
     let min=5.35,found=null;
@@ -227,6 +280,7 @@ export class Driver {
     return found;
   }
   spawn(model,color,pos=null,driveNow=false){
+    this.stand();
     if(this.flying)setFlying(this,false);
     dismountCycle(this.walker);
     if(this.car)disposeVehicle(this.car);
@@ -239,6 +293,7 @@ export class Driver {
   }
   enter(v=this.nearby){
     if(!v||this.ride)return false;
+    this.stand();
     if(this.flying)setFlying(this,false);
     if(v!==this.car){
       const old=this.car;
@@ -302,6 +357,7 @@ export class Driver {
     return false;
   }
   travel(x,z,a,withCar=true,level) {
+    this.stand();
     this.flying=false;
     this.support=null;this.contact=null;this.swimming=this.wading=false;this.walker.shadow.visible=true;
     if(this.driving)this.exit(true);
@@ -350,6 +406,13 @@ export class Driver {
   foot(dt,input,angle){
     const p=this.p,w=this.w;
     const up=(input.forward||0)-(input.back||0),right=input.turn||0;
+    if(this.seated){
+      // Let the player release the movement key used to approach the seat.
+      const moving=Math.hypot(up,right)>=.15;
+      if(!moving)this.seatReady=true;
+      if(!input.jump&&(!moving||!this.seatReady)){this.walker.sit(dt);return}
+      this.stand();
+    }
     let speed=(input.sprint?6.98*(this.runSpeed||1)*(this.energy?1.15:1):2.73)*Math.min(1,Math.hypot(up,right));
     if(this.swimming)speed=Math.min(speed,input.sprint?3.29:1.955);
     if(this.wading)speed=Math.min(speed,2.1);
@@ -391,6 +454,7 @@ export class Driver {
     const layer=this.swimming||this.wading?null:w.infra.move(p,next.x,next.z,.308);
     if(layer){next.x=layer.x;next.z=layer.z}
     if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,.307,Math.max(0,feet-w.floor(next.x,next.z,layer?.level??null)));
+    if(w.benches)pushBenches(w.benches,next,feet);
     w.keepInBounds(next);
     const water=layer?.q?false:w.water(next.x,next.z),body=w.hydro.swimmable(next.x,next.z);
     const enterWater=body&&(water||this.swimming||this.wading);
@@ -511,7 +575,8 @@ export class Driver {
     const base=cockpit?77:bus&&first?75:driving?64:60;
     const fov=clamp(base+motion*7+(camera.aspect<1?(1-camera.aspect)*29:0)+(camera.aspect>2?1:0),52,85);
     if(Math.abs(fov-camera.fov)>.025){camera.fov=fov;camera.updateProjectionMatrix()}
-    let y=p.y+(driving?1.18:1.30+this.jump*.75),aim=this.yaw;
+    const drop=this.seated?.34:0;
+    let y=p.y+(driving?1.18:1.30+this.jump*.75-drop),aim=this.yaw;
     let co=Math.cos(aim),si=Math.sin(aim);
     this.walker.root.visible=!this.ride&&(bike||!driving&&!first);
     if(cockpit){
@@ -525,10 +590,10 @@ export class Driver {
     }else if(first){
       const m=driving?p.spec.len*.45:.085;
       const a=driving?p.a:aim;
-      camera.position.set(p.x+m*Math.sin(a),p.y+(driving?p.spec.hood+.49:1.693+this.jump),p.z-m*Math.cos(a));
+      camera.position.set(p.x+m*Math.sin(a),p.y+(driving?p.spec.hood+.49:1.693+this.jump-drop),p.z-m*Math.cos(a));
     }else{
       let d=(bus?(far?13.12:9.32)+motion*1.1:bike?(far?8.21:4.29)+motion*1.29:driving?(far?10.45:7.02)+motion*1.54:far?7.53:5.09)*this.zoom;
-      const up=bus?(far?5.837:4.12):bike?(far?3.51:2.26)+motion*.538:driving?(far?4.29:2.97)+motion*.41:far?2.95:2.17+this.jump*.65;
+      const up=bus?(far?5.837:4.12):bike?(far?3.51:2.26)+motion*.538:driving?(far?4.29:2.97)+motion*.41:(far?2.95:2.17+this.jump*.65)-drop;
       const orbit=Math.cos(this.pitch);
       d*=orbit;
       const free=this.flying?flyingBoom(this,d,p.x-si*d,p.z+co*d,p.y+up-Math.sin(this.pitch)*d):

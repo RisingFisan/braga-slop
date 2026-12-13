@@ -11,7 +11,7 @@ const css=c=>'#'+c.toString(16).padStart(6,'0');
 
 // Floor finishes and the soft contact shadows are baked once per visit. They
 // remain readable on mobile and software renderers with shadow maps disabled.
-export function floorSurface(room){
+export function floorSurface(room,materials){
   const {sizeX:X,sizeZ:Z,width:w,depth:d,style:q}=room;
   const r=rng(q.seed),canvas=document.createElement('canvas');
   const scale=Math.min(106,1330/Math.max(w,d));
@@ -106,12 +106,21 @@ export function floorSurface(room){
   g.font='bold 22px Georgia, serif';g.scale(.011,.011);g.fillText(q.name,0,0,(matWidth-.344)/.011);g.restore();
 
   const t=new T.CanvasTexture(canvas);
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
-  const floor=new T.Mesh(paving(room),new T.MeshPhongMaterial({
-    map:t,shininess:q.tile||q.heritage||q.white?44:20,
-    specular:q.tile||q.heritage||q.white?0x3c372f:0x221c17
-  }));
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=materials?.software?1:16;
+  const refl=q.tile||q.heritage||q.white?.20:.10;
+  const floorMat=new T.MeshPhongMaterial({
+    map:t,shininess:q.tile||q.heritage||q.white?48:24,
+    specular:q.tile||q.heritage||q.white?0x464037:0x26201a
+  });
+  if(materials?.dummyCube){
+    floorMat.envMap=materials.dummyCube;
+    floorMat.combine=T.MixOperation;
+    floorMat.reflectivity=0;
+  }
+  const floor=new T.Mesh(paving(room),floorMat);
   floor.userData.ownMat=true;
+  room.floorMesh=floor;
+  room.floorReflectivity=refl;
   return floor;
 }
 

@@ -2,6 +2,7 @@ import {S} from './surfaces.js';
 import {both,stone,light,dark,iron,windowArch,hipRoof,statue,pillar,herald} from './architecture.js';
 import {building,curtain,slidingDoors,roofServices,railing,metal,black} from './modernkit.js';
 import {words} from './lettering.js';
+import {registerRestaurants} from './mcdonalds.js';
 
 function shopping(b,w){
   const y=w.height(234.65,-206.45),shell=0xefe9d9,trim=0xada491;
@@ -62,43 +63,16 @@ function shopping(b,w){
   roofServices(b,216.76,y+16.58,-342.6,.062,5);
 }
 
-function pavilion(b,w){
-  const y=w.height(252.57,-138.4);
-  building(b,w,108153355,y,4.017,0x5c5144,{roof:0xc2bfb2,tex:S.stone,trim:0xbcbbb0,
-    face:(d,i,x,z)=>{
-      const lo=w.height(x,z)-y;
-      if(i!==12){
-        curtain(b,0,lo+.193,.088,d-.026,3.01-lo,Math.ceil(d/1.48),1,0x243b35,0x435d61);
-        b.box(0,(lo-.37),.066,d+.025,1.24,.237,0x64533a,S.stone);
-        b.box(-d*.5,1.647,.182,.159,3.614,.22,0x625746);
-      }
-      b.box(0,3.52,.243,d+.18,.736,.584,0x224438);
-      b.box(0,3.171,.302,d+.215,.097,.642,0xa29173);
-      b.box(0,3.983,.271,d+.137,.173,.669,0xb1b5b0);
-      if(d>5.52||i===0)words(b,0,3.47,.554,d-.428,.442,'McDonald’s',0xfff9d9,1);
-      else if(i===17||i===8)words(b,0,3.454,.563,1.38,.503,'M',0xfcd04a,1);
-    }
-  });
-  b.in(252.3,y,-144.531,-.081,()=>{
-    b.box(0,4.031,0,15.637,.241,6.835,0xe3e0d9);
-    b.box(0,4.161,0,12.432,.141,5.742,0xa39e91);
-    for(let i=0;i<6;i++)b.box(1.742,4.275,(i-2.5)*.81,5.85,.102,.016,metal);
-  });
-  roofServices(b,247.498,y+4.245,-144.139,-.075,1);
-}
-
 export function registerCentral(w,site,remove){
-  remove(121590171,108153355,217954013);
+  remove(121590171,217954013);
   site(141,-215,282,bank);
   const caixa=w.byId.get(371187034);
   if(caixa){
     caixa.height=11.84;caixa.floors=3;
     caixa.style={color:0xe9e3d3,trim:stone,tex:S.stone,shop:-1,balconies:false,shutter:false};
   }
-  const h=w.byId.get(108153355);
-  if(h){h.height=4.016;h.floors=1;}
   site(221,-289,366,shopping);
-  site(252,-145,238,pavilion);
+  registerRestaurants(w,site);
 }
 
 // The Banco de Portugal branch turns the corner with a round drum above

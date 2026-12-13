@@ -2,7 +2,7 @@
 
 Press M and type a few letters of a place name. Accents are optional. The map shows a public approach or a good viewpoint. Some sites share a destination, including museum collections in historic buildings. This list uses the English game text. Switch to Português in Settings for the local guide.
 
-## 102 destinations
+## 105 destinations
 
 | Name | Category | What to look for |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Biblioteca Lúcio Craveiro da Silva | Culture | At Rua de São Paulo, the library preserves the Arco Judaico and archaeological remains within the building. |
 | Café A Brasileira | Culture | A meeting point at the top of Rua do Souto. |
 | Casa dos Crivos | Culture | A wooden lattice façade projects over the shops of Rua de São Marcos. |
-| Forum Braga | Culture | The convention and performance halls beside Parque da Ponte. |
+| Forum Braga | Culture | The blue FORUM sculpture marks the square in front of the timber-screened concert and exhibition halls. |
 | gnration | Culture | A centre for music, technology and media arts at Praça Conde de Agrolongo. |
 | Mercado Cultural do Carandá | Culture | Columns and low modern buildings mark the former market, now a place for music and dance. |
 | Mercado Municipal de Braga | Culture | The covered market north of Campo da Vinha, also known as Praça. |
@@ -28,6 +28,8 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Colégio João Paulo II · São Frutuoso | Education | The Rua de São Frutuoso campus in Real is one of two João Paulo II sites in Braga. |
 | Colégio João Paulo II · Sete Fontes | Education | The second campus opened in 2019 on the hill near the Sete Fontes waterworks. |
 | Conservatório de Música Calouste Gulbenkian | Education | Braga’s music school has a raised hall with a colourful ceramic panel above the lawn. |
+| EB 2,3 André Soares | Education | Two glass-fronted classrooms flank the main entrance. The wings wrap around a long open courtyard. |
+| EB1 do Fujacal | Education | A white portal frames the entrance in the curved salmon-coloured wall on Rua do Fujacal. |
 | Escola de Medicina · UMinho | Education | The medical school stands uphill on the western edge of Gualtar, between the main campus and Hospital de Braga. |
 | Escola Secundária Alberto Sampaio | Education | The entrance on Rua Álvaro Carneiro opens onto the red and white teaching blocks. There is a steel guitar in the courtyard. |
 | Escola Secundária Carlos Amarante | Education | The Rua da Restauração entrance leads to a group of teaching blocks with white façades and covered walkways. |
@@ -35,9 +37,10 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Escola Secundária Dona Maria II | Education | Enter from Rua 25 de Abril. Horizontal shades screen the old classroom wing across from the darker extension. |
 | Escola Secundária Sá de Miranda | Education | The former liceu on Rua Doutor Domingos Soares has long classroom wings around its courtyard. Look for the clock on the inner façade. |
 | INL · Laboratório Ibérico Internacional de Nanotecnologia | Education | The white circular entrance leads into a curved glass research building. Portugal and Spain founded the laboratory together. |
+| IPCA · Polo de Braga | Education | The white teaching block beside Forum Braga has two narrow bands of windows below the IPCA lettering. |
 | Universidade do Minho · Gualtar | Education | The south entrance to Gualtar. Walk north past the teaching buildings and turn east towards the library courtyard. |
 | Avenida Central | Garden | A long garden promenade linking Praça da República and Senhora-a-Branca. |
-| Avenida da Liberdade | Garden | Walk south past flower beds and shops towards Theatro Circo. |
+| Avenida da Liberdade | Garden | Follow the flower beds past Theatro Circo. Beyond the tunnel and Avenida João XXI, the avenue continues to the Rio Este. |
 | Campo das Hortas | Garden | The garden and fountain between the railway station and the western gate. |
 | Coreto do Parque da Ponte | Garden | The open bandstand and gardens belong to the older part of Parque da Ponte, near the São João chapel. |
 | Ecovia do Rio Este | Garden | A riverside cycling and walking path. This footbridge crosses the Rio Este near the sports grounds. |

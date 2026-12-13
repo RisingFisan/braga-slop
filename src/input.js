@@ -1,3 +1,5 @@
+import {Controller} from './controller.js';
+
 const bindings = {
   KeyY:'toggleFlight',KeyN:'mouseLook',KeyK:'character',KeyU:'hud',KeyM:'map',KeyJ:'jobs',KeyG:'garage',Escape:'pause',Backquote:'pause',KeyF:'vehicle',
   KeyO:'doors',KeyE:'use',KeyC:'camera',KeyV:'camera',KeyH:'horn',KeyR:'recover',KeyP:'postcard',KeyB:'sound',
@@ -6,6 +8,7 @@ const bindings = {
 export class Input {
   constructor(game){
     this.game=game;this.keys=new Set();this.bufferJump=false;
+    this.controller=new Controller();this.usingController=false;
     this.taps=new WeakSet();
     this.touch=matchMedia('(pointer:coarse)').matches;
     this.joy={x:0,z:0};this.drag=null;this.pad=null;
@@ -30,6 +33,7 @@ export class Input {
     });
     document.body.classList.toggle('touch',this.touch);
     addEventListener('keydown',e=>{
+      this.controllerHints(false);
       if(e.altKey||e.ctrlKey||e.metaKey)return;
       if(e.target.tagName==='INPUT'&&e.code!=='Escape')return;
       if(e.code==='Tab'){
@@ -53,6 +57,7 @@ export class Input {
     addEventListener('keyup',e=>{this.keys.delete(e.code)});
     addEventListener('blur',()=>this.clear());
     addEventListener('pointerdown',e=>{
+      this.controllerHints(false);
       if(!game.hud.screen){
         game.hud.display.touch();
         if(e.target===game.canvas)game.hud.display.wake();
@@ -118,6 +123,18 @@ export class Input {
       e.preventDefault();
     },{passive:false});
   }
+  rumble(duration,strong,weak){
+    if(this.usingController&&this.game.data.vibration&&!this.game.hud.screen)
+      this.controller.rumble(duration,strong,weak);
+  }
+  controllerHints(active){
+    if(active===this.usingController)return;
+    if(!active)this.controller.stopRumble();
+    this.usingController=active;
+    document.body.classList.toggle('controller',active);
+    this.game.hud.renderHints();
+    this.game.hud.display.touch();
+  }
   cursor(){
     this.game.canvas.classList.toggle('freeLook',this.game.data.mouseLook);
   }
@@ -145,7 +162,10 @@ export class Input {
     this.joy.x=this.joy.z=0;this.pad=null;
     const n=document.querySelector('#pad div');if(n)n.style.transform='';
   }
-  clear(){this.keys.clear();this.drag=null;this.centerStick();this.bufferJump=false}
+  clear(){
+    this.keys.clear();this.drag=null;this.centerStick();this.bufferJump=false;
+    this.controller.state={};this.controller.stopRumble();
+  }
   state(){
     const d=this.game.driver.driving,flight=d&&this.game.driver.car.spec.flight;
     const k=key=>this.keys.has(key)?1:0;
@@ -163,6 +183,9 @@ export class Input {
       jump:this.bufferJump,
       brake:k('Space')
     };
+    const pad=this.controller.state;
+    for(const key of ['forward','back','brake','sprint','descend'])out[key]=Math.max(out[key],pad[key]||0);
+    for(const key of ['turn','strafe','pan','tilt'])out[key]||=pad[key]||0;
     this.bufferJump=false;
     return out;
   }

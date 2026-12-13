@@ -330,6 +330,7 @@ export function storefrontTile(b,w,tx,tz,lod,low=false){
   if(!w.stores)return;
   for(let form of w.stores.at(tx,tz)){
     const {s,h,style}=form;
+    if(h?.modelledDoor===s)continue;
     if(lod===3&&!s.compact||lod===2&&!s.compact&&!h?.store)continue;
     const floor=w.floor(s.tx-Math.sin(s.a)*.494,s.tz+Math.cos(s.a)*.494,null);
     b.in(s.tx,floor,s.tz,s.a,()=>{

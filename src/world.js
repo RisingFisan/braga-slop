@@ -7,6 +7,7 @@ import {platformFloor,railRoof,railLines} from './rail.js';
 import {rodoviaDeck} from './rodovia.js';
 import {Paving,attributes} from './paving.js';
 import {Structures} from './structures.js';
+import {liberdadeDeck} from './liberdadeBridge.js';
 import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './prado.js';
 import {inclineHeight,railXY,INCLINE} from './incline.js';
@@ -364,6 +365,8 @@ export class World{
   }
   // Standing height follows the switchback flights rather than the hillside.
   floor(x,z,level){
+    const deck=liberdadeDeck(x,z);
+    if(deck&&(level==null||this.infra?.routes[level]?.liberdadeDeck))return this.height(x,z)+deck.delta;
     if(this.infra&&level!==null){
       const road=level===undefined?this.infra.visible(x,z):this.infra.pick(x,z,level,2.4,true);
       if(road)return road.y;
@@ -516,7 +519,7 @@ export class World{
     return {x,z};
   }
   water(x,z) {
-    if(onBridge(x,z))return false;
+    if(onBridge(x,z)||liberdadeDeck(x,z))return false;
     // At the Five Senses fountain the stone landing covers the mapped water.
     if(x>3854&&x<3858&&z>-507&&z<-499)return false;
     if(this.hydro.at(x,z))return !this.hydro.clearance(x,z);

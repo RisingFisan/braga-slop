@@ -13,6 +13,7 @@ html,body{background:#12202b;color:#fff;padding:0;margin:0;width:100%;height:100
 button,input{font:inherit;color:inherit}
 button{border:none;cursor:pointer;background:none;padding:0;line-height:1.28;outline-offset:3px;-webkit-tap-highlight-color:transparent}
 button:focus-visible,summary:focus-visible{outline:2px solid var(--gold)}
+.controller #overlay :focus{outline:3px solid var(--gold);outline-offset:-3px}
 button svg,span svg{display:block;flex-shrink:0}
 a{color:inherit}
 #game{position:fixed;inset:0;pointer-events:none}
@@ -308,8 +309,8 @@ summary{cursor:pointer}
   .radar{bottom:37px}.mapKey{display:none}
   #roadName{font-size:10px}#area{font-size:7px}
 }
-body.touch #touch{display:block}
-body.touch #hints,body.touch .mapKey{display:none}
+body.touch:not(.controller) #touch{display:block}
+body.touch:not(.controller) #hints,body.touch .mapKey{display:none}
 #pad{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:24px;width:121px;aspect-ratio:1;border:2px solid #ffffff79;background:#1629326b;border-radius:50%;pointer-events:auto;touch-action:none;display:grid;place-items:center;box-shadow:0 2px 6px #0001}
 #pad div{border-radius:50%;width:43%;height:43%;background:#fdfffddd;box-shadow:0 2px 9px #0e222a55}
 .touchBtns{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));right:18px;display:grid;grid-template-columns:1fr 1fr;gap:9px}

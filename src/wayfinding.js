@@ -133,7 +133,6 @@ function stop(b,o,lod,low){
       words(b,0,-.785,.111,.943,.062,'VEM DESCOBRIR',yellow,1,3.22);
     });
     times(b,-1.285,1.265,-.581);
-    if(s.bench)bench(b,.178,.012,-.218);
     if(s.live){
       b.box(.663,2.114,.667,1.496,.254,.123,iron);
       words(b,.663,2.122,.739,1.321,.111,'TUB  ·  BRAGA',yellow,0,2.958);
@@ -143,7 +142,11 @@ function stop(b,o,lod,low){
       b.cyl(2.471,.852,-.076,.254,.231,.137,iron,8);
       b.panel(2.471,.656,.137,.269,.094,iron);
     }
-  }else if(s.bench)b.box(.339,.452,-.246,2.252,.131,.574,0x8c5a40);
+  }
+  if(s.bench){
+    if(lod===0)bench(b,.178,.012,-.218);
+    else b.box(.339,.452,-.246,2.252,.131,.574,0x8c5a40);
+  }
 }
 function trafficSign(b,o){
   b.cyl(0,1.372,0,.043,.049,2.877,metal,8);

@@ -71,14 +71,15 @@ test('every façade stays on its own exposed, non-overlapping wall span',()=>{
     count++;
     const b=w.allBuildings[q.bIndex],who=label(q);
     assert.ok(b&&q.building===b.id,who);
-    // These hand-built exteriors leave their matching wall bays free for
-    // storefrontTile, including both shops at Cegid and Panorâmico’s
-    // separate terrace at Hotel do Elevador.
+    // Both restaurant models draw the business directory's door themselves.
+    // The remaining hand-built exteriors reserve a bay for storefrontTile.
     if(b.special){
-      const sites=new Map([['w108153355',108153355],['shop-pingo-braga-shopping',121590171],
+      const sites=new Map([['w108153355',108153355],['w162695731',162695731],
+        ['shop-pingo-braga-shopping',121590171],
         ['n2328318478',184824979],['n2328326962',184824979],['n12529388703',1353955404],
         ['n2328339850',737049058]]);
       assert.equal(sites.get(q.id),b.id,who);
+      if(q.standalone)assert.equal(b.modelledDoor,q,who);
     }
     const ring=(q.part==null?b.rings:b.parts[q.part])[0];
     const i=q.edge,j=(i+ring.length-2)%ring.length;

@@ -69,7 +69,7 @@ async function desktop(){
     await p.evaluate(id=>{const g=debugGame;g.jobs.start(id);g.jumpTo(g.jobs.step.point)},id);
     await ready(p);
   };
-  assert.deepEqual(await get(()=>[debugGame.places.length,debugGame.jobs.list.length,debugGame.driver.driving,debugGame.data.active]),[102,18,false,'courier']);
+  assert.deepEqual(await get(()=>[debugGame.places.length,debugGame.jobs.list.length,debugGame.driver.driving,debugGame.data.active]),[105,18,false,'courier']);
   assert.ok(await get(()=>debugGame.renderer.getContext() instanceof WebGL2RenderingContext&&debugGame.info().triangles>5000));
   await p.keyboard.down('Shift');await p.keyboard.down('w');
   await wait(()=>debugGame.jobs.canAct(debugGame.driver)?.action==='Collect');

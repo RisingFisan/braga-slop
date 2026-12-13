@@ -56,13 +56,13 @@ const records=[
   ['dume','Núcleo Museológico de São Martinho de Dume','Museum',-875,-1918,-891,-1911,'A museum centre beside the monastic and archaeological site at Dume.'],
   ['priscos','Centro Interpretativo dos Abades de Priscos','Museum',-4417,5751,-4433,5766,'The parish house celebrates the abbots of Priscos and their legacy in local cooking.'],
   ['central','Avenida Central','Garden',235.2,-162.9,246.8,-181.8,'A long garden promenade linking Praça da República and Senhora-a-Branca.'],
-  ['liberdade','Avenida da Liberdade','Garden',191.2,-85.7,234.7,14.4,'Walk south past flower beds and shops towards Theatro Circo.'],
+  ['liberdade','Avenida da Liberdade','Garden',191.2,-85.7,234.7,14.4,'Follow the flower beds past Theatro Circo. Beyond the tunnel and Avenida João XXI, the avenue continues to the Rio Este.'],
   ['brasileira','Café A Brasileira','Culture',126.4,-104.82,119.7,-93.16,'A meeting point at the top of Rua do Souto.'],
   ['hortas','Campo das Hortas','Garden',-425.6,.6,-437.42,9.78,'The garden and fountain between the railway station and the western gate.'],
   ['station','Estação de Braga','Transport',-728,97,-755.5,124,'Catch the train to Ferreiros here. The original station building stands beside the platforms.'],
   ['market','Mercado Municipal de Braga','Culture',-207.5,-424.5,-209.6,-437,'The covered market north of Campo da Vinha, also known as Praça.'],
   ['gnr','gnration','Culture',-132,-367,-117,-364,'A centre for music, technology and media arts at Praça Conde de Agrolongo.'],
-  ['forum','Forum Braga','Culture',229,878,229,917,'The convention and performance halls beside Parque da Ponte.'],
+  ['forum','Forum Braga','Culture',296,919.77,252.2,933.1,'The blue FORUM sculpture marks the square in front of the timber-screened concert and exhibition halls.'],
   ['park','Parque da Ponte','Garden',447.6,983.4,419,987.7,'A green walk between the Este river and the old municipal stadium.'],
   ['bandstand','Coreto do Parque da Ponte','Garden',484.7,954.2,491.8,937.3,'The open bandstand and gardens belong to the older part of Parque da Ponte, near the São João chapel.'],
   ['island','Ilha do Lago · Parque da Ponte','Garden',375.22,1075.41,372.9,1057.2,'Two small footbridges with branch-shaped railings lead to this tree-covered island on the lake.'],
@@ -72,6 +72,9 @@ const records=[
   ['campus','Universidade do Minho · Gualtar','Education',2235.8,-975.4,2232.1,-991.6,'The south entrance to Gualtar. Walk north past the teaching buildings and turn east towards the library courtyard.'],
   ['library','Biblioteca Geral da Universidade do Minho','Education',2330,-1132,2351,-1114,'Building 4 houses the general library and the School of Nursing. Covered passages connect the neighbouring teaching blocks.'],
   ['medicine','Escola de Medicina · UMinho','Education',1895,-1526,1916.5,-1538,'The medical school stands uphill on the western edge of Gualtar, between the main campus and Hospital de Braga.'],
+  ['ipca','IPCA · Polo de Braga','Education',350.7,861.55,328,866.4,'The white teaching block beside Forum Braga has two narrow bands of windows below the IPCA lettering.'],
+  ['fujacal','EB1 do Fujacal','Education',21.5,675,26,687,'A white portal frames the entrance in the curved salmon-coloured wall on Rua do Fujacal.'],
+  ['andresoares','EB 2,3 André Soares','Education',763,318,736.3,352.5,'Two glass-fronted classrooms flank the main entrance. The wings wrap around a long open courtyard.'],
   ['sademiranda','Escola Secundária Sá de Miranda','Education',553,-789.2,565.75,-763.86,'The former liceu on Rua Doutor Domingos Soares has long classroom wings around its courtyard. Look for the clock on the inner façade.'],
   ['amarante','Escola Secundária Carlos Amarante','Education',909,-120.88,915.75,-105.6,'The Rua da Restauração entrance leads to a group of teaching blocks with white façades and covered walkways.'],
   ['maria','Escola Secundária Dona Maria II','Education',587.75,128.13,605.92,137.39,'Enter from Rua 25 de Abril. Horizontal shades screen the old classroom wing across from the darker extension.'],
@@ -107,6 +110,7 @@ const records=[
   ['beach','Praia Fluvial de Merelim','Garden',-3331,-4864,-3343,-4892,'A riverside beach on the Cávado, north of Merelim.'],
 ];
 const pitches={
+  ipca:.231,fujacal:.094,andresoares:.073,
   aptiv:0.157,
   
   confianca:0.135,

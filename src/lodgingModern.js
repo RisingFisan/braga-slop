@@ -188,7 +188,7 @@ export function stationHotel(b,f){
 // https://all.accor.com/hotel/9042/index.en.shtml
 export const brands={
   w104689099:{title:'B&B HOTEL',sub:'Braga Lamaçães',col:0x303236,accent:0xbacd23,body:0xf0f0ea,rows:4},
-  w107971560:{title:'ibis',sub:'budget',col:0x2d80a7,accent:0x99cc18,body:0xeee9e2},
+  w107971560:{title:'ibis',sub:'budget',col:0x2d80a7,accent:0x99cc18,body:0xeee9e2,rows:8},
   w167142469:{title:'ibis',sub:'Braga Centro',col:0xc6343c,accent:0xe65759,body:0xe5dcce},
   w159144310:{title:'FLAG',sub:'HOTEL BRAGA',col:0x802336,accent:0xb6bab3,body:0xd9c19e,rows:3},
   w570483104:{title:'BASIC',sub:'BRAGA  by AXIS',col:0x263e59,accent:0xdc7528,body:0xf1eddd},

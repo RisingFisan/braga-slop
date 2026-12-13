@@ -2,6 +2,9 @@ import {cityDirectory} from './food.js';
 import {heading,distance} from './math.js';
 
 const aliases={
+  ipca:'Instituto Politécnico do Cávado e do Ave escola técnica superior profissional',
+  fujacal:'EB 1 escola básica centro escolar do Fujacal jardim de infância',
+  andresoares:'EB23 EB 2 3 escola básica agrupamento de escolas André Soares',
   aptiv:'Aptiv Delphi fábrica de Braga industria Ferreiros Max Grundig eletrónica',
   confianca:'fabrica confianca sabao perfumaria residencia universitaria estudantes rua nova de santa cruz student residence soap factory',
   muzeu:'Contemporary art gallery dst tribunal campo da vinha former courthouse',
@@ -79,8 +82,8 @@ export class Gazetteer {
     this.w=w;this.places=places;this.lang=lang;
     this.food=cityDirectory(w,places);
     for(const p of this.food.stops){
-      p.search=key(p.keywords);
       p.shortName=key(p.name);
+      p.search=key(p.keywords)+' '+p.shortName.replaceAll(' ','');
     }
     this.streets=new Map();
     const named=new Map();

@@ -3,7 +3,7 @@ import {byTracks} from './incline.js';
 import {MUNICIPAL,MAIO} from './pitches.js';
 import * as T from 'three';
 import {TILE,cellKey,inCentre} from './world.js';
-import {AERIAL_FOG_GLSL} from './surfaces.js';
+import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from './surfaces.js';
 import {clamp,dist2,TAU,dSegment2,mix,rng,hash} from './math.js';
 
 const surfaces=[
@@ -36,6 +36,25 @@ function point(g,x,z,r,c) {
   g.beginPath();g.arc(x,z,r,0,TAU);g.fillStyle=c;g.fill();
 }
 function decorate(g,cx,cz){
+  // EB 2,3 André Soares: four lanes on grey asphalt, with a pair of
+  // smaller courts between the oval and the covered sports hall.
+  if(Math.abs(cx-634)<98&&Math.abs(cz-429)<99){
+    g.save();g.translate(736.3,352.5);g.rotate(3.804);
+    g.fillStyle='#959693';g.fillRect(15,-157.3,37.7,68.3);
+    g.fillStyle='#858789';g.fillRect(-8.9,-156.6,22.94,58.4);
+    g.strokeStyle='#e2ded1';g.lineWidth=.134;
+    for(let i=0;i<5;i++){
+      const r=12.1+1.14*i;
+      g.beginPath();g.roundRect(33.9-r,-139.2-r,2*r,31.89+2*r,r);g.stroke();
+    }
+    for(const z of [-112.86,-141.82]){
+      g.strokeRect(-5.27,z-13.41,14.8,26.82);
+      stroke(g,[-5.27,z,9.53,z],.128,'#e2ded1');
+      g.beginPath();g.arc(2.13,z,1.79,0,TAU);g.stroke();
+      for(const s of [-1,1])g.strokeRect(-.29,z+s*13.41,4.84,-s*5.36);
+    }
+    g.restore();
+  }
   // Calçada designs and contrasting granite bands on the pedestrian squares.
   if(Math.abs(cx+378)<74&&Math.abs(cz+25)<76){
     g.save();g.translate(-361.2,-26.85);g.rotate(-.148);
@@ -213,7 +232,7 @@ export function drawMask(w,tx,tz,res,software=false) {
   let texture=new T.CanvasTexture(can);
   texture.generateMipmaps=true;
   texture.minFilter=T.LinearMipmapLinearFilter;
-  texture.anisotropy=software?1:8;
+  texture.anisotropy=software?1:16;
   return texture;
 }
 export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
@@ -250,7 +269,7 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
 // A single coarsely rasterized city layer for the hills across the valley.
 // The full road textures stream in only around the camera.
 function valleyMap(w,software=false){
-  const n=2048,can=document.createElement('canvas');
+  const n=software?2048:4096,can=document.createElement('canvas');
   can.width=n;can.height=n;
   const g=can.getContext('2d',{alpha:false});
   g.fillStyle='#779455';g.fillRect(0,0,n,n);
@@ -267,7 +286,7 @@ function valleyMap(w,software=false){
     g.stroke();
   }
   const tex=new T.CanvasTexture(can);
-  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=software?1:8;
+  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=software?1:16;
   return tex;
 }
 // Lightweight terrain beyond the high-resolution street cells.
@@ -303,6 +322,7 @@ export function landscape(w,software=false,materials=null){
       sunDirection:u?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
       daylight:u?.daylight||{value:1},
       amber:u?.amber||{value:0},
+      gameTime:u?.gameTime||{value:0},
       outdoor:u?.outdoor||{value:1},
     });
     const shared='varying vec3 vWorldPos; varying vec3 vWorldNormal;\n';
@@ -311,8 +331,8 @@ export function landscape(w,software=false,materials=null){
       'vWorldPos = transformed;',
       'vWorldNormal = normal;'
     ].join('\n'));
-    shader.fragmentShader=shared+'uniform float daylight; uniform float amber; uniform float outdoor; uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+[
+    shader.fragmentShader=shared+'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor; uniform vec3 sunDirection;\n'+
+      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+[
         'float mHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
         'float mNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mHash(i),mHash(i+vec2(1,0)),f.x),mix(mHash(i+vec2(0,1)),mHash(i+vec2(1,1)),f.x),f.y);}\n',
       ].join('\n')+shader.fragmentShader
@@ -327,6 +347,10 @@ export function landscape(w,software=false,materials=null){
         'float isGreen=step(diffuseColor.r*1.04,diffuseColor.g);',
         'diffuseColor.rgb*=mix(1.,.74+.48*canopy,isGreen);',
         'diffuseColor.rgb=mix(diffuseColor.rgb,rock,slope*isGreen*.52);',
+      ].join('\n'))
+      .replace('#include <lights_fragment_end>',[
+        '#include <lights_fragment_end>',
+        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
       ].join('\n'))
       .replace('#include <tonemapping_fragment>',[
         '#if defined(USE_FOG) && defined(FOG_EXP2)',

@@ -4,7 +4,7 @@ import {Batch} from './geometry.js';
 // The instance lists are refreshed in world units. The camera, in contrast,
 // can move or turn every frame. Reserve enough overlap for the chase camera
 // and another streaming step before dropping a fully faded instance.
-const high={tree:[221,263],detail:[52,76]};
+const high={tree:[360,420],detail:[95,130]};
 const light={tree:[128,167],detail:[32,51]};
 const compact={tree:[79,107],detail:[22,37]};
 const overlap=23;

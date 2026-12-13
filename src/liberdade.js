@@ -1,5 +1,5 @@
 import {leafyCrown} from './foliage.js';
-// Avenida da Liberdade, from Avenida Central to the João XXI junction.
+// Avenida da Liberdade, from Avenida Central to the Rio Este crossing.
 // Public architectural references, consulted for form and proportion only:
 // https://imovel.patrimoniocultural.gov.pt/detalhes.php?code=71275
 // https://dstsa.pt/portfolio/liberdade-street-fashion/
@@ -13,7 +13,11 @@ import {tint} from './geometry.js';
 import {words} from './lettering.js';
 import {both,orb,circle,windowArch} from './architecture.js';
 import {bed} from './squares.js';
-import {TAU,mix,choose,rng,hash} from './math.js';
+import {crate} from './shops.js';
+import {forecourt,localFloor,slidingDoors} from './modernkit.js';
+import {paintApproaches} from './liberdadeBridge.js';
+import {PAVEMENT,PRECINCT} from './paving.js';
+import {TAU,mix,inside,rng,hash} from './math.js';
 
 const pale=0xfff3dc,ivory=0xf5ebd2,stone=0xcabcaa,granite=0xb3a290;
 const iron=0x263336,brass=0xb28e52;
@@ -95,7 +99,7 @@ function glassFront(b,f,y,c=iron,mode=0){
       });
       b.box(x,y-.354,.319,d-.038,.505,.279,paint);
       b.panel(x,y-.524,.469,d-.095,.043,detail);
-      if(!mode&&d>4.5&&r()<.262){
+      if(!mode&&!f.plain&&d>4.5&&r()<.262){
         const W=d/2-.138,high=y-.587,D=1.42;
         for(let j=0;j<7;j++){
           const a=x-W+2*W*j/7,end=a+2*W/7;
@@ -846,8 +850,362 @@ function hotel(b,f){
   words(b,X+7.976,H+1.276,.539,7.273,1.236,'HOTEL',brand,1);
 }
 
+// South of João XXI the street drops by several metres within a single
+// mapped block. Step the shop lintels at each change of address, but keep
+// the roof horizontal. Preserve the gaps for the playable shops in each.
+function rowOf(...parts){
+  return (b,f)=>{
+    let left=-f.W/2;
+    for(const [fraction,draw] of parts){
+      const W=f.W*fraction,x=left+W/2;
+      const floor=u=>f.floor(x+u),y=floor(0);
+      const gaps=f.gaps.map(([a,c])=>[Math.max(a,left)-x,Math.min(c,left+W)-x])
+        .filter(([a,c])=>c-a>.68);
+      const B=gaps.length===1&&gaps[0][1]-gaps[0][0]>W-.01?3.789:f.B+f.y-y;
+      b.in(x,y-f.y,0,0,()=>draw(b,{...f,W,y,floor,gaps,B,H:f.H+f.y-y}));
+      left+=W;
+    }
+  };
+}
+
+const chalk=0xf6f3e8;
+function casement(b,x,y,z,W,H,key,frame=chalk){
+  b.panel(x,y,z,W+.19,H+.183,frame);
+  b.panel(x,y,z+.016,W,H,0x41494b);
+  b.panel(x,y,z+.03,W-.095,H-.082,key%4?0xdde1db:0x9ca8a9,S.window);
+  b.panel(x,y,z+.051,.054,H,frame);
+  const drop=[.09,.28,0,.68,.14,0,.956][key%7];
+  if(drop){
+    b.panel(x,y+H*(1-drop)*.5,z+.068,W,H*drop,frame,S.blind,1,drop);
+    b.panel(x,y+H*(.5-drop),z+.083,W,.045,beam);
+  }
+}
+
+// White concrete slabs, some since enclosed behind continuous window bands.
+function veranda(b,x,y,W,c,enclosed=0){
+  const z=1.592;
+  b.box(x,y+.008,.95,W,.216,1.389,c,S.stucco);
+  if(enclosed){
+    b.box(x,y+.526,z,W,.849,.126,c);
+    const n=Math.ceil(W/1.524),h=enclosed-1.026;
+    pairs(W,n,(u,d,i)=>{
+      b.panel(x+u,y+.944+h/2,z,d,h,beam);
+      b.panel(x+u,y+.944+h/2,z+.02,d-.059,h-.115,i%4?0x74919b:0x4f6979,S.glass);
+      b.panel(x+u,y+.944+h*.801,z+.046,d,.045,iron);
+    });
+    for(const s of both)b.box(x+s*(W/2-.048),y+enclosed/2,.986,.097,enclosed,1.28,c);
+    return;
+  }
+  b.box(x,y+.263,z,W,.363,.151,c);
+  b.box(x,y+.99,z,W,.051,.056,iron);
+  b.panel(x,y+.613,z,W,.036,beam);
+  const n=Math.ceil(W/.315);
+  for(let i=0;i<=n;i++)b.panel(x+W*(i/n-.5),y+.699,z,.032,.583,beam);
+  for(const s of both)b.box(x+W*.498*s,y+.99,.981,.05,.052,1.273,iron);
+}
+
+// Two of the shops with distinctive projecting signs in the Carandá row.
+function pharmacy(b,W,B){
+  const u=-W*.267,d=W*.427;
+  b.box(u,B-.397,.418,d,.791,.387,0x35473d);
+  words(b,u,B-.401,.624,d-.21,.384,'FARMÁCIA  SÃO JOÃO',chalk,1);
+  b.box(-1.215,B-.347,.767,.094,.084,1.493,iron);
+  for(const [h,z] of [[.913,.307],[.307,.913]]){
+    b.box(-1.215,B-.435,1.41,.173,h+.086,z+.086,0x164637);
+    b.box(-1.215,B-.435,1.41,.206,h,z,0x29ce6a,S.lamp);
+  }
+}
+function greengrocer(b,f){
+  const x=f.W*.19,y=f.B-.427,d=5.893;
+  b.box(x,y,.457,d,.794,.394,0x326730);
+  b.panel(x,y-.118,.667,d-.148,.46,0xfffce9);
+  words(b,x,y+.226,.679,d-.466,.188,'Frutas   e   Legumes',0xffe6a1,1);
+  words(b,x-1.11,y-.134,.679,2.218,.366,'pomar',0xcc3b27,1,-1.2);
+  words(b,x+1.069,y-.134,.679,2.083,.366,'verde',0x6a992d,1,-1.2);
+  for(let i=0;i<5;i++){
+    const u=x+(i-2)*.691,lo=localFloor(b,f.world,u,1.011);
+    b.box(u,lo+.298,1.011,.68,.764,.734,0x76513a);
+    crate(b,u,lo+.688,1.014,i);
+  }
+}
+
+function westFlats(color,n,style){
+  return (b,f)=>{
+    const {W,H,B}=f,k=f.h.floors-1,d=(H-B-.258)/k;
+    const screen=style==='screen'||style==='pharmacy',ribbon=style==='ribbon',inset=style==='inset';
+    const flats=style==='flats',full=screen||ribbon||style==='open'||flats;
+    const L=full?W-.295:inset?W*.346:W*.479;
+    const offset=screen?1.794:0;
+    shell(b,W,H,B-.195,color);
+    if(flats||screen){
+      const base=f.floor(0)-f.y;
+      if(flats){
+        shell(b,W,B,-1.228,0xbbb9b3,S.ashlar);
+        for(const s of both)pairs(W*.5-1.296,n,(x,g,i)=>{
+          const X=x+s*(W*.25+.648);
+          casement(b,X,f.floor(X)-f.y+1.86,.449,Math.min(1.6,g*.67),1.217,i+1);
+        });
+      }else{
+        glassFront(b,{...f,plain:true,gaps:[[-W/2,-1.167],[1.167,W/2]]},B,0x384849,style==='pharmacy'?1:0);
+        if(style==='pharmacy')pharmacy(b,W,B);
+      }
+      b.box(0,(B+base)/2-.157,.418,2.379,B-base+.313,.348,stone,S.stone);
+      b.panel(0,base+1.297,.609,1.661,2.824,0xdedacc,S.door);
+      b.box(0,base+2.874,.856,2.031,.163,1.194,chalk);
+      for(let j=-4;j<=4;j++)b.box(j*.206,base+2.795,.858,.062,.071,1.182,iron);
+    }else glassFront(b,f,B,0x775045);
+    band(b,W,B,stone,.258,1.028);
+    band(b,W,H-.119,chalk,.256,full?1.792:.794);
+    for(const s of both){
+      const x=s*(W*.5-.129);
+      b.box(x,(B+H)/2,.553,.267,H-B,.492,tint(color,.885));
+    }
+    if(inset){
+      b.panel(0,(B+H)/2,.428,L,H-B-.352,tint(color,.604));
+      for(const s of both)b.box(s*L*.5,(B+H)/2,.948,.169,H-B,1.357,color);
+    }
+    for(let j=0;j<k;j++){
+      const Y=B+j*d;
+      for(const s of both)pairs((W-offset-.684)/2,n,(u,size,i)=>{
+        const x=u+s*(W+offset-.684)/4,on=Math.abs(x)<L/2;
+        const height=d*(on?.691:.464);
+        casement(b,x,Y+d*(on?.428:.527),.456,Math.min(size*.644,2.095),height,3*i+5*j+s+1);
+      });
+      veranda(b,0,Y,L,j%2?tint(color,1.05):color,ribbon||screen&&j===k-1&&W>16?d:0);
+      if(screen){
+        // Perforated concrete privacy panels of the two Carandá terraces.
+        b.box(0,Y+d*.51,1.594,offset,d-.053,.196,chalk);
+        pairs(offset-.076,4,(x,step)=>{
+          for(let v=0;v<7;v++){
+            const y=Y+(v+.5)*d/7;
+            b.panel(x,y,1.705,step-.107,d/7-.107,0x776e5f);
+            b.panel(x+.014,y-.027,1.713,step-.162,d/7-.185,0xb7b09c);
+          }
+        });
+      }else if(!ribbon&&(j+n)%3===1){
+        for(const s of both){
+          const x=s*L*.315;
+          b.box(x,Y+.529,1.697,1.094,.208,.222,0x99583e);
+          b.box(x,Y+.728,1.699,1.198,.214,.276,0x57713b,S.grass);
+        }
+      }
+    }
+  };
+}
+
+// Projecting rooms alternate with inset balconies on the taller east side.
+// Red/brown wall panels are set back from the grey-green slab edges.
+function eastFlats(color,n,style){
+  return (b,f)=>{
+    const {W,B,H}=f,k=f.h.floors-1,d=(H-B-.284)/k;
+    const brick=style==='brick',round=style==='round',tile=style==='tile';
+    const trim=brick?0x8c9996:tile?0xd5d4cb:0xf2e9d8;
+    const face=brick?0xa06352:color;
+    shell(b,W,H,B-.1,color,tile?S.ceramic:S.stucco);
+    const produce=tile&&f.h.id===1491347984;
+    glassFront(b,produce?{...f,plain:true}:f,B,brick?0x833e37:tile?0x506048:0x474440);
+    if(produce)greengrocer(b,f);
+    band(b,W,B+.016,trim,.373,1.536);
+    band(b,W,H-.086,chalk,.232,1.872);
+    pairs(W,n,(x,g,i)=>{
+      const recess=i%3===1||i===n-1&&!round;
+      const z=recess?.457:1.101;
+      if(!recess)b.box(x,(B+H)*.5,.715,g-.018,H-B,.699,face,tile?S.ceramic:brick?S.brick:S.stucco);
+      else b.panel(x,(H+B)*.5,.437,g,H-B-.34,tint(face,.634));
+      for(let j=0;j<k;j++){
+        const Y=B+j*d;
+        casement(b,x,Y+d*(recess?.445:.577),z,g*(recess?.651:.609),d*(recess?.682:.429),i+j*3,brick?0xcebfb1:chalk);
+        if(!recess){
+          if(!tile)b.box(x,Y+.411,1.123,g,.872,.204,trim,S.stone);
+          if(style==='cream')b.panel(x+g*.407,Y+d*.562,1.115,g*.178,d*.498,0x714f3d,S.ribbed);
+          continue;
+        }
+        const solid=round||brick;
+        b.box(x,Y+.031,1.056,g,.203,1.514,trim);
+        if(solid){
+          b.box(x,Y+.466,1.721,g,.841,.162,trim,S.stucco);
+          if(round)b.cyl(x,Y+.444,1.646,g*.493,g*.493,.928,trim,16,0,0,.247);
+        }else{
+          b.box(x,Y+.266,1.711,g,.349,.184,trim);
+          for(const y of [.563,.767,.978])b.panel(x,Y+y,1.731,g,.045,iron);
+          pairs(g,6,u=>b.panel(x+u,Y+.699,1.742,.04,.649,iron));
+        }
+        for(const s of both)b.box(x+s*(g-.09)*.5,Y+.508,1.378,.089,.908,.819,trim);
+      }
+    });
+  };
+}
+
+// The return onto Rua do Carandá is the prominent elevation on the approach
+// from the river. The entrance itself belongs to the interactive hotel.
+function ibisReturn(b,f){
+  const {W,H}=f,blue=0x185b91,white=0xf2f0ed;
+  const base=H-18.617,corner=-W/2;
+  shell(b,W,H,-2.545,0xdedddb,S.limestone);
+  const n=12,d=W/n;
+  for(let j=0;j<n;j++){
+    const x=corner+(j+.5)*d,lo=f.floor(x)-f.y;
+    b.panel(x,(lo+base)*.5-.337,.453,d-.16,base-lo+.668,0x456372,S.glass);
+    b.box(x-d/2,(lo+base)*.5-.185,.517,.146,base-lo+.37,.248,white);
+    b.panel(x,base-1.981,.507,d,.103,white);
+    for(let k=0;k<6;k++){
+      const y=base+(k+.5)*3.018;
+      if(j===0){
+        b.panel(x,y,.452,1.966,3.019,0x768c98,S.glass);
+        b.box(x,y-1.016,.512,2.075,.298,.257,white);
+      }else{
+        casement(b,x,y,.458,d*.62,1.412,k*7,white);
+      }
+    }
+  }
+  band(b,W,base,white,.337,.834);
+  band(b,W,H-.076,white,.235,.822);
+  const sign=corner+6.436;
+  words(b,sign-1.797,base+3.038,.592,2.118,.984,'ibis',blue,1);
+  words(b,sign+1.153,base+2.997,.592,3.256,.737,'budget',blue,1);
+  for(const [i,ch] of [...'HOTEL'].entries())words(b,corner+3.133,H-7.231-i*.891,.604,.649,.629,ch,white,1);
+  // Two faces of the blue blade, read in opposite directions along the avenue.
+  b.box(corner-.683,H-8.52,.184,1.454,5.324,.286,blue);
+  for(const a of [0,Math.PI])b.in(corner-.683,H-8.52,.184,a,()=>{
+    const start=b.p.length;
+    words(b,-1.192,0,.164,2.202,.844,'ibis',white,1);
+    words(b,1.034,0,.164,2.224,.521,'budget',white,1);
+    for(let j=start;j<b.p.length;j+=3){
+      const x=(b.p[j]-b.oX)*b.cs+(b.p[j+2]-b.oZ)*b.sn,y=b.p[j+1]-b.oY;
+      b.p[j]-=(x+y)*b.cs;b.p[j+1]=b.oY+x;b.p[j+2]-=(x+y)*b.sn;
+    }
+  });
+  for(let i=0;i<8;i++){
+    const x=corner+5.366+i*3.401;
+    b.face([x,H+.217,-2.6],[x,H+1.061,-5.572],[x+3.272,H+1.061,-5.572],[x+3.272,H+.217,-2.6],0xced3e3,S.solar);
+  }
+}
+
+function carandaCorner(b,f){
+  const {W,H,B}=f,side=f.i===0,c=0xe5dcca;
+  const base=H-19.825;
+  shell(b,W,H,B-.13,c);
+  glassFront(b,f,B,0x52493c);
+  band(b,W,B,stone,.299,1.295);
+  const n=side?8:7,L=W-4.222,sign=side?1:-1,x=-sign*L/2;
+  b.panel(0,(B+base)/2,.441,W,base-B,0x47535a,S.glass,n,1);
+  b.panel(x,base+9.71,.454,4.118,19.415,0x62584c);
+  pairs(L,n,(u,d,i)=>{
+    const X=u+sign*2.111;
+    b.box(X-d/2,(H+base)/2,.601,.246,H-base,.611,chalk);
+    b.box(X,H-.653,.815,d,1.184,1.072,0xd8c9af);
+    for(let j=0;j<6;j++)casement(b,X,base+(j+.51)*3.076,.453,d*.723,1.273,2*i+j,0xe3dbc8);
+  });
+  for(let j=0;j<6;j++){
+    const Y=base+3.076*j;
+    b.panel(x,Y+1.271,.471,3.293,2.43,0x557078,S.glass);
+    b.box(x,Y+.029,1.044,4.263,.283,1.722,c);
+    b.box(x,Y+.58,1.812,4.241,.924,.168,c);
+    b.box(x-sign*.473,Y+.632,1.963,1.685,.501,.284,stone);
+  }
+  band(b,W,base,c,.272,1.937);
+  band(b,W,H-.15,c,.332,1.904);
+  if(side){
+    b.box(-1.734,H+1.007,-7.545,14.4,2.061,8.666,0xe6e1d6);
+    b.box(-1.734,H+2.089,-7.545,15.024,.201,9.089,chalk);
+  }
+}
+
+// Short, repeated residential stair cores opposite the Mercure. These
+// buildings have ground-floor flats rather than a continuous shopfront.
+function saoLazaro(b,f){
+  const {W,H}=f,n=Math.round(W/12.6);
+  pairs(W,n,(x,d,i)=>{
+    const color=[0xe9aa72,0xf5c9a9,0xeee1cd,0xe1bdb0][i%4];
+    b.in(x,0,0,0,()=>{
+      const base=f.floor(x)-f.y,step=(H-base-.281)/4;
+      shell(b,d,H,base-1.032,color);
+      band(b,d,H-.09,chalk,.232,1.391);
+      band(b,d,base+.126,granite,.669,.586);
+      for(const s of both){
+        const u=s*d*.427;
+        b.box(u,base+1.151,.484,1.641,2.489,.206,stone);
+        b.panel(u,base+1.114,.613,1.294,2.334,0xb7b9b8,S.door);
+        b.box(u,base+2.411,.858,1.987,.174,1.47,chalk);
+        b.box(s*d*.496,(H+base)*.5,.543,.164,H-base,.371,chalk);
+        b.box(s*d*.206,(H+base)*.5,.586,.263,H-base,.414,chalk);
+      }
+      for(let j=0;j<4;j++){
+        const Y=base+j*step;
+        for(const s of both){
+          casement(b,s*d*.289,Y+step*.537,.437,1.394,1.441,3*i+2*j+(s+1));
+          casement(b,s*d*.089,Y+step*.473,.437,1.789,2.09,2*i+4*j+(s+1));
+          if(j)b.panel(s*d*.436,Y+.616,.462,.557,step-.152,0x597686,S.glass);
+        }
+        veranda(b,0,Y+.26,d*.394,tint(stone,.91));
+      }
+    });
+  });
+}
+
+// The low retail hall at Largo 1.º de Dezembro has a projecting roof over
+// an open entrance. Its separate aerial outline is not a walled shop.
+function cheioCheio(b,f){
+  const {W,H}=f,red=0xac3032,cream=0xefe3c9;
+  const front=f.i===6;
+  shell(b,W,H,-3.608,cream,S.limestone);
+  band(b,W,H-.189,stone,.284,.663);
+  const n=Math.ceil(W/3.275);
+  pairs(W,n,(x,d,i)=>{
+    const y=f.floor(x)-f.y;
+    b.panel(x-d/2,H*.605,.431,.039,H*.792,0xbeb9ac);
+    if(!front||i===0||i===n-1){
+      b.box(x,y+.164,.473,d,.631,.223,granite,S.stone);
+      return;
+    }
+    b.panel(x,y+1.786,.46,d-.174,3.892,red);
+    b.panel(x,y+1.714,.479,d-.357,3.484,0xe8c9b5,i%3?S.shop:S.gallery);
+    b.box(x,y+3.78,.624,d+.023,.24,.815,red);
+    b.panel(x,y+3.653,1.043,d,.049,chalk);
+  });
+  if(!front)return;
+  const x=-5.971,lo=f.floor(x)-f.y,cap=lo+5.166,depth=6.121;
+  b.in(x,0,0,0,()=>{
+    slidingDoors(b,0,lo,.485,4.693,3.008,red);
+    b.box(0,cap,depth/2,10.951,.398,depth,red);
+    b.box(0,cap-.157,depth/2,11.081,.103,depth+.106,chalk);
+    for(let i=0;i<4;i++){
+      const u=(i-1.5)*3.215,y=localFloor(b,f.world,u,5.369);
+      b.cyl(u,(y+cap)/2,5.369,.217,.227,cap-y+.387,red,9);
+      b.box(u,cap+.919,depth-.521,.1,1.652,.108,beam);
+    }
+    for(let i=0;i<4;i++)b.box(0,cap+.447+i*.384,depth-.418,10.868,.18,.103,0x919999);
+    words(b,0,cap+1.092,depth-.305,10.441,1.299,'O Cheio Cheio',red,0,-.766);
+    for(const s of both)b.in(s*5.426,cap,3.084,-s*Math.PI/2,()=>{
+      for(let j=0;j<4;j++)b.box(0,.433+j*.367,-.06,5.865,.171,.105,0x919999);
+      words(b,0,1.079,.05,5.657,1.129,'O Cheio Cheio',red,0,-.766);
+    });
+  });
+}
+
+function riverside(b,f){
+  const {W,H}=f,wing=f.h.id===383765124;
+  const c=wing?0xece7dd:0xe6c6a9,n=Math.round(W/(wing?3.621:3.227));
+  shell(b,W,H,-2.163,c);
+  band(b,W,H-.156,stone,.321,.789);
+  band(b,W,H+.036,ivory,.144,.947);
+  for(const s of both)b.box(s*(W/2-.186),H/2,.488,.357,H+.45,.251,granite,S.stone);
+  pairs(W,n,(x,d,i)=>{
+    const lo=f.floor(x)-f.y;
+    b.panel(x,lo+.192,.441,d,.866,granite,S.ashlar);
+    const door=i===Math.floor(n/2);
+    if(door){
+      b.panel(x,lo+1.313,.455,2.146,2.857,granite);
+      b.panel(x,lo+1.286,.473,1.881,2.577,0xf0f0eb,S.door);
+      b.box(x,lo+2.742,.682,2.479,.143,.845,stone);
+    }else window(b,x,lo+1.677,.446,1.315,1.646,stone);
+    window(b,x,H-1.722,.446,1.276,1.793,stone);
+    if(wing)for(const s of both)b.panel(x+s*.392,H-1.725,.514,.043,1.757,chalk);
+  });
+}
+
 // Local u crosses the avenue to the east. Distance t runs downhill from
-// the theatre towards João XXI. Projection is shared with the roof survey.
+// the theatre towards the park. Projection is shared with the roof survey.
 const cs=.913721,sn=.406361,axis=-Math.atan2(sn,cs);
 const xy=(u,t)=>[229.74+cs*u+sn*t,cs*t-sn*u];
 const at=(x,z)=>[cs*(x-229.74)-sn*z,sn*(x-229.74)+cs*z];
@@ -861,7 +1219,7 @@ function pavement(b,w,u0,u1,t0,t1,color,height=.017){
 }
 function meander(b,w,u,t){
   const c=0x5d5a53,d=.108;
-  if(w.paving.typeAt(...xy(u,t))!==6)return;
+  if(w.paving.typeAt(...xy(u,t))!==PRECINCT)return;
   // Black basalt spiral laid into the two side walks.
   for(let side of both){
     const x=u+side*.943;
@@ -913,8 +1271,7 @@ function linden(b,seed,size){
   leafyCrown(b,.167,h*1.467,-.173,1.647*canopy,1.381*canopy,1.721*canopy,0x719044,seed+7);
 }
 function coping(b,w,a){
-  const p=a.rings[0],r=rng(hash(a.x*47,a.z*31));
-  const color=[0xe7353a,0xffc33a,0x983969,0xe7672e,0xe3d3de][Math.floor(r()*5)];
+  const p=a.rings[0];
   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
     const x=p[i],z=p[i+1],u=p[j],v=p[j+1];
     const L=Math.hypot(u-x,v-z);
@@ -928,18 +1285,29 @@ function coping(b,w,a){
       };
       b.beam(pos(left),pos(right),.241,.204,0xc3b9ab,S.granite);
     }
-    const n=Math.floor(L/.328);
-    for(let k=0;k<n;k++){
-      const t=(k+r()*.572)/n;
-      const X=mix(a.x,mix(x,u,t),.706),Z=mix(a.z,mix(z,v,t),.706);
-      const y=w.height(X,Z)+.409+r()*.12;
-      // Small drifts of warmer blooms towards the centre of each bed.
-      const c=r()>.873?0xffeadb:tint(color,.927+r()*.187);
-      b.tri([X-.138,y-.054,Z-.031],[X,y-.541,Z+.038],[X+.147,y-.138,Z],0x52682e);
-      b.tri([X-.153,y-.069,Z],[X,y+.057,Z+.173],[X+.155,y-.031,Z],c);
-      b.tri([X+.121,y-.116,Z],[X,y+.076,Z-.117],[X-.178,y-.039,Z],c);
-      b.tri([X-.118,y+.034,Z-.038],[X+.023,y-.181,Z+.042],[X+.144,y+.053,Z+.034],tint(c,.87));
-    }
+  }
+}
+
+// Broad ribbons of bedding plants. Stagger the rows and clip against each
+// surveyed bed, including the pinched corners beside the granite seats.
+function flowers(b,w,a,u,t){
+  const r=rng(hash(a.x*47,a.z*31));
+  const colors=[[0xffbe24,0xdc4e2a],[0xde3455,0xff86ac],[0xffec80,0xa73884],[0xff7c28,0xffce46]];
+  const [main,border]=colors[Math.floor(Math.abs(t)/24)%colors.length];
+  for(let i=-6;i<=6;i++)for(let j=-31;j<=31;j++){
+    const du=i*.334+(r()-.5)*.126,dt=j*.339+(i%2)*.154+(r()-.5)*.112;
+    if(!inside(...xy(u+du*1.268,t+dt*1.112),a.rings))continue;
+    const [x,z]=xy(u+du,t+dt),y=w.height(x,z)+.428+r()*.157;
+    const edge=Math.abs(du)>.881+.263*Math.cos(dt*1.227);
+    const c=r()<.076?0xfff0cf:tint(edge?border:main,.835+r()*.296);
+    // Two crossing sprays per cluster. Use cut-out flecks for petals so
+    // the carpet of colour still breaks into small flowers at eye level.
+    const d=.237+r()*.092,angle=r()*TAU;
+    const dx=Math.cos(angle)*d,dz=Math.sin(angle)*d;
+    const pt=(u,h,v)=>[x+dx*u-dz*v,y+h,z+dz*u+dx*v];
+    b.face(pt(-1,-.289,-.39),pt(1,-.289,-.39),pt(1,.096,.39),pt(-1,.096,.39),
+      [0x40602a,0x53723b,c,c],S.sprig);
+    b.face(pt(-1,-.079,-1),pt(-1,-.079,1),pt(1,.043,1),pt(1,.043,-1),c,S.sprig);
   }
 }
 function garden(b,w,lo,hi){
@@ -950,9 +1318,10 @@ function garden(b,w,lo,hi){
     const ring=a.rings[0],points=[];
     for(let i=0;i<ring.length;i+=2)points.push([ring[i],ring[i+1]]);
     const k=b.p.length;
-    bed(b,points,(a.x*386)|0,choose(rng(a.z*5371),[0xf5b835,0xc52777,0xea3c30,0xff7499,0x9a71d8]),.492,.217);
+    bed(b,points,(a.x*386)|0,0x5c8336,0,.217);
     for(let i=k;i<b.p.length;i+=3)b.p[i+1]+=w.height(b.p[i],b.p[i+2]);
     coping(b,w,a);
+    flowers(b,w,a,u,t);
   }
   const put=(u,t,fn,...args)=>{
     if(!within(t))return;
@@ -990,11 +1359,90 @@ function boulevard(b,w,lo,hi){
       if(w.stores?.query(x,z,3.6).some(q=>Math.hypot(x-q.x,z-q.z)<3.592))continue;
       if(w.points.query(x,z,5).some(q=>q.kind<=2||q.kind===4))continue;
       if(w.furniture?.query(x,z,4.76).some(q=>q.kind==='tree'||q.kind==='bus'))continue;
-      if(w.paving.typeAt(x,z)!==3)continue;
-      if(both.some(s=>w.paving.typeAt(x+s*.487,z-s*.21)!==3))continue;
+      if(w.paving.typeAt(x,z)!==PAVEMENT)continue;
+      if(both.some(s=>w.paving.typeAt(x+s*.487,z-s*.21)!==PAVEMENT))continue;
       b.in(x,w.floor(x,z,null),z,axis,()=>linden(b,hash(x,z),1.216));
       break;
     }
+  }
+}
+
+// Tall concrete standards with a much lower globe on a curved red bracket.
+function avenueLamp(b,s){
+  b.cyl(0,4.039,0,.088,.148,8.314,0xaba9a1,8,S.granite);
+  b.cyl(0,.141,0,.178,.245,.463,0x98958b,8);
+  b.beam([0,8.128,0],[-s*1.969,8.664,0],.103,.139,beam);
+  b.box(-s*2.206,8.681,0,.898,.171,.434,beam);
+  b.box(-s*2.206,8.587,0,.757,.053,.364,0xffefd2,S.lamp);
+  for(const h of [3.571,3.862])b.cyl(0,h,0,.132,.132,.064,0x853737,8);
+  b.arc(s*.391,3.622,0,.338,.046,.054,0x853737,9,.401,Math.PI,TAU);
+  b.cyl(s*.753,3.674,0,.123,.062,.141,beam,8);
+  b.ell(s*.753,3.975,0,.268,.281,.268,0xffe6aa,10,6);
+  (b.lights??=[]).push(b.xyz(s*.753,3.973,0),b.xyz(-s*2.206,8.55,0));
+}
+
+function lowerWalks(b,w,lo,hi){
+  // Fill the setbacks between the mapped pavements and shop thresholds.
+  // Break the ribbons at each side street and follow the bend at the park.
+  b.in(229.74,0,0,axis,()=>{
+    for(const [l,r,a,c] of [
+      [-18,-14.54,275,298],[-18,-13.547,314,340],[-16.35,-13.769,353,454],
+      [-20.25,-13.415,454,480],[11.54,13.23,354,440],
+      [-16.49,-13.882,515,542],[-17.42,-13.737,542,611],
+      [-18.598,-13.864,611,662],[-19.71,-13.924,662,727],[-19.94,-14.73,727,745],
+      [10.935,14.55,516,593],[10.911,14.311,623.35,712.1],
+      [9.965,20.746,733,759],[10.218,22.621,759,792],[9.787,17.773,792,811],
+      [7.78,9.913,736,765],
+      [9.823,25.9,855,886],
+    ]){
+      if(c<=lo||a>=hi)continue;
+      forecourt(b,w,l,r,Math.max(a,lo),Math.min(c,hi),0xdcd4c6,S.graniteFloor,1.763);
+    }
+    // The hedge and taller trees mark the transition to Parque da Ponte.
+    for(let i=0;i<19;i++){
+      const t=766.8+i*2.138;
+      if(t<lo||t>=hi)continue;
+      const u=-17.66-.03*(t-766),start=b.tex.length;
+      b.box(u,localFloor(b,w,u,t)+.414,t,1.023,1.018,2.184,tint(0x456331,1+i%3*.051),S.grass);
+      b.cutaway(start);
+    }
+  });
+  const [x,z]=xy(0,(lo+hi)/2);
+  // The mapped trees here are separate from the instanced street trees
+  // with their own iron grilles. Follow any relocation off the cycleway.
+  for(const p of w.points.query(x,z,66)){
+    if(p.kind!==0||p.display===false)continue;
+    const {x:X,z:Z}=p.display||p,[u,t]=at(X,Z);
+    if(t<lo||t>=hi||t<350||Math.abs(u)>16||w.paving.typeAt(X,Z)!==PAVEMENT)continue;
+    b.in(X,w.floor(X,Z,null),Z,axis,()=>{
+      forecourt(b,w,-.561,.561,-.561,.561,0x796457,S.earth,1,.042);
+      for(const s of both){
+        b.box(s*.569,.041,0,.073,.082,1.178,granite);
+        b.box(0,.041,s*.569,1.198,.082,.073,granite);
+      }
+    });
+  }
+  for(const [u,t] of [[-8.834,533.72],[-8.688,562.8],[-8.695,601.32],[-8.587,638.4],
+      [-8.757,677.1],[-9.119,719.7],[7.34,546.2],[7.99,572.2],[7.605,603.1],
+      [7.624,647.8],[8.286,679.5],[8.98,703.2],[6.774,751.4],[6.713,804.3]]){
+    if(t<lo||t>=hi)continue;
+    const [X,Z]=xy(u,t);
+    if(w.paving.typeAt(X,Z)!==PAVEMENT||w.furniture?.query(X,Z,2.5).length)continue;
+    b.in(X,w.floor(X,Z,null),Z,axis,()=>avenueLamp(b,Math.sign(u)));
+  }
+  for(const [u,t,size] of [[12.72,739.551,1.176],[12.538,748.644,1.09],[12.933,768.16,1.08],
+      [13.749,784.51,1.42],[11.813,804.7,1.374],[-22.4,771.24,1.732],[-20.8,784,1.908],
+      [-20.875,796.55,1.621],[-22.3,848.2,1.968],[-28.46,855,2.251],
+      [-23.674,866.4,1.996],[-28.44,875.2,2.347],[13.351,861,1.307],[13.827,877,1.237]]){
+    if(t<lo||t>=hi)continue;
+    const [X,Z]=xy(u,t);
+    if(w.blocked(X,Z,1.068)||w.paving.typeAt(X,Z)>=0||w.infra.openCut(X,Z))continue;
+    const start=b.tex.length;
+    b.in(X,w.floor(X,Z,null),Z,axis,()=>{
+      if(u>0)forecourt(b,w,-.742,.742,-.742,.742,0x755c42,S.earth,1.78,.057);
+      linden(b,hash(X,Z),size);
+    });
+    b.cutaway(start);
   }
 }
 
@@ -1002,7 +1450,8 @@ function boulevard(b,w,lo,hi){
 // Each address specifies a building and the coordinate index of the end
 // of the chosen façade in the outer ring.
 export function setupLiberdade(w,sites){
-  const sections=Array.from({length:8},()=>[]);
+  paintApproaches(w.roads);
+  const sections=Array.from({length:13},()=>[]);
   const anonymous=(x,z)=>w.buildings.query(x,z,1).find(h=>
     !h.id&&Math.abs(h.x-x)<.13&&Math.abs(h.z-z)<.13);
   function add(id,i,floors,target,color,draw,flat=false){
@@ -1019,6 +1468,7 @@ export function setupLiberdade(w,sites){
       gallery:undefined,modern:false,shutter:false,awning:0};
     section.push((b,world)=>{
       if(h.store||h.special||h.parts)return;
+      f.world=world;
       f.H=h.ground+h.height-f.y;
       f.B=3.738;
       f.gaps=shopGaps(world,f);
@@ -1070,7 +1520,9 @@ export function setupLiberdade(w,sites){
   add(146343012,10,2,7.3,0xbe9c70,granjinhos,true);
   add(146343012,12,2,0,0xbe9c70,granjinhos,true);
   block(365406241,6,4,4,13.15,0xd8bc94,2);
-  block(365405511,0,9,7,22.9,0xdfd7bd,0);
+  add(365405511,0,7,22.9,0xdfd7bd,rowOf(
+    [.359,westFlats(0xf1c560,2,'open')],[.342,eastFlats(0xedece4,4,'round')],
+    [.299,apartments(0xb1c3c6,3,1)]),true);
   house(365405514,2,4,2,10.62,0xf5dfbd,2);
   house(365405515,2,3,2,10.42,0xf8ebd9);
   block(365405516,2,6,5,16.4,0xe2d7bf,3);
@@ -1082,9 +1534,9 @@ export function setupLiberdade(w,sites){
   // From Rua 25 de Abril down to the Mercure at the João XXI corner.
   block(283761228,4,4,7,22.9,0xe3d7c7,3);
   block(283761229,4,3,4,13.6,0xc9ae97,2);
-  block(anonymous(369.05,355.85),6,15,4,13.15,0xecdcbf,2);
-  block(anonymous(388.85,401.65),6,15,4,13.15,0xe5dac9,2);
-  block(149903994,0,8,4,13.1,0xe9dbbc,2);
+  add(anonymous(369.05,355.85),6,4,13.15,0xecdcbf,saoLazaro);
+  add(anonymous(388.85,401.65),6,4,13.15,0xe5dac9,saoLazaro);
+  add(149903994,0,4,13.1,0xe9dbbc,saoLazaro);
   block(174514625,6,5,4,13.67,0xd4c0ac,1);
   block(1142205494,0,4,4,13.42,0xf4e5cf,0);
   house(1142205493,0,2,2,10.25,0xf8e8d2);
@@ -1097,12 +1549,53 @@ export function setupLiberdade(w,sites){
   add(107971561,0,9,0,0xdbd6cf,hotel,true);
   add(107971561,22,9,0,0xdbd6cf,hotel,true);
 
+  // The salmon São João corner opposite Honda belongs to Imaculada.
+  // Continue the west terrace from its party wall to Rua de São Lázaro.
+  for(const [id,i,floors,c,n,style] of [
+    [473728999,2,5,0xc8bab2,3,'inset'],[473729000,2,5,0xdacdb9,3,'inset'],
+    [473734195,4,5,0xcbd6b8,2,'screen'],[473734196,2,5,0x699888,2,'flats'],
+    [473734197,4,5,0xb5b0a1,1,'flats'],[473734198,4,5,0xe5cda9,3,'open'],
+    [473734199,4,5,0xaeaca4,2,'inset'],[473734200,4,5,0xf2bb91,3,'paired'],
+    [1141066274,0,5,0xc9bfae,2,'open'],[149789484,0,5,0xbdb9af,3,'ribbon'],
+    [1141066272,6,5,0xe5dec9,3,'ribbon'],[1141066272,8,5,0xe5dec9,2,'ribbon'],
+  ])add(id,i,floors,i===8?0:16.157,c,westFlats(c,n,style));
+  add(473734193,4,5,16.33,0xc2d5ce,rowOf(
+    [.495,westFlats(0xd0e4df,2,'pharmacy')],[.505,westFlats(0xb8cdbc,2,'screen')]));
+
+  // East side. Several long outlines span multiple materials and roof bays.
+  add(166430670,6,7,22.4,0xcba479,apartments(0xcba479,4,0),true);
+  add(166430670,0,7,0,0xcba479,apartments(0xd1bb9d,10,0),true);
+  add(1491347986,2,7,22.792,0xe4ddca,rowOf(
+    [.309,apartments(0xc9c8bd,6,3)],[.378,eastFlats(0xf7f2e5,6,'round')],
+    [.313,eastFlats(0xece6d6,5,'tile')]),true);
+  add(121590182,0,7,21.797,0xb99569,eastFlats(0xc4a06e,3,'cream'),true);
+  add(107971560,8,0,0,0xeee9e2,ibisReturn,true);
+  add(1491347984,12,8,24.507,0xd3cbbd,rowOf(
+    [.351,eastFlats(0xe8ddc8,6,'cream')],[.253,eastFlats(0x9d6450,5,'brick')],
+    [.396,eastFlats(0xc2cbca,7,'tile')]),true);
+  add(1491347984,0,8,0,0xd3cbbd,eastFlats(0xe8ddc8,7,'cream'),true);
+  add(1491347983,2,8,25.353,0xddd4c1,carandaCorner,true);
+  add(1491347983,0,8,0,0xddd4c1,carandaCorner,true);
+
+  // Largo 1.º de Dezembro and the two banks of the Este.
+  add(108153357,6,2,0,0xede1ca,cheioCheio,true);
+  add(108153357,8,2,0,0xede1ca,cheioCheio,true);
+  const lodge=anonymous(578.2,726.6);
+  if(lodge){
+    lodge.height=6.835;lodge.roof=true;
+    for(const i of [4,20])add(lodge,i,2,0,0xe6c6a9,riverside);
+  }
+  for(const i of [4,6])add(383765124,i,2,7.223,0xece7dd,riverside);
+  add(504834907,12,9,0,0xccc1ae,eastFlats(0xcfc0ac,7,'tile'));
+  add(504834907,0,9,0,0xccc1ae,eastFlats(0xd2c7af,5,'tile'));
+
   sections.forEach((list,k)=>{
     const lo=-120+k*80,hi=lo+80,[x,z]=xy(0,lo+40);
     sites.push({x,z,r:178,fn(b,world){
       for(const draw of list)draw(b,world);
       if(hi> -116&&lo<119)garden(b,world,lo,hi);
       if(hi>138&&lo<288)boulevard(b,world,lo,hi);
+      if(hi>275)lowerWalks(b,world,lo,hi);
     }});
   });
 }

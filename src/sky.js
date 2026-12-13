@@ -107,27 +107,39 @@ export class Atmosphere {
     this.scene=scene;
     scene.background=new T.Color(0x8bbde8);
     scene.fog=new T.FogExp2(0xbccfe6,.00105);
+    this.low=!!low;
     this.hemi=new T.HemisphereLight(0x9bcaff,0xc99c74,1.15);
     this.sun=new T.DirectionalLight(0xfff3de,3.35);
+    this.sunFar=new T.DirectionalLight(0x000000,0);
     this.rim=new T.DirectionalLight(0x9ecaff,.36);
     this.rim.position.set(1,.55,-1);
-    scene.add(this.hemi,this.sun,this.sun.target,this.rim);
-    this.sun.castShadow=true;
+    scene.add(this.hemi,this.sun,this.sun.target,this.sunFar,this.sunFar.target,this.rim);
     this.maxTex=renderer.capabilities?.maxTextureSize||2048;
     this.software=!!material.software;
     this.renderer=renderer;
+    this.sun.castShadow=true;
+    const csm=!this.low&&!this.software;
+    this.sunFar.castShadow=csm;
     const sh=this.sun.shadow;
     sh.autoUpdate=!low;sh.needsUpdate=true;
     const side=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
     sh.mapSize.set(side,side);
-    this.shadowExtent=54;
-    Object.assign(sh.camera,{left:-54,right:54,top:54,bottom:-54,near:.5,far:245});
+    this.shadowExtent=csm?38:54;
+    Object.assign(sh.camera,{left:-this.shadowExtent,right:this.shadowExtent,top:this.shadowExtent,bottom:-this.shadowExtent,near:.5,far:csm?210:245});
     sh.camera.updateProjectionMatrix();
-    sh.bias=-.00020;sh.normalBias=.022;sh.radius=2.4;
+    sh.bias=csm?-.00016:-.00020;sh.normalBias=csm?.016:.022;sh.radius=csm?2.35:2.4;
+    const shFar=this.sunFar.shadow;
+    shFar.autoUpdate=false;shFar.needsUpdate=csm;
+    const farSide=!this.software&&this.maxTex>=4096?2048:1024;
+    shFar.mapSize.set(farSide,farSide);
+    this.farShadowExtent=165;
+    Object.assign(shFar.camera,{left:-165,right:165,top:165,bottom:-165,near:.5,far:420});
+    shFar.camera.updateProjectionMatrix();
+    shFar.bias=-.00055;shFar.normalBias=.11;shFar.radius=2.6;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFShadowMap;
     this.uniforms=material.uniforms;
-    this.sky=new T.Mesh(new T.SphereGeometry(5540,34,16),new T.ShaderMaterial({
+    this.sky=new T.Mesh(new T.SphereGeometry(7600,34,16),new T.ShaderMaterial({
       vertexShader:skyVertex,
       fragmentShader:skyFrag(material.software),
       depthWrite:false,depthTest:true,toneMapped:true,
@@ -147,16 +159,30 @@ export class Atmosphere {
   setShadows(on){
     const enabled=!!on&&!this.software;
     this.sun.castShadow=enabled;
+    this.sunFar.castShadow=enabled&&!this.low;
     this.renderer.shadowMap.enabled=enabled;
-    this.shadowAt=null;
+    this.shadowAt=null;this.farShadowAt=null;
     if(enabled){
       this.sun.shadow.needsUpdate=true;
+      if(this.sunFar.castShadow)this.sunFar.shadow.needsUpdate=true;
       this.renderer.shadowMap.needsUpdate=true;
     }
   }
   quality(low){
+    this.low=!!low;
     const sh=this.sun.shadow,res=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
-    sh.autoUpdate=!low;this.shadowAt=null;
+    sh.autoUpdate=!low;this.shadowAt=null;this.farShadowAt=null;
+    const csm=!low&&!this.software&&this.renderer.shadowMap.enabled;
+    if(this.sunFar.castShadow!==csm){
+      this.sunFar.castShadow=csm;
+      if(!csm){this.sunFar.shadow.map?.dispose();this.sunFar.shadow.map=null;}
+    }
+    const shFar=this.sunFar.shadow,farRes=!this.software&&this.maxTex>=4096?2048:1024;
+    if(shFar.mapSize.x!==farRes){
+      shFar.mapSize.set(farRes,farRes);
+      shFar.map?.dispose();shFar.map=null;
+    }
+    if(csm)shFar.needsUpdate=true;
     if(sh.mapSize.x===res)return;
     sh.mapSize.set(res,res);
     sh.map?.dispose();sh.map=null;sh.needsUpdate=true;
@@ -209,16 +235,17 @@ export class Atmosphere {
     const fLen=this.tempFwd.length();
     if(fLen>1e-4)this.tempFwd.multiplyScalar(1/fLen);
     else this.tempFwd.set(0,0,-1);
+    const csm=this.sunFar.castShadow;
     const air=smoothstep(14,115,player.agl||0);
-    const extent=mix(54,155,air);
+    const extent=csm?mix(38,105,air):mix(54,155,air);
     if(Math.abs(extent-this.shadowExtent)>.75){
       this.shadowExtent=extent;
-      Object.assign(sh.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:mix(245,420,air)});
+      Object.assign(sh.camera,{left:-extent,right:extent,top:extent,bottom:-extent,far:csm?mix(210,360,air):mix(245,420,air)});
       sh.camera.updateProjectionMatrix();
     }
-    sh.bias=mix(-.00020,-.00044,air);
-    sh.normalBias=mix(.022,.085,air);
-    const ahead=mix(18,28,air);
+    sh.bias=csm?mix(-.00016,-.00032,air):mix(-.00020,-.00044,air);
+    sh.normalBias=csm?mix(.016,.055,air):mix(.022,.085,air);
+    const ahead=csm?mix(14,22,air):mix(18,28,air);
     this.tempFocus.set(player.x+this.tempFwd.x*ahead,player.y+3,player.z+this.tempFwd.z*ahead);
     this.tempRight.crossVectors(this.worldUp,dir).normalize();
     this.tempUp.crossVectors(dir,this.tempRight);
@@ -230,6 +257,34 @@ export class Atmosphere {
       .addScaledVector(this.tempRight,tx)
       .addScaledVector(this.tempUp,ty)
       .addScaledVector(dir,tz);
-    this.sun.position.copy(this.sun.target.position).addScaledVector(dir,mix(128,215,air));
+    this.sun.position.copy(this.sun.target.position).addScaledVector(dir,csm?mix(115,180,air):mix(128,215,air));
+    if(csm){
+      const shFar=this.sunFar.shadow;
+      const farExtent=mix(165,300,air);
+      if(Math.abs(farExtent-this.farShadowExtent)>2.5){
+        this.farShadowExtent=farExtent;
+        Object.assign(shFar.camera,{left:-farExtent,right:farExtent,top:farExtent,bottom:-farExtent,far:mix(420,560,air)});
+        shFar.camera.updateProjectionMatrix();
+      }
+      shFar.bias=mix(-.00055,-.0009,air);
+      shFar.normalBias=mix(.11,.18,air);
+      const farAhead=mix(55,80,air);
+      const fx=player.x+this.tempFwd.x*farAhead,fz=player.z+this.tempFwd.z*farAhead;
+      const fLast=this.farShadowAt;
+      if(!fLast||Math.hypot(fLast.x-fx,fLast.z-fz)>6||Math.abs(fLast.m-minutes)>.5||Math.abs(fLast.e-farExtent)>3||t-fLast.t>.25){
+        this.tempFocus.set(fx,player.y+3,fz);
+        const stepF=(this.farShadowExtent*2)/shFar.mapSize.x;
+        const ftx=Math.round(this.tempRight.dot(this.tempFocus)/stepF)*stepF;
+        const fty=Math.round(this.tempUp.dot(this.tempFocus)/stepF)*stepF;
+        const ftz=dir.dot(this.tempFocus);
+        this.sunFar.target.position.set(0,0,0)
+          .addScaledVector(this.tempRight,ftx)
+          .addScaledVector(this.tempUp,fty)
+          .addScaledVector(dir,ftz);
+        this.sunFar.position.copy(this.sunFar.target.position).addScaledVector(dir,mix(220,290,air));
+        shFar.needsUpdate=true;
+        this.farShadowAt={x:fx,z:fz,m:minutes,e:farExtent,t};
+      }
+    }
   }
 }

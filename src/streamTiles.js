@@ -28,7 +28,9 @@ export function pack(mesh){
 function assemble(b,w,materials,tx,tz,level){
   if(!b.tex.length)return null;
   w.infra.clipBases(b.p,tx,tz);
-  return pack(b.mesh(materials.main,level<2,level<2));
+  const mesh=pack(b.mesh(materials.main,level<2,level<2));
+  if(b.benches)mesh.userData.benches=b.benches;
+  return mesh;
 }
 
 // Group street fronts more finely than the road underneath. A house at
@@ -74,7 +76,7 @@ export function prepare(city,job){
     else{blocks.set(key,{level,items:p.items});changed=true}
   }
   if(!changed)return false;
-  const res=lod===0?(low?640:1024):lod===1?(low?320:512):lod===2?(low?192:256):0;
+  const res=lod===0?(low?640:1536):lod===1?(low?320:768):lod===2?(low?192:384):0;
   // Keep the finest intersections across both walkable bands, swapping
   // only the map at the inner edge. The compact profile starts with a
   // lighter intermediate surface on the way in, retaining kerbs and paint.

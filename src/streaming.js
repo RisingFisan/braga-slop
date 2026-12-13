@@ -4,7 +4,7 @@ import {TILE,cellKey} from './world.js';
 
 // Hold the installed version on the return trip across a threshold. Steer
 // and camera turns change job order, never the geometry at a given range.
-export const ranges=(low,compact)=>compact?[33,68,139,220]:low?[45,106,191,305]:[58,137,261,458];
+export const ranges=(low,compact)=>compact?[33,68,139,220]:low?[45,106,191,305]:[100,205,345,500];
 export const LEAD_SECONDS=.91,LEAD_METRES=54;
 
 export function detail(d,last=-1,levels){

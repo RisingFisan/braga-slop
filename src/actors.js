@@ -339,6 +339,23 @@ export class Walker{
       elbow.rotation.x=jump?.7:.215+B*.16+run*.774-.067*swing;
     }
   }
+  sit(dt){
+    this.blend=0;
+    this.pose(dt,0);
+    this.pelvis.position.set(0,.643,0);
+    this.pelvis.rotation.z=0;
+    this.chest.rotation.x=-.096+.008*Math.sin(this.time*2.4);
+    this.head.rotation.x=.095;
+    for(const {thigh,shin,foot,s} of this.legs){
+      thigh.rotation.set(1.33,0,s*.081);
+      shin.rotation.x=-1.24;
+      foot.rotation.x=-.09;
+    }
+    for(const {arm,elbow,s} of this.arms){
+      arm.rotation.set(.34,0,-s*.105);
+      elbow.rotation.x=1.16;
+    }
+  }
   hover(dt,speed){
     this.pose(dt,0);
     const fast=smoothstep(.35,17,speed),wave=Math.sin(this.time*2.7);
