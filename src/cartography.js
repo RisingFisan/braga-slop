@@ -175,6 +175,7 @@ export class Radar{
       circle(g,cx,cz,3.55,green,ink,1.4);
     }else{
       if(r.rooms)for(const m of r.rooms)circle(g,...xy(m),4.4,'#d4c2ec',ink,1.22);
+      if(r.kiosks&&!visit.collecting)for(const k of r.kiosks)circle(g,...xy(k),4.4,gold,ink,1.22);
       circle(g,cx,cz,13.2+Math.sin(4*t)*1.6,'#ffd65135');
       dot(g,cx,cz,gold,r.rooms?'hotel':'pin',r.rooms?.86:1.05,'pin');
     }

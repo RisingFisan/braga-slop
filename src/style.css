@@ -537,26 +537,90 @@ body:not(.touch) #play:has(#roadLabel.faded) .radar{bottom:var(--gap)}
 
 
 /* Inside shared entrances and at the counter */
-.tenants,.offerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:17px 0}
-.tenants .row,.offerGrid .row{background:#ffffff08}
-.tenants .row:hover,.offerGrid .row:hover{background:#314856}
+.tenants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:17px 0}
+.tenants .row{background:#ffffff08}
+.tenants .row:hover{background:#314856}
 .tenants .row i{display:flex;align-items:center;color:var(--mint)}
-.storeMenu,.tenantList{max-width:880px}
-.offerGrid{gap:26px;margin:20px auto}
-.offerGrid h3,.offerGrid p{margin:0 0 12px}
-.offerLead{display:flex;align-items:baseline;justify-content:space-between}
-.offerLead span,.offerGrid .row i,.offerGrid p b{font-style:normal;color:var(--mint);font-size:15px}
-.offerGrid .row{margin-bottom:4px;padding-block:10px}
-.offerGrid .row:disabled{opacity:.52}
-.offerGrid small{display:block;color:var(--muted);font-size:11px}
-.offerGrid .deliveryOffer{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:21px 23px;border:1px solid #ffc84b3a;background:#ffc84b08;border-radius:12px}
-.deliveryOffer h3{margin-top:16px}
-.deliveryOffer .action{margin:8px 0}
+.tenantList{max-width:880px}
 #interact{max-width:min(440px,77vw);white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
-@media(max-width:660px){
-  .tenants,.offerGrid{grid-template-columns:1fr}
-  .offerGrid{gap:12px;margin:14px auto}.offerGrid .deliveryOffer{padding:14px}
-  .deliveryOffer h3{margin:8px 0}
+@media(max-width:660px){.tenants{grid-template-columns:1fr}}
+
+/* Use the same sign colours as the shopfront and the indoor menu boards. */
+#counterPane{
+  --paper:color-mix(in srgb,var(--accent) 10%,#fffbf3);--pad:clamp(16px,3vw,32px);
+  --print:color-mix(in srgb,var(--brand) 78%,#181512);
+  --tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cpath fill-rule='evenodd' d='M0 9 9 0l9 9-9 9zm18 0 9-9 9 9-9 9z M4 9Q9 9 9 4Q9 9 14 9Q9 9 9 14Q9 9 4 9M24 9l3-3 3 3-3 3z'/%3E%3C/svg%3E");
+  width:min(898px,100%);max-height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;
+  background:var(--paper);color:var(--print);border-radius:12px;box-shadow:0 22px 80px #150f0b80;overflow:hidden
+}
+#counterPane:after{content:"";flex:none;height:18px;background:var(--brand);mask:var(--tile) center repeat-x}
+.orderSheet{position:relative;padding:0 var(--pad) 7px;scrollbar-color:var(--brand) transparent;overflow-wrap:anywhere}
+.orderSign{margin-inline:calc(-1 * var(--pad));padding:12px var(--pad) 18px;background:var(--brand);color:var(--lettering);border-bottom:5px solid var(--accent)}
+.orderSheet header,.orderSheet header b,.dish small,.dishPrice,.deliveryOffer,.orderSheet footer{display:flex;align-items:center;gap:8px}
+.orderSheet header{justify-content:center;min-height:32px;padding:0 80px}
+.orderSheet header b{font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.orderSheet header b:before,.orderSheet header b:after{content:"";width:32px;border-top:2px solid var(--accent)}
+.orderSheet header span{position:absolute;left:var(--pad);font-size:16px;font-weight:800}
+.closeOrder{position:absolute;right:var(--pad);top:8px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--lettering)}
+.closeOrder:hover{background:#ffffff24}
+.orderSheet .action:hover{background:var(--brand);color:var(--lettering)}
+.orderSheet h2{margin:3px 0 0;text-align:center;text-wrap:balance;font:700 clamp(28px,4vw,46px)/1.08 Georgia,serif;letter-spacing:-.03em}
+.onHouse{margin:12px 0 -7px;text-align:center;font-size:14px;font-weight:800}
+.dishList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.5vw,19px);margin:20px 0 14px}
+.dish{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 12px 12px;border:1px solid #dcd5c3;border-radius:11px;background:#fffef8;box-shadow:0 3px 0 #4231190a;overflow:hidden}
+.dish img{width:calc(100% + 24px);height:clamp(115px,23vh,184px);padding:8px;object-fit:contain;background:color-mix(in srgb,var(--brand) 16%,var(--paper))}
+.dish:nth-child(2) img{background:color-mix(in srgb,var(--accent) 45%,#f6ead7)}
+.dish:nth-child(3) img{background:color-mix(in srgb,var(--brand) 10%,var(--lettering))}
+.dish b{flex:1;display:grid;align-content:center;font:700 clamp(18px,2vw,23px)/1.12 Georgia,serif;text-wrap:balance}
+.dish small{justify-content:center;font-size:12px;gap:4px;font-weight:700}
+.dishPrice{width:100%;justify-content:space-between;padding:10px 14px;border-radius:7px;color:var(--lettering);background:var(--brand);font-weight:800}
+.dishPrice strong{font-size:16px}
+.dish:enabled:hover,.dish:focus{border-color:var(--brand)}
+.dish:enabled:hover .dishPrice,.dish:focus .dishPrice{background:var(--print);box-shadow:inset 0 -4px var(--accent)}
+.dish:disabled{cursor:default}
+.dish:disabled img{filter:saturate(.35)}
+.dish:disabled .dishPrice{background:#e8e4da;color:#635b52;font-size:12px}
+.orderSheet button:focus-visible,.controller #counterPane button:focus{outline:3px solid currentColor;outline-offset:2px}
+.deliveryOffer{gap:14px;border-block:1px dashed #bbaf98;padding:13px 0;font-size:13px}
+.deliveryOffer>svg{flex:none}
+.deliveryOffer b,.deliveryOffer strong{font-weight:800}
+.deliveryOffer small{color:#953820;font-weight:700}
+.orderSheet .action{background:transparent;color:var(--print);flex:none}
+.deliveryOffer .action{margin-left:auto;border:1px solid var(--brand)}
+.orderSheet footer{justify-content:space-between;color:#716955;padding-top:5px}
+@media(max-width:700px){
+  #counterPane{width:min(490px,calc(100vw - 16px));max-height:calc(100dvh - 16px);--pad:12px}
+  .orderSign{padding-block:8px 12px}
+  .orderSheet header{padding:0 60px}
+  .orderSheet header b:before,.orderSheet header b:after,.deliveryOffer>svg{display:none}
+  .closeOrder{top:4px;right:5px}
+  .dishList{grid-template-columns:1fr;margin:12px 0}
+  .dish{display:grid;grid-template-columns:35% 1fr;padding:0 8px 0 0;gap:5px 10px;text-align:left}
+  .dish img{grid-row:1/4;width:100%;height:100%;min-height:100px;padding:3px}
+  .dish b{margin-top:8px}
+  .dish small{justify-content:start;font-size:10px}
+  .dishPrice{padding:6px 9px;margin-bottom:8px;font-size:12px}
+  .dishPrice strong{font-size:14px}
+  .deliveryOffer{font-size:12px;gap:7px}
+  .orderSheet .action{padding:6px;font-size:11px;gap:4px}
+  .orderSheet footer small{font-size:10px}
+}
+@media(max-height:540px),(max-width:700px) and (max-height:610px){
+  #counterPane:after{height:10px;mask-size:20px 10px}
+  .orderSign{padding-block:5px 8px;border-width:3px}
+  .orderSheet{padding-bottom:2px}
+  .closeOrder{top:1px}
+  .orderSheet h2{font-size:25px;margin:0}
+  .onHouse{margin-block:4px -4px}
+  .dishList{margin:8px 0;gap:6px}
+  .deliveryOffer{padding:6px 0}
+  .orderSheet footer{padding-top:0}
+  .orderSheet .action{min-height:32px;padding-block:5px}
+}
+@media(min-width:701px) and (max-height:540px){
+  .dish{gap:4px;padding-bottom:7px}
+  .dish img{height:23vh;padding:2px}
+  .dishPrice{padding:5px 12px}
 }
 
 

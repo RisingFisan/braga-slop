@@ -6,10 +6,13 @@ import {cityDirectory,approach} from './food.js';
 import {delivery,asTime} from './jobs.js';
 import {damp,angDamp,distance,metres,money,hash,clamp} from './math.js';
 import {icon,esc} from './icons.js';
+import {dishImage} from './menuArt.js';
 
 // A menu for play, with a choice of quick and longer sprint bonuses. The
 // room's display case and cooking station use the same local specialities.
-const specials={
+const dishes={
+  fruit:'Fruta da época',lanche:'Lanche',picnic:'Cesto de piquenique',espresso:'Café',toast:'Meia de leite e torrada',
+  water:'Água fresca',daily:'Prato do dia',menu:'Menu do dia',
   massa:'Massa salteada',almôndegas:'Almôndegas',sopa:'Sopa do dia',salada:'Salada de verão',sandes:'Sandes mista',
   gelado:'Gelado artesanal', 'tíbias':'Tíbia de Braga',frigideira:'Frigideira',nata:'Pastel de nata',
   sushi:'Sushi',pizza:'Pizza margherita',francesinha:'Francesinha',burger:'Hambúrguer',taco:'Tacos',
@@ -17,12 +20,12 @@ const specials={
 };
 export function menuItems(room){
   const q=room.style;
-  const items=q.market?['Fruta da época','Lanche','Cesto de piquenique']:
-    q.cafe||q.pastry?['Café',specials[q.dish]||'Pastel de nata','Meia de leite e torrada']:
-      ['Água fresca',specials[q.dish]||'Prato do dia','Menu do dia'];
-  return items.map((name,i)=>({name,cost:[1,3,6][i],duration:[60,180,360][i]}));
+  const special=dishes[q.dish]?q.dish:null;
+  const items=q.market?['fruit','lanche','picnic']:
+    q.cafe||q.pastry?['espresso',special||'nata','toast']:['water',special||'daily','menu'];
+  return items.map((dish,i)=>({dish,name:dishes[dish],cost:[1,3,6][i],duration:[60,180,360][i]}));
 }
-const button=(key,text,glyph,accent=false)=>'<button data-action="'+key+'" class="action'+(accent?' strong':'')+'">'+icon(glyph,17)+esc(text)+'</button>';
+const button=(key,text,glyph)=>'<button data-action="'+key+'" class="action">'+icon(glyph,17)+esc(text)+'</button>';
 export function nextCustomer(from,places,count){
   const choices=places.filter(p=>!['via','island','stairs'].includes(p.id)&&p.id!==from.hub&&distance(p,from)>218)
     .sort((a,b)=>distance(a,from)-distance(b,from)).slice(0,14);
@@ -60,10 +63,19 @@ export class Visits{
     }
     if(this.stop.service)return this.activities.prompt;
     if(this.atCounter)return this.collecting?'Collect order':this.room.style.market?'Check out':'Order food';
+    if(this.atKiosk)return 'Order at kiosk';
     if(this.atDoor)return 'Exit to street';
     return null;
   }
   get atCounter(){return this.active&&distance(this.room.counter,this.player)<1.53}
+  get atKiosk(){
+    // Screens face the entrance (+z). Allow approaching from either side.
+    return this.room?.kiosks?.some(k=>this.player.z>=k.z&&distance(k,this.player)<1.53)??false;
+  }
+  get orderHint(){
+    return this.room.kiosks.length&&!this.collecting?'Order at a kiosk near the entrance or at the counter.':
+      'Follow the gold dot on the minimap to the counter.';
+  }
   get collecting(){const job=this.g.jobs;return job.step?.kind==='counter'&&job.step.point.id===this.stop?.id}
   get atDoor(){return this.active&&distance(this.room.exit,this.player)<1.25}
   tryDoor(){
@@ -85,27 +97,38 @@ export class Visits{
     g.hud.lang.apply(el);
   }
   counter(){
-    const g=this.g,el=g.hud.el.subPane,s=this.stop,l=g.hud.lang;
+    const g=this.g,el=g.hud.el.counterPane,s=this.stop;
+    const kiosk=this.atKiosk,{base,accent,ink}=this.room.style;
+    for(const [key,color] of Object.entries({brand:base,accent,lettering:ink})){
+      el.style.setProperty('--'+key,'#'+color.toString(16).padStart(6,'0'));
+    }
     const free=g.data.refreshments%6===0;
     this.items=menuItems(this.room);
-    let list=this.items.map(({name,cost,duration},i)=>
-      '<button class="row" '+(free||cost<=g.data.cash?'':'disabled')+' data-action="buy-'+i+'"><span class="rowIcon '+s.group+'">'+icon(s.group,17)+'</span>'+
-      '<span><b>'+esc(name)+'</b><small>'+esc(l.text('Sprint 15% faster for'))+' '+asTime(duration)+'</small></span>'+
-      '<i>'+(free?l.text('Free'):money(cost))+'</i></button>').join('');
+    const list=this.items.map(({dish,name,cost,duration},i)=>{
+      const available=free||cost<=g.data.cash;
+      return '<button class="dish" '+(available?'':'disabled')+' data-action="buy-'+i+'">'+
+        '<img src="'+dishImage(dish)+'" alt="" draggable="false"><b>'+esc(name)+'</b>'+
+        '<small>'+icon('run',16)+'<span>Sprint 15% faster for</span> '+asTime(duration)+'</small>'+
+        '<span class="dishPrice"><span>'+(available?(this.room.style.market?'Buy':'Order'):'Not enough cash')+'</span>'+
+        '<strong>'+(free?'Free':money(cost))+'</strong></span></button>';
+    }).join('');
     let work='';
-    if(!g.jobs.locked&&g.data.stage===0){
+    this.customer=null;
+    if(!kiosk&&!g.jobs.locked&&g.data.stage===0){
       const customer=this.customer=nextCustomer(s,g.places,g.data.done.takeaway||0);
       const offer=delivery(s,customer);
       const reward=g.data.done.takeaway?Math.round(offer.pay*.6):offer.pay;
-      work='<div class="deliveryOffer"><div class="eyebrow">'+icon('bag',18)+'Delivery available</div>'+
-        '<h3>'+esc(customer.name)+'</h3><p>'+metres(distance(s,customer))+' &nbsp; · &nbsp; <b>'+money(reward)+'</b></p>'+
-        button('acceptOrder','Accept delivery','arrow',true)+(g.jobs.active?'<small>Replaces the current job.</small>':'')+'</div>';
+      work='<div class="deliveryOffer">'+icon('bag',25)+'<div><b>Delivery available</b>'+
+        '<div>'+esc(customer.name)+' · '+metres(distance(s,customer))+' · <strong>'+money(reward)+'</strong></div>'+
+        (g.jobs.active?'<small>Replaces the current job.</small>':'')+'</div>'+
+        button('acceptOrder','Accept delivery','arrow')+'</div>';
     }
-    el.innerHTML='<div class="single scroll storeMenu"><div class="eyebrow">'+icon(s.group,17)+esc(s.category)+'</div><h2>'+esc(s.name)+'</h2>'+
-      '<div class="offerGrid"><div><div class="offerLead"><h3>'+(free?(g.data.refreshments?'On the house':'First item on the house'):'Your order')+'</h3>'+
-      '<span>'+money(g.data.cash)+'</span></div>'+list+
-      '<small>All items and prices are fictional.</small></div>'+work+'</div>'+
-      '<div class="actions">'+button('resume','Resume','play')+button('leaveShop','Exit to street','leftTurn')+'</div></div>';
+    el.innerHTML='<div class="scroll orderSheet"><div class="orderSign"><header><span title="Current balance">'+money(g.data.cash)+'</span>'+
+      '<b>'+icon(s.group,16)+(kiosk?'Self-service kiosk':esc(s.category))+'</b></header><h2 id="counterName">'+esc(s.name)+'</h2></div>'+
+      (free?'<div class="onHouse">'+(g.data.refreshments?'On the house':'First item on the house')+'</div>':'')+
+      '<div class="dishList">'+list+'</div>'+work+
+      '<footer><small>All items and prices are fictional.</small>'+button('leaveShop','Exit to street','leftTurn')+'</footer>'+
+      '<button class="closeOrder" data-action="resume" aria-label="Close menu">'+icon('close',22)+'</button></div>';
     g.hud.lang.apply(el);
   }
   choose(cmd){
@@ -116,7 +139,7 @@ export class Visits{
       if(v&&distance(v,g.driver.p)<5.55){g.resume();this.enter(v)}
       return true;
     }
-    if(g.hud.screen!=='counter'||!this.atCounter)return false;
+    if(g.hud.screen!=='counter'||!(this.atCounter||this.atKiosk))return false;
     if(cmd.startsWith('buy-')){
       const item=this.items[Number(cmd.slice(4))];
       if(!item)return true;
@@ -128,7 +151,7 @@ export class Visits{
       g.say(this.stop.group,item.name,g.hud.lang.text('Sprint boost')+' · '+asTime(g.data.energy));
       return true;
     }
-    if(cmd==='acceptOrder'){
+    if(cmd==='acceptOrder'&&this.atCounter){
       if(this.customer&&g.jobs.order(this.stop,this.customer)){
         g.resume();this.leave();
       }
@@ -159,7 +182,7 @@ export class Visits{
       this.seen.add(stop.source);g.data.venues=Array.from(this.seen);
     }
     g.input.clear();g.hud.refresh();g.hud.lastRoad=0;
-    g.say(stop.group,stop.name,stop.service?this.activities.detail:'Follow the gold dot on the minimap to the counter.');
+    g.say(stop.group,stop.name,stop.service?this.activities.detail:this.orderHint);
     if(!stored){g.audio.cue('door');g.save()}
   }
   leave(silent=false){
@@ -187,11 +210,10 @@ export class Visits{
           }
           break;
         }
-        if(this.atCounter){
-          if(this.collecting){g.jobs.pin=null;g.jobs.advance();this.leave()}
-          else g.open('counter');
-        }else if(this.atDoor)this.leave();
-        else g.say(this.stop.group,this.stop.name,'Follow the gold dot on the minimap to the counter.');
+        if(this.atCounter&&this.collecting){g.jobs.pin=null;g.jobs.advance();this.leave()}
+        else if(this.atCounter||this.atKiosk)g.open('counter');
+        else if(this.atDoor)this.leave();
+        else g.say(this.stop.group,this.stop.name,this.orderHint);
         break;
       case 'camera':
         if(this.activities.work)this.activities.view((d.mode+1)%3);

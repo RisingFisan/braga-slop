@@ -72,6 +72,7 @@ export class InteriorSpace {
     this.sizeZ=this.depth*.5;
     if(market)this.market();
     else this.dining(r);
+    this.kiosks=this.parts.filter(p=>p.kind==='kiosk');
     const x=this.counter.x,L=this.sizeZ;
     this.spawn={x,z:L-2.85,a:0};
     this.exit={x,z:L-.67};

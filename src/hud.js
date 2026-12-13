@@ -46,7 +46,8 @@ export class HUD{
       '<button id="newCard" data-action="seeAlbum" title="Open postcard album" hidden><img alt=""><span>Postcard album</span></button>',
       '<div id="frame" hidden><i></i><i></i><i></i><i></i></div>',
       '<div id="touch"><div id="pad"><div></div></div><div class="touchBtns" id="touchBtns"></div></div></div>',
-      '<div id="overlay" hidden><div class="menu"><header><div id="tabs"></div>'+btn('resume','close','Resume game','Esc')+'</header>',
+      '<div id="overlay" hidden><section id="counterPane" role="dialog" aria-labelledby="counterName" hidden></section>',
+      '<div class="menu" id="gameMenu"><header><div id="tabs"></div>'+btn('resume','close','Resume game','Esc')+'</header>',
       '<section id="mapPane" hidden><div class="sidebar"><div class="sideHead"><div class="eyebrow">Explore Braga</div><h2>City map <span id="totalSites"></span></h2>',
         '<label id="searchBox">'+icon('search',18)+'<input autocomplete="off" type="search" placeholder="Place, business or street" aria-label="Place, business or street" id="search"></label></div><div id="mapFilters"></div><div class="scroll" id="places"></div></div>',
       '<div id="mapBox"><canvas id="bigMap" aria-label="Interactive city map"></canvas><div class="mapTools">'+btn('in','plus','Zoom in')+btn('out','minus','Zoom out')+btn('locate','locate','Recenter on player')+btn('fit','full','Show whole city')+'</div>',
@@ -399,6 +400,8 @@ export class HUD{
     const c=this.el,{jobs,data,driver}=this.game;
     this.screen=screen;
     c.overlay.hidden=false;c.play.hidden=true;
+    c.gameMenu.hidden=screen==='counter';c.counterPane.hidden=screen!=='counter';
+    if(screen==='counter'){this.game.visits.counter();return}
     c.tabs.innerHTML=[['map','map','Map'],['jobs','jobs','Jobs'],['garage','car','Garage'],['character','person','Character'],['help','keyboard','Controls'],['pause','settings','Settings']].map(([key,i,s])=>
       '<button aria-label="'+s+'" title="'+s+'" data-action="'+(key==='pause'?'options':key)+'" class="'+(key===screen?'chosen':'')+'">'+icon(i,18)+'<span>'+s+'</span></button>').join('');
     c.mapPane.hidden=screen!=='map';c.subPane.hidden=screen==='map';
@@ -406,7 +409,6 @@ export class HUD{
     this.lang.apply(c.tabs,c.footer);
     c.subPane.className=screen+'Pane';
     if(screen==='tenant'){this.game.visits.doorway();return}
-    if(screen==='counter'){this.game.visits.counter();return}
     if(screen==='stay'){this.game.visits.activities.menu();return}
     if(screen==='refuel'){this.game.fuel.menu();return}
     if(screen==='map'){
