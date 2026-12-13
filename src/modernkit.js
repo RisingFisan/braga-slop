@@ -118,6 +118,7 @@ export function streetLight(b,x,y,z,a=0,height=7){
       b.beam([0,height-.82,0],[s*1.52,height,0],.093,.082,iron);
       b.box(s*1.627,height,0,.918,.118,.461,iron);
       b.box(s*1.677,height-.066,0,.767,.064,.387,0xffe6b2,S.lamp);
+      (b.lights??=[]).push(b.xyz(s*1.677,height-.066,0));
     }
   });
 }

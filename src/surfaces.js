@@ -2,6 +2,7 @@ import * as T from 'three';
 import {TAU,rng,choose} from './math.js';
 import {makeFinishes} from './finishes.js';
 import {makeFoliage} from './foliageTexture.js';
+import {LAMP_GRID_GLSL} from './lampGrid.js';
 
 export const S=Object.freeze({
   mirrorGlass:100,leaves:letterLayers+8,sprig:letterLayers+9,
@@ -643,7 +644,7 @@ const fragmentExtra = [
   'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor;',
   'uniform vec3 sunDirection;',
   'uniform vec4 headlights; uniform vec3 travelDir; uniform vec4 followTarget;',
-  'uniform vec3 lamppost[12];',
+  LAMP_GRID_GLSL,
   'varying vec3 vSurfacePosition;',
   AERIAL_FOG_GLSL,
   'float macroHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
@@ -930,8 +931,9 @@ const envReflectAndNightSpec = [
       'vec3 lampSpecAcc = vec3(0.0);',
       'float specP = mix(12.0, 96.0, 1.0 - matRough);',
       'float doSpec = step(0.12, matSpec);',
-      'for(int j=0;j<12;j++){',
-        'vec3 toL = lamppost[j] - vSurfacePosition;',
+      'ivec2 lamps = lampsNear(vSurfacePosition.xz);',
+      'for(int j=lamps.x;j<lamps.y;j++){',
+        'vec3 toL = lampAt(j) - vSurfacePosition;',
         'float d2 = dot(toL, toL);',
         'if(d2 < 225.0){',
           'vec3 lDir = toL * inversesqrt(max(d2, 0.05));',
@@ -981,7 +983,7 @@ export function makeMaterials(software=false,maxAniso=8){
   const uniforms={
     followTarget:{value:new T.Vector4()},
     headlights:{value:new T.Vector4(0,0,0,0)},travelDir:{value:new T.Vector3()},
-    lamppost:{value:Array.from({length:12},()=>new T.Vector3(0,-5000,0))},
+    lampGrid:{value:null},
     sunDirection:{value:new T.Vector3(-0.6,0.64,0.4)},
     tiles:{value:tiles},normals:{value:normals},
     daylight:{value:1},amber:{value:0},gameTime:{value:0},outdoor:{value:1},

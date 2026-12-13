@@ -79,9 +79,12 @@ export function lampAngle(w,x,z){
   return road?Math.atan2(x-road.x,road.z-z):0;
 }
 function lamp(b){
+  const bulb=[0,7.52,2.06];
+  b.lights=[bulb];
   b.cyl(0,3.56,0,.058,.108,7.44,0x6a726e,7);
   b.beam([0,6.6,0],[0,7.61,1.92],.083,.084,0x666d6b);
-  b.box(0,7.63,2.06,.53,.17,1.06,0x778383);b.box(0,7.52,2.06,.476,.08,.92,ivory,S.lamp);
+  b.box(0,7.63,2.06,.53,.17,1.06,0x778383);
+  b.box(...bulb,.476,.08,.92,ivory,S.lamp);
 }
 export function bench(b,x,y,z,angle=0){
   b.in(x,y,z,angle,()=>{
@@ -154,7 +157,7 @@ export class Scenery {
   template(name,fn){
     let b=new Batch();fn(b);
     if(name!=='fountain'&&name!=='bench')b.cutaway();
-    this.types[name]={geo:b.build(),instances:[],mesh:null};
+    this.types[name]={geo:b.build(),lights:b.lights,instances:[],mesh:null};
   }
   add(name,x,z,scale=1,a=0){
     const t=this.tmp,group=this.types[name];

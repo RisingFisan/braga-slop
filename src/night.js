@@ -1,9 +1,6 @@
 import * as T from 'three';
-import {dist2} from './math.js';
-import {lampAngle} from './props.js';
-import {inCentre} from './world.js';
+import {lampHalos,updateLampGrid} from './lampGrid.js';
 
-const amber=0xffce86;
 function glow(){
   let can=document.createElement('canvas');
   can.width=can.height=128;
@@ -17,11 +14,9 @@ export class NightLights{
   constructor(game){
     this.on=false;this.lightPos=new T.Vector3();
     const texture=glow(),scene=game.scene;
-    this.material=new T.SpriteMaterial({map:texture,color:amber,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.6,fog:true});
-    this.halos=Array.from({length:12},()=>{
-      const s=new T.Sprite(this.material);s.scale.set(4.55,4.55,1);s.visible=false;scene.add(s);return s;
-    });
-    this.last=null;
+    this.halos=lampHalos(game.mat.uniforms.lampGrid,texture);
+    scene.add(this.halos);
+    this.siteLights=[];
     this.lampMat=new T.SpriteMaterial({map:texture,color:0xfff1c1,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.57});
     this.headlamps=[-1,1].map(side=>{
       let lamp=new T.Sprite(this.lampMat);
@@ -40,13 +35,12 @@ export class NightLights{
     this.green.rotation.y=-grid.a;this.green.visible=false;scene.add(this.green);
   }
   update(game){
-    const {driver,mat,city,w,atmo,t}=game;
-    const p=driver.position,day=atmo.daylight;
+    const {driver,mat,city,atmo}=game;
+    const day=atmo.daylight;
     const U=mat.uniforms;
     this.green.visible=game.jobs.racing&&game.jobs.lap.countdown===0;
     this.on=driver.driving&&(game.manualLights??day<.66);
     if(!driver.driving)game.manualLights=undefined;
-    this.material.opacity=(1-day)*(!game.software&&!game.data.low?.44:.86);
     if(this.on){
       const car=driver.car,s=Math.sin(car.a),c=Math.cos(car.a),l=car.spec.len*.5+.082;
       let x=car.x+s*l,z=car.z-c*l,y=car.y+car.spec.hood-.178+l*Math.sin(car.root.rotation.x);
@@ -70,41 +64,27 @@ export class NightLights{
       U.headlights.value.w=0;
       for(let lamp of this.headlamps)lamp.visible=false;
     }
-    const lamps=U.lamppost.value;
-    if(day>.997){
-      if(this.last)for(let s of this.halos)s.visible=false;
-      this.last=null;return;
-    }
-    if(this.last&&dist2(this.last.x,this.last.z,p.x,p.z)<3.7**2)return;
-    const candidates=[];
-    // Match the exact visual placement, orientation and mounting height
-    // of both surveyed lampposts and generated avenue fixtures.
-    const add=(x,z,classic,a)=>{
-      const y=w.floor(x,z,null);
-      if(classic)candidates.push([x,y+4.092,z]);
-      else candidates.push([x-2.06*Math.sin(a),y+7.536,z+2.06*Math.cos(a)]);
-    };
-    for(const o of w.points.query(p.x,p.z,51)){
-      if(o.kind!==2||o.display===false)continue;
-      const {x,z}=o.display||o;
-      add(x,z,inCentre(x,z),lampAngle(w,x,z));
-    }
-    for(const o of w.furniture?.query(p.x,p.z,51)||[]){
-      if(o.kind==='classic'||o.kind==='lamp')add(o.x,o.z,o.kind==='classic',o.a);
-    }
-    for(let o of city.sites)if(o.lights&&o.mesh?.visible)candidates.push(...o.lights);
-    const range=a=>dist2(p.x,p.z,a[0],a[2]);
-    candidates.sort((a,b)=>range(a)-range(b));
-    for(let i=0;i<12;i++){
-      const node=this.halos[i],v=candidates[i];
-      if(v&&range(v)<48*48){
-        lamps[i].set(...v);
-        node.position.copy(lamps[i]);node.visible=true;
-      }else{
-        lamps[i].set(0,-5000,0);node.visible=false;
+    this.halos.visible=day<.998;
+    if(!this.halos.visible)return;
+    this.halos.material.opacity=(1-day)*(!game.software&&!game.data.low?.44:.86);
+
+    // Scenery refreshes its instance matrices together. Landmarks can
+    // finish streaming independently, even while the player stands still.
+    const sites=[];
+    for(const site of city.sites)if(site.lights&&site.mesh?.visible)sites.push(site.lights);
+    if(this.snapshot===city.scenery.last&&sites.length===this.siteLights.length&&
+       sites.every((lights,i)=>lights===this.siteLights[i]))return;
+    this.snapshot=city.scenery.last;
+    this.siteLights=sites;
+    const lights=sites.flat();
+    for(const type of Object.values(city.scenery.types)){
+      if(!type.lights)continue;
+      for(const matrix of type.instances)for(const bulb of type.lights){
+        lights.push(this.lightPos.fromArray(bulb).applyMatrix4(matrix).toArray());
       }
     }
-    this.last={x:p.x,z:p.z,t};
+    updateLampGrid(U.lampGrid,lights);
+    this.halos.geometry.instanceCount=lights.length;
   }
 }
 

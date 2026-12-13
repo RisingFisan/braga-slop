@@ -26,6 +26,37 @@ async function create(options={}){
   return page;
 }
 const ready=page=>page.waitForFunction(()=>window.debugGame&&debugGame.info().frames>3&&debugGame.city.queue.length===0,null,{timeout:65000});
+async function streetLighting(){
+  const p=await create({viewport:{width:720,height:480}});
+  const readings=await p.evaluate(()=>{
+    // Keep the camera fixed on a Porta Nova lantern while the player
+    // approaches and retreats, so the same pixels show its glow and paving.
+    const g=debugGame,cam=g.camera.clone(),gl=g.renderer.getContext();
+    const [x,y,z]=g.city.sites.find(s=>s.x===-362&&s.z===-25).lights[0];
+    cam.position.set(x,y-1.94,z+5.5);cam.lookAt(x,y-1.94,z);
+    g.atmo.setShadows(false);g.atmo.update(cam,g.driver.position,0,0);
+    g.mat.uniforms.followTarget.value.w=0;
+    function warmth(X,Y,Z){
+      const pt=cam.position.clone().set(X,Y,Z).project(cam),rgba=new Uint8Array(9*9*4);
+      gl.readPixels(Math.round((pt.x+1)*gl.drawingBufferWidth/2)-4,Math.round((pt.y+1)*gl.drawingBufferHeight/2)-4,9,9,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+      let sum=0;
+      for(let i=0;i<rgba.length;i+=4)sum+=rgba[i]-rgba[i+2];
+      return sum/81;
+    }
+    return [101,51,46,8,66].map(distance=>{
+      g.driver.p.x=x-distance;g.driver.p.z=z;
+      g.city.scenery.update(x-distance,z,g.data.low,true,g.city.compact);
+      g.lamps.update(g);
+      g.renderer.render(g.scene,cam);
+      return {halo:warmth(x+.52,y,z),paving:warmth(x+.87,y-4.092,z+.32)};
+    });
+  });
+  for(const key of ['halo','paving']){
+    const values=readings.map(r=>r[key]);
+    assert.ok(Math.min(...values)>10&&Math.max(...values)-Math.min(...values)<6,`${key} should stay lit: ${values}`);
+  }
+  await p.close();console.log('Night-time street lighting stayed steady during approach and retreat.');
+}
 async function desktop(){
   const p=await create(),key=s=>p.keyboard.press(s);
   const click=s=>p.locator(s).first().click();
@@ -320,7 +351,7 @@ async function tour(){
 try{
   if(process.argv.includes('--tour'))await tour();
   else if(process.argv.includes('--cheats')){await cheats();await touch()}
-  else{await desktop();await interfaceAndJumps();await touch();await cheats()}
+  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats()}
   assert.deepEqual(errors,[],'Unexpected browser errors');
   assert.deepEqual(requests,[],'The game tried to use a remote resource');
   console.log('Offline file verified.');

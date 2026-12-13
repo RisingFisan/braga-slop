@@ -316,6 +316,7 @@ function lamppost(b,w,x,z,a){
     b.box(0,6.946,.763,.112,.129,1.581,0x41494d);
     b.box(0,6.919,1.503,.349,.161,.869,0x40484c);
     b.box(0,6.813,1.502,.231,.067,.669,0xffe6b8,S.lamp);
+    (b.lights??=[]).push(b.xyz(0,6.813,1.502));
   });
 }
 function crossingSign(b,w,x,z,a,school=false){
