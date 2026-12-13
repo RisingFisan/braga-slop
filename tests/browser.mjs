@@ -126,9 +126,27 @@ async function desktop(){
   await key('g');await click('[data-model="1"]');await click('[data-paint="1"]');await act('takeCar');
   assert.deepEqual(await get(()=>[debugGame.driver.driving,debugGame.data.model,debugGame.data.paint]),[true,1,1]);
   await key('f');
-  await key('Escape');await act('traffic');await act('quality');await act('cycle');await act('clock');await key('Escape');
+  await key('Escape');await act('presetHigh');
+  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects]),[false,1,true,true]);
+  if(!(await get(()=>debugGame.software))){
+    await act('shadows');
+    assert.deepEqual(await get(()=>[debugGame.data.shadows,debugGame.renderer.shadowMap.enabled]),[false,false]);
+    await act('shadows');
+    assert.deepEqual(await get(()=>[debugGame.data.shadows,debugGame.renderer.shadowMap.enabled]),[true,true]);
+    if(await get(()=>debugGame.post.supported)){
+      await act('effects');
+      assert.deepEqual(await get(()=>[debugGame.data.effects,debugGame.post.enabled]),[false,false]);
+      await act('effects');
+      assert.deepEqual(await get(()=>[debugGame.data.effects,debugGame.post.enabled]),[true,true]);
+    }
+  }
+  await act('renderScale');
+  assert.equal(await get(()=>debugGame.data.renderScale),.85);
+  await act('presetLow');
+  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects]),[true,.7,false,false]);
+  await act('traffic');await act('cycle');await act('clock');await key('Escape');
   await ready(p);await p.reload();await ready(p);
-  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.traffic,debugGame.data.cycle,debugGame.album.items.length,debugGame.data.model]),[true,false,false,4,1]);
+  assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects,debugGame.data.traffic,debugGame.data.cycle,debugGame.album.items.length,debugGame.data.model]),[true,.7,false,false,false,false,4,1]);
 
   await setup('penalties');
   for(let i=0;i<2;i++){

@@ -30,6 +30,7 @@ import {Traffic} from './traffic.js';
 import {Navigator} from './navigation.js';
 import {placesFor,district} from './places.js';
 import {Jobs,profile,save} from './jobs.js';
+import {RENDER_SCALES,applyGraphicsPreset} from './graphics.js';
 import {Markers} from './markers.js';
 import {disposeObject} from './geometry.js';
 import {mix,smoothstep,heading,distance,clamp,TAU} from './math.js';
@@ -54,15 +55,16 @@ class Game{
     try{this.store=localStorage}catch{}
     this.album=new Album(this.store);
     this.software=softwareGraphics();
-    this.data=profile(this.store,this.software||matchMedia('(pointer:coarse)').matches);
-    if(new URL(location.href).searchParams.has('low'))this.data.low=true;
+    const compact=this.software||matchMedia('(pointer:coarse)').matches;
+    this.data=profile(this.store,compact);
+    if(new URL(location.href).searchParams.has('low')){this.data.low=true;this.data.effects=false}
     this.audio=new Sound(this.data);
     this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
     this.renderer.toneMapping=T.NeutralToneMapping;
     this.renderer.toneMappingExposure=1.02;
     this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.065,6240);
-    this.pixelScale=1;
+    this.pixelScale=this.data.renderScale;
     this._lightDir=new T.Vector3();
     this.resize();
     this.frames=0;this.last=0;this.t=0;this.nextSave=8;
@@ -75,9 +77,9 @@ class Game{
     status.textContent=this.data.language==='pt'?'A preparar as ruas…':'Building the streets…';await nextFrame();
     this.mat=makeMaterials(this.software,this.renderer.capabilities.getMaxAnisotropy());
     this.post=new PostFX(this.renderer,this.mat);
-    this.post.setEnabled(!this.software&&!this.data.low);
+    this.post.setEnabled(!this.software&&this.data.effects);
     this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
-    if(this.software){this.renderer.shadowMap.enabled=false;this.atmo.sun.castShadow=false}
+    this.atmo.setShadows(!this.software&&this.data.shadows);
     this.waterView=new WaterView(this);
     this.city=new City(this.scene,this.w,this.mat,this.data.low,this.software);
     const events={
@@ -197,6 +199,18 @@ class Game{
       yaw:indoor?indoor.outside.yaw:d.ride?p.a:d.yaw,pitch:indoor?indoor.outside.pitch:d.ride ? .058 : d.pitch
     };
     this.saved=save(this.data,this.store);
+  }
+  applyGraphics(){
+    const s=this.data,scale=this.pixelScale,detail=!!this.city&&this.city.low!==s.low;
+    this.pixelScale=s.renderScale;
+    this.post?.setEnabled(!this.software&&s.effects);
+    this.atmo?.setShadows(!this.software&&s.shadows);
+    if(detail){
+      this.atmo?.quality(s.low);
+      this.city.quality(s.low);
+      this.traffic?.reset();
+    }
+    if(scale!==s.renderScale||detail)this.resize();
   }
   resize(){
     this.camera.aspect=innerWidth/innerHeight;
@@ -366,8 +380,18 @@ class Game{
           const values=[.5,.75,1,1.3,1.65];
           s.sensitivity=values[(values.indexOf(s.sensitivity)+1)%values.length];h.options();this.save();break;
         }
-        case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();h.options();break;
-        case 'quality':s.low=!s.low;this.post?.setEnabled(!this.software&&!s.low);this.atmo.quality(s.low);this.city.quality(s.low);this.traffic.reset();this.resize();h.options();break;
+        case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();this.save();h.options('traffic');break;
+        case 'quality':s.low=!s.low;this.applyGraphics();this.save();h.options('quality');break;
+        case 'presetLow':case 'presetBalanced':case 'presetHigh':
+          applyGraphicsPreset(s,cmd.slice(6).toLowerCase());
+          this.applyGraphics();this.save();h.options(cmd);break;
+        case 'renderScale':{
+          const i=RENDER_SCALES.indexOf(s.renderScale);
+          s.renderScale=RENDER_SCALES[(i+1)%RENDER_SCALES.length];
+          this.applyGraphics();this.save();h.options('renderScale');break;
+        }
+        case 'shadows':s.shadows=!s.shadows;this.applyGraphics();this.save();h.options('shadows');break;
+        case 'effects':s.effects=!s.effects;this.applyGraphics();this.save();h.options('effects');break;
         case 'cycle':s.cycle=!s.cycle;h.options();break;
         case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options();break;
         case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});break;

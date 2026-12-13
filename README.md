@@ -24,7 +24,7 @@ Start at the Arco da Porta Nova, looking into the old town. Take the first few s
 
 On a touchscreen use the left pad to move, swipe across the city to turn and tap the contextual buttons to act. Tap the minimap to plan a trip. Pan the full map with one finger and pinch to zoom. Tap the city to wake hidden controls.
 
-The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, turn off **High detail** and reduce **Street activity**.
+The minimap remains visible while exploring. The rest of the HUD appears as needed. In **U → Dynamic HUD** adjust the fade delay, size, rotation, markers and individual panels. Choose the minimal preset for a quiet screen. For European Portuguese, select **Esc → Settings → Language**. For slower devices, open **Esc → Settings** and use the **Graphics** section to choose **Low** or **Balanced**, or adjust world detail, render resolution, shadows and lighting effects individually. Street activity is in the same section and can be reduced separately.
 
 ## Map symbols
 

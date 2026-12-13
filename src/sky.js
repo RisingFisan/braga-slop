@@ -115,6 +115,7 @@ export class Atmosphere {
     this.sun.castShadow=true;
     this.maxTex=renderer.capabilities?.maxTextureSize||2048;
     this.software=!!material.software;
+    this.renderer=renderer;
     const sh=this.sun.shadow;
     sh.autoUpdate=!low;sh.needsUpdate=true;
     const side=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);
@@ -142,6 +143,16 @@ export class Atmosphere {
     this.tempUp=new T.Vector3();
     this.tempFocus=new T.Vector3();
     this.worldUp=new T.Vector3(0,1,0);
+  }
+  setShadows(on){
+    const enabled=!!on&&!this.software;
+    this.sun.castShadow=enabled;
+    this.renderer.shadowMap.enabled=enabled;
+    this.shadowAt=null;
+    if(enabled){
+      this.sun.shadow.needsUpdate=true;
+      this.renderer.shadowMap.needsUpdate=true;
+    }
   }
   quality(low){
     const sh=this.sun.shadow,res=low?1024:(!this.software&&this.maxTex>=4096?3072:2048);

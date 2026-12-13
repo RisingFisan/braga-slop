@@ -11,6 +11,7 @@ import {Radar,StreetMap} from './cartography.js';
 import {money,metres,clamp,distance,angDif,heading,DEG,speedText,mod} from './math.js';
 import {district} from './places.js';
 import {clockText,asTime} from './jobs.js';
+import {PRESET_LABELS,PRESET_ORDER,graphicsPreset} from './graphics.js';
 import {MODELS,PAINTS} from './vehicles.js';
 
 const $=s=>document.querySelector(s);
@@ -489,23 +490,40 @@ export class HUD{
     this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">Quick guide</div><h2>Controls</h2><p>Follow the gold marker for the active job. Discover landmarks for cash, then visit the garage to unlock new vehicles.</p><div class="keyGroups">'+list.map(([name,items])=>'<div><h3>'+name+'</h3>'+items.map(([a,b])=>'<div class="keyLine"><kbd>'+a+'</kbd><span>'+b+'</span></div>').join('')+'</div>').join('')+'</div><p>On touchscreens, drag the left pad to move or steer. Swipe anywhere on the city to look around. Tap the minimap to plan a trip.</p><div class="actions">'+action('resume','Back to Braga','play',true)+'</div></div>';
   }
   cheats(){showCheats(this,action)}
-  options(){
-    const {data,driver}=this.game;
-    const toggle=(key,name,on)=>'<button data-action="'+key+'" class="setting"><span>'+name+'</span><b class="'+(on?'on':'off')+'">'+(on?'On':'Off')+'</b></button>';
+  options(focus){
+    const {data}=this.game;
+    const scroll=this.el.subPane.querySelector('.scroll')?.scrollTop||0;
+    const toggle=(key,name,on,disabled=false)=>'<button data-action="'+key+'" class="setting"'+(disabled?' disabled aria-disabled="true"':'')+'><span>'+name+'</span><b class="'+(on?'on':'off')+'">'+(on?'On':'Off')+'</b></button>';
+    const choice=(key,name,value)=>'<button class="setting" data-action="'+key+'"><span>'+name+'</span><b>'+value+' '+icon('chevron',13)+'</b></button>';
+    const preset=graphicsPreset(data);
+    const presets=PRESET_ORDER.map(id=>'<button class="action preset'+(preset===id?' strong':'')+'" data-action="preset'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(preset===id)+'">'+PRESET_LABELS[id]+'</button>').join('');
+    const software=!!this.game.software,postSupported=!!this.game.post?.supported;
+    const note=software?'Software rendering keeps shadows and lighting effects off.':postSupported?'':'Lighting effects are unavailable on this device.';
     this.el.subPane.innerHTML='<div class="single scroll"><div class="eyebrow">'+icon('pause',16)+' Paused</div><h2>Take a break</h2><div class="optionsGrid"><div><h3>Game</h3>'+
       '<button class="setting" data-action="language"><span>Language</span><b>'+(this.lang.pt?'Português':'English')+' '+icon('chevron',13)+'</b></button>'+
       toggle('sound','Sound',!data.muted)+toggle('mouseLook','Mouse look',data.mouseLook)+
       '<button class="setting" data-action="sensitivity"><span>Mouse sensitivity</span><b>'+Math.round(data.sensitivity*100)+'% '+icon('chevron',13)+'</b></button>'+
-      toggle('traffic','Street activity',data.traffic)+toggle('pins','Route guidance',data.pins)+toggle('quality','High detail',!data.low)+toggle('cycle','Time of day cycle',data.cycle)+
+      toggle('pins','Route guidance',data.pins)+toggle('cycle','Time of day cycle',data.cycle)+
       '<button class="setting" data-action="clock"><span>Set time of day</span><b>'+clockText(data.clock)+' '+icon('chevron',13)+'</b></button></div><div><h3>Quick actions</h3><div class="quick">'+
       action('resume','Resume','play',true)+action('cheats','Cheats','cheats')+action('hud','Dynamic HUD','locate')+action('help','Controls','keyboard')+action('postcard','Save postcard','camera')+action('album','Postcard album','photo')+action('recover','Return to road','restart')+action('home','Back to the arch','home')+action('full','Fullscreen','full')+'</div><p>'+
       (!this.game.store||this.game.saved===false?'Browser storage is unavailable. Progress lasts until you close this game.':'Your location, job progress, money and cars save in this browser.')+'</p></div></div>'+
+      '<section class="graphicsSection"><h3>Graphics</h3><div class="presetRow"><span>Preset</span><div class="presets">'+presets+(preset==='custom'?'<b class="customPreset">Custom</b>':'')+'</div></div>'+
+      '<div class="optionsGrid graphicsGrid"><div>'+
+      choice('quality','World detail',data.low?'Standard':'High')+
+      choice('renderScale','Render resolution',Math.round(data.renderScale*100)+'%')+
+      toggle('traffic','Street activity',data.traffic)+'</div><div>'+
+      toggle('shadows','Shadows',!software&&data.shadows,software)+
+      toggle('effects','Lighting effects',!software&&postSupported&&data.effects,software||!postSupported)+
+      (note?'<p class="graphicsNote">'+note+'</p>':'')+'</div></div></section>'+
       '<details><summary>About the city &amp; credits</summary><p>An original open-world interpretation of Braga. The street network, building footprints and terrain come from geographic data. Buildings, outdoor landmarks, trees, vehicles and people are stylised reconstructions. The model simplifies slopes, tunnels, road access and building interiors. It is designed for play.</p>'+
       '<p><a target="_blank" rel="noopener" href="https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d">Fonte: Direção-Geral do Território (DGT)</a> · Ortofotos 25 cm, Portugal Continental 2025 · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Roofs, kerbs and planting interpreted and simplified for play.</p>'+
       '<p><a target="_blank" rel="noopener" href="https://eubucco.com/data/download/v0.2">EUBUCCO v0.2 · Norte</a> (ODbL) · Supplemental floor counts are estimates.</p>'+
       '<p>Map data © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via OpenStreetMap France. Additional building footprints © Microsoft, CDLA Permissive 2.0. Elevation from Mapzen Terrain Tiles, including European Union Copernicus EU-DEM. Landmark research from <a target="_blank" rel="noopener" href="https://visitbraga.travel/">Visit Braga</a>. Built with Three.js, Earcut and fflate. Manrope and Barlow Condensed fonts licensed under the SIL OFL.</p>'+
       '<div class="actions">'+action('licenses','License texts','save')+action('database','Map database','save')+'</div></details></div>';
     this.lang.apply(this.el.subPane);
+    const scroller=this.el.subPane.querySelector('.scroll');
+    if(scroller)scroller.scrollTop=scroll;
+    if(focus)this.el.subPane.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
   }
   language(){
     this.game.data.language=this.lang.pt?'en':'pt';
