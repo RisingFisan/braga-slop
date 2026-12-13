@@ -61,10 +61,17 @@ export function orangeTree(b,x,y,z,seed=1,size=1,planted=false) {
 export function classicLamp(b,x=0,y=0,z=0) {
   (b.lights??=[]).push(b.xyz(x,y+4.092,z));
   b.in(x,y,z,0,()=>{
+    b.cyl(0,.05,0,.29,.32,.12,0x8f897d,8,S.granite);
+    b.cyl(0,.15,0,.23,.27,.12,iron,8);
     b.lathe(0,0,0,[[-.14,.28],[.15,.28],[.22,.21],[.75,.16],[.88,.117],[.92,.1],[3.36,.063],[3.54,.12],[3.68,.084]],iron,8);
     for(let v of [.25,.84,3.25,3.56])b.cyl(0,v,0,v<1?.189:.097,v<1?.189:.097,.041,gold,9);
+    b.cyl(0,3.63,0,.135,.105,.07,gold,9);
     b.cyl(0,3.72,0,.246,.115,.21,iron,6);
     b.cyl(0,4.092,0,.34,.218,.574,0xffe6af,6,S.lamp);
+    for(let i=0;i<4;i++){
+      const a=i*TAU/4,sa=Math.sin(a),ca=Math.cos(a);
+      b.beam([sa*.09,3.55,ca*.09],[sa*.23,3.74,ca*.23],.028,.028,iron);
+    }
     for(let i=0;i<6;i++){
       const s=Math.sin(i*TAU/6+Math.PI/6),c=Math.cos(i*TAU/6+Math.PI/6);
       b.beam([s*.22,3.8,c*.22],[s*.34,4.403,c*.34],.048,.04,iron);
@@ -81,20 +88,40 @@ export function lampAngle(w,x,z){
 function lamp(b){
   const bulb=[0,7.52,2.06];
   b.lights=[bulb];
-  b.cyl(0,3.56,0,.058,.108,7.44,0x6a726e,7);
-  b.beam([0,6.6,0],[0,7.61,1.92],.083,.084,0x666d6b);
-  b.box(0,7.63,2.06,.53,.17,1.06,0x778383);
-  b.box(...bulb,.476,.08,.92,ivory,S.lamp);
+  b.cyl(0,.06,0,.185,.205,.14,0x454d4d,8);
+  b.cyl(0,.48,0,.112,.148,.86,0x525a5a,8);
+  b.cyl(0,.93,0,.102,.118,.07,0x3b4242,8);
+  b.box(0,.48,-.126,.088,.32,.03,0x3c4343);
+  b.cyl(0,2.75,0,.078,.098,3.66,0x6a726e,8);
+  b.cyl(0,4.58,0,.085,.085,.06,0x495150,8);
+  b.cyl(0,5.95,0,.056,.074,2.72,0x717976,8);
+  b.cyl(0,6.72,0,.076,.076,.16,0x495150,8);
+  b.beam([0,6.72,0],[0,7.22,.62],.074,.084,0x5f6766);
+  b.beam([0,7.22,.62],[0,7.59,1.56],.068,.076,0x676f6e);
+  b.box(0,7.62,1.98,.44,.11,.96,0x768181);
+  b.box(0,7.68,1.88,.32,.05,.64,0x596263);
+  b.box(0,7.56,2.04,.50,.07,1.04,0x4b5355);
+  b.box(...bulb,.42,.06,.86,ivory,S.lamp);
 }
 export function bench(b,x,y,z,angle=0){
   b.in(x,y,z,angle,()=>{
     (b.benches??=[]).push({x:b.oX,y:b.oY,z:b.oZ,c:b.cs,s:b.sn});
-    for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,0x945135);
-    for(let i=0;i<3;i++)b.box(0,.679+i*.143,-.246,1.94,.11,.08,0x9d5736);
+    const slats=[0x945135,0x9c5739,0x8d4c32,0x975437];
+    for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,slats[i]);
+    for(let i=0;i<3;i++)b.box(0,.679+i*.143,-.246,1.94,.11,.08,slats[i]);
     for(let u of [-.744,.744]){
-      for(let v of [-.207,.207])b.box(u,.224,v,.085,.54,.08,iron);
+      for(let v of [-.207,.207]){
+        b.box(u,.224,v,.085,.54,.08,iron);
+        b.box(u,.02,v,.13,.04,.14,iron);
+      }
+      b.beam([u,.16,.19],[u,.42,-.19],.038,.04,iron);
       b.box(u,.724,-.243,.053,.637,.067,iron);
       b.box(u,.446,0,.103,.08,.62,iron);
+    }
+    for(let u of [-.88,.88]){
+      b.box(u,.63,-.02,.058,.045,.42,iron);
+      b.box(u,.54,.16,.048,.18,.055,iron);
+      b.box(u,.63,-.22,.048,.055,.11,iron);
     }
   });
 }
@@ -128,8 +155,11 @@ export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
   });
 }
 export function bollard(b,x,y,z) {
+  b.cyl(x,y+.025,z,.126,.142,.056,0x344241,8);
+  b.cyl(x,y+.16,z,.108,.118,.22,0x24302f,8);
   b.cyl(x,y+.352,z,.083,.101,.836,iron,8);
-  b.cyl(x,y+.63,z,.093,.093,.07,0xddcd9d,8);
+  b.cyl(x,y+.58,z,.092,.092,.04,0xddcd9d,8);
+  b.cyl(x,y+.66,z,.092,.092,.04,0xddcd9d,8);
   b.ell(x,y+.766,z,.086,.084,.085,iron,8,4);
 }
 function stoneFountain(b){

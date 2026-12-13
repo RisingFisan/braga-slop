@@ -1,6 +1,6 @@
 // Orthographic building finishes and local paving, baked into the same atlas
 // as windows and lettering. No network lookups or texture swaps while driving.
-export function makeFinishes({g,S,box,fleck,grad,line,masonry,finish,R,N}){
+export function makeFinishes({g,S,box,fleck,grad,line,masonry,paveCourses,finish,R,N}){
   // Hexagonal concrete pavers, five colour diagonal chains on Santa Cruz.
   // Eight columns by eight staggered rows form a repeating rectangular section.
   box(0,0,N,N,'#685c55');
@@ -20,7 +20,7 @@ export function makeFinishes({g,S,box,fleck,grad,line,masonry,finish,R,N}){
     const c=palette[k===4&&(i+j)%3===0?6:k===7&&j%3===0?3:k];
     hex(x,y,.75);g.fillStyle=c;g.fill();
     g.strokeStyle='#4b392f94';g.lineWidth=1.18;g.stroke();
-    hex(x,y,2.1);g.strokeStyle='#ffecc940';g.lineWidth=1.1;g.stroke();
+    hex(x,y,2.1);g.strokeStyle='#ffecc928';g.lineWidth=1.1;g.stroke();
   }
   fleck(9500,1.66,.25,.19);finish(S.hexPavers,22);
   // Light limestone / granite precast panels, stacked joints.
@@ -54,8 +54,17 @@ export function makeFinishes({g,S,box,fleck,grad,line,masonry,finish,R,N}){
     for(let j=0;j<4;j++)box(u+7,j*128+41,2.32,2.32,'#7f8186');
   }
   finish(S.ribbed,6);
-  // Narrow vertical interlocking clay pavers used on shopping forecourts.
-  masonry(15,8,1.68,.016,false,true);
+  // Narrow vertical interlocking clay/concrete pavers used on shopping forecourts.
+  box(0,0,N,N,'#68635b');fleck(2000,1.2,.25,.14);
+  paveCourses(14,7,2.1,.04,true,(xx,yy,w,h)=>{
+    const luma=204+R()*28,warm=(R()-.3)*12,r=2.2;
+    g.beginPath();g.roundRect(xx,yy,w,h,r);
+    g.fillStyle='rgb('+((luma+warm)|0)+','+(luma|0)+','+((luma-warm)|0)+')';
+    g.fill();
+    g.strokeStyle='rgba(58,50,42,0.28)';g.lineWidth=2.0;g.stroke();
+    g.beginPath();g.roundRect(xx+1.8,yy+1.8,w-3.6,h-3.6,1.4);
+    g.strokeStyle='rgba(255,250,242,0.14)';g.lineWidth=1.2;g.stroke();
+  });
   fleck(10000,1.4,.4,.15);finish(S.interlock,16);
   // Frameless photovoltaic modules with a fine busbar grid.
   box(0,0,N,N,'#b3baca');

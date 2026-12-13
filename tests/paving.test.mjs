@@ -5,6 +5,13 @@ import {PavedTile} from '../src/streets.js';
 import {markStreets,streetSignals,signalState,parallelLines} from '../src/roadpaint.js';
 import {ASPHALT,SETTS,GRAVEL,PAVEMENT,PATH,BIKE,PRECINCT,STEPS,CARPARK,SQUARE,CHANNEL,KERB,CONCRETE,crossingProfiles} from '../src/paving.js';
 import {S} from '../src/surfaces.js';
+import {Batch} from '../src/geometry.js';
+import {wayfindingTile} from '../src/wayfinding.js';
+import {setupLandmarks} from '../src/landmarks.js';
+import {storefronts} from '../src/retail.js';
+import {streetParking} from '../src/streetparking.js';
+import {cycleStands} from '../src/stands.js';
+import {addresses} from '../src/addresses.js';
 
 const clear=(x,z)=>w.floor(x,z,null)-w.height(x,z);
 const close=(v,k,epsilon=1e-5)=>assert.ok(Math.abs(v-k)<epsilon,v+' ≈ '+k);
@@ -157,5 +164,68 @@ test('opposing traffic signal phases share a protected all-red interval',()=>{
     assert.equal(signalState(p,p.phase*10+8),1);
     assert.equal(signalState(p,p.phase*10+9.8),0);
   }
+});
+
+test('surfaces include dedicated kerb and woodDeck atlas slots',()=>{
+  assert.ok(S.kerb<100&&S.woodDeck<100&&S.kerb!==S.woodDeck);
+});
+
+test('hillside roadside kerbs include beveled S.kerb noses with upward normals',()=>{
+  const tile=paving(7,-1);
+  for(const p of tile.cell.parts)tile.surface(p);
+  const b=tile.main;
+  assert.ok(b.p.every(Number.isFinite));
+  let bevels=0;
+  for(let i=0;i<b.tex.length;i++){
+    if(b.tex[i]===S.kerb&&b.n[3*i+1]>0)bevels++;
+  }
+  assert.ok(bevels>6,'expected beveled kerb vertices, got '+bevels);
+});
+
+test('markStreets emits finite stop/give_way markings and sidewalk inspection covers',()=>{
+  const tile=paving(-5,-3);
+  for(const p of tile.cell.parts)tile.surface(p);
+  const b=tile.main,base=b.index.length;
+  markStreets(tile);
+  assert.ok(b.index.length>base+30,'expected road markings added');
+  assert.ok(b.p.every(Number.isFinite));
+  assert.ok(b.n.every(Number.isFinite));
+  assert.ok(b.uv.every(Number.isFinite));
+  let upAdded=0;
+  for(let k=base;k<b.index.length;k++){
+    const vi=b.index[k];
+    if(b.n[3*vi+1]>100)upAdded++;
+  }
+  assert.ok(upAdded>30,'expected upward-facing marking vertices, got '+upAdded);
+});
+
+test('wayfindingTile emits tree-pit kerbs and keeps H7 crossing sign posts off carriageways',()=>{
+  setupLandmarks(w);
+  storefronts(w);
+  streetParking(w);
+  cycleStands(w);
+  addresses(w);
+  const b=new Batch();
+  wayfindingTile(b,w,-4,0,0,false);
+  assert.ok(b.p.every(Number.isFinite));
+  assert.ok(b.index.every(i=>i>=0&&i<b.p.length/3));
+  let kerbVerts=0,earthVerts=0,h7Blue=0;
+  for(let i=0;i<b.tex.length;i++){
+    const t=b.tex[i]&127;
+    if(t===S.kerb)kerbVerts++;
+    if(t===S.earth)earthVerts++;
+    const ci=3*i;
+    if(Math.abs(b.c[ci]-.009)<.002&&Math.abs(b.c[ci+1]-.091)<.003&&Math.abs(b.c[ci+2]-.287)<.003)h7Blue++;
+    if(Math.abs(b.c[ci]-.070)<.004&&Math.abs(b.c[ci+1]-.086)<.004&&Math.abs(b.c[ci+2]-.089)<.004){
+      const x=b.p[ci],y=b.p[ci+1],z=b.p[ci+2];
+      if(y-w.floor(x,z,null)<.25){
+        const surf=w.paving.typeAt(x,z);
+        assert.ok(surf!==ASPHALT&&surf!==SETTS,'post base placed on carriageway surf='+surf);
+      }
+    }
+  }
+  assert.ok(kerbVerts>0,'expected tree-pit S.kerb vertices');
+  assert.ok(earthVerts>0,'expected tree-pit S.earth vertices');
+  assert.ok(h7Blue>0,'expected H7 blue crossing sign vertices');
 });
 

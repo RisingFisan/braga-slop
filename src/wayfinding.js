@@ -3,8 +3,9 @@ import {S} from './surfaces.js';
 import {PAVEMENT,KERB,SQUARE,PRECINCT} from './paving.js';
 import {both} from './architecture.js';
 import {bench} from './props.js';
-import {trace,roadPoint} from './roadpaint.js';
-import {clamp,mix,TAU,dist2,rng,hash} from './math.js';
+import {trace,roadPoint,streetSignals} from './roadpaint.js';
+import {clearGround} from './addresses.js';
+import {clamp,mix,TAU,dist2,dSegment2,rng,hash} from './math.js';
 
 const steel=0x9ca5a5,metal=0x545e5d,iron=0x263336,navy=0x143864,blue=0x144c98;
 const white=0xf5f2e7,yellow=0xffc239,red=0xc92236,orange=0xeb7d2a,green=0x147058;
@@ -218,15 +219,52 @@ function board(b,o,lod){
 function pit(b,w,q,lod){
   const half=.662;
   for(let sign of both){
-    b.box(0,.01,half*sign,half*2+.081,.069,.092,0xb1a893,S.granite);
-    b.box(half*sign,.01,0,.089,.069,half*2+.064,0xb1a893,S.granite);
+    b.box(0,.028,half*sign,half*2+.11,.078,.11,0xbeb7a7,S.kerb,1.9);
+    b.box(half*sign,.028,0,.11,.078,half*2-.11,0xbeb7a7,S.kerb,1.9);
   }
-  b.box(0,.005,0,half*2,.028,half*2,0x584836,S.earth);
-  if(lod===0)for(let k=-6;k<=6;k++){
-    const u=k*.096;
-    let x=Math.abs(k)<3?.254:0;
-    for(let s of both)b.box(u,.022,(x+.656)*.5*s,.044,.026,.655-x,metal);
+  b.box(0,.005,0,half*2-.11,.028,half*2-.11,0x46392c,S.earth);
+  if(lod===0){
+    for(const s of both){
+      b.box(0,.026,.565*s,1.16,.024,.045,0x384142);
+      b.box(.565*s,.026,0,.045,.024,1.08,0x384142);
+    }
+    for(let i=0;i<12;i++){
+      const a0=i*TAU/12,a1=(i+1)*TAU/12;
+      b.beam([.25*Math.cos(a0),.028,.25*Math.sin(a0)],[.25*Math.cos(a1),.028,.25*Math.sin(a1)],.036,.024,0x384142);
+    }
+    for(const sx of both)for(const sz of both){
+      b.beam([sx*.18,.026,sz*.18],[sx*.55,.026,sz*.55],.03,.022,0x384142);
+    }
+    for(let k=-5;k<=5;k++){
+      const u=k*.096,x=Math.abs(k)<.24?Math.sqrt(.25*.25-u*u):0;
+      for(const s of both)b.box(u,.024,(x+.555)*.5*s,.036,.02,.555-x,0x495254);
+    }
   }
+}
+function poleBin(b){
+  b.in(0,.78,-.21,Math.PI,()=>{
+    b.cyl(0,.16,.13,.065,.065,.032,iron,8);
+    b.cyl(0,-.15,.13,.065,.065,.032,iron,8);
+    b.cyl(0,-.02,0,.145,.125,.42,0x2f4d46,10);
+    b.cyl(0,.22,0,.16,.15,.08,0x263f39,10);
+    b.panel(0,.13,.132,.18,.09,0x1e282a);
+    b.cyl(0,.19,.11,.045,.045,.02,0x949c9a,6);
+  });
+}
+function h7Sign(b){
+  b.cyl(0,1.32,0,.036,.042,2.68,metal,8);
+  b.cyl(0,.06,0,.068,.082,.16,0x4b5354,8);
+  b.box(0,2.42,0,.68,.68,.044,0x185592);
+  for(const s of both)b.in(0,2.42,0,s>0?0:Math.PI,()=>{
+    b.panel(0,0,.026,.64,.64,white);
+    b.panel(0,0,.03,.60,.60,0x185592);
+    b.tri([-.26,-.21,.034],[.26,-.21,.034],[0,.24,.034],white);
+    for(let i=-2;i<=2;i++)b.panel(i*.082,-.185,.039,.048,.024,inkBlack);
+    disc(b,.03,.07,.04,.032,inkBlack,8);
+    for(const [p,q] of [[[-.01,-.05],[.02,.04]],[[.02,.02],[-.08,-.03]],[[.02,.02],[.09,-.03]],[[-.01,-.05],[.07,-.16]],[[-.01,-.05],[-.08,-.16]]]){
+      b.beam([...p,.042],[...q,.042],.024,.018,inkBlack);
+    }
+  });
 }
 function guardrail(b,w,r,x,z,lod){
   if(!r||r.kind!==0||r.flags&14||r.width<3.535)return;
@@ -266,10 +304,25 @@ export function wayfindingTile(b,w,tx,tz,lod,low){
     let floor=q.y??w.floor(q.x,q.z,null);
     b.in(q.x,floor,q.z,q.a,()=>q.kind==='wall'?wallPlaque(b,q,!lod):q.kind==='route'?routeBoard(b,q):blade(b,q));
   }
+  const sx0=tx*96,sz0=tz*96;
+  const pitSurf=[PAVEMENT,KERB,SQUARE,PRECINCT];
+  const binSurf=[PAVEMENT,PRECINCT,SQUARE];
   for(let o of w.furniture.at(tx,tz)){
     const k=o.kind;
-    if(k==='lamp'||k==='classic'||lod===2&&k!=='direction'&&k!=='bus')continue;
-    if(k==='tree'&&(![PAVEMENT,KERB,SQUARE,PRECINCT].includes(w.paving.typeAt(o.x,o.z))||low))continue;
+    if(k==='lamp'||k==='classic'){
+      if(lod===0&&!low&&(hash(Math.round(o.x*10),Math.round(o.z*10))&3)===0&&binSurf.includes(w.paving.typeAt(o.x,o.z))){
+        const mx=o.x+Math.sin(o.a)*.22,mz=o.z-Math.cos(o.a)*.22;
+        if(binSurf.includes(w.paving.typeAt(mx,mz))&&!w.blocked(mx,mz,.35)){
+          const nr=w.nearestRoad(mx,mz,{maxKind:4,limit:14});
+          if(!nr||nr.dist>=nr.road.width*.5+.35){
+            b.in(o.x,w.floor(o.x,o.z,null),o.z,o.a,()=>poleBin(b));
+          }
+        }
+      }
+      continue;
+    }
+    if(lod===2&&k!=='direction'&&k!=='bus')continue;
+    if(k==='tree'&&(!pitSurf.includes(w.paving.typeAt(o.x,o.z))||low))continue;
     const floor=w.floor(o.x,o.z,null);
     b.in(o.x,floor,o.z,o.a,()=>{
       if(k==='stop'||k==='give_way')trafficSign(b,o);
@@ -277,6 +330,46 @@ export function wayfindingTile(b,w,tx,tz,lod,low){
       else if(k==='bus')stop(b,o,lod,low);
       else if(k==='tree')pit(b,w,o,lod);
     });
+  }
+  if(lod<2&&!low){
+    const cs=.913721,sn=.406361;
+    for(const p of w.points.query(sx0+48,sz0+48,54)){
+      if(p.kind!==0||p.display===false||p.customTree)continue;
+      const {x:X,z:Z}=p.display||p;
+      if(X<sx0||X>=sx0+96||Z<sz0||Z>=sz0+96||w.infra.openCut(X,Z))continue;
+      if(w.furniture.query(X,Z,1.2).some(o=>o.kind==='tree'))continue;
+      const lu=cs*(X-229.74)-sn*Z,lt=sn*(X-229.74)+cs*Z;
+      if(lt>=350&&Math.abs(lu)<=16)continue;
+      if(!pitSurf.includes(w.paving.typeAt(X,Z)))continue;
+      let ok=true;
+      for(const dx of [-.52,.52])for(const dz of [-.52,.52]){
+        if(!pitSurf.includes(w.paving.typeAt(X+dx,Z+dz))){ok=false;break}
+      }
+      if(!ok)continue;
+      const dir=w.nearestRoad(X,Z,{maxKind:4,limit:18})?.segment.dir||0;
+      b.in(X,w.floor(X,Z,null),Z,dir,()=>pit(b,w,p,lod));
+    }
+  }
+  if(lod===0&&!low){
+    const sig=streetSignals(w);
+    for(const q of w.paving.cell(tx,tz).ramps){
+      if(q.bike||q.road.kind>3||dist2(q.x,q.z,-1310,2555)<45*45)continue;
+      if(sig.some(s=>dist2(s.x,s.z,q.x,q.z)<7.5*7.5))continue;
+      const off=(q.length??3.016)*.5+.65;
+      const sx=q.x+q.rx*(q.half+.62)+q.rz*off,sz=q.z+q.rz*(q.half+.62)-q.rx*off;
+      if(sx<sx0||sx>=sx0+96||sz<sz0||sz>=sz0+96)continue;
+      const k=w.paving.typeAt(sx,sz);
+      if(k!==PAVEMENT&&k!==KERB)continue;
+      if(!clearGround(w,sx,sz,.22)||w.blocked(sx,sz,.38)||w.infra.openCut(sx,sz)||w.hydro.at(sx,sz))continue;
+      const nr=w.nearestRoad(sx,sz,{maxKind:5,limit:8});
+      if(nr&&nr.dist<nr.road.width*.5+.25)continue;
+      if(w.furniture.query(sx,sz,1.4).length||w.addresses.query(sx,sz,1.4).length||w.stands.query(sx,sz,1.4).length)continue;
+      if(w.points.query(sx,sz,1.4).some(p=>p.kind<=2||p.kind===4||p.kind===7||p.kind===8))continue;
+      if(w.streetParking?.query(sx,sz,2.6).length)continue;
+      if(w.loadingZones?.some(p=>dSegment2(sx,sz,p.x,p.z,p.tx,p.tz)<3.6**2))continue;
+      if(w.stores?.query(sx,sz,2.4).some(p=>dist2(sx,sz,p.x,p.z)<1.8**2))continue;
+      b.in(sx,w.floor(sx,sz,null),sz,q.dir,()=>h7Sign(b));
+    }
   }
   b.cutaway(before);
   if(lod<2)for(let r of new Set(w.segments.at(tx,tz).map(s=>s.road)))guardrail(b,w,r,tx*96,tz*96,lod);

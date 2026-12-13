@@ -1,10 +1,12 @@
 import {clamp,mix,dist2,angDif,dSegment2} from './math.js';
 import {ASPHALT,SETTS,CONCRETE,CHANNEL,KERB,PAVEMENT,BIKE,CARPARK} from './paving.js';
 import {S} from './surfaces.js';
-const white=0xece9d9,bright=0xfffdf1,iron=0x343d3d;
+const white=0xeae6d9,bright=0xf8f5eb,iron=0x343d3d;
 const major=k=>k===ASPHALT||k===CHANNEL||k===SETTS||k===CONCRETE;
 const signals=new WeakMap(),traces=new WeakMap();
 const contained=(t,x,z)=>x>=t.x&&x<t.x+96&&z>=t.z&&z<t.z+96;
+const worldUV=(a,b,c,d)=>[a[0]/3.2,a[2]/3.2,b[0]/3.2,b[2]/3.2,c[0]/3.2,c[2]/3.2,d[0]/3.2,d[2]/3.2];
+const worldTriUV=(a,b,c)=>[a[0]/3.2,a[2]/3.2,b[0]/3.2,b[2]/3.2,c[0]/3.2,c[2]/3.2];
 
 export function trace(r){
   let line=traces.get(r);if(line)return line;
@@ -73,7 +75,10 @@ function strip(tile,r,p,q,u,width,s,e,col,layer) {
   if(layer===BIKE?k!==BIKE:!major(k))return;
   const point=(v,w)=>project(tile,...interpolate(p,q,v,w),.017,layer);
   const a=u-width/2,b=u+width/2;
-  const paint=(lo,hi)=>tile.main.face(point(lo,a),point(lo,b),point(hi,b),point(hi,a),col);
+  const paint=(lo,hi)=>{
+    const A=point(lo,a),B=point(lo,b),C=point(hi,b),D=point(hi,a);
+    tile.main.face(A,B,C,D,col,S.asphalt,worldUV(A,B,C,D));
+  };
   const gap=tile.cell?.surveyed&&layer===ASPHALT&&
     zebraGap(tile.cell.surveyed,...interpolate(p,q,s,u),...interpolate(p,q,e,u),width);
   if(!gap)paint(s,e);
@@ -107,22 +112,26 @@ function stripe(tile,r,p,q,u,width,lit,gap,layer=ASPHALT,colour=white) {
     j++;
   }
 }
-function stencil(tile,x,z,dir,dy=.024,type=ASPHALT) {
+function stencil(tile,x,z,dir,dy=.024,type=ASPHALT,tex=S.asphalt) {
   const cos=Math.cos(dir),sin=Math.sin(dir);
   const pos=(u,v)=>project(tile,x+u*cos+v*sin,z+u*sin-v*cos,dy,type);
+  const face=(a,b,c,d,col)=>tile.main.face(a,b,c,d,col,tex,tex?worldUV(a,b,c,d):undefined);
   const rect=(u,v,w,d,c=white)=>{
     const n=Math.max(1,Math.ceil(d/1.24));
     for(let i=0;i<n;i++){
       const a=v+(i/n-.5)*d,b=v+((i+1)/n-.5)*d;
-      tile.main.face(pos(u-w/2,a),pos(u+w/2,a),pos(u+w/2,b),pos(u-w/2,b),c);
+      face(pos(u-w/2,a),pos(u+w/2,a),pos(u+w/2,b),pos(u-w/2,b),c);
     }
   };
   const path=(a,b,w=.112,c=white)=>{
     const dx=b[0]-a[0],dz=b[1]-a[1],t=w*.5/Math.hypot(dx,dz);
     const u=-dz*t,v=dx*t;
-    tile.main.face(pos(a[0]+u,a[1]+v),pos(a[0]-u,a[1]-v),pos(b[0]-u,b[1]-v),pos(b[0]+u,b[1]+v),c);
+    face(pos(a[0]+u,a[1]+v),pos(a[0]-u,a[1]-v),pos(b[0]-u,b[1]-v),pos(b[0]+u,b[1]+v),c);
   };
-  return {rect,path,pos,tri:(a,b,c,color=white)=>tile.main.tri(pos(...a),pos(...b),pos(...c),color)};
+  return {rect,path,pos,tri:(a,b,c,color=white)=>{
+    const A=pos(...a),B=pos(...b),C=pos(...c);
+    tile.main.tri(A,B,C,color,tex,tex?worldTriUV(A,B,C):undefined);
+  }};
 }
 function arrows(tile,r,d,reverse,lanes,turns){
   const pt=roadPoint(r,d);
@@ -191,8 +200,12 @@ function divider(t,r) {
         const x=(j/r.lanes-.5)*(r.width-.226);
         const middle=!ow&&r.lanes-r.forward===j;
         const solid=middle&&r.lanes>2;
-        const on=solid?4.65:ring?1.264:r.kind===0?4.607:r.kind===3?1.999:2.982;
-        const off=solid?0:ring?2.206:r.kind===0?6.334:r.kind===3?4.231:4.495;
+        if(solid){
+          for(const d of [-.11,.11])stripe(t,r,p,q,x+d,.102,4.65,0,ASPHALT,col);
+          continue;
+        }
+        const on=ring?1.264:r.kind===0?4.607:r.kind===3?1.999:2.982;
+        const off=ring?2.206:r.kind===0?6.334:r.kind===3?4.231:4.495;
         stripe(t,r,p,q,x,middle?.139:.123,on,off,ASPHALT,col);
       }
     }
@@ -228,12 +241,13 @@ function crossing(t,q){
     const k=roadAt(t,u,v);
     if(k!==KERB&&k!==PAVEMENT)continue;
     // Raised tactile rows on both lowered landings.
-    const hatch=stencil(t,u,v,dir,.013,PAVEMENT);
+    stencil(t,u,v,dir,.009,PAVEMENT,0).rect(0,0,.81,length-.03,0x6f685c);
+    const hatch=stencil(t,u,v,dir,.013,PAVEMENT,0);
     const rows=Math.floor((length-.285)/.436);
-    hatch.rect(0,0,.739,length-.106,0xd4b478);
+    hatch.rect(0,0,.739,length-.106,0xd8c28a);
     for(let i=-rows;i<=rows;i++)for(let j of [-.22,0,.22]){
       const [a,b,c]=hatch.pos(j,i*.218);
-      t.main.cyl(a,b+.012,c,.035,.043,.027,0xe3c48e,6);
+      t.main.cyl(a,b+.012,c,.035,.043,.027,0xe7d39c,6);
     }
   }
 }
@@ -305,27 +319,107 @@ function utility(tile,r){
   const B=tile.main;
   if(r.kind<1||r.kind>3||r.flags&14||r.info&8||tile.lod!==0||r.style===2)return;
   const {length}=trace(r);
+  const okCover=(X,Z)=>roadAt(tile,X,Z)===PAVEMENT&&!tile.w.infra.openCut(X,Z);
   for(let d=11.77;d<length;d+=38.217){
     const p=roadPoint(r,d);
-    if(!p||!contained(tile,p.x,p.z))continue;
-    const sign=Math.floor(d/38)%2?1:-1;
-    const offset=Math.min(.655,r.width*.21)*sign;
-    const x=p.x+Math.cos(p.dir)*offset,z=p.z+Math.sin(p.dir)*offset;
-    const k=roadAt(tile,x,z);
-    if(major(k)&&!tile.w.infra.openCut(x,z)&&!tile.cell.ramps.some(q=>dist2(x,z,q.x,q.z)<14)){
-      const y=tile.top(x,z,k);
-      B.cyl(x,y+.008,z,.357,.367,.046,0x343b3c,15);
-      B.cyl(x,y+.034,z,.296,.298,.013,0x626568,15);
-      for(let i=-2;i<=2;i++)B.box(x,y+.044,z+i*.081,.439-(i*i)*.024,.012,.02,0x434a4b);
+    if(p&&contained(tile,p.x,p.z)){
+      const sign=Math.floor(d/38)%2?1:-1;
+      const offset=Math.min(.655,r.width*.21)*sign;
+      const x=p.x+Math.cos(p.dir)*offset,z=p.z+Math.sin(p.dir)*offset;
+      const k=roadAt(tile,x,z);
+      if(major(k)&&!tile.w.infra.openCut(x,z)&&!tile.cell.ramps.some(q=>dist2(x,z,q.x,q.z)<14)){
+        const y=tile.top(x,z,k);
+        B.cyl(x,y+.008,z,.425,.432,.016,0x8e8b84,16,S.granite);
+        B.cyl(x,y+.018,z,.345,.356,.018,0x343b3c,15);
+        B.cyl(x,y+.027,z,.295,.297,.010,0x5e6265,15);
+        for(let i=-2;i<=2;i++){
+          const len=.42-(i*i)*.024;
+          B.box(x,y+.033,z+i*.08,len,.008,.02,0x434a4b);
+          B.box(x+i*.08,y+.033,z,.02,.008,len,0x434a4b);
+        }
+      }
+      for(let s of [-1,1]){
+        const u=(r.width*.5-.135)*s;
+        const X=p.x+Math.cos(p.dir)*u,Z=p.z+Math.sin(p.dir)*u;
+        const gk=roadAt(tile,X,Z);
+        if(!major(gk)||tile.w.infra.openCut(X,Z))continue;
+        const m=stencil(tile,X,Z,p.dir,.014,gk,0);
+        m.rect(0,0,.30,.54,0x2f3436);
+        m.rect(s*.12,0,.055,.48,0x191d1f);
+        stencil(tile,X,Z,p.dir,.019,gk,0).rect(-s*.01,0,.24,.46,0x242829);
+        const g=stencil(tile,X,Z,p.dir,.023,gk,0);
+        for(let i=-3;i<=3;i++)g.rect(-s*.01,i*.064,.22,.022,0x6a6e6c);
+      }
     }
-    for(let s of [-1,1]){
-      const u=(r.width*.5-.181)*s;
-      const X=p.x+Math.cos(p.dir)*u,Z=p.z+Math.sin(p.dir)*u;
-      if(!major(roadAt(tile,X,Z))||tile.w.infra.openCut(X,Z))continue;
-      const m=stencil(tile,X,Z,p.dir,.026,k===SETTS?k:ASPHALT);
-      m.rect(0,0,.302,.537,0x343535);
-      const n=stencil(tile,X,Z,p.dir,.031,k===SETTS?k:ASPHALT);
-      for(let i=-3;i<=3;i++)n.rect(0,i*.072,.273,.023,0x696b69);
+    const d2=d+19.1;
+    if(d2>=length)continue;
+    const p2=roadPoint(r,d2);
+    if(!p2||!contained(tile,p2.x,p2.z))continue;
+    for(const s of [-1,1]){
+      const parkOff=tile.w.streetParking?.offset(p2.x,p2.z,p2.dir,s,r.width*.5)||0;
+      const u=(r.width*.5+parkOff+.68)*s;
+      const X=p2.x+Math.cos(p2.dir)*u,Z=p2.z+Math.sin(p2.dir)*u;
+      if(!contained(tile,X,Z)||tile.w.blocked(X,Z,.42))continue;
+      if(tile.cell.ramps.some(q=>dist2(X,Z,q.x,q.z)<(q.half+2.5)**2))continue;
+      if(tile.w.furniture?.query(X,Z,.95).some(f=>f.kind==='tree'||f.kind==='bus'))continue;
+      if(tile.w.points.query(X,Z,.95).some(pt=>pt.kind<=2))continue;
+      const base=stencil(tile,X,Z,p2.dir,.006,PAVEMENT,0);
+      if(!okCover(X,Z))continue;
+      let clear=true;
+      for(const cx of [-.26,.26])for(const cz of [-.26,.26]){
+        const [px,,pz]=base.pos(cx,cz);
+        if(!okCover(px,pz)){clear=false;break}
+      }
+      if(!clear)continue;
+      base.rect(0,0,.46,.46,0x424546);
+      stencil(tile,X,Z,p2.dir,.008,PAVEMENT,0).rect(0,0,.42,.42,0x686d6e);
+      const lid=stencil(tile,X,Z,p2.dir,.010,PAVEMENT,0);
+      lid.rect(0,0,.36,.36,0x7c8182);
+      const rib=stencil(tile,X,Z,p2.dir,.012,PAVEMENT,0);
+      rib.rect(0,0,.34,.025,0x525658);
+      rib.rect(0,0,.025,.34,0x525658);
+    }
+  }
+}
+
+function signMarkings(tile){
+  if(tile.lod>=2||!tile.w.streetSigns)return;
+  const sig=streetSignals(tile.w);
+  const seen=[];
+  const okRoad=([X,,Z])=>{
+    const k=roadAt(tile,X,Z);
+    return (k===ASPHALT||k===CHANNEL)&&!tile.w.infra.openCut(X,Z);
+  };
+  for(const pt of tile.w.streetSigns.query(tile.cx,tile.cz,TILE_RADIUS)){
+    if(pt.kind!=='stop'&&pt.kind!=='give_way')continue;
+    const q=tile.w.nearestRoad(pt.x,pt.z,{limit:5,maxKind:4});
+    if(!q||q.road.laneMarkings||q.road.style!==0||(q.road.info&2)||(q.road.flags&6))continue;
+    if(!contained(tile,q.x,q.z)||tile.w.infra.openCut(q.x,q.z))continue;
+    if(tile.cell.ramps.some(c=>dist2(q.x,q.z,c.x,c.z)<(c.half+2.6)**2))continue;
+    if(sig.some(s=>dist2(s.x,s.z,q.x,q.z)<3.5**2))continue;
+    if(seen.some(o=>dist2(o.x,o.z,q.x,q.z)<1.5**2))continue;
+    seen.push(q);
+    const r=q.road;
+    const a=q.segment.dir+((pt.dir==='backward'||!pt.dir&&!(r.flags&1)&&q.t<.5)?Math.PI:0);
+    const sign=Math.cos(a-q.segment.dir)<0?-1:1;
+    const lanes=r.lanes===1?1:sign<0?r.lanes-r.forward:r.forward;
+    const span=r.width*clamp(lanes,1,r.lanes)/r.lanes;
+    const center=r.width*.5-span*.5;
+    if(span<.8)continue;
+    const m=stencil(tile,q.x,q.z,a,.021);
+    if(!okRoad(m.pos(center,0))||!okRoad(m.pos(center-span*.5+.17,0))||!okRoad(m.pos(center+span*.5-.17,0)))continue;
+    if(pt.kind==='stop'){
+      m.rect(center,0,span-.34,.36,bright);
+      continue;
+    }
+    const w=span-.30,n=Math.max(2,Math.round(w/.62));
+    for(let i=0;i<n;i++)m.rect(center+((i+.5)/n-.5)*w,0,.32,.32,bright);
+    const up=m.pos(center,-2.2);
+    if(span>=2.2&&okRoad(up)&&okRoad(m.pos(center-.68,-.75))&&okRoad(m.pos(center+.68,-.75))&&
+       !tile.cell.ramps.some(c=>dist2(up[0],up[2],c.x,c.z)<(c.half+1.8)**2)){
+      m.path([center-.68,-.75],[center+.68,-.75],.135,bright);
+      m.path([center-.68,-.75],[center,-2.35],.135,bright);
+      m.path([center+.68,-.75],[center,-2.35],.135,bright);
     }
   }
 }
@@ -356,6 +450,7 @@ export function markStreets(tile){
     utility(tile,r);bicycle(tile,r);
   }
   for(const p of tile.cell.ramps)crossing(tile,p);
+  signMarkings(tile);
   for(const q of streetSignals(tile.w))column(tile,q);
 }
 const TILE_RADIUS=59;

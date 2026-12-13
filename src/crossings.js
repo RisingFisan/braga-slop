@@ -22,7 +22,7 @@ function wall(b,a,c,ua,uc,at,bt,ab,bb,color,tex=0,repeat=3.63){
 function bed(b,w,s,detail){
   const {a,b:c,route}=s;
   const dark=s.bore,stone=route.walk&&a.road.style===1;
-  let col=dark?0x9da2ac:route.walk?0xbbada4:0x606167;
+  let col=dark?0x9da2ac:route.walk?0xbbada4:0x64666a;
   const tex=dark?S.bore:stone?S.slabs:route.walk?S.stone:S.asphalt;
   // Ferreiros has stairs on the short approaches and smooth accessible
   // slopes down the longer side paths. Treads follow the same graded floor.

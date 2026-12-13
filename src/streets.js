@@ -1,5 +1,5 @@
 import earcut from 'earcut';
-import {Batch} from './geometry.js';
+import {Batch,tint} from './geometry.js';
 import {S} from './surfaces.js';
 import {clamp,dist2,mix,inside,smoothstep} from './math.js';
 import {ASPHALT,SETTS,GRAVEL,PAVEMENT,PATH,BIKE,PRECINCT,STEPS,CARPARK,SQUARE,CHANNEL,KERB,CONCRETE,WOOD,STEP_RISE,surfaceHeight} from './paving.js';
@@ -7,13 +7,13 @@ import {markStreets} from './roadpaint.js';
 import {grid as solGrid} from './solnascentePlots.js';
 const TILE=96;
 const styles=[
-  [0x585a60,S.asphalt,3.54], [0x928d87,S.graniteFloor,2.38],
-  [0xae885f,S.earth,2.934], [0xe3d9c5,S.sidewalk,1.687],
-  [0xdacdbb,S.slabs,3.546], [0xa94435,S.asphalt,3.13],
-  [0xd6cbb9,S.graniteFloor,2.25], [0xd1c2ae,S.stone,2.473],
-  [0x76767a,S.asphalt,4.32], [0xdccfbd,S.calçada,2.549],
-  [0x494949,S.stone,2.91], [0xded7c7,S.granite,2.243],
-  [0xb4afa6,S.slabs,5.87], [0xa57e54,S.stone,1.94],
+  [0x626468,S.asphalt,3.2], [0x96918a,S.graniteFloor,1.95],
+  [0xb4946e,S.earth,2.75], [0xdcd5c7,S.sidewalk,1.85],
+  [0xd5cbb9,S.slabs,2.85], [0xab493c,S.asphalt,2.85],
+  [0xd8d1c3,S.graniteFloor,1.85], [0xd2c7b7,S.slabs,2.2],
+  [0x747579,S.asphalt,3.6], [0xded6c8,S.calçada,2.35],
+  [0x848079,S.graniteFloor,1.48], [0xd5cfc2,S.kerb,1.9],
+  [0xb8b4ac,S.slabs,4.4], [0x9e774e,S.woodDeck,1.8],
 ];
 export const surfaceNames=['Asphalt','Granite setts','Gravel','Sidewalk','Footpath','Cycleway','Pedestrian street','Steps','Parking','Square','Gutter','Kerb','Concrete','Boardwalk'];
 const raised=new Set([PAVEMENT,KERB]);
@@ -45,10 +45,17 @@ function solPavers(x,z,type){
   const turn=u>=214&&v> -46&&Math.abs(u+v*.393-221.527)<8.847;
   if(along||cross||turn)return type===SETTS?solSetts:solWalk;
 }
+const historicStone=[0xd7d0c4,S.slabs,2.35];
+function historicPavers(x,z,type){
+  if(type!==PAVEMENT)return null;
+  if(x>-425&&x<430&&z>-290&&z<210)return historicStone;
+  return null;
+}
 function localPaving(x,z){
   if(x>=-1632&&x< -1248&&z>=2304&&z<2784)return solPavers;
   if(x>1410&&x<2250&&z>-1000&&z< -520)return santaPavers;
   if(x>1660&&x<1950&&z>500&&z<910)return irmaosPavers;
+  if(x+TILE>-425&&x<430&&z+TILE>-290&&z<210)return historicPavers;
   return null;
 }
 function irmaosPavers(x,z){
@@ -128,19 +135,93 @@ export class PavedTile {
   top(x,z,type){
     return surfaceHeight(type,this.y(x,z),x,z,this.cell.ramps);
   }
+  typeNear(x,z){
+    const cell=x>=this.x&&x<this.x+TILE&&z>=this.z&&z<this.z+TILE?this.cell:undefined;
+    return this.paving.typeAt(x,z,cell);
+  }
+  onBorder(x,z){
+    return x===this.x||x===this.x+TILE||z===this.z||z===this.z+TILE;
+  }
   fascia(x,z,u,v,type,c,texture){
     if(x===u&&(x===this.x||x===this.x+TILE)||z===v&&(z===this.z||z===this.z+TILE))return;
     const b=this.main,length=Math.hypot(u-x,z-v);
     if(length<.012)return;
+    const kerb=type===KERB;
+    const repeat=kerb?2.85:1.652,vHi=kerb?.19:.413,vLo=kerb?.02:0;
+    const cTop=kerb?0xbdb6a8:c,cBot=kerb?0x767168:tint(c,.72);
     const n=Math.max(1,Math.ceil(length/(this.lod<1?.851:1.923)));
     let A=[x,this.top(x,z,type),z],B=[x,this.y(x,z)-.135,z];
     const alongStart=(x*(u-x)+z*(v-z))/length;
     for(let i=1;i<=n;i++){
       const X=mix(x,u,i/n),Z=mix(z,v,i/n),H=this.y(X,Z);
       const C=[X,this.top(X,Z,type),Z],D=[X,H-.135,Z];
-      const q=(alongStart+(i-1)*length/n)/1.652,r=q+length/n/1.652;
-      b.face(A,C,D,B,c,texture,[q,.413,r,.413,r,0,q,0]);
+      const q=(alongStart+(i-1)*length/n)/repeat,r=q+length/n/repeat;
+      b.face(A,C,D,B,[cTop,cTop,cBot,cBot],texture,[q,vHi,r,vHi,r,vLo,q,vLo]);
       A=C;B=D;
+    }
+  }
+  kerbRing(ring){
+    const b=this.main,count=ring.length/2;
+    const edges=new Array(count);
+    const isLower=t=>t!==KERB&&t!==PAVEMENT&&t!==PRECINCT&&t!==SQUARE;
+    for(let k=0,j=ring.length-2;k<count;j=k*2,k++){
+      const x=ring[j],z=ring[j+1],u=ring[k*2],v=ring[k*2+1];
+      if(x===u&&(x===this.x||x===this.x+TILE)||z===v&&(z===this.z||z===this.z+TILE))continue;
+      const len=Math.hypot(u-x,v-z);
+      if(len<.012)continue;
+      const mx=(x+u)*.5,mz=(z+v)*.5,nx=(v-z)/len,nz=(x-u)/len;
+      const a=isLower(this.typeNear(mx+nx*.08,mz+nz*.08));
+      const c=isLower(this.typeNear(mx-nx*.08,mz-nz*.08));
+      if(a!==c){
+        const sign=a?1:-1;
+        edges[k]={x,z,u,v,len,ox:nx*sign,oz:nz*sign};
+      }else{
+        this.fascia(x,z,u,v,KERB,0xa9a499,S.granite);
+      }
+    }
+    const miter=new Array(count);
+    for(let k=0;k<count;k++){
+      const x=ring[k*2],z=ring[k*2+1];
+      if(this.onBorder(x,z)){miter[k]=[0,0];continue}
+      const e0=edges[k],e1=edges[(k+1)%count];
+      if(e0&&e1){
+        const sx=e0.ox+e1.ox,sz=e0.oz+e1.oz,d2=sx*sx+sz*sz;
+        if(d2>1e-4){
+          const sc=Math.min(1.4,2/d2);
+          miter[k]=[sx*sc,sz*sc];
+        }else miter[k]=[e0.ox,e0.oz];
+      }else if(e0)miter[k]=[e0.ox,e0.oz];
+      else if(e1)miter[k]=[e1.ox,e1.oz];
+      else miter[k]=[0,0];
+    }
+    for(let k=0;k<count;k++){
+      const e=edges[k];
+      if(!e)continue;
+      const prev=(k-1+count)%count;
+      const [mx0,mz0]=miter[prev],[mx1,mz1]=miter[k];
+      const {x,z,u,v,len,ox,oz}=e;
+      const flip=(v-z)*ox-(u-x)*oz<0;
+      const n=Math.max(1,Math.ceil(len/.851));
+      const alongStart=(x*(u-x)+z*(v-z))/len;
+      const pt=t=>{
+        const X=mix(x,u,t),Z=mix(z,v,t),H=this.y(X,Z),top=this.top(X,Z,KERB);
+        const bev=clamp((top-H-.065)*.22,0,.024);
+        const off=bev*.78,oxM=mix(mx0,mx1,t)*off,ozM=mix(mz0,mz1,t)*off;
+        return [[X,top,Z],[X+oxM,top-bev,Z+ozM],[X+oxM,H-.135,Z+ozM]];
+      };
+      let [At,Am,Ab]=pt(0);
+      for(let i=1;i<=n;i++){
+        const [Ct,Cm,Cb]=pt(i/n);
+        const q=(alongStart+(i-1)*len/n)/2.85,r=q+len/n/2.85;
+        if(flip){
+          b.face(Ct,At,Am,Cm,[0xdcd5c7,0xdcd5c7,0xc4bdb0,0xc4bdb0],S.kerb,[r,.08,q,.08,q,0,r,0]);
+          b.face(Cm,Am,Ab,Cb,[0xbdb6a8,0xbdb6a8,0x767168,0x767168],S.granite,[r,.19,q,.19,q,.02,r,.02]);
+        }else{
+          b.face(At,Ct,Cm,Am,[0xdcd5c7,0xdcd5c7,0xc4bdb0,0xc4bdb0],S.kerb,[q,.08,r,.08,r,0,q,0]);
+          b.face(Am,Cm,Cb,Ab,[0xbdb6a8,0xbdb6a8,0x767168,0x767168],S.granite,[q,.19,r,.19,r,.02,q,.02]);
+        }
+        At=Ct;Am=Cm;Ab=Cb;
+      }
     }
   }
   surface(part){
@@ -152,16 +233,18 @@ export class PavedTile {
     const deco=type===CARPARK||type===SQUARE||type===PRECINCT&&Math.abs(part.x)<653&&Math.abs(part.z)<480;
     const b=deco?this.decor:this.main;
     const vertices=[],flat=[],holes=[];
+    const bevel=this.lod===0&&type===KERB;
     for(const [h,ring] of part.rings.entries()){
       if(h)holes.push(vertices.length);
       for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
         const x=ring[i],z=ring[i+1];
         vertices.push(xyz(x,z));flat.push(x,z);
-        if(this.lod<2&&type!==CHANNEL){
+        if(!bevel&&this.lod<2&&type!==CHANNEL){
           const c=type===KERB?0xa9a499:raised.has(type)?0xb1a999:type===GRAVEL?0x8b6a48:0x716c63;
           this.fascia(ring[j],ring[j+1],x,z,type,c,type===KERB?S.granite:S.stone);
         }
       }
+      if(bevel)this.kerbRing(ring);
     }
     const emit=(p,h)=>{
       const start=b.tex.length;
@@ -192,7 +275,7 @@ export class PavedTile {
         const pts=a.filter(q=>Math.abs(q[3]-h)<1e-5);
         if(pts.length>1){
           const A=pts[0],B=pts.at(-1),v=h+.032;
-          b.face([A[0],v,A[1]],[B[0],v,B[1]],[B[0],v+STEP_RISE,B[1]],[A[0],v+STEP_RISE,A[1]],0x908577,S.granite);
+          b.face([A[0],v,A[1]],[B[0],v,B[1]],[B[0],v+STEP_RISE,B[1]],[A[0],v+STEP_RISE,A[1]],0x827a6f,S.granite);
         }
         p=c;h+=STEP_RISE;
       }

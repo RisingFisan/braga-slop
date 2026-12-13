@@ -107,7 +107,7 @@ export function fitLiberdadeBridge(byOsm){
 
 export function liberdadeBridge(b,w,s,detail){
   if(s.route.osm!==span[0]||!s.start)return;
-  const paint=0xfffaeb,steel=0x46534f,red=0xa94435;
+  const paint=0xfffaeb,steel=0x46534f,red=0xab493c;
   const pt=(u,t,h=0)=>{
     const [x,z]=xy(u,t);
     return [x,w.height(x,z)+rise(t)+h,z];
@@ -119,14 +119,14 @@ export function liberdadeBridge(b,w,s,detail){
   const slices=[0,2,4.5,6.6,8.7,11,13,15,17,19,20,22,24.15,end];
   for(let i=1;i<slices.length;i++){
     const a=slices[i-1],c=slices[i],l=half(a),L=half(c);
-    strip(a,c,-l,l,-L,L,0,0x585a60,S.asphalt);
+    strip(a,c,-l,l,-L,L,0,0x626468,S.asphalt);
     if(c<=17)strip(a,c,-.064,.064,-.064,.064,.017,paint);
     for(const k of [-1,1]){
       const outer=k<0?west:east;
       const bike=t=>k<0?-9.28-.024*t:mix(8.381,10.177,clamp((t-3)/6,0,1));
       const v=bike(a),V=bike(c);
-      if(k<0)strip(a,c,west,-l,west,-L,.047,0xe3d9c5,S.sidewalk,1.687);
-      else strip(a,c,l,east,L,east,.047,0xe3d9c5,S.sidewalk,1.687);
+      if(k<0)strip(a,c,west,-l,west,-L,.047,0xdcd5c7,S.sidewalk,1.687);
+      else strip(a,c,l,east,L,east,.047,0xdcd5c7,S.sidewalk,1.687);
       b.face(pt(k*l,a),pt(k*L,c),pt(k*L,c,.047),pt(k*l,a,.047),0xaba8a1);
       strip(a,c,Math.max(v-1.09,k<0?outer:l),v+1.09,Math.max(V-1.09,k<0?outer:L),V+1.09,.061,red,S.asphalt);
       if(c<=17){
