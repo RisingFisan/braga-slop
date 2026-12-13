@@ -11,6 +11,7 @@ import {Radar,StreetMap} from './cartography.js';
 import {money,metres,clamp,distance,angDif,heading,DEG,speedText,mod} from './math.js';
 import {district} from './places.js';
 import {clockText,asTime} from './jobs.js';
+import {TIME_PRESETS,normaliseTime,timePresetAt} from './daytime.js';
 import {PRESET_LABELS,PRESET_ORDER,graphicsPreset} from './graphics.js';
 import {WEATHER_ORDER,WEATHER_LABELS} from './weather.js';
 import {MODELS,PAINTS} from './vehicles.js';
@@ -519,6 +520,11 @@ export class HUD{
     const presets=PRESET_ORDER.map(id=>'<button class="action preset'+(preset===id?' strong':'')+'" data-action="preset'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(preset===id)+'">'+PRESET_LABELS[id]+'</button>').join('');
     const weather=data.weather||'clear';
     const weatherPills=WEATHER_ORDER.map(id=>'<button class="action preset'+(weather===id?' strong':'')+'" data-action="weather'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(weather===id)+'">'+WEATHER_LABELS[id]+'</button>').join('');
+    const time=normaliseTime(data.clock),timeActive=timePresetAt(time);
+    const timePills=TIME_PRESETS.map(p=>{
+      const on=timeActive?.id===p.id;
+      return '<button class="action preset'+(on?' strong':'')+'" data-action="time'+p.id[0].toUpperCase()+p.id.slice(1)+'" aria-pressed="'+on+'" title="'+clockText(p.time)+'">'+p.label+'</button>';
+    }).join('')+'<button class="action preset customTime'+(timeActive?'':' strong')+'" data-action="clock" aria-pressed="'+!timeActive+'">'+icon('clock',14)+'<span>Custom</span>'+(timeActive?'':'<b>'+clockText(time)+'</b>')+'</button>';
     const software=!!this.game.software,postSupported=!!this.game.post?.supported;
     const note=software?'Software rendering keeps shadows and lighting effects off.':postSupported?'':'Lighting effects are unavailable on this device.';
     const saveNote=!this.game.store||this.game.saved===false?'Browser storage is unavailable. Progress lasts until you close this game.':'Your location, job progress, money and cars save in this browser.';
@@ -529,11 +535,11 @@ export class HUD{
       '</div>'+
       '<section class="settingsSection gameplaySection"><h3>Gameplay</h3>'+
       '<div class="presetRow"><span>Weather</span><div class="presets">'+weatherPills+'</div></div>'+
+      '<div class="presetRow"><span>Time of day</span><div class="presets">'+timePills+'</div></div>'+
       '<div class="optionsGrid settingsGrid"><div>'+
       toggle('cycle','Time of day cycle',data.cycle)+
       toggle('pins','Route guidance',data.pins)+
       '</div><div>'+
-      choice('clock','Set time of day',clockText(data.clock))+
       toggle('traffic','Street activity',data.traffic)+
       '</div></div>'+
       '<div class="settingsSub"><h4>HUD</h4><p class="settingsHint">The minimap stays on screen. Other details appear as you play and fade when idle. Hold Tab to check everything, or tap the scene to bring back the controls.</p>'+
@@ -565,6 +571,40 @@ export class HUD{
     if(scroller)scroller.scrollTop=scroll;
     if(focus)this.el.subPane.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
     else if(hudFocus)this.el.subPane.querySelector('[data-hud="'+hudFocus+'"]')?.focus({preventScroll:true});
+  }
+  timeSettings(focus){
+    const {data}=this.game,c=this.el.subPane;
+    const scroll=c.querySelector('.scroll')?.scrollTop||0;
+    const time=normaliseTime(data.clock),active=timePresetAt(time);
+    const presets=TIME_PRESETS.map(p=>{
+      const on=active?.id===p.id;
+      return '<button class="action preset'+(on?' strong':'')+'" data-action="time'+p.id[0].toUpperCase()+p.id.slice(1)+'" data-time="'+p.time+'" aria-pressed="'+on+'"><span>'+p.label+'</span><b>'+clockText(p.time)+'</b></button>';
+    }).join('');
+    c.innerHTML='<div class="single scroll timeSettings"><div class="eyebrow">'+icon('clock',16)+' Settings</div><h2>Time of day</h2>'+
+      '<p class="settingsHint">Choose a preset or slide to any time of day. Choosing a time turns the day and night cycle off.</p>'+
+      '<div class="presets timePresets">'+presets+'</div>'+
+      '<div class="timeSlider"><label class="setting" for="timeRange"><span>Custom time</span><output id="timeValue" for="timeRange">'+clockText(time)+'</output></label>'+
+      '<input id="timeRange" type="range" min="0" max="1439" step="1" value="'+time+'" aria-label="Custom time">'+
+      '<div class="scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span></div></div>'+
+      '<div class="actions">'+action('backOptions','Back to settings','settings')+action('resume','Back to Braga','play',true)+'</div></div>';
+    this.lang.apply(c);
+    const range=c.querySelector('#timeRange'),value=c.querySelector('#timeValue'),buttons=[...c.querySelectorAll('.timePresets [data-time]')];
+    const show=minutes=>{
+      value.textContent=clockText(minutes);
+      range.value=String(minutes);
+      range.setAttribute('aria-valuetext',value.textContent);
+      const match=timePresetAt(minutes);
+      for(const button of buttons){
+        const on=Number(button.dataset.time)===match?.time;
+        button.classList.toggle('strong',on);button.setAttribute('aria-pressed',String(on));
+      }
+    };
+    const apply=minutes=>{data.clock=minutes;data.cycle=false;show(minutes)};
+    range.oninput=()=>apply(normaliseTime(range.valueAsNumber));
+    range.onchange=()=>{apply(normaliseTime(range.valueAsNumber));this.game.save();this.game.audio.cue('click')};
+    show(time);
+    const scroller=c.querySelector('.scroll');if(scroller)scroller.scrollTop=scroll;
+    if(focus)c.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
   }
   language(){
     this.game.data.language=this.lang.pt?'en':'pt';

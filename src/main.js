@@ -33,6 +33,7 @@ import {Navigator} from './navigation.js';
 import {placesFor,district} from './places.js';
 import {Jobs,profile,save} from './jobs.js';
 import {RENDER_SCALES,applyGraphicsPreset} from './graphics.js';
+import {normaliseTime,timePresetById} from './daytime.js';
 import {Markers} from './markers.js';
 import {disposeObject} from './geometry.js';
 import {mix,smoothstep,heading,distance,clamp,TAU} from './math.js';
@@ -242,6 +243,11 @@ if(wp&&WEATHER_ORDER.includes(wp))this.data.weather=wp;
     }
     this.save();
   }
+  setTimeOfDay(time){
+    this.data.clock=normaliseTime(time);
+    this.data.cycle=false;
+    this.save();
+  }
   resize(){
     this.camera.aspect=innerWidth/innerHeight;
     this.camera.updateProjectionMatrix();
@@ -444,7 +450,14 @@ if(wp&&WEATHER_ORDER.includes(wp))this.data.weather=wp;
         case 'shadows':s.shadows=!s.shadows;this.applyGraphics();this.save();h.options('shadows');break;
         case 'effects':s.effects=!s.effects;this.applyGraphics();this.save();h.options('effects');break;
         case 'cycle':s.cycle=!s.cycle;h.options('cycle');break;
-        case 'clock':s.clock=([480,750,946,1120,1290].find(x=>x>s.clock+1)??480);h.options('clock');break;
+        case 'timeMorning':case 'timeNoon':case 'timeGolden':case 'timeNight':{
+          const preset=timePresetById(cmd.slice(4).toLowerCase());
+          if(!preset)break;
+          this.setTimeOfDay(preset.time);this.audio.cue('click');
+          if(h.el.subPane.querySelector('.timeSettings'))h.timeSettings(cmd);else h.options(cmd);
+          break;
+        }
+        case 'clock':h.timeSettings();break;
         case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{});break;
         case 'in':h.map.scale(1.46);break;
         case 'out':h.map.scale(1/1.46);break;

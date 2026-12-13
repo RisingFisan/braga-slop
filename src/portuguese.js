@@ -284,6 +284,8 @@ export const translations={
   'Software rendering keeps shadows and lighting effects off.':'A renderização por software mantém as sombras e os efeitos de iluminação desligados.',
   'Lighting effects are unavailable on this device.':'Os efeitos de iluminação não estão disponíveis neste dispositivo.',
   'Time of day cycle':'Ciclo de dia e noite','Set time of day':'Mudar a hora','Quick actions':'Acesso rápido',
+  'Time of day':'Hora do dia','Noon':'Meio-dia','Golden hour':'Hora dourada','Night':'Noite','Custom time':'Hora personalizada',
+  'Choose a preset or slide to any time of day. Choosing a time turns the day and night cycle off.':'Escolhe uma predefinição ou desliza para qualquer hora do dia. Escolher uma hora desliga o ciclo de dia e noite.',
   'Save postcard':'Guardar postal','Return to road':'Voltar à estrada','Back to the arch':'Voltar ao Arco',
   'Fullscreen':'Ecrã inteiro','On':'Sim','Off':'Não','Language':'Idioma',
   'Browser storage is unavailable. Progress lasts until you close this game.':'Não foi possível guardar no navegador. O progresso perde-se ao fechar o jogo.',

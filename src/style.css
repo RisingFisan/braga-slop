@@ -674,6 +674,21 @@ body.touch #dial{bottom:max(147px,calc(env(safe-area-inset-bottom) + 145px))}
 .presets{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .presets .action{min-height:32px;padding:6px 13px;font-size:12px}
 .customPreset{font-size:12px;color:var(--gold);font-weight:800;padding:0 4px}
+.customTime b{font:700 15px/1 'Barlow Condensed';color:var(--gold);margin-left:2px}
+.customTime.strong b{color:#172126}
+.timeSettings.single{width:min(820px,100%);padding-block:clamp(20px,4vh,44px)}
+.timeSettings .settingsHint{margin:10px 0 22px;max-width:58ch}
+.timePresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 26px}
+.timePresets .action{flex-direction:column;gap:3px;min-height:58px;padding:9px 10px}
+.timePresets .action span{font-size:13px}
+.timePresets .action b{font:700 20px/1 'Barlow Condensed';color:var(--gold)}
+.timePresets .action.strong b{color:#172126}
+.timeSlider{border-top:1px solid var(--line);padding:18px 0 0}
+.timeSlider .setting{border:0;padding:0}
+.timeSlider output{font:700 28px/1 'Barlow Condensed';color:var(--gold);font-variant-numeric:tabular-nums}
+.timeSlider input[type=range]{accent-color:var(--gold);display:block;width:100%;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:pan-y}
+.timeSlider .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.timePresets{grid-template-columns:1fr 1fr}.timePresets .action{min-height:50px}.timeSlider output{font-size:24px}}
 .settingsGrid,.graphicsGrid{margin:0}
 .settingsSection .setting:disabled,.graphicsSection .setting:disabled{opacity:.55;cursor:default}
 .graphicsNote{font-size:12px;color:var(--muted);margin:10px 0 0}
