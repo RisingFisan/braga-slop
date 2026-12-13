@@ -9,7 +9,7 @@ setupLandmarks(w);
 // academic complex at Gualtar and a 10.3 x 10.5 m sliver. The canonical id must
 // resolve to the large block, and both records must be claimed so the sliver
 // cannot become a generic 10 m tower.
-test('duplicate UMinho OSM id resolves to the large academic footprint',{skip:'known duplicate; unskip when the world/landmark fix lands'},()=>{
+test('duplicate UMinho OSM id resolves to the large academic footprint',()=>{
   const records=w.allBuildings.filter(h=>h.id===11336262);
   assert.equal(records.length,2);
   assert.ok(records.every(h=>h.special),'both duplicate footprints are claimed');

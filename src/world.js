@@ -149,7 +149,13 @@ export class World{
       Object.assign(b,{id,type,rings,floors,seed,centre,roof,size,
         height:h?h*.1:(type===7?1.1:type===3?4.7*floors+.5:floors*(centre?3.23:3.05)+.34),
         ground:this.height(x,z),special:false});
-      if(id)this.byId.set(id,b);
+      if(id){
+        // OSM occasionally repeats an id for a main footprint and a small
+        // fragment of the same feature. Keep the larger footprint canonical so
+        // landmarks build on the real block rather than the fragment.
+        const prior=this.byId.get(id);
+        if(!prior||b.size>prior.size)this.byId.set(id,b);
+      }
       if(survey.look?.[id]){
         const [shape,roof,colour,material]=survey.look[id];
         b.exterior={shape,roof,colour,material};

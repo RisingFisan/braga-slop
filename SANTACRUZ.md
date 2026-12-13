@@ -14,5 +14,5 @@ All façades and lettering are original procedural geometry. Reference photograp
 
 ## Checks
 
-Run `node --test tests/santacruz.test.mjs tests/streetparking.test.mjs tests/paving.test.mjs`. These cover route continuity, the opposing cycle lane, the Peões pavements, unobstructed approaches, collision geometry, façade coverage, tile streaming, wall spans, lowered crossings and normal directions of street paint. For the larger directory review, enable `CHECK_ALL_BUSINESSES=1` when running `tests/businesses.test.mjs`.
+Run `npm test`. The Santa Cruz, street-parking and paving tests cover route continuity, the cycle lane, pavements, approaches, collisions, façades, streaming, wall spans, crossings and paint. For the larger directory review, enable `CHECK_ALL_BUSINESSES=1` when running the business tests.
 

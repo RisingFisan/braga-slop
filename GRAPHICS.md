@@ -23,16 +23,4 @@ Detail levels overlap on the way out of a district. This prevents repeated switc
 
 ## Checks
 
-Run `node --test tests/streaming.test.mjs tests/aerial.test.mjs tests/paving.test.mjs` for repeatable geometry, handover, visibility and scheduling checks.
-
-A separate headless Chrome fixture replayed the same camera paths with the previous and revised streamers, starting from a settled view. The table gives approximate 95th-percentile CPU milliseconds per city update over 50 ms simulation steps. It excludes drawing, traffic and game UI. Compact uses the software quality settings. High uses the full settings.
-
-| Replay | Samples | Compact before → after | High before → after |
-| --- | ---: | ---: | ---: |
-| On foot near the old centre, 5.8 m/s | 470 | 1.4 → 3.3 | 0.1 → 5.1 |
-| Avenue drive, 34.7 m/s | 490 | 23.5 → 6.0 | 20.1 → 7.7 |
-| Flight over the centre, 58.1 m/s, 91 m above ground | 475 | 32.4 → 5.3 | 30.7 → 7.5 |
-
-On foot, work now spreads across more updates. The 99th percentile fell from 15.3 to 5.1 ms in compact mode and 18.0 to 7.4 ms on high. A faster stress pass at 42 m/s with 120 ms steps recorded 54 missing paved-cell observations within 105 m before the change and zero afterwards.
-
-For visual checks, a fixed camera watched the streaming centre move past the Arco da Porta Nova and Avenida da Liberdade. In the compact arch view at 544 × 306, the largest fraction of pixels changing more than 16 levels in mean RGB between frames dropped from about 15% to 0.07%. Chrome used ANGLE on a Radeon RX 6900 XT. Separate SwiftShader checks at the same size showed lower median draw times but slightly higher peaks during fades. Results vary with hardware, renderer, scene and the direction of travel.
+Run `node --test tests/streaming.test.mjs tests/aerial.test.mjs tests/paving.test.mjs` for repeatable geometry, handover, visibility and scheduling checks. Performance still varies with hardware, renderer, scene and direction of travel; measure changes on the target GPU rather than treating an old result as a contract.

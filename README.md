@@ -62,46 +62,7 @@ See [map, image references and software credits](THIRD_PARTY_NOTICES.md), [graph
 
 ## Source and verification
 
-Install a recent Node.js with npm, then run these commands from the extracted folder.
+Install a recent Node.js with npm, then run `npm ci` and `npm run ci`. `npm run build` regenerates `index.html`; `npm run package` writes the release zip. The browser and route checks are listed in `package.json`.
 
-~~~sh
-npm ci
-npm run build
-npm test
-npm run test:routes
-npm run test:browser
-npm run test:tour
-npm run package
-~~~
-
-The build reads the included assets directly. The browser checks use an installed Chrome, Edge or Chromium in offline mode. BROWSER_PATH can point to a compatible executable. The routes test checks each ordered pair of destinations both on foot and by car. Set CHECK_ALL_BUSINESSES to 1 when running the business tests for the longer entrance sweep. The tests sample the routes and exercise selected controls. They cannot establish that every viewpoint, wall or turning movement in the city is accurate.
-
-The dev script rebuilds when src changes. The package script regenerates the guide and checks all entries in Braga-Open-City.zip against the source files. The release excludes dependencies, caches, downloaded reference photographs and temporary diagnostics.
-
-### Geographic pipeline
-
-The exact snapshot is included in assets. Python is only needed to prepare replacement map data. The optional scripts use osmium, requests, NumPy, SciPy, Pillow, Shapely 2.1 or later, DuckDB and pyproj. Work on a copy when refreshing the data. A new extract may renumber roads and buildings, so check the site references and tests before replacing a release. The upstream files can be large.
-
-The processing order is below. Several passes recalculate pavements because storefront placement, infill, kerbs, forecourts and the final openings depend on earlier geometry.
-
-~~~sh
-python tools/extract.py
-python tools/footprints.py
-python tools/terrain.py
-python tools/city.py
-python tools/streetscape.py
-python tools/paving.py
-python tools/businesses.py --pack
-python tools/paving.py
-python tools/infill.py --pack
-python tools/crosswalks.py --pack
-python tools/transit.py --pack
-python tools/services.py
-node tools/pack-services.mjs
-python tools/forecourts.py
-python tools/heights.py --pack
-python tools/arcades.py
-python tools/paving.py
-npm run build
-~~~
+The included `assets/` snapshot is enough to build and test the game. Python is only needed to replace map data; the scripts and their dependency order are in `tools/`. Work on a copy, and check the site references and tests before replacing a release.
 

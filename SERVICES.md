@@ -22,26 +22,7 @@ This is a game map. Wall spans, access points and incomplete addresses are infer
 
 ## Regenerating the directory
 
-Run from the project root with the project’s Node dependencies, Python with Shapely, the cached local extract at `.cache/data.jsonl`, the current packed city and `assets/elevation.bin`. The generator works offline. Run the following after any changes to the packed building order, collision geometry or food shop data.
-
-```sh
-python tools/services.py
-node tools/pack-services.mjs
-node --test tests/services.test.mjs
-npm run build
-```
-
-The Python step invokes `tools/servicefronts.mjs` and writes the complete array to `assets/services.json.gz`. The pack step embeds it as `services` in `assets/city.json.gz`. Rebuilding the browser bundle includes that database. When rebuilding the underlying street and shop data, run these steps first, then repeat the four commands above.
-
-```sh
-python tools/streetscape.py
-python tools/paving.py
-python tools/businesses.py --pack
-python tools/paving.py
-python tools/infill.py
-```
-
-For a dry run, `python tools/services.py --sources-only` writes `.cache/business-service-job.json`. Run `node tools/servicefronts.mjs .cache/business-service-job.json` to print the proposed array without touching the assets.
+Run `python tools/services.py`, then `node tools/pack-services.mjs` and `npm test`. The Python step invokes `tools/servicefronts.mjs` and writes `assets/services.json.gz`; the pack step embeds it in `assets/city.json.gz`. The scripts work offline from the cached extract and packed city. For a dry run, pass `--sources-only` and run `tools/servicefronts.mjs` on the proposed job.
 
 ## Coordinates
 

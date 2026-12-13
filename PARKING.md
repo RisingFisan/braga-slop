@@ -38,4 +38,4 @@ The [crossing profiles](src/paving.js) give the measured spans, adjusted to fit 
 
 ## Rebuilding
 
-Each row in [streetparking.js](src/streetparking.js) defines the edge along the carriageway, side, count and angle. Rows can also specify a setback and whether they have painted lines. [The paving generator](tools/paving.py) uses the same rows to cut openings and form the kerb and gutter. Repack with `python tools/paving.py` after adjusting rows or crossings. Run `node --test tests/paving.test.mjs tests/streetparking.test.mjs` to check the packed surfaces, vehicle clearance, connected roads, crossings, access to shops, cycle stands and placement of street furniture.
+Each row in [streetparking.js](src/streetparking.js) defines the edge along the carriageway, side, count and angle. Rows can also specify a setback and whether they have painted lines. [The paving generator](tools/paving.py) uses the same rows to cut openings and form the kerb and gutter. Repack with `python tools/paving.py` after adjusting rows or crossings, then run `npm test` for the surface, clearance, access and furniture checks.

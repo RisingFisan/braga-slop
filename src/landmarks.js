@@ -139,10 +139,8 @@ export function setupLandmarks(w){
     sites.push({x,z,r,fn});
   }
   function remove(...ids) {
-    for(let id of ids){
-      let h=w.byId.get(id);
-      if(h)h.special=true;
-    }
+    const set=new Set(ids);
+    for(let h of w.allBuildings)if(set.has(h.id))h.special=true;
   }
   function dress(id,height,floors,color=white,tex=S.stucco,extra={}){
     let h=w.byId.get(id);
