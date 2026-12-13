@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {places,place,world} from './world.mjs';
-import {contracts} from '../src/jobs.js';
-import {MODELS} from '../src/vehicles.js';
-import {placeGlyph,vehicleGlyph,targetGlyph,jobGlyph,glyphSVG} from '../src/mapicons.js';
+import {contracts} from '../src/jobs/contracts.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {placeGlyph,vehicleGlyph,targetGlyph,jobGlyph,glyphSVG} from '../src/ui/mapicons.js';
 
 test('landmarks, service groups and parked vehicles have specific, reusable map symbols',()=>{
   const all=places.map(placeGlyph);

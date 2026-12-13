@@ -63,6 +63,7 @@ def generate(data):
     pids={v[0] for v in data['buildings'] if v[0]}
     ways={tuple(p):idx for idx,(k,_,_,_,_,p) in enumerate(data['roads']) if k<10}
     districts=[];stops=[];signs=[];directions={};look={};outlets=[];rows=[];racks=[]
+    bins=[];recycling=[];post=[];charging=[];atm=[];bollards=[];art=[]
     eligible={'bank','pharmacy','cinema','post_office','theatre','arts_centre','library','clinic','dentist','fuel','doctors'}
     leisure={'hotel','hostel','guest_house'}
     trade={'clothes','shoes','books','variety_store','perfumery','cosmetics','fabric','jewelry','mobile_phone',
@@ -99,6 +100,15 @@ def generate(data):
                 stops.append([X,Z,name,t.get('ref',''),flags])
             elif h in ('give_way','stop','motorway_junction','traffic_mirror'):
                 signs.append([X,Z,h,t.get('ref',''),t.get('direction','')])
+            amenity=t.get('amenity','')
+            if amenity=='waste_basket':bins.append([X,Z])
+            elif amenity=='recycling':recycling.append([X,Z])
+            elif amenity=='post_box':post.append([X,Z])
+            elif amenity=='charging_station':charging.append([X,Z])
+            elif amenity=='atm':atm.append([X,Z])
+            if t.get('barrier') in ('bollard','block','lift_gate'):bollards.append([X,Z])
+            if t.get('tourism')=='artwork' or t.get('historic') in ('memorial','monument'):
+                art.append([X,Z,name])
         if k=='w':
             if t.get('natural')=='tree_row' and len(p)>1:
                 l=LineString(p)
@@ -118,7 +128,8 @@ def generate(data):
         if t.get('shop') in trade or t.get('amenity') in eligible or t.get('tourism') in leisure:
             category=t.get('shop',t.get('amenity',t.get('tourism')))
             outlets.append([X,Z,name,category,t.get('addr:street',''),i if 'building' in t and i in pids else 0])
-    result=dict(stops=stops,signs=signs,racks=racks,districts=districts,look=look,directions=directions,outlets=outlets,rows=rows)
+    result=dict(stops=stops,signs=signs,racks=racks,districts=districts,look=look,directions=directions,outlets=outlets,rows=rows,
+        bins=bins,recycling=recycling,post=post,charging=charging,atm=atm,bollards=bollards,art=art)
     print({k:len(v) for k,v in result.items()})
     return result
 

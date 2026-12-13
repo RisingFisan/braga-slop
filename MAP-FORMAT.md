@@ -91,10 +91,10 @@ separately, and a section can be skipped without touching its bytes.
 
 ## Loader
 
-`src/packed.js` exports `openPacked(bytes)` returning `{section(id), string(i)}`,
+A proposed `src/world/packed.js` exports `openPacked(bytes)` returning `{section(id), string(i)}`,
 where numeric sections are typed-array views into the decoded buffer (no copy).
 
-`src/world.js` currently does:
+[The offline loader](src/game/unpack.js) currently does:
 
 ```js
 const city=JSON.parse(strFromU8(readPacked(document.getElementById('city').textContent.trim())));
@@ -109,9 +109,9 @@ return new World(packed,new Int16Array(...));
 ```
 
 `World` then reads `packed.buildings.ids[i]`, `packed.rings.ring(...)` and so on.
-The loops in `world.js` (lines 124–280) are the only consumers of the raw
-arrays; keep a thin adapter during migration if a module turns out to need the
-old tuple shape.
+Start with the decoding loops in [World](src/world/world.js). Keep a thin
+adapter during migration for consumers of the old tuple shape, including the
+[snapshot validator](verification/snapshot.mjs).
 
 ## Build and packaging
 

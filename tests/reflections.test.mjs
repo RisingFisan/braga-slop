@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {WaterView} from '../src/water.js';
-import {RESERVOIR} from '../src/hydrology.js';
+import {WaterView} from '../src/render/water.js';
+import {RESERVOIR} from '../src/world/hydrology.js';
 
 test('moving and turning refresh the reflection immediately while a static view reuses it',()=>{
   let renders=0,target=null;

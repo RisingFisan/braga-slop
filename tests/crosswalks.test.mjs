@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,router,obstruction,place} from './world.mjs';
-import {passable,otherEnd} from '../src/navigation.js';
-import {distance,mix} from '../src/math.js';
-import {keyFor} from '../src/world.js';
-import {HOME,findParking} from '../src/drive.js';
+import {passable,otherEnd} from '../src/world/navigation.js';
+import {distance,mix} from '../src/core/math.js';
+import {keyFor} from '../src/world/spatial.js';
+import {HOME} from '../src/game/drive.js';
+import {findParking} from '../src/vehicles/placement.js';
 
 const node=(x,z)=>w.nodes.get(keyFor(x,z));
 

@@ -1,11 +1,13 @@
 // Build an offline game with its reproducible source and local map assets.
 import {readFileSync,writeFileSync,readdirSync} from 'node:fs';
 import {zipSync,unzipSync} from 'fflate';
-import {world,places} from '../tests/world.mjs';
+import {loadWorld} from './snapshot.mjs';
+import {placesFor} from '../src/world/places.js';
 import {guide} from './guide.mjs';
 
 const root='Braga-Open-City';
-writeFileSync('LANDMARKS.md',guide(places,world));
+const world=loadWorld();
+writeFileSync('LANDMARKS.md',guide(placesFor(world),world));
 
 const files={};
 function add(path){
@@ -21,7 +23,7 @@ function collect(path){
     else if(entry.isFile())add(file);
   }
 }
-for(const path of ['src','tools','tests','assets','licenses'])collect(path);
+for(const path of ['src','tools','tests','verification','assets','licenses'])collect(path);
 for(const file of ['index.html','.gitignore','package.json','package-lock.json',...readdirSync('.').filter(s=>s.endsWith('.md')&&s!=='AGENTS.md')])add(file);
 const archive=zipSync(files),check=unzipSync(archive);
 for(const [path,[bytes]] of Object.entries(files)){

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {world} from './world.mjs';
-import {Scenery,tree,orangeTree} from '../src/props.js';
-import {Batch} from '../src/geometry.js';
-import {S} from '../src/surfaces.js';
+import {Scenery,tree,orangeTree} from '../src/scenery/props.js';
+import {Batch} from '../src/render/geometry.js';
+import {S} from '../src/render/surfaces.js';
 
 test('park trees retain species, position and a single flight obstacle across detail changes',()=>{
   const scenery=new Scenery(new T.Scene(),world,{main:new T.MeshLambertMaterial()});

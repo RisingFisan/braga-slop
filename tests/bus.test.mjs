@@ -1,9 +1,11 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import * as T from 'three';
-import {BUS,busTop,setBusRoute} from '../src/bus.js';
-import {MODELS,Vehicle} from '../src/vehicles.js';
-import {Driver,disposeVehicle,moveCar} from '../src/drive.js';
+import {BUS} from '../src/vehicles/models.js';
+import {busTop,setBusRoute} from '../src/vehicles/bus.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {Vehicle} from '../src/vehicles/vehicles.js';
+import {Driver,disposeVehicle,moveCar} from '../src/game/drive.js';
 
 const flat={
   floor:()=>0,pushOut:()=>false,water:()=>false,keepInBounds(){},

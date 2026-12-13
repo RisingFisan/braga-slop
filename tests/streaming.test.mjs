@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {cellKey,TILE} from '../src/world.js';
-import {StreamView,ranges,cells,detail} from '../src/streaming.js';
-import {prepare,buildSteps,commit} from '../src/streamTiles.js';
-import {distantWalls,Handover,closeShell} from '../src/streamBlend.js';
-import {wallScreen,behind} from '../src/streamVisibility.js';
-import {Batch,disposeObject} from '../src/geometry.js';
-import {pavingSteps,pavingTile} from '../src/streets.js';
-import {house} from '../src/houses.js';
-import {S} from '../src/surfaces.js';
+import {cellKey,TILE} from '../src/world/spatial.js';
+import {StreamView,ranges,cells,detail} from '../src/city/streaming.js';
+import {prepare,buildSteps,commit} from '../src/city/streamTiles.js';
+import {distantWalls,Handover,closeShell} from '../src/city/streamBlend.js';
+import {wallScreen,behind} from '../src/city/streamVisibility.js';
+import {Batch,disposeObject} from '../src/render/geometry.js';
+import {pavingSteps,pavingTile} from '../src/scenery/streets.js';
+import {house} from '../src/scenery/houses.js';
+import {S} from '../src/render/surfaces.js';
 import {world} from './world.mjs';
 
 const cameraAt=(x,z,a=0)=>{

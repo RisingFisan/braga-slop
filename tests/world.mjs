@@ -1,14 +1,9 @@
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import {World} from '../src/world.js';
-import {placesFor} from '../src/places.js';
-import {Router} from '../src/navigation.js';
-import {distance,mix} from '../src/math.js';
+import {loadWorld} from '../tools/snapshot.mjs';
+import {placesFor} from '../src/world/places.js';
+import {Router} from '../src/world/navigation.js';
+import {distance,mix} from '../src/core/math.js';
 
-const asset=name=>readFileSync(new URL('../assets/'+name,import.meta.url));
-const city=JSON.parse(gunzipSync(asset('city.json.gz')));
-const h=new Int16Array(Uint8Array.from(asset('elevation.bin')).buffer);
-export const world=new World(city,h);
+export const world=loadWorld();
 export const places=placesFor(world);
 export const place=id=>places.find(l=>l.id===id);
 export const router=new Router(world);

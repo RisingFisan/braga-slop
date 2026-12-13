@@ -1,14 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,places,place} from './world.mjs';
-import {foodIndex,approach} from '../src/food.js';
-import {Language} from '../src/language.js';
-import {Gazetteer} from '../src/gazetteer.js';
-import {nextCustomer} from '../src/visits.js';
-import {Jobs,profile,contracts} from '../src/jobs.js';
-import {setupLandmarks} from '../src/landmarks.js';
-import {storefronts} from '../src/retail.js';
-import {addresses} from '../src/addresses.js';
+import {foodIndex,approach} from '../src/world/food.js';
+import {Language} from '../src/ui/language.js';
+import {Gazetteer} from '../src/ui/gazetteer.js';
+import {nextCustomer} from '../src/game/visits.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile} from '../src/progress/profile.js';
+import {contracts} from '../src/jobs/contracts.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {addresses} from '../src/scenery/addresses.js';
 
 const food=foodIndex(w,places);
 const data=profile(null);

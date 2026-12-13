@@ -1,11 +1,7 @@
 // Match the exact procedural approach geometry when cutting the street decks.
 // Called only at data preparation time. No game code fetches data at runtime.
-import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import {World} from '../src/world.js';
-const city=JSON.parse(gunzipSync(readFileSync('assets/city.json.gz')));
-const h=new Int16Array(Uint8Array.from(readFileSync('assets/elevation.bin')).buffer);
-const world=new World(city,h);
+import {loadWorld} from './snapshot.mjs';
+const world=loadWorld();
 const edge=(p,sign)=>[p.x+sign*p.half*p.rx,p.z+sign*p.half*p.rz];
 const cuts=[],access=[];
 const exclude=new Set([144904078,144904083]); // Separate elevated hospital forecourt.

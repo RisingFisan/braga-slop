@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world} from './world.mjs';
-import {Driver} from '../src/drive.js';
-import {Batch} from '../src/geometry.js';
-import {bench} from '../src/props.js';
+import {Driver} from '../src/game/drive.js';
+import {Batch} from '../src/render/geometry.js';
+import {bench} from '../src/scenery/props.js';
 
 test('a rotated bench stops a sprint, faces the sitter forward and releases them on the approach side',()=>{
   const b=new Batch(),x=-378.65,z=-16.24,a=2.745;

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Controller,sample} from '../src/controller.js';
-import {Input} from '../src/input.js';
-import {connectDualSense} from '../src/dualsense.js';
+import {Controller,sample} from '../src/input/controller.js';
+import {Input} from '../src/input/input.js';
+import {connectDualSense} from '../src/input/dualsense.js';
 
 function pad(){
   return {connected:true,index:1,mapping:'standard',axes:[0,0,0,0],

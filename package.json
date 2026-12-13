@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "package": "node tools/build.mjs && node tools/package.mjs",
+    "package": "npm run validate && npm run verify && npm run build && node tools/package.mjs",
     "dev": "node tools/build.mjs --watch",
     "test": "node --test tests/*.test.mjs",
     "check:docs": "node --test tests/docs.test.mjs",
-    "check:generated": "npm run build && git diff --exit-code -- index.html",
-    "ci": "npm test && npm run check:generated && npm run test:routes",
+    "check:generated": "node tools/build.mjs --check",
+    "validate": "node verification/validate.mjs",
+    "verify": "node verification/prove.mjs && node verification/jobs.mjs",
+    "ci": "npm run validate && npm run verify && npm run check:generated && npm test && npm run test:routes",
     "test:routes": "node tests/all-routes.mjs",
     "test:browser": "node tools/build.mjs && node tests/browser.mjs",
     "test:tour": "node tools/build.mjs && node tests/browser.mjs --tour",
@@ -24,7 +26,9 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "esbuild": "^0.28.2",
-    "playwright-core": "^1.66.0"
+    "playwright-core": "^1.66.0",
+    "z3-solver": "^5.5.0"
   }
 }

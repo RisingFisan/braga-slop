@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
-import {storefronts} from '../src/retail.js';
-import {Batch} from '../src/geometry.js';
-import {house} from '../src/houses.js';
-import {railLines} from '../src/rail.js';
-import {dSegment2,mix} from '../src/math.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {Batch} from '../src/render/geometry.js';
+import {house} from '../src/scenery/houses.js';
+import {railLines} from '../src/world/sites/rail.js';
+import {dSegment2,mix} from '../src/core/math.js';
 
 setupLandmarks(w);
 storefronts(w);

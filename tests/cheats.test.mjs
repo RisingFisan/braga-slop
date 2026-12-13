@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,places,place} from './world.mjs';
-import {changeBalance,CASH_LIMIT,canFly} from '../src/cheats.js';
-import {setFlying,flyCharacter} from '../src/freeflight.js';
-import {Jobs,profile,save} from '../src/jobs.js';
-import {flightFloor} from '../src/flight.js';
-import {HOME} from '../src/drive.js';
+import {changeBalance,CASH_LIMIT,canFly} from '../src/ui/cheats.js';
+import {setFlying,flyCharacter} from '../src/game/freeflight.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile,save} from '../src/progress/profile.js';
+import {flightFloor} from '../src/vehicles/flight.js';
+import {HOME} from '../src/game/drive.js';
 
 function person(x=HOME.x,z=HOME.z){
   return {w,p:{x,z,a:0,y:w.floor(x,z)},home:HOME,walker:{shadow:{},place(){},hover(){},pose(){}},

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PRESETS,RENDER_SCALES,graphicsDefaults,graphicsPreset,applyGraphicsPreset} from '../src/graphics.js';
-import {profile,save} from '../src/jobs.js';
+import {PRESETS,RENDER_SCALES,graphicsDefaults,graphicsPreset,applyGraphicsPreset} from '../src/settings/graphics.js';
+import {profile,save} from '../src/progress/profile.js';
 
 test('graphics presets cover the intended detail, resolution, shadow and effect levels',()=>{
   assert.deepEqual(graphicsDefaults(false),PRESETS.high);

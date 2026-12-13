@@ -1,11 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,router,place,obstruction} from './world.mjs';
-import {HOME,findParking} from '../src/drive.js';
-import {frame,pointInRing} from '../src/math.js';
-import {Batch} from '../src/geometry.js';
-import {setupVinha,radicalGround,radicalDeck} from '../src/vinha.js';
-import {storefronts} from '../src/retail.js';
+import {HOME} from '../src/game/drive.js';
+import {findParking} from '../src/vehicles/placement.js';
+import {frame,pointInRing} from '../src/core/math.js';
+import {Batch} from '../src/render/geometry.js';
+import {setupVinha} from '../src/landmarks/vinha.js';
+import {radicalGround,radicalDeck} from '../src/world/sites/radical.js';
+import {storefronts} from '../src/scenery/retail.js';
 
 const sites=[];
 setupVinha(w,sites);

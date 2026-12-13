@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,places,place} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
-import {storefronts} from '../src/retail.js';
-import {Gazetteer} from '../src/gazetteer.js';
-import {Batch} from '../src/geometry.js';
-import {S} from '../src/surfaces.js';
-import {frame,mix} from '../src/math.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {Gazetteer} from '../src/ui/gazetteer.js';
+import {Batch} from '../src/render/geometry.js';
+import {S} from '../src/render/surfaces.js';
+import {frame,mix} from '../src/core/math.js';
 
 const sites=setupLandmarks(w);
 storefronts(w);

@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import * as T from 'three';
-import {Walker} from '../src/actors.js';
-import {CYCLES,buildCycle,cycleDynamics,cycleTop,poseCycle,rideCycle,dismountCycle} from '../src/cycles.js';
+import {Walker} from '../src/game/actors.js';
+import {CYCLES} from '../src/vehicles/models.js';
+import {buildCycle,cycleDynamics,cycleTop,poseCycle,rideCycle,dismountCycle} from '../src/vehicles/cycles.js';
 
 const flat={floor:()=>0};
 const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});

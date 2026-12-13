@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
 
 setupLandmarks(w);
 

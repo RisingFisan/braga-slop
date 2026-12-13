@@ -1,11 +1,14 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,places} from './world.mjs';
-import {Jobs,profile} from '../src/jobs.js';
-import {moveCar,fits} from '../src/drive.js';
-import {BUS,poseBus} from '../src/bus.js';
-import {line43} from '../src/transit.js';
-import {distance,heading,clamp,angDif} from '../src/math.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile} from '../src/progress/profile.js';
+import {moveCar} from '../src/game/drive.js';
+import {fits} from '../src/vehicles/placement.js';
+import {BUS} from '../src/vehicles/models.js';
+import {poseBus} from '../src/vehicles/bus.js';
+import {line43} from '../src/jobs/transit.js';
+import {distance,heading,clamp,angDif} from '../src/core/math.js';
 
 const route=line43(w);
 test('43 uses the eight outbound TUB platforms and stops on the right',()=>{
@@ -76,10 +79,10 @@ test('drive all 4.3 km of the bus line, stopping to board and closing the doors 
 
 
 import * as T from 'three';
-import {Vehicle} from '../src/vehicles.js';
-import {Traffic} from '../src/traffic.js';
-import {startBus} from '../src/citybus.js';
-import {disposeVehicle} from '../src/drive.js';
+import {Vehicle} from '../src/vehicles/vehicles.js';
+import {Traffic} from '../src/vehicles/traffic.js';
+import {startBus} from '../src/vehicles/citybus.js';
+import {disposeVehicle} from '../src/game/drive.js';
 
 test('ambient 43 boards at all eight stops and waits behind a pedestrian',t=>{
   const mat=new T.MeshLambertMaterial(),v=new Vehicle(mat,9,0x3377cc,false);

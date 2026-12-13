@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DAY_MINUTES,TIME_PRESETS,normaliseTime,timePresetAt,timePresetById} from '../src/daytime.js';
+import {DAY_MINUTES,TIME_PRESETS,normaliseTime,timePresetAt,timePresetById} from '../src/core/daytime.js';
 
 test('time presets offer the named times of day',()=>{
   assert.deepEqual(TIME_PRESETS.map(p=>[p.id,p.label,p.time]),[

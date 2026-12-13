@@ -1,16 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,router} from './world.mjs';
-import {Batch} from '../src/geometry.js';
-import {frame,mix} from '../src/math.js';
-import {trace} from '../src/roadpaint.js';
-import {house} from '../src/houses.js';
-import {setupImaculada} from '../src/imaculada.js';
-import {avenueProfile} from '../src/imaculadaRoad.js';
-import {reservation} from '../src/imaculadaMedian.js';
-import {HALL,AIROSA_WALL} from '../src/imaculadaBounds.js';
-import {storefronts} from '../src/retail.js';
-import {streetParking} from '../src/streetparking.js';
+import {Batch} from '../src/render/geometry.js';
+import {frame,mix} from '../src/core/math.js';
+import {trace} from '../src/scenery/roadpaint.js';
+import {house} from '../src/scenery/houses.js';
+import {setupImaculada} from '../src/streets/imaculada/imaculada.js';
+import {avenueProfile} from '../src/streets/imaculada/imaculadaRoad.js';
+import {reservation} from '../src/streets/imaculada/imaculadaMedian.js';
+import {HALL,AIROSA_WALL} from '../src/world/sites/imaculadaBounds.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {streetParking} from '../src/scenery/streetparking.js';
 
 const sites=[],name='Avenida Imaculada Conceição';
 const existing=new Map(w.allBuildings.map(h=>[h,h.exteriorModel]));

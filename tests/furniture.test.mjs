@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
-import {storefronts} from '../src/retail.js';
-import {streetParking} from '../src/streetparking.js';
-import {cycleStands} from '../src/stands.js';
-import {addresses} from '../src/addresses.js';
-import {Batch} from '../src/geometry.js';
-import {clamp,dSegment2,dist2} from '../src/math.js';
-import {ASPHALT,SETTS,GRAVEL,CONCRETE,CHANNEL,BIKE,PATH,WOOD,STEPS} from '../src/paving.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {streetParking} from '../src/scenery/streetparking.js';
+import {cycleStands} from '../src/scenery/stands.js';
+import {addresses} from '../src/scenery/addresses.js';
+import {Batch} from '../src/render/geometry.js';
+import {clamp,dSegment2,dist2} from '../src/core/math.js';
+import {ASPHALT,SETTS,GRAVEL,CONCRETE,CHANNEL,BIKE,PATH,WOOD,STEPS} from '../src/world/paving.js';
+import {wallLantern} from '../src/scenery/props.js';
 
 const sites=setupLandmarks(w);
 storefronts(w);
@@ -58,7 +59,9 @@ test('generated trees, lights and signs leave the full lane, cycle tracks and wa
       if(q.ref.bin)at(2.471,-.076);
     }
   }
-  assert.ok(trees>5700);
+  // Mapped tree rows are authoritative now, so the procedural total is lower
+  // than the old duplicate-row baseline while still covering the city.
+  assert.ok(trees>4500);
 });
 test('all TUB stop names survive, including narrow sites and all eight Line 43 boarding areas',()=>{
   const marked=new Map(stops.map(q=>[q.ref,q]));
@@ -87,6 +90,24 @@ test('mapped fixtures retain source positions and use unobstructed display posit
   }
   assert.ok(moved>0);
   assert.ok(hidden<mapped.length*.005);
+});
+test('wall lanterns hang above head height rather than at ankle height',()=>{
+  const b=new Batch();
+  wallLantern(b);
+  assert.ok(b.lights?.length);
+  assert.ok(b.lights[0][1]>2.5,'bulb y '+b.lights[0][1]);
+  const ys=[];for(let i=1;i<b.p.length;i+=3)ys.push(b.p[i]);
+  assert.ok(Math.max(...ys)>3.3,'top '+Math.max(...ys));
+});
+test('pedestrian streets carry wall lighting and mapped bins, benches and racks survive',()=>{
+  const wall=generated.filter(q=>q.kind==='wallLamp');
+  const souto=wall.filter(q=>q.x>-155&&q.x<90&&q.z>-155&&q.z<-15);
+  assert.ok(wall.length>60,'wall lamps '+wall.length);
+  assert.ok(souto.length>=6,'Souto wall lamps '+souto.length);
+  assert.ok(mapped.some(q=>q.kind===7),'mapped benches remain');
+  assert.ok(generated.some(q=>q.kind==='bin'));
+  assert.ok(generated.some(q=>q.kind==='recycling'));
+  assert.ok(generated.some(q=>q.kind==='bollard'));
 });
 test('the flower promenade keeps its named shop doors, planted beds and street-level details',()=>{
   for(const id of [146339335,132927165,133743929,146343012,107971561]){

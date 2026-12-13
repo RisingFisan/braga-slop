@@ -58,8 +58,8 @@ def world_limits(path, base_count):
     script = """
         import {readFileSync} from 'node:fs';
         import {gunzipSync} from 'node:zlib';
-        import {World} from './src/world.js';
-        import {placesFor} from './src/places.js';
+        import {World} from './src/world/world.js';
+        import {placesFor} from './src/world/places.js';
         const raw=JSON.parse(gunzipSync(readFileSync(process.argv[1])));
         raw.buildings.length=Number(process.argv[2]);
         const h=new Int16Array(Uint8Array.from(readFileSync('assets/elevation.bin')).buffer);

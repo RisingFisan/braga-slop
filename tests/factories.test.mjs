@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,router,obstruction,place} from './world.mjs';
-import {HOME,findParking} from '../src/drive.js';
-import {registerEnterprise} from '../src/enterprise.js';
-import {industrialPoint, factoryBay} from '../src/factoryParking.js';
-import {Batch} from '../src/geometry.js';
+import {HOME} from '../src/game/drive.js';
+import {findParking} from '../src/vehicles/placement.js';
+import {registerEnterprise} from '../src/landmarks/enterprise.js';
+import {industrialPoint, factoryBay} from '../src/scenery/factoryParking.js';
+import {Batch} from '../src/render/geometry.js';
 
 test('Max Grundig has separate Aptiv, FEHST and Bosch premises with finite geometry',()=>{
   const sites=[];

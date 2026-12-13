@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
-import {PavedTile} from '../src/streets.js';
-import {markStreets,streetSignals,signalState,parallelLines} from '../src/roadpaint.js';
-import {ASPHALT,SETTS,GRAVEL,PAVEMENT,PATH,BIKE,PRECINCT,STEPS,CARPARK,SQUARE,CHANNEL,KERB,CONCRETE,crossingProfiles} from '../src/paving.js';
-import {S} from '../src/surfaces.js';
-import {Batch} from '../src/geometry.js';
-import {wayfindingTile} from '../src/wayfinding.js';
-import {setupLandmarks} from '../src/landmarks.js';
-import {storefronts} from '../src/retail.js';
-import {streetParking} from '../src/streetparking.js';
-import {cycleStands} from '../src/stands.js';
-import {addresses} from '../src/addresses.js';
+import {PavedTile} from '../src/scenery/streets.js';
+import {markStreets,streetSignals,signalState,parallelLines} from '../src/scenery/roadpaint.js';
+import {ASPHALT,SETTS,GRAVEL,PAVEMENT,PATH,BIKE,PRECINCT,STEPS,CARPARK,SQUARE,CHANNEL,KERB,CONCRETE,crossingProfiles} from '../src/world/paving.js';
+import {S} from '../src/render/surfaces.js';
+import {Batch} from '../src/render/geometry.js';
+import {wayfindingTile} from '../src/scenery/wayfinding.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {storefronts} from '../src/scenery/retail.js';
+import {streetParking} from '../src/scenery/streetparking.js';
+import {cycleStands} from '../src/scenery/stands.js';
+import {addresses} from '../src/scenery/addresses.js';
 
 const clear=(x,z)=>w.floor(x,z,null)-w.height(x,z);
 const close=(v,k,epsilon=1e-5)=>assert.ok(Math.abs(v-k)<epsilon,v+' ≈ '+k);
@@ -142,8 +142,8 @@ test('a hillside street mesh has a top deck and vertical edges, with no gaps und
   for(let i=0;i<b.tex.length;i++){
     const [x,y,z]=b.p.slice(i*3,i*3+3),dy=y-tile.y(x,z);
     if(b.tex[i]===S.granite&&Math.abs(b.n[3*i+1])<.001&&dy<0)kerbs++;
-    if(b.tex[i]===S.sidewalk&&Math.abs(dy-.193)<.00001)slabs++;
-    if(b.tex[i]===S.sidewalk&&dy<.071&&dy>.054)lowered++;
+    if((b.tex[i]===S.sidewalk||b.tex[i]===S.calçada)&&Math.abs(dy-.193)<.00001)slabs++;
+    if((b.tex[i]===S.sidewalk||b.tex[i]===S.calçada)&&dy<.071&&dy>.054)lowered++;
     if(b.tex[i]===S.asphalt&&Math.abs(dy-.049)<.00001)road++;
   }
   for(const n of [kerbs,slabs,lowered,road])assert.ok(n>6,'deck vertex count '+n);

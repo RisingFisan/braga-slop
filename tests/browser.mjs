@@ -25,7 +25,17 @@ async function create(options={}){
   await ready(page);
   return page;
 }
-const ready=page=>page.waitForFunction(()=>window.debugGame&&debugGame.info().frames>3&&debugGame.city.queue.length===0,null,{timeout:65000});
+async function ready(page){
+  try{
+    await page.waitForFunction(()=>window.debugGame&&debugGame.info().frames>3&&debugGame.city.queue.length===0,null,{timeout:65000});
+  }catch(cause){
+    const state=await page.evaluate(()=>({
+      status:document.getElementById('status')?.textContent,
+      renderer:window.debugGame?.info(),hidden:document.hidden
+    })).catch(()=>null);
+    throw new Error(`City did not become ready: ${JSON.stringify({state,errors})}`,{cause});
+  }
+}
 async function streetLighting(){
   const p=await create({viewport:{width:720,height:480}});
   const readings=await p.evaluate(()=>{

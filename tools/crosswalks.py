@@ -129,8 +129,9 @@ def proposals(city, path):
 CHECK = """
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {World,keyFor} from './src/world.js';
-import {distance,mix} from './src/math.js';
+import {World} from './src/world/world.js';
+import {keyFor} from './src/world/spatial.js';
+import {distance,mix} from './src/core/math.js';
 
 const raw=JSON.parse(gunzipSync(readFileSync(process.argv[1])));
 delete raw.crosswalks;

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import {strict as assert} from 'node:assert';
 import * as T from 'three';
-import {Gym} from '../src/gyms.js';
-import {Walker} from '../src/actors.js';
-import {TAU,dist2} from '../src/math.js';
+import {Gym} from '../src/interiors/gyms.js';
+import {Walker} from '../src/game/actors.js';
+import {TAU,dist2} from '../src/core/math.js';
 
 const materials={main:new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})};
 function room(name='Fitness UP Braga Parque'){

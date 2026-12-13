@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {world as w,obstruction} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
-import {HOME,HOME_CAR,fits} from '../src/drive.js';
-import {MODELS} from '../src/vehicles.js';
-import {distance,dSegment2,frame,inside} from '../src/math.js';
-import {Router,totalLength} from '../src/navigation.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {HOME,HOME_CAR} from '../src/game/drive.js';
+import {fits} from '../src/vehicles/placement.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {distance,dSegment2,frame,inside} from '../src/core/math.js';
+import {Router,totalLength} from '../src/world/navigation.js';
 
 const asset=new URL('../assets/services.json.gz',import.meta.url);
 const services=JSON.parse(gunzipSync(readFileSync(asset)));

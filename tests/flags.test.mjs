@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Line3,Vector3} from 'three';
-import {Batch} from '../src/geometry.js';
-import {flag} from '../src/houses.js';
-import {S} from '../src/surfaces.js';
+import {Batch} from '../src/render/geometry.js';
+import {flag} from '../src/scenery/houses.js';
+import {S} from '../src/render/surfaces.js';
 
 test('the stationary edge of a hanging flag follows the angled pole below its finial',({mock})=>{
   for(const scale of [.747,1,1.321]){

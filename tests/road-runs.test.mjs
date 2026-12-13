@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,places,router,simulatedCar} from './world.mjs';
-import {Jobs,profile} from '../src/jobs.js';
-import {moveCar} from '../src/drive.js';
-import {MODELS} from '../src/vehicles.js';
-import {distance,mix,heading,clamp,angDif} from '../src/math.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile} from '../src/progress/profile.js';
+import {moveCar} from '../src/game/drive.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {distance,mix,heading,clamp,angDif} from '../src/core/math.js';
 
 // Resample a job's route to steer a simulated driver. Keep momentum across
 // checkpoints and use the same commands, collision response, timer and gate

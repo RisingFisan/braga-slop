@@ -33,7 +33,7 @@ def merge(items):
     return union_all(items)
 
 def parking_rows():
-    script=("import {parkingRings} from './src/streetparking.js';"
+    script=("import {parkingRings} from './src/scenery/streetparking.js';"
             "process.stdout.write(JSON.stringify(parkingRings()))")
     return json.loads(subprocess.check_output(['node','--input-type=module','-e',script]))
 
@@ -41,7 +41,7 @@ def crosswalks(data,add):
     # The source contains simple crossing points. Use a single measurement
     # table for the stop-line width, the paint and the physical ramp on both
     # sides. Keep routing nodes intact when a zebra crosses a fork.
-    script=("import {crossingProfiles} from './src/paving.js';"
+    script=("import {crossingProfiles} from './src/world/paving.js';"
             "process.stdout.write(JSON.stringify(crossingProfiles))")
     survey=json.loads(subprocess.check_output(['node','--input-type=module','-e',script]))
     points=data['points']
@@ -216,6 +216,10 @@ def contours(data,edges):
     # Do not lay low-detail service paths over the modelled stair flights.
     add(CUT,Polygon([(3856,-513),(3890,-518),(3894,-500),(3859,-494)]))
     add(CUT,Polygon([(3904,-519),(3929,-523),(3932,-507),(3907,-502)]))
+    # The Hospital de Braga emergency podium carries its own elevated roof deck;
+    # clip ground-level paving cleanly at its exterior walls.
+    for b in data['buildings']:
+        if b[0]==418994277:add(CUT,geo(b[4]))
     under=set(edges['ground'])
     tunnel_ends=set()
     for idx,(kind,width,style,flags,n,coords) in enumerate(data['roads']):
@@ -231,6 +235,9 @@ def contours(data,edges):
         # OSM w160389857 represents the island at Santos da Cunha. Its
         # highway=primary describes its parent road, not an extra carriageway.
         if kind==1 and width==76 and coords[:2]==[-5779,8688] and coords[:2]==coords[-2:]:continue
+        # Hospital de Braga north viaduct approaches are elevated above the bank.
+        if coords==[21720,-21113,21656,-21014]:continue
+        if coords[:4]==[21896,-20862,21904,-20912]:coords=coords[2:]
         line=LineString(ring(coords))
         if line.length<.05:continue
         name=data['names'][n]

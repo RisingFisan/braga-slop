@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,place,simulatedCar} from './world.mjs';
-import {Driver} from '../src/drive.js';
-import {CARS,MODELS} from '../src/vehicles.js';
-import {localXZ,carryRider,vehicleTop} from '../src/platforms.js';
-import {distance} from '../src/math.js';
+import {Driver} from '../src/game/drive.js';
+import {CARS,MODELS} from '../src/vehicles/models.js';
+import {localXZ,carryRider,vehicleTop} from '../src/vehicles/platforms.js';
+import {distance} from '../src/core/math.js';
 
 function setup(model,side=-1,fps=60){
   const origin=place('primeiro'),car=simulatedCar(MODELS[model]);

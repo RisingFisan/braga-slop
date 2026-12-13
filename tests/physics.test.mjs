@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,place,simulatedCar} from './world.mjs';
-import {Driver,moveCar} from '../src/drive.js';
-import {MODELS,CARS} from '../src/vehicles.js';
-import {localHill,hillPoint,HILL_ANGLE} from '../src/hills.js';
-import {pradoXY,PRADO} from '../src/prado.js';
-import {angDif,heading,clamp,distance} from '../src/math.js';
-import {CircuitLap} from '../src/circuit.js';
-import {PenaltyShot} from '../src/football.js';
+import {Driver,moveCar} from '../src/game/drive.js';
+import {MODELS,CARS} from '../src/vehicles/models.js';
+import {localHill,hillPoint,HILL_ANGLE} from '../src/world/sites/hills.js';
+import {pradoXY,PRADO} from '../src/world/sites/prado.js';
+import {angDif,heading,clamp,distance} from '../src/core/math.js';
+import {CircuitLap} from '../src/jobs/circuit.js';
+import {PenaltyShot} from '../src/game/football.js';
 
 function pedestrian(start) {
   return Object.assign(Object.create(Driver.prototype),{

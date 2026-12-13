@@ -1,0 +1,199 @@
+import * as T from 'three';
+import {cycleStands} from '../scenery/stands.js';
+import {streetParking} from '../scenery/streetparking.js';
+import {addresses} from '../scenery/addresses.js';
+import {storefronts} from '../scenery/retail.js';
+import {spray} from '../game/motion.js';
+import {Skyline} from './skyline.js';
+import {Batch,disposeObject} from '../render/geometry.js';
+import {Scenery} from '../scenery/props.js';
+import {landscape} from './ground.js';
+import {dist2,clamp} from '../core/math.js';
+import {setupLandmarks} from '../landmarks/landmarks.js';
+import {StreamView,detail,ranges,cells} from './streaming.js';
+import {prepare,buildSteps,commit,pack} from './streamTiles.js';
+import {Handover} from './streamBlend.js';
+import {StreetVisibility} from './streamVisibility.js';
+
+export class City {
+  constructor(scene,world,materials,low,software=false) {
+    this.software=software;
+    this.scene=scene;this.world=world;this.materials=materials;this.low=low;
+    this.compact=low&&software;
+    this.levels=ranges(low,this.compact);
+    this.view=new StreamView();
+    this.blend=new Handover(scene,materials.main);
+    this.visibility=new StreetVisibility();
+    this.landscape=landscape(world,software,materials);
+    this.scenery=new Scenery(scene,world,materials);
+    this.world.flightScenery=this.scenery;
+    this.queue=[];this.tiles=new Map();
+    this.sites=setupLandmarks(world);
+    this.world.flightSites=this.sites;
+    storefronts(world);
+    streetParking(world);
+    cycleStands(world);
+    addresses(world);
+    this.cycle=0;this.bytes=0;
+    this.skyline=new Skyline(scene,world,low,this.landscape.children[0].material.map);
+    scene.add(this.landscape);
+    this.last=null;
+  }
+  detailLevel(d,last=-1){return detail(d,last,this.levels)}
+  install(site){
+    const b=new Batch();
+    site.fn(b,this.world);
+    if(!b.tex.length){site.empty=true;return}
+    this.world.infra.clipBases(b.p);
+    site.used=this.cycle;
+    site.lights=b.lights;
+    if(b.jets?.length){
+      site.spray=spray(b.jets,this.materials);
+      this.scene.add(site.spray);
+    }
+    site.mesh=pack(b.mesh(this.materials.main));
+    if(b.benches)site.mesh.userData.benches=b.benches;
+    const g=site.mesh.geometry;
+    site.bytes=g.index.array.byteLength+Object.values(g.attributes).reduce((sum,attr)=>sum+attr.array.byteLength,0);
+    this.bytes+=site.bytes;
+    this.scene.add(site.mesh);
+    this.showSite(site);
+    this.skyline.air.changed=true;
+  }
+  showSite(site){
+    const {mesh,d,active}=site;
+    if(site.showing!==active){
+      const proxy=this.skyline.air.features.get(site);
+      this.blend.finish(mesh);
+      if(proxy)this.blend.finish(proxy);
+      const old=active?(proxy?.visible?[proxy]:[]):site.showing?[mesh]:[];
+      const next=active?[mesh]:proxy?[proxy]:[];
+      if(site.showing===undefined&&!active||d<38||!this.blend.change(old,next,false)){
+        mesh.visible=active;
+        if(proxy)proxy.visible=!active;
+      }
+      site.showing=active;
+      this.skyline.air.changed=true;
+    }
+    if(active)site.used=this.cycle;
+    if(site.spray)site.spray.visible=active&&!this.low&&d<130;
+    mesh.castShadow=active&&d<(this.low||this.software?140:280);
+  }
+  landmarks(pending,elevation){
+    const {view,compact}=this;
+    for(const site of this.sites){
+      if(site.empty)continue;
+      let radius=site.r;
+      if(compact&&site.r<500)radius=Math.min(radius,elevation>58?410:site.r>=480?229:127);
+      const d=site.d=view.distance(site.x,site.z);
+      const reach=view.reach(site.x,site.z,0,0,d);
+      const active=site.active=d<radius+(site.active?18:0);
+      if(site.mesh)this.showSite(site);
+      else if(active||reach<radius+19){
+        const visible=view.sees(site.x,this.world.height(site.x,site.z)+10,site.z,Math.min(126,radius*.251));
+        const score=active?view.priority(d,reach,visible)-58:574+reach;
+        pending.push({site,d,score});
+      }
+    }
+    const limit=(this.low?32:160)*1048576;
+    if(this.bytes<=limit)return;
+    const inactive=this.sites.filter(v=>v.mesh&&!v.mesh.visible&&v.used<this.cycle-1).sort((a,b)=>a.used-b.used);
+    for(const site of inactive){
+      this.blend.finish(site.mesh);
+      disposeObject(site.mesh);site.mesh=null;site.showing=undefined;
+      if(site.spray){
+        site.spray.removeFromParent();site.spray.geometry.dispose();site.spray.material.dispose();site.spray=null;
+      }
+      this.bytes-=site.bytes;
+      if(this.bytes<=limit)break;
+    }
+  }
+  request(x,z){
+    const {compact,view}=this,keep=new Set(),pending=[];
+    const partial=this.queue[0]?.steps?this.queue[0]:null;
+    let retained=false;
+    for(const job of cells(view,this.levels,this.tiles,this.world)){
+      keep.add(job.id);
+      if(partial?.id===job.id&&partial.next.low===this.low&&partial.lod===job.lod){
+        pending.push(partial);retained=true;
+      }else if(prepare(this,job))pending.push(job);
+    }
+    if(partial&&!retained)disposeObject(partial.group);
+    for(const [id,t] of this.tiles)if(!keep.has(id)){
+      this.tiles.delete(id);disposeObject(t);
+    }
+    this.last={x,z,agl:this.agl,dx:view.dir.x,dz:view.dir.z};
+    this.scenery.update(x,z,this.low,false,compact);
+    this.cycle++;
+    const elevation=this.world.height(x,z);
+    this.landmarks(pending,elevation);
+    this.queue=pending.sort((a,b)=>a.steps?-1:b.steps?1:a.score-b.score);
+    this.skyline.update(x,z,this.low,compact,this.agl,view);
+    const altitude=Math.max(elevation+this.agl,this.agl*.89);
+    const range=compact?clamp(1130+altitude*21,1130,4350):clamp(2900+altitude*36,2900,8000);
+    for(const m of this.landscape.children){
+      m.visible=dist2(x,z,m.userData.x,m.userData.z)<range*range;
+    }
+  }
+  collectBenches(){
+    // Keep a margin beyond the 9 m streaming step. Only committed meshes
+    // contribute, so discarded tile builds never leave invisible obstacles.
+    const {x,z}=this.last,near=[];
+    const add=list=>{
+      if(list)for(const b of list)if(dist2(x,z,b.x,b.z)<16*16)near.push(b);
+    };
+    add(this.scenery.benches);
+    for(const site of this.sites)if(site.active)add(site.mesh?.userData.benches);
+    for(const tile of this.tiles.values()){
+      const {street,blocks,lod}=tile.userData;
+      if(lod>1)continue;
+      add(street?.userData.benches);
+      for(const block of blocks.values())add(block.mesh?.userData.benches);
+    }
+    this.world.benches=near;
+  }
+  update(x,z,force=false,agl=0,camera,dt=.016){
+    const start=performance.now();
+    this.visibility.clear();
+    this.agl=agl||0;
+    const v=this.view;
+    v.sample(x,z,this.agl,camera,dt,force);
+    if(this.blend.tick(v,dt,force,this.compact))this.skyline.air.changed=true;
+    // A partially built tile from the previous view must not delay a teleport.
+    if(force&&this.queue[0]?.steps)disposeObject(this.queue.shift().group);
+    let changed=false;
+    if(!this.last||dist2(x,z,this.last.x,this.last.z)>9*9||Math.abs(this.agl-this.last.agl)>9||
+       (this.agl>7)!==(this.last.agl>7)||force||
+       this.queue.length&&dist2(v.dir.x,v.dir.z,this.last.dx,this.last.dz)>.728){
+      this.request(x,z);
+      changed=true;
+    }
+    const transport=clamp((dt-.043)*54,0,4.35)*Math.min(1,v.speed/25);
+    const end=start+(this.compact?3.9:4.71)+transport;
+    // Finish the area immediately around a teleport before presenting it.
+    // Once moving, an unfinished batch can yield without leaving a hole.
+    do{
+      const job=this.queue[0];
+      if(!job)break;
+      if(job.site){
+        this.install(job.site);
+      }else{
+        job.steps??=buildSteps(this,job);
+        if(!job.steps.next().done)continue;
+        commit(this,job);
+      }
+      this.queue.shift();
+      changed=true;
+    }while(performance.now()<end||force&&this.queue.length&&this.queue[0].score<125);
+    if(changed)this.collectBenches();
+    this.skyline.sync(this.tiles,end,force);
+    this.visibility.apply(this,camera);
+  }
+  quality(low){
+    if(low===this.low)return;
+    this.low=low;this.compact=this.software&&low;
+    this.levels=ranges(low,this.compact);
+    this.last=null;this.scenery.last=null;
+  }
+}
+

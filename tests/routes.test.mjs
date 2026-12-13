@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,places,place,router,obstruction} from './world.mjs';
-import {contracts} from '../src/jobs.js';
-import {HOME,HOME_CAR,fits,findParking} from '../src/drive.js';
-import {MODELS,CARS} from '../src/vehicles.js';
-import {distance} from '../src/math.js';
-import {totalLength} from '../src/navigation.js';
+import {contracts} from '../src/jobs/contracts.js';
+import {HOME,HOME_CAR} from '../src/game/drive.js';
+import {fits,findParking} from '../src/vehicles/placement.js';
+import {MODELS,CARS} from '../src/vehicles/models.js';
+import {distance} from '../src/core/math.js';
+import {totalLength} from '../src/world/navigation.js';
 
 function verify(a,b,drive=false,spacing=.28) {
   const name=[drive?'car':'foot',a.id||'start',b.id].join(' / ');

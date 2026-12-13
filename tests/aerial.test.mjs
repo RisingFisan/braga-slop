@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {world as w} from './world.mjs';
-import {TILE,cellKey} from '../src/world.js';
-import {setupLandmarks} from '../src/landmarks.js';
-import {Aerial,coverageIndex,coverageTexture} from '../src/aerial.js';
-import {Skyline} from '../src/skyline.js';
+import {TILE,cellKey} from '../src/world/spatial.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {Aerial,coverageIndex,coverageTexture} from '../src/city/aerial.js';
+import {Skyline} from '../src/city/skyline.js';
 
 w.flightSites=setupLandmarks(w);
 

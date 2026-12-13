@@ -1,22 +1,21 @@
 // The same footprints, colliders and pedestrian network as the playable city.
 // Run by businesses.py after packing the OSM data, with one JSON job on stdin.
 import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import {World} from '../src/world.js';
-import {setupLandmarks} from '../src/landmarks.js';
-import {clamp,dist2,frame,inside,nearest,dSegment2} from '../src/math.js';
-import {Router} from '../src/navigation.js';
-import {PAVEMENT,PATH,BIKE,PRECINCT,CARPARK,SQUARE,ASPHALT,CONCRETE,SETTS,CHANNEL,KERB} from '../src/paving.js';
+import {readSnapshot} from './snapshot.mjs';
+import {World} from '../src/world/world.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {clamp,dist2,frame,inside,nearest,dSegment2} from '../src/core/math.js';
+import {Router} from '../src/world/navigation.js';
+import {PAVEMENT,PATH,BIKE,PRECINCT,CARPARK,SQUARE,ASPHALT,CONCRETE,SETTS,CHANNEL,KERB} from '../src/world/paving.js';
 
 const {entries,doors}=JSON.parse(readFileSync(0,'utf8'));
-const city=JSON.parse(gunzipSync(readFileSync('assets/city.json.gz')));
-const h=new Int16Array(Uint8Array.from(readFileSync('assets/elevation.bin')).buffer);
+const {city,elevation}=readSnapshot();
 // A previous directory may have registered its own kiosk colliders.
 // Supplementary roofs are fitted *around* existing shops by infill.py.
 // They must not become storefronts themselves when rebuilding the directory.
 delete city.businesses;
 if(city.infill?.count)city.buildings.length-=city.infill.count;
-const world=new World(city,h);
+const world=new World(city,elevation);
 setupLandmarks(world);
 const index=new Map(world.allBuildings.map((b,index)=>[b,index]));
 const router=new Router(world);

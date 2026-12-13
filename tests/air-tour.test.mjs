@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,places,place} from './world.mjs';
-import {heading,angDif,distance} from '../src/math.js';
-import {HELICOPTER as spec} from '../src/helicopter.js';
-import {AIRFIELD,HELIPAD,canExitFlight,moveHelicopter,setFlight} from '../src/flight.js';
-import {Jobs,profile} from '../src/jobs.js';
-import {restartPoint} from '../src/tours.js';
+import {heading,angDif,distance} from '../src/core/math.js';
+import {HELICOPTER as spec} from '../src/vehicles/models.js';
+import {AIRFIELD,HELIPAD,canExitFlight,moveHelicopter,setFlight} from '../src/vehicles/flight.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile} from '../src/progress/profile.js';
+import {restartPoint} from '../src/jobs/tours.js';
 
 function tour(){
   const data=profile(null);

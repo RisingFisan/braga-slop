@@ -1,20 +1,19 @@
 // Called by services.py. Resolve the visit and refuelling points using the
 // very same collision world, surveyed paving, bridges and roads as the game.
 import {readFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
-import {World} from '../src/world.js';
-import {setupLandmarks} from '../src/landmarks.js';
-import {Router} from '../src/navigation.js';
-import {MODELS} from '../src/vehicles.js';
-import {fits} from '../src/drive.js';
-import {clamp,dist2,dSegment2,frame,inside,nearest} from '../src/math.js';
-import {PAVEMENT,PATH,PRECINCT,CARPARK,SQUARE,ASPHALT,CONCRETE,SETTS,CHANNEL,BIKE,KERB} from '../src/paving.js';
+import {readSnapshot} from './snapshot.mjs';
+import {World} from '../src/world/world.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {Router} from '../src/world/navigation.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {fits} from '../src/vehicles/placement.js';
+import {clamp,dist2,dSegment2,frame,inside,nearest} from '../src/core/math.js';
+import {PAVEMENT,PATH,PRECINCT,CARPARK,SQUARE,ASPHALT,CONCRETE,SETTS,CHANNEL,BIKE,KERB} from '../src/world/paving.js';
 
 const {entries,doors}=JSON.parse(readFileSync(process.argv[2]||0,'utf8'));
-const city=JSON.parse(gunzipSync(readFileSync('assets/city.json.gz')));
-const h=new Int16Array(Uint8Array.from(readFileSync('assets/elevation.bin')).buffer);
+const {city,elevation}=readSnapshot();
 delete city.services;
-const w=new World(city,h);
+const w=new World(city,elevation);
 setupLandmarks(w);
 const index=new Map(w.allBuildings.map((b,i)=>[b,i]));
 const trace=process.env.SERVICE_INSPECT?new RegExp(process.env.SERVICE_INSPECT,'i'):null;

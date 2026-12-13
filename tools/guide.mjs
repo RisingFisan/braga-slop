@@ -1,7 +1,7 @@
-import {contracts} from '../src/jobs.js';
+import {contracts} from '../src/jobs/contracts.js';
 
 // The guide is generated from the same records the game searches. Keep the
-// wording here so tests/package.mjs and the release cannot drift apart.
+// wording here so the docs check and the release cannot drift apart.
 export function guide(places,world){
   const sites=places.slice().sort((a,b)=>a.category.localeCompare(b.category,'en')||a.name.localeCompare(b.name,'pt'));
   return [

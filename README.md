@@ -82,7 +82,9 @@ See [map, image references and software credits](THIRD_PARTY_NOTICES.md), [graph
 
 ## Source and verification
 
-Install a recent Node.js with npm, then run `npm ci` and `npm run ci`. `npm run build` regenerates `index.html`; `npm run package` writes the release zip. The browser and route checks are listed in `package.json`.
+Use Node.js 22 or newer and run `npm ci`. `npm run build` regenerates `index.html`; `npm run package` writes the release zip.
+
+Run `npm run ci` for the full check. `npm run validate` checks the packed map and job data. `npm run verify` runs Z3 proofs for wallet arithmetic and spatial keys, then checks the job state machine. See the [development guide](DEVELOPMENT.md) for the source layout, proof boundaries and browser tests.
 
 The included `assets/` snapshot is enough to build and test the game. Python is only needed to replace map data; the scripts and their dependency order are in `tools/`. Work on a copy, and check the site references and tests before replacing a release.
 

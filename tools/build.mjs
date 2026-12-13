@@ -12,7 +12,7 @@ const fonts=[
   font('Barlow Condensed',900,'@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2','italic'),
 ].join('\n');
 
-export async function compile({minify=true,out='index.html'}={}){
+export async function compile({minify=true,out='index.html',check=false}={}){
   const {outputFiles}=await build({
     entryPoints:['src/main.js'],format:'iife',bundle:true,target:'es2021',
     write:false,legalComments:'inline',minify,charset:'utf8',
@@ -26,12 +26,17 @@ export async function compile({minify=true,out='index.html'}={}){
     .replace('CITY_DATA',()=>readFileSync('assets/city.json.gz').toString('base64'))
     .replace('TERRAIN_DATA',()=>gzipSync(readFileSync('assets/elevation.bin'),{level:8}).toString('base64'))
     .replace('/*BUNDLE*/',()=>outputFiles[0].text.replaceAll('</script','<\\/script'));
-  writeFileSync(out,result);
-  console.log('Built '+out+' · '+(Buffer.byteLength(result)/1048576).toFixed(2)+' MiB');
+  if(check){
+    if(!readFileSync(out).equals(Buffer.from(result)))throw Error(`${out} is out of date. Run npm run build.`);
+    console.log('Verified '+out);
+  }else{
+    writeFileSync(out,result);
+    console.log('Built '+out+' · '+(Buffer.byteLength(result)/1048576).toFixed(2)+' MiB');
+  }
   return result;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  await compile();
+  await compile({check:process.argv.includes('--check')});
   if(process.argv.includes('--watch')){
     let timer;
     watch('src',{recursive:true},()=>{clearTimeout(timer);timer=setTimeout(()=>compile().catch(console.error),100)});

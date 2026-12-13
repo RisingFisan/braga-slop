@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {CARS,MODELS,PROFILES,Vehicle} from '../src/vehicles.js';
-import {carCockpit} from '../src/cockpit.js';
-import {updateMirrors} from '../src/cockpitMirror.js';
+import {CARS,MODELS} from '../src/vehicles/models.js';
+import {PROFILES,Vehicle} from '../src/vehicles/vehicles.js';
+import {carCockpit} from '../src/vehicles/cockpit/cockpit.js';
+import {updateMirrors} from '../src/vehicles/cockpit/cockpitMirror.js';
 
 const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
 const road={floor:()=>12,infra:{spawn:()=>null}};

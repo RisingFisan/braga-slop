@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,router,obstruction} from './world.mjs';
-import {setupLandmarks} from '../src/landmarks.js';
-import {HOME,HOME_CAR,fits,findParking} from '../src/drive.js';
-import {CARS,MODELS} from '../src/vehicles.js';
-import {distance,dSegment2,frame} from '../src/math.js';
-import {totalLength} from '../src/navigation.js';
+import {setupLandmarks} from '../src/landmarks/landmarks.js';
+import {HOME,HOME_CAR} from '../src/game/drive.js';
+import {fits,findParking} from '../src/vehicles/placement.js';
+import {CARS,MODELS} from '../src/vehicles/models.js';
+import {distance,dSegment2,frame} from '../src/core/math.js';
+import {totalLength} from '../src/world/navigation.js';
 
 setupLandmarks(w);
 const directory=w.businesses;

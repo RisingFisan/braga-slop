@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world,places,place} from './world.mjs';
-import {Gazetteer} from '../src/gazetteer.js';
-import {contracts,profile} from '../src/jobs.js';
-import {Language} from '../src/language.js';
-import {siteNotes,jobNotes} from '../src/portuguese.js';
+import {Gazetteer} from '../src/ui/gazetteer.js';
+import {contracts} from '../src/jobs/contracts.js';
+import {profile} from '../src/progress/profile.js';
+import {Language} from '../src/ui/language.js';
+import {siteNotes,jobNotes} from '../src/ui/portuguese.js';
 const jobs=contracts(places,world),data=profile(null);
 const lang=new Language(data,places,jobs),dir=new Gazetteer(world,places,lang);
 test('all site descriptions, job dialogue, goals and actions have European Portuguese text',()=>{

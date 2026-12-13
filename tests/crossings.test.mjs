@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,router,simulatedCar} from './world.mjs';
-import {distance,mix,heading,clamp,angDif} from '../src/math.js';
-import {ceilingHeight} from '../src/tunnelfit.js';
-import {moveCar} from '../src/drive.js';
+import {distance,mix,heading,clamp,angDif} from '../src/core/math.js';
+import {ceilingHeight} from '../src/world/infrastructure/tunnelfit.js';
+import {moveCar} from '../src/game/drive.js';
 import * as T from 'three';
-import {crossingTile} from '../src/crossings.js';
-import {MODELS} from '../src/vehicles.js';
+import {crossingTile} from '../src/scenery/crossings.js';
+import {MODELS} from '../src/vehicles/models.js';
 
 const byOsm=id=>w.infra.byOsm.get(id);
 test('each road and walking crossing has a continuous, traversable centre line',()=>{
@@ -111,7 +111,7 @@ function testDrive(osm,model,reverse=false){
   assert.ok(distance(car,end)<1.76,'Stopped at '+car.x+', '+car.z+' at vertex '+index+' of '+pts.length);
   assert.ok(levels.has(road.id),'crossed via the mapped road');
   if(road.branch)assert.ok(levels.has(main.id),'merged onto the main line');
-  assert.ok(Math.abs(car.y-w.height(car.x,car.z))<.32,'rejoined the surface');
+  assert.ok(Math.abs(car.y-w.floor(car.x,car.z,null))<.32,'rejoined the surface');
 }
 
 for(let [id,name] of [
@@ -352,4 +352,31 @@ test('portal headwall fascias at Mercure and João Paulo II seal cleanly up to t
     }
   }
   assert.ok(checked>=6,'expected >=6 checked portals, got '+checked);
+});
+
+test('Hospital de Braga perimeter roads stay level and north viaducts meet the roof deck cleanly',()=>{
+  for(const id of [2060,2061,6996,1792,20481,9125,4069,3960]){
+    const p=w.roads[id].p;
+    for(let i=2;i<p.length;i+=2){
+      const x0=p[i-2],z0=p[i-1],x1=p[i],z1=p[i+1],len=Math.hypot(x1-x0,z1-z0);
+      const n=Math.max(1,Math.ceil(len/2));
+      for(let k=0;k<n;k++){
+        const h0=w.height(mix(x0,x1,k/n),mix(z0,z1,k/n));
+        const h1=w.height(mix(x0,x1,(k+1)/n),mix(z0,z1,(k+1)/n));
+        assert.ok(Math.abs(h1-h0)/(len/n)<.25,'steep hospital road '+id);
+      }
+    }
+  }
+  assert.ok(w.height(2054.6,-2084.8)<65,'west garage entrance stays at ground level');
+  assert.equal(w.floor(2092.6,-2057.1,null),w.hospitalDeck);
+  assert.equal(w.paving.typeAt(2092.6,-2057.1),-1);
+  const ramp=byOsm(144904083),exit=byOsm(144904078);
+  assert.ok(Math.abs(ramp.points.at(-1).h-w.hospitalDeck)<.15);
+  assert.ok(Math.abs(exit.points[0].h-w.hospitalDeck)<.15);
+  assert.ok(Math.max(...exit.points.map(q=>q.h))<85,'no vertical hump on exit viaduct');
+  for(const q of [ramp,exit]){
+    const lo=q===exit?2:2,hi=q===exit?15:q.length-2;
+    const span=q.points.filter(p=>p.s>lo&&p.s<hi);
+    assert.ok(span.length&&span.every(p=>p.h-w.height(p.x,p.z)>5.4),'viaduct clearance on '+q.osm);
+  }
 });

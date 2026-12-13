@@ -1,10 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world,places,place,simulatedCar} from './world.mjs';
-import {Jobs,profile,save,SAVE_KEY} from '../src/jobs.js';
-import {Album,ALBUM_KEY} from '../src/album.js';
-import {MODELS} from '../src/vehicles.js';
-import {heading} from '../src/math.js';
+import {Jobs} from '../src/jobs/jobs.js';
+import {profile,save,SAVE_KEY} from '../src/progress/profile.js';
+import {CASH_LIMIT,credit,spend} from '../src/progress/balance.js';
+import {Album,ALBUM_KEY} from '../src/progress/album.js';
+import {MODELS} from '../src/vehicles/models.js';
+import {heading} from '../src/core/math.js';
 
 class MemoryStore {
   values=new Map();
@@ -129,6 +131,49 @@ test('profile restores a partial job, car and options, with safe fallback when s
   assert.equal(profile(store).active,'courier');
   const denied={getItem(){throw Error()},setItem(){throw Error()}};
   assert.equal(profile(denied,true).low,true);assert.equal(save(s,denied),false);
+});
+test('an unavailable job or invalid stage cannot strand a restored player on a locked trip',()=>{
+  for(const [active,stage,expected] of [['old-trip',1,null],['lap',2,'lap'],['match',-1,'match']]){
+    const store=new MemoryStore();
+    save({...profile(),active,stage,elapsed:12,lapDistance:50,done:{lap:'x',match:1},best:{lap:-1}},store);
+    const data=profile(store),jobs=new Jobs(world,places,data,{});
+    assert.deepEqual([data.active,data.stage,data.elapsed,data.lapDistance,jobs.locked],[expected,0,0,0,false]);
+    assert.deepEqual(data.done,{match:1});
+    assert.deepEqual(data.best,{});
+  }
+});
+test('invalid payments have no effect and the receipt reflects the actual credit',()=>{
+  const data={cash:20};
+  for(const n of [NaN,Infinity,-2,1.25,'4',Number.MAX_SAFE_INTEGER+1]){
+    assert.equal(credit(data,n),0);
+    assert.equal(spend(data,n),false);
+    assert.equal(data.cash,20);
+  }
+  assert.equal(spend(data,21),false);
+  assert.ok(spend(data,20));
+  assert.equal(data.cash,0);
+  assert.ok(spend(data,0));
+  assert.equal(credit(data,Number.MAX_SAFE_INTEGER),CASH_LIMIT);
+  assert.equal(data.cash,CASH_LIMIT);
+});
+test('a timed replay at the wallet cap records only the paid bonus and saves atomically',()=>{
+  const {jobs,data,events}=fixture();
+  jobs.start('sprint');
+  data.done.sprint=1;
+  data.cash=CASH_LIMIT-135;
+  data.stage=jobs.active.steps.length-1;
+  data.elapsed=jobs.active.par;
+  const store=new MemoryStore();
+  let receipt;
+  events.finish=(job,pay,time,bonus)=>{
+    receipt={pay,time,bonus};
+    save(data,store);
+  };
+  jobs.advance();
+  const restored=profile(store);
+  assert.deepEqual(receipt,{pay:135,time:480,bonus:3});
+  assert.deepEqual([restored.active,restored.stage,restored.done.sprint,restored.best.sprint],[null,0,2,480]);
+  assert.equal(restored.cash,CASH_LIMIT);
 });
 test('postcard storage is separate and bounded, even with no persistent space',()=>{
   const store=new MemoryStore(),album=new Album(store);

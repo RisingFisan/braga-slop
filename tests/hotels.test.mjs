@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {Hotel,HotelPlan} from '../src/hotels.js';
-import {clamp,distance,rng,TAU} from '../src/math.js';
+import {Hotel,HotelPlan} from '../src/interiors/hotels/hotels.js';
+import {clamp,distance,rng,TAU} from '../src/core/math.js';
 
 const locations=[
   ['n7010497154','Vila Galé Collection Braga'],

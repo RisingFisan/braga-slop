@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {world as w,places,place} from './world.mjs';
-import {heading,angDif,clamp,distance} from '../src/math.js';
-import {HELICOPTER as spec} from '../src/helicopter.js';
-import {AIRFIELD,HELIPAD,FLIGHT_CEILING,canExitFlight,flightCamera,flightSurface,findLanding,moveHelicopter,setFlight} from '../src/flight.js';
-import {PRADO,deckY} from '../src/prado.js';
+import {heading,angDif,clamp,distance} from '../src/core/math.js';
+import {HELICOPTER as spec} from '../src/vehicles/models.js';
+import {AIRFIELD,HELIPAD,FLIGHT_CEILING,canExitFlight,flightCamera,flightSurface,findLanding,moveHelicopter,setFlight} from '../src/vehicles/flight.js';
+import {PRADO,deckY} from '../src/world/sites/prado.js';
 
 const at=(p=AIRFIELD,y)=>setFlight({spec,occupied:true},w,p.x,p.z,p.a,y);
 function fly(c,seconds,input={},fps=60){
