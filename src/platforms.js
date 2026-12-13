@@ -91,6 +91,12 @@ export function stepOnVehicle(d,groundY,feet,previous,wasAir){
   const landing=d.vy<=0&&(feet<=y+.004||followSlope||onGround);
   if(landing){
     if(d.vy<-3.5)d.events.land?.(stand);
+    // The foot controller works in the vehicle's frame while standing on
+    // it, so remove the platform speed the jump inherited on touchdown.
+    if(stand&&wasAir){
+      const ride=stand.speed||0;
+      d.vx-=Math.sin(stand.a)*ride;d.vz+=Math.cos(stand.a)*ride;
+    }
     d.jump=0;d.vy=0;d.support=stand;
     d.contact=stand?{...localXZ(stand,p.x,p.z),a:stand.a}:null;
   }else{

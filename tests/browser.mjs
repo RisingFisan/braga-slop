@@ -273,8 +273,15 @@ async function touch(){
   const pad=await p.locator('#pad').boundingBox();
   const session=await p.context().newCDPSession(p);
   const touch=async (type,touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
-  await touch('touchStart',[{x:pad.x+pad.width*.5,y:pad.y+pad.height*.23}]);
-  await wait(()=>debugGame.driver.walked>.85);await touch('touchEnd',[]);
+  const walked=await p.evaluate(()=>debugGame.driver.walked);
+  const jumpBtn=await p.locator('#touchBtns [data-action="jump"]').boundingBox();
+  await touch('touchStart',[{x:pad.x+pad.width*.5,y:pad.y+pad.height*.23,id:1}]);
+  await p.waitForFunction(walked=>debugGame.driver.walked>walked+.85,walked);
+  // A second finger on Jump must work while the movement pad is held.
+  await touch('touchStart',[{x:pad.x+pad.width*.5,y:pad.y+pad.height*.23,id:1},{x:jumpBtn.x+jumpBtn.width/2,y:jumpBtn.y+jumpBtn.height/2,id:2}]);
+  await wait(()=>debugGame.driver.jump>.2);
+  await touch('touchEnd',[{x:jumpBtn.x+jumpBtn.width/2,y:jumpBtn.y+jumpBtn.height/2,id:2}]);
+  await touch('touchEnd',[]);
   await p.setViewportSize({width:852,height:393});await tap('.radar');
   const m=await p.locator('#bigMap').boundingBox(),x=m.x+m.width/2,y=m.y+m.height/2;
   const zoom=await p.evaluate(()=>debugGame.hud.map.zoom);

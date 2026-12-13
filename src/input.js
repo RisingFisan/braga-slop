@@ -6,6 +6,7 @@ const bindings = {
 export class Input {
   constructor(game){
     this.game=game;this.keys=new Set();this.bufferJump=false;
+    this.taps=new WeakSet();
     this.touch=matchMedia('(pointer:coarse)').matches;
     this.joy={x:0,z:0};this.drag=null;this.pad=null;
     this.locked=false;this.relock=false;this.lookUntil=0;
@@ -59,6 +60,16 @@ export class Input {
       if(e.pointerType==='touch'&&!this.touch){this.touch=true;document.body.classList.add('touch')}
       game.audio.unlock();
       if(game.hud.screen)return;
+      // While a thumb holds the movement pad, the browser treats a second
+      // finger as a gesture and suppresses the synthetic click that action
+      // buttons normally wait for. Fire the touch HUD action on the press.
+      const tap=e.target.closest?.('#touchBtns [data-action]');
+      if(tap){
+        this.taps.add(tap);
+        e.preventDefault();
+        game.command(tap.dataset.action);
+        return;
+      }
       const btn=e.target.closest('[data-hold]');
       if(btn){
         btn.setPointerCapture(e.pointerId);
@@ -94,6 +105,12 @@ export class Input {
       if(btn)this.keys.delete(btn.dataset.hold);
     };
     addEventListener('pointerup',up);addEventListener('pointercancel',up);
+    // Swallow the compatibility click for a touch-HUD action already fired on
+    // pointerdown, so toggles such as the camera do not run twice.
+    addEventListener('click',e=>{
+      const tap=e.target.closest?.('#touchBtns [data-action]');
+      if(tap&&this.taps.delete(tap)){e.preventDefault();e.stopPropagation()}
+    },true);
     game.canvas.oncontextmenu=e=>e.preventDefault();
     game.canvas.addEventListener('wheel',e=>{
       if(game.hud.screen)return;

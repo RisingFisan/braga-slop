@@ -50,6 +50,34 @@ test('a moving vehicle carries the rider in the local frame as it turns',()=>{
   }
   car.speed=3;step(.1,{jump:true,turn:1});assert.ok(!d.support&&d.vy>0);
 });
+test('a jump from a moving roof keeps the vehicle velocity',()=>{
+  const {d,car,step}=setup(2);
+  step(.63,{turn:1,jump:true});step(.56);
+  assert.ok(d.support===car,'failed to board the roof');
+  d.external=[car];d.car={root:{visible:false}};
+  car.speed=7;
+  const dt=1/60;
+  const tick=input=>{
+    d.foot(dt,input,d.yaw);
+    car.x+=Math.sin(car.a)*car.speed*dt;
+    car.z-=Math.cos(car.a)*car.speed*dt;
+    car.y=w.floor(car.x,car.z);
+    carryRider(d);
+  };
+  tick({});
+  const start=localXZ(car,d.p.x,d.p.z);
+  tick({jump:true});
+  let airborne=false,drift=0;
+  for(let i=0;i<60;i++){
+    tick({});
+    const q=localXZ(car,d.p.x,d.p.z);
+    drift=Math.max(drift,Math.hypot(q.u-start.u,q.s-start.s));
+    if(d.support!==car)airborne=true;
+  }
+  assert.ok(airborne,'the rider never left the roof');
+  assert.ok(drift<.2,'the rider drifted '+drift.toFixed(3)+' m off the moving roof');
+  assert.equal(d.support,car,'the rider did not land back on the moving roof');
+});
 test('roofs and bonnets use the rendered profiles at arbitrary headings',()=>{
   for(let i=0;i<CARS.length;i++){
     let {car}=setup(i);

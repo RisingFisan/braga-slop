@@ -361,17 +361,26 @@ export class Driver {
       this.pitch=damp(this.pitch,facingUp?.115:-.397,5.9,dt);
     }
     const air=this.jump>.01||this.vy!==0;
-    const rate=guided!==null?35:air?5.7:speed>0?13.5:18;
-    this.vx=damp(this.vx,Math.sin(a)*speed,rate,dt);
-    this.vz=damp(this.vz,-Math.cos(a)*speed,rate,dt);
+    // A jump carries the speed it left the ground with. In particular a
+    // moving roof must not brake the arc when the stick is released.
+    if(air&&speed<.1){
+      // coast
+    }else{
+      const rate=guided!==null?35:air?2.65:speed>0?13.5:18;
+      // In the air the input steers relative to the platform's speed, so a
+      // jump from a moving roof keeps pace with it while still allowing a
+      // deliberate step in any direction.
+      const baseX=air?this.airVx||0:0,baseZ=air?this.airVz||0:0;
+      this.vx=damp(this.vx,baseX+Math.sin(a)*speed,rate,dt);
+      this.vz=damp(this.vz,baseZ-Math.cos(a)*speed,rate,dt);
+    }
     if(speed>.1)p.a=angDamp(p.a,a,15.8,dt);
     if(input.jump&&!air&&!this.swimming){
       this.vy=jumpVelocity(this,a,speed);
-      if(this.support){
-        const rideSpeed=this.support.speed||0;
-        this.vx+=rideSpeed*Math.sin(this.support.a);
-        this.vz-=rideSpeed*Math.cos(this.support.a);
-      }
+      const ride=this.support?this.support.speed||0:0;
+      this.airVx=this.support?Math.sin(this.support.a)*ride:0;
+      this.airVz=this.support?-Math.cos(this.support.a)*ride:0;
+      this.vx+=this.airVx;this.vz+=this.airVz;
       this.events.jump?.();
     }
     const previous=p.y+this.jump,feet=previous+dt*(this.vy-.5*GRAVITY*dt);
