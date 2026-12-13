@@ -12,7 +12,7 @@ setupLandmarks(w);
 storefronts(w);
 for(const [name,fronts,lanes] of [
   ['Rua Cidade do Porto',[163831952,1257535466,588762218,588762221,158910704],61],
-  ['Rua Irmãos Sousa',[179320994,179321098,179321099,179321129],5]
+  ['Rua Irmãos Sousa',[179320994,179321098,179321099,179321129,179321130,179321421,179456596],5]
 ]){
   const roads=w.roads.filter(r=>r.name===name);
   test(name+' retains its lane layout, usable centrelines and bespoke buildings at every detail level',()=>{
@@ -86,6 +86,41 @@ test('both Ferreiros tracks have continuous grades and headroom under the road b
       assert.ok(high-p.h>4.25,'clearance '+(high-p.h)+' at '+p.s);
     }
     assert.ok(crossings>10);
+  }
+});
+
+test('Rua Francisco Mendes and surrounding Lamaçães blocks build cleanly across all detail levels without infill overlaps',()=>{
+  const ids=[178539763,179321419,179321422,179321428,179321536,179321425,
+    178313003,178313016,155131342,1585093945,178539410,178539411,178539412,178539765];
+  for(const id of ids){
+    const h=w.byId.get(id);
+    assert.ok(h&&h.block&&h.exteriorModel&&!h.special,'missing block '+id);
+    for(let level=0;level<4;level++){
+      const b=new Batch();
+      h.exteriorModel(b,w,h,level,false,false,house);
+      assert.ok(b.index.length>0&&b.index.length%3===0,id+' detail '+level);
+      assert.ok(b.index.every(v=>Number.isInteger(v)&&v>=0&&v<b.tex.length));
+      for(const a of [b.p,b.n,b.c,b.uv,b.tex])assert.ok(a.every(Number.isFinite));
+    }
+  }
+  for(const name of ['Rua Francisco Mendes','Rua Doutor Egídio Guimarães','Rua Luís Manuel da Silva','Rua Engenheiro Villalobos','Praceta Sebastião Alba']){
+    const roads=w.roads.filter(r=>r.name===name);
+    assert.ok(roads.length>0,name);
+    for(const r of roads){
+      const p=r.p;
+      for(let i=2;i<p.length;i+=2){
+        const n=Math.ceil(Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1])/.4);
+        for(let j=0;j<=n;j++){
+          const x=mix(p[i-2],p[i],j/n),z=mix(p[i-1],p[i+1],j/n);
+          assert.ok(!w.blocked(x,z,.8),name+' blocked on '+r.index+' at '+x+', '+z);
+        }
+      }
+    }
+  }
+  // Ensure overlapping infill slivers along Rua Francisco Mendes & neighbours stay suppressed.
+  for(const [x,z] of [[1914.80,653.30],[1961.40,753.25],[2002.50,589.25],[2062.50,658.05],[2067.70,613.25],[2118.40,635.95]]){
+    const h=w.allBuildings.find(q=>!q.id&&Math.abs(q.x-x)<.1&&Math.abs(q.z-z)<.1);
+    assert.ok(h&&h.special&&h.height===0,'unsuppressed sliver at '+x+','+z);
   }
 });
 

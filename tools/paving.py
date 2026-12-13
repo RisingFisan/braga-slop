@@ -325,6 +325,11 @@ def contours(data,edges):
             # railings/shopfronts. Respect separately mapped lawns and gardens.
             apron=5.1 if wide_avenue else 3.28 if core or kind<3 else 2.45
             if name in ('Avenida 31 de Janeiro','Avenida da Liberdade','Avenida Central'):apron=6.17
+            elif name in ('Rua Irmãos Sousa','Rua Doutor Egídio Guimarães','Rua Francisco Mendes',
+                          'Rua Luís Manuel da Silva','Rua Engenheiro Villalobos','Praceta Sebastião Alba'):
+                # Fill from the kerb and parking bays to the apartment storefronts
+                # and entrances; mapped lawns and gardens still clip APRON.
+                apron=9.2
             for side,w in [(-1,left),(1,right)]:
                 if w>0:add(APRON,line.buffer(side*(radius+apron),quad_segs=2,single_sided=True))
         if left==right and left>0:

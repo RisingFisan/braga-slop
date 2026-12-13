@@ -1,5 +1,7 @@
 import {drawGlyph,glyphColor,placeGlyph,vehicleGlyph,targetGlyph} from './mapicons.js';
 import {dist2,clamp,distance,metres,TAU,mix,mod,inside} from '../core/math.js';
+import {GARAGE,inCentre,X,Z,A,walks,ramp,id as minhoId,columns,bays,walkTop} from '../world/sites/minhocenter.js';
+import {fixtures,units,counters} from '../world/sites/minhoRetail.js';
 
 const gold='#ffc84b',green='#88e2c6',ink='#101a21';
 const types=['#62717a','#367897','#305c4b','#416851','#4f6551','#344049','#475461','#457863','#558a63','#4e92a5'];
@@ -18,7 +20,31 @@ function fillPoly(g,obj,color) {
 function stroke(g,p,color,width) {
   g.beginPath();poly(g,p);g.strokeStyle=color;g.lineWidth=width;g.stroke();
 }
-function drawMap(g,w,x,z,W,H,zoom,radar=false){
+function minhoPlan(g,lower){
+  g.save();g.translate(X,Z);g.rotate(A);
+  if(lower){
+    g.fillStyle='#283641';g.fillRect(-23,1,163,117);
+    g.fillStyle='#394c59';
+    for(const {u,v} of bays)g.fillRect(u-2.36,v-1.21,4.72,2.42);
+    g.fillStyle='#798992';
+    for(const [u,v] of columns)g.fillRect(u-.63,v-.63,1.26,1.26);
+    g.fillStyle='#aac3be';g.fillRect(-26,15,4,18);
+  }else{
+    for(const q of units){
+      g.save();g.translate(q.u,q.v);g.rotate(q.a);
+      g.fillStyle='#283740';g.fillRect(-q.w/2,-q.d,q.w,q.d);
+      g.fillStyle='#52727a';g.fillRect(-q.w/2+.24,-q.d+.24,q.w-.48,q.d-.5);g.restore();
+    }
+    g.fillStyle='#334753';
+    for(const f of fixtures)if(f.v< -51||f.kind==='planter')g.fillRect(f.u-f.w/2,f.v-f.d/2,f.w,f.d);
+    for(const q of counters)circle(g,q.u,q.v,1.4,gold);
+  }
+  g.fillStyle=green;
+  for(const u of walks)g.fillRect(u-1.9,walkTop,3.8,1-walkTop);
+  g.fillStyle='#4296b8';g.fillRect(ramp.u-ramp.half,ramp.top,ramp.half*2,ramp.end-ramp.top);
+  g.restore();
+}
+function drawMap(g,w,x,z,W,H,zoom,radar=false,lower=false){
   const u=W/(2*zoom),v=H/(2*zoom);
   const local=zoom>.49||!!w.boundary;
   g.fillStyle='#28373e';g.fillRect(0,0,W,H);
@@ -68,6 +94,7 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false){
       stroke(g,r.p,c,Math.max(px/zoom,r.width*(type>6?.82:.855)));
     }
   }
+  if(w.minho&&zoom>1.3&&(lower||buildings.some(b=>b.id===minhoId)))minhoPlan(g,lower);
   if(!radar){
     g.strokeStyle='#c7d7e6a3';g.setLineDash([8/zoom,5/zoom]);g.lineWidth=1.6/zoom;
     if(w.boundary){g.beginPath();poly(g,w.boundary);g.closePath();g.stroke()}
@@ -205,12 +232,13 @@ export class Radar{
     if(!force&&now<this.next)return;
     this.next=now+.044;
     const p=driver.position,yaw=this.north?0:driver.yaw;
+    const lower=p.level===GARAGE;
     const zoom=driver.flying||driver.driving&&p.spec?.flight?
-      (p.agl>135?.155:p.agl>38?.239:.412):driver.driving?(p.spec?.bike?.81:.58):1.04;
+      (p.agl>135?.155:p.agl>38?.239:.412):lower?(driver.driving?.93:1.55):inCentre(this.w,p.x,p.z)?2.33:driver.driving?(p.spec?.bike?.81:.58):1.04;
     const scale=3,dim=this.texture.width;
-    if(!this.center||this.center.zoom!==zoom||distance(p,this.center)*zoom>31){
-      this.center={x:p.x,z:p.z,zoom};
-      drawMap(this.texture.getContext('2d'),this.w,p.x,p.z,dim,dim,zoom*scale,true);
+    if(!this.center||this.center.zoom!==zoom||this.center.lower!==lower||distance(p,this.center)*zoom>31){
+      this.center={x:p.x,z:p.z,zoom,lower};
+      drawMap(this.texture.getContext('2d'),this.w,p.x,p.z,dim,dim,zoom*scale,true,lower);
     }
     const g=this.ctx;
     g.setTransform(2,0,0,2,0,0);
@@ -392,7 +420,7 @@ export class StreetMap{
       can.width=Math.round(W*px);can.height=Math.round(H*px);
     }
     const g=this.g;g.setTransform(px,0,0,px,0,0);
-    drawMap(g,this.w,this.x,this.z,W,H,this.zoom);
+    drawMap(g,this.w,this.x,this.z,W,H,this.zoom,false,this.local&&this.driver.position.level===GARAGE);
     if(this.local)routeShape(g,this.nav.route,p=>this.project(p),this.zoom);
     if(this.focus?.sections){
       g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();

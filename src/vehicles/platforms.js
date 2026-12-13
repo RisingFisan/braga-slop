@@ -112,7 +112,7 @@ export function carryRider(d){
   const co=Math.cos(v.a),si=Math.sin(v.a);
   const x=v.x+q.u*co-q.s*si,z=v.z+q.u*si+q.s*co;
   const h=top(v,q.u,q.s);
-  if(dist2(x,z,d.p.x,d.p.z)>9||d.w.blocked(x,z,.304,h-v.y)){
+  if(dist2(x,z,d.p.x,d.p.z)>9||d.w.blocked(x,z,.304,h-v.y,true,v.level)){
     d.contact=null;d.support=null;d.vy=-.01;return;
   }
   const twist=angDif(q.a,v.a);

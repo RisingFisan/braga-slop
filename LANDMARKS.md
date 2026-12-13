@@ -93,7 +93,7 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Santuário do Sameiro | Sanctuary | A dome and twin towers crown the ridge south of Bom Jesus. The long forecourt faces Braga. |
 | Braga Parque | Shopping | The west entrance faces Avenida Padre Júlio Fragata. A pedestrian bridge spans the ring road just north of these doors. |
 | BragaShopping | Shopping | Find the recessed galleries and tall hanging sign on Avenida Central. The Pingo Doce entrance faces Rua de Santo André. |
-| Minho Center | Shopping | The curved shopfront between two covered entrances looks over the car park on Avenida Robert Smith. |
+| Minho Center | Shopping | Walk through either covered entrance to the food court and Continente. The lower car park opens onto Avenida Robert Smith, with two pairs of inclined walkways up to the shops. |
 | Nova Arcada | Shopping | The main entrance faces the open car park. Look for the curved steel walls, coloured panels and the IKEA wing. |
 | Circuito Vasco Sameiro | Sport | Braga’s motor racing circuit runs counterclockwise around the runway at Palmeira. Start a flying lap from the Jobs menu. |
 | Complexo Desportivo da Rodovia | Sport | The climbing tower and skate park stand beside the river. The municipal pools and tennis courts are west of the road bridge. |

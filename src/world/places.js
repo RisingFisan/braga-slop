@@ -85,7 +85,7 @@ const records=[
   ['setejoao','Colégio João Paulo II · Sete Fontes','Education',1566.05,-2125.31,1582.5,-2141.1,'The second campus opened in 2019 on the hill near the Sete Fontes waterworks.'],
   ['conservatorio','Conservatório de Música Calouste Gulbenkian','Education',1297.31,-259.78,1280.37,-275.81,'Braga’s music school has a raised hall with a colourful ceramic panel above the lawn.'],
   ['nova','Nova Arcada','Shopping',-476.1,-3291.43,-424.2,-3237.17,'The main entrance faces the open car park. Look for the curved steel walls, coloured panels and the IKEA wing.'],
-  ['minho','Minho Center','Shopping',1933.484,991.069,1967.929,992.972,'The curved shopfront between two covered entrances looks over the car park on Avenida Robert Smith.'],
+  ['minho','Minho Center','Shopping',1933.484,991.069,1967.929,992.972,'Walk through either covered entrance to the food court and Continente. The lower car park opens onto Avenida Robert Smith, with two pairs of inclined walkways up to the shops.'],
   ['bragashopping','BragaShopping','Shopping',242,-190.32,234.65,-206.45,'Find the recessed galleries and tall hanging sign on Avenida Central. The Pingo Doce entrance faces Rua de Santo André.'],
   ['bragaparque','Braga Parque','Shopping',1498.79,-800.09,1518.78,-803.7,'The west entrance faces Avenida Padre Júlio Fragata. A pedestrian bridge spans the ring road just north of these doors.'],
   ['hospital','Hospital de Braga','City',2084.04,-1949.26,2115.75,-1933.52,'Braga’s public hospital is at Sete Fontes, São Victor. This is the main entrance to the Ágora, between the outpatient and technical wings.'],

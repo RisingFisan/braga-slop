@@ -1,5 +1,6 @@
 import {factoryBay} from './factoryParking.js';
 import {frame,dist2} from '../core/math.js';
+import {bays,deckBays,xy,A,nearMinho,local,GARAGE} from '../world/sites/minhocenter.js';
 
 // Layouts share coordinates with the surface markings and the parked cars.
 // Spaces are large enough for a van, including the end clearance.
@@ -27,6 +28,22 @@ for(let [[x,z,a],u,v,n] of lots){
   }
 }
 export function parkingBay(w,p,v,cars){
+  if(w.minho&&nearMinho(p.x,p.z)&&v.spec.len<=4.85){
+    const [u,z]=local(p.x,p.z);
+    if(u>=-70&&u<185&&z>=-42&&z<160){
+      const lower=p.level===GARAGE||u< -23||v.r()<.36;
+      const level=lower?GARAGE:null,spaces=lower?bays:deckBays;
+      const first=Math.floor(v.r()*spaces.length);
+      for(let j=0;j<spaces.length;j++){
+        const q=spaces[(first+j*37)%spaces.length];
+        const [x,z]=xy(q.u,q.v),d=dist2(p.x,p.z,x,z);
+        if(d<9**2||d>115**2||!lower&&w.paving.typeAt(x,z)!==8)continue;
+        if(cars.some(c=>c!==v&&c.root.visible&&(c.level===GARAGE)===lower&&dist2(x,z,c.x,c.z)<3**2))continue;
+        if([-1.46,0,1.46].some(t=>w.blocked(...xy(q.u+t,q.v),1.04,0,true,level)))continue;
+        return {x,z,level,a:A+q.hand*Math.PI/2};
+      }
+    }
+  }
   // Permute the rows deterministically. Keep the centre path and the
   // entrances free. All the cars in the bays are usable by the player.
   if(w.streetParking){

@@ -14,7 +14,8 @@ export function delivery(from,to){
     intro:'Go inside and collect the order at the counter. Deliver it on foot. Other restaurants, cafés and shops have their own orders.',
     finish:'The customer has their order.',
     steps:[
-      {place:from,point:from,name:from.name,kind:'counter',goal:'Collect the order inside',action:'Go inside',radius:4.03},
+      {place:from,point:from,name:from.name,kind:'counter',goal:'Collect the order inside',
+        action:from.inWorld?'Collect order':'Go inside',radius:from.inWorld?2:4.03},
       {place:to,point:to,name:to.name,kind:'deliver',goal:'Take the order to the customer',action:'Deliver',radius:4.7}
     ]
   };

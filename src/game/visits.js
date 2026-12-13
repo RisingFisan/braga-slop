@@ -2,7 +2,8 @@ import {Gym} from '../interiors/gyms.js';
 import {Hotel} from '../interiors/hotels/hotels.js';
 import {Activities} from './activities.js';
 import {Interior} from '../interiors/interiors.js';
-import {cityDirectory,approach} from '../world/food.js';
+import {design} from '../interiors/interiorLayout.js';
+import {cityDirectory,approach,atOrderScreen} from '../world/food.js';
 import {delivery} from '../jobs/contracts.js';
 import {basePay} from '../jobs/rewards.js';
 import {spend} from '../progress/balance.js';
@@ -61,6 +62,10 @@ export class Visits{
     if(!this.active){
       const v=this.near;
       if(!v)return null;
+      if(v.inWorld){
+        const label=this.atKiosk?'Order at kiosk':this.collecting?'Collect order':v.kind==='supermarket'?'Check out':'Order food';
+        return l.text(label)+' · '+v.name;
+      }
       if(this.food.doors.get(v.door).length>1&&this.preferred!==v.id)return 'Choose a shop';
       return l.text('Enter')+' · '+v.name;
     }
@@ -70,8 +75,10 @@ export class Visits{
     if(this.atDoor)return 'Exit to street';
     return null;
   }
-  get atCounter(){return this.active&&distance(this.room.counter,this.player)<1.53}
+  get orderStop(){return this.stop||(this.near?.inWorld?this.near:null)}
+  get atCounter(){return this.active?distance(this.room.counter,this.player)<1.53:!!this.near?.inWorld&&!this.atKiosk}
   get atKiosk(){
+    if(!this.active)return atOrderScreen(this.near,this.g.driver.p);
     // Screens face the entrance (+z). Allow approaching from either side.
     return this.room?.kiosks?.some(k=>this.player.z>=k.z&&distance(k,this.player)<1.53)??false;
   }
@@ -79,7 +86,7 @@ export class Visits{
     return this.room.kiosks.length&&!this.collecting?'Order at a kiosk near the entrance or at the counter.':
       'Follow the gold dot on the minimap to the counter.';
   }
-  get collecting(){const job=this.g.jobs;return job.step?.kind==='counter'&&job.step.point.id===this.stop?.id}
+  get collecting(){const job=this.g.jobs;return job.step?.kind==='counter'&&job.step.point.id===this.orderStop?.id}
   get atDoor(){return this.active&&distance(this.room.exit,this.player)<1.25}
   tryDoor(){
     this.updateDoor(true);
@@ -100,19 +107,20 @@ export class Visits{
     g.hud.lang.apply(el);
   }
   counter(){
-    const g=this.g,el=g.hud.el.counterPane,s=this.stop;
-    const kiosk=this.atKiosk,{base,accent,ink}=this.room.style;
+    const g=this.g,el=g.hud.el.counterPane,s=this.orderStop;
+    const style=this.room?.style??design(s);
+    const kiosk=this.atKiosk,{base,accent,ink}=style;
     for(const [key,color] of Object.entries({brand:base,accent,lettering:ink})){
       el.style.setProperty('--'+key,'#'+color.toString(16).padStart(6,'0'));
     }
     const free=g.data.refreshments%6===0;
-    this.items=menuItems(this.room);
+    this.items=menuItems({style});
     const list=this.items.map(({dish,name,cost,duration},i)=>{
       const available=free||cost<=g.data.cash;
       return '<button class="dish" '+(available?'':'disabled')+' data-action="buy-'+i+'">'+
         '<img src="'+dishImage(dish)+'" alt="" draggable="false"><b>'+esc(name)+'</b>'+
         '<small>'+icon('run',16)+'<span>Sprint 15% faster for</span> '+asTime(duration)+'</small>'+
-        '<span class="dishPrice"><span>'+(available?(this.room.style.market?'Buy':'Order'):'Not enough cash')+'</span>'+
+        '<span class="dishPrice"><span>'+(available?(style.market?'Buy':'Order'):'Not enough cash')+'</span>'+
         '<strong>'+(free?'Free':money(cost))+'</strong></span></button>';
     }).join('');
     let work='';
@@ -130,7 +138,7 @@ export class Visits{
       '<b>'+icon(s.group,16)+(kiosk?'Self-service kiosk':esc(s.category))+'</b></header><h2 id="counterName">'+esc(s.name)+'</h2></div>'+
       (free?'<div class="onHouse">'+(g.data.refreshments?'On the house':'First item on the house')+'</div>':'')+
       '<div class="dishList">'+list+'</div>'+work+
-      '<footer><small>All items and prices are fictional.</small>'+button('leaveShop','Exit to street','leftTurn')+'</footer>'+
+      '<footer><small>All items and prices are fictional.</small>'+(s.inWorld?button('resume','Back','leftTurn'):button('leaveShop','Exit to street','leftTurn'))+'</footer>'+
       '<button class="closeOrder" data-action="resume" aria-label="Close menu">'+icon('close',22)+'</button></div>';
     g.hud.lang.apply(el);
   }
@@ -151,11 +159,11 @@ export class Visits{
       g.data.refreshments++;
       g.data.energy=Math.min(480,g.data.energy+item.duration);
       g.resume();g.audio.cue('step');
-      g.say(this.stop.group,item.name,g.hud.lang.text('Sprint boost')+' · '+asTime(g.data.energy));
+      g.say(this.orderStop.group,item.name,g.hud.lang.text('Sprint boost')+' · '+asTime(g.data.energy));
       return true;
     }
     if(cmd==='acceptOrder'&&this.atCounter){
-      if(this.customer&&g.jobs.order(this.stop,this.customer)){
+      if(this.customer&&g.jobs.order(this.orderStop,this.customer)){
         g.resume();this.leave();
       }
       return true;
@@ -166,6 +174,14 @@ export class Visits{
   enter(stop,stored=null){
     if(!stop||stop.kind==='fuel'||this.room||this.g.driver.driving)return;
     const g=this.g,d=g.driver;
+    if(stop.inWorld){
+      if(stored||approach(g.w,this.food,d,stop.id)!==stop)return;
+      this.near=stop;
+      this.seen.add(stop.source);g.data.venues=Array.from(this.seen);
+      if(this.atCounter&&this.collecting){g.jobs.pin=null;g.jobs.advance()}
+      else g.open('counter');
+      return;
+    }
     this.stop=stop;
     this.outside={yaw:d.yaw,pitch:d.pitch,mode:d.mode,zoom:d.zoom};
     this.near=null;this.preferred=null;

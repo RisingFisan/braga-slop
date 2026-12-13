@@ -128,18 +128,64 @@ function antenna(b,x,y,z){
   b.beam([x-.44,y+1.701,z],[x+.57,y+1.701,z],.027,.023,slate);
   for(let j=0;j<5;j++)b.box(x-.332+j*.17,y+1.717,z,.017,.016,.594-j*.068,slate);
 }
-const pv={1354968100:[0],340340880:[0],1354968105:[2],1354968114:[2],
+const pv={1354968100:[0],1354968105:[2],1354968114:[2],
   1354968116:[0,1],1354968112:[4],1354968101:[1],1354968111:[1],1354968104:[0]};
+
+function brickPanelRoof(b,W,D,H,q){
+  const col=0xc66945,soffit=0xe8e1cf,rise=1.92;
+  const overF=q>1?.14:.68,overS=q>1?.10:.54;
+  const x0=-W*.5-overS,x1=W*.5+overS,w=x1-x0;
+  const zF=overF,zB=-D-overS,d=zF-zB;
+  const rF=zF-w*.5,rB=zB+w*.5;
+  const FL=[x0,H,zF],FR=[x1,H,zF],BR=[x1,H,zB],BL=[x0,H,zB];
+  const RF=[0,H+rise,rF],RB=[0,H+rise,rB];
+  // 4-sided equal-slope hipped tile roof with front-to-back ridge
+  b.tri(FL,FR,RF,col,S.roof,[0,0,w*.5,0,w*.25,w*.25]);
+  b.tri(BR,BL,RB,col,S.roof,[0,0,w*.5,0,w*.25,w*.25]);
+  b.face(FR,BR,RB,RF,col,S.roof,[0,0,d*.5,0,(d-w*.5)*.5,w*.25,w*.25,w*.25]);
+  b.face(BL,FL,RF,RB,col,S.roof,[0,0,d*.5,0,(d-w*.5)*.5,w*.25,w*.25,w*.25]);
+  // Crisp cream overhanging eaves soffit & perimeter gutters
+  b.box(0,H-.058,(zF+zB)*.5,w,.115,d,soffit);
+  if(q<2){
+    for(const z of [zF,zB])b.box(0,H-.11,z+(z>0?.06:-.06),w+.08,.07,.09,0xd5d2c8);
+    for(const x of [x0,x1])b.box(x+(x>0?.06:-.06),H-.11,(zF+zB)*.5,.09,.07,d+.08,0xd5d2c8);
+    const ridge=tint(col,.86);
+    b.beam(RF,RB,.14,.15,ridge);
+    for(const [A,B] of [[FL,RF],[FR,RF],[BL,RB],[BR,RB]])b.beam(A,B,.11,.12,ridge);
+    // Chimney on the NE/rear ridge side
+    const cx=-.85,cz=rB-.35,cy=H+rise;
+    b.box(cx,cy-.05,cz,.52,1.25,.58,0xede4d0,S.stucco);
+    b.box(cx,cy+.48,cz,.64,.10,.70,slate);
+    b.box(cx,cy+.62,cz,.74,.13,.80,col);
+  }
+  // SW (+x) slope photovoltaic array (2x3 panels)
+  const ySW=x=>H+rise*(x1-x)/x1+.12;
+  const swA=[3.65,ySW(3.65),-5.45],swB=[3.65,ySW(3.65),-9.15],swC=[.85,ySW(.85),-9.15],swD=[.85,ySW(.85),-5.45];
+  b.face(swA,swB,swC,swD,white,S.solar,[0,0,3,0,3,2,0,2]);
+  if(!q){
+    b.beam(swA,swD,.045,.045,metal);b.beam(swB,swC,.045,.045,metal);
+    // Solar thermal collector + cylindrical white tank near front SW ridge
+    const tA=[2.05,ySW(2.05),-4.30],tB=[2.05,ySW(2.05),-5.10],tC=[.68,ySW(.68),-5.10],tD=[.68,ySW(.68),-4.30];
+    b.face(tA,tB,tC,tD,0x33475c,S.solar,[0,0,1,0,1,1,0,1]);
+    b.beam([.52,ySW(.52)+.22,-4.38],[.52,ySW(.52)+.22,-5.02],.36,.36,white);
+  }
+  // SE (-z) rear slope photovoltaic array (2x4 panels)
+  const ySE=z=>H+rise*(z-zB)/(rB-zB)+.12;
+  const seA=[1.75,ySE(-13.7),-13.7],seB=[-1.75,ySE(-13.7),-13.7],seC=[-1.75,ySE(-11.4),-11.4],seD=[1.75,ySE(-11.4),-11.4];
+  b.face(seA,seB,seC,seD,white,S.solar,[0,0,4,0,4,2,0,2]);
+  if(!q){b.beam(seA,seD,.045,.045,metal);b.beam(seB,seC,.045,.045,metal);}
+}
 
 // The ridge follows each private dwelling. End houses keep the masonry in
 // the gable, and a stepped party wall closes every change in roof height.
 export function roofUnit(b,h,i,q,paint,seed){
   const {lot:W,D,H,style,count}=h.sun;
+  if(style==='brickpanel'){brickPanelRoof(b,W,D,H,q);return;}
   const flat=!h.roof,shed=style==='shed';
-  const ends=style==='cream'||style==='villa'||style==='white'||style==='shell'||style==='corredoura';
+  const ends=style==='cream'||style==='villa'||style==='white'||style==='shell'||style==='corredoura'||style==='brickpanel';
   const col=style==='brick'?tint(0xba6346,.8+i*.026):tint(0xca6e4a,.872+.029*(seed%6));
   const over=q>1?.086:.292;
-  const back=-D-over,front=style==='brick'?1.457:over;
+  const back=-D-over,front=style==='brick'?1.457:style==='brickpanel'?.694:over;
   const d=front-back,w=W+.041;
   const rise=flat?0:clamp(D*.12,.481,1.866);
   const x0=-w*.5,x1=w*.5,mid=-D*.5;

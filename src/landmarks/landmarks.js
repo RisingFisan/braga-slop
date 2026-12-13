@@ -135,8 +135,8 @@ import {registerShopping} from './shopping.js';
 
 export function setupLandmarks(w){
   const sites=[];
-  function site(x,z,r,fn){
-    sites.push({x,z,r,fn});
+  function site(x,z,r,fn,indoor=false){
+    sites.push({x,z,r,fn,indoor});
   }
   function remove(...ids) {
     const set=new Set(ids);

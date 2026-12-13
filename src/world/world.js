@@ -11,7 +11,8 @@ import {liberdadeDeck} from './sites/liberdadeBridge.js';
 import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
-import {minhoCollisions} from './sites/minhocenter.js';
+import {minhoCollisions,nearMinho,minhoGrade,minhoFloor,id as minhoId,GARAGE} from './sites/minhocenter.js';
+import {withMinhoTenants} from './sites/minhoRetail.js';
 import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
 import {MUNICIPAL,MAIO,fieldXY,localField} from './sites/pitches.js';
@@ -58,7 +59,7 @@ export class World{
     this.elevation=elevation;
     for(let i=0;i<elevation.length;i++)if(i%769)elevation[i]+=elevation[i-1];
     this.names=data.names;
-    this.businesses=data.businesses||[];
+    this.businesses=withMinhoTenants(data.businesses||[]);
     this.services=data.services||[];
     const canopies=new Set(this.services.flatMap(s=>s.coverIndices||[]));
     const survey=data.streetscape||{};
@@ -152,7 +153,7 @@ export class World{
         b.special=true;b.roof=false;b.height=0;b.canopy=true;
       }
       else if(id===418994277){b.special=true;this.hospitalPad=b}
-      else if(minhoCanopy)b.special=true;
+      else if(minhoCanopy||id===minhoId)b.special=true;
       else if(plazaIds.has(id)||id===11244034&&b.size>22)b.special=true;
       else if(base){
         b.parts=base.map(poly=>poly.map(unpackRing));
@@ -358,6 +359,7 @@ export class World{
       y=mix(y,Math.min(y,bed),cut*(1-smoothstep(4.49,6.34,offset)));
     }
     if(x>-328&&x<-275&&z>495&&z<558)y=radicalGround(x,z,y);
+    if(nearMinho(x,z))return minhoGrade(x,z,y);
     return inclineHeight(x,z,y);
   }
   onHospitalDeck(x,z){
@@ -366,6 +368,10 @@ export class World{
   }
   // Standing height follows the switchback flights rather than the hillside.
   floor(x,z,level){
+    if(this.minho&&nearMinho(x,z)){
+      const y=minhoFloor(this,x,z,level);
+      if(y!==undefined)return y;
+    }
     const deck=liberdadeDeck(x,z);
     if(deck&&(level==null||this.infra?.routes[level]?.liberdadeDeck))return this.height(x,z)+deck.delta;
     if(this.infra&&level!==null){
@@ -387,6 +393,7 @@ export class World{
   // Highest low solid whose footprint contains the point. The foot controller
   // uses this to stand and walk on walls, planters, low roofs and similar.
   walkTop(x,z,level=null,max=2.5){
+    if(level===GARAGE)return null;
     let best=null;
     const base=this.floor(x,z,level),limit=Math.round(max*100);
     for(const c of this.tops?this.tops.query(x,z,.34):[]){
@@ -517,9 +524,10 @@ export class World{
   /** Resolve a circle against the nearest edge of each solid, including holes. */
   pushOut(p,r,altitude=0,early=false,withObjects=true,skip=null){
     let hits=0;
+    const indexes=p.level===GARAGE&&this.minho?[this.minho]:withObjects?[this.colliders,this.objects]:[this.colliders];
     for(let iter=0;iter<3;iter++){
       let moved=false;
-      for(const index of withObjects?[this.colliders,this.objects]:[this.colliders]){
+      for(const index of indexes){
         for(let c of index.query(p.x,p.z,r+.03)){
           if(c.active===false||c.height<altitude||c===skip)continue;
           let best=Infinity,dx=0,dz=0;
@@ -545,11 +553,12 @@ export class World{
     }
     return hits;
   }
-  blocked(x,z,r=.32,y=0,withObjects=true){return !!this.pushOut({x,z},r,y,true,withObjects)}
+  blocked(x,z,r=.32,y=0,withObjects=true,level=null){return !!this.pushOut({x,z,level},r,y,true,withObjects)}
   // Clip the chase camera before walls. Short samples avoid numerical issues at corners.
-  clearance(x,z,X,Z,alt) {
+  clearance(x,z,X,Z,alt,level=null) {
     const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.21));
-    let cols=this.colliders.query((x+X)/2,(z+Z)/2,Math.abs(X-x)*.5+.22,Math.abs(Z-z)*.5+.22);
+    const index=level===GARAGE&&this.minho?this.minho:this.colliders;
+    let cols=index.query((x+X)/2,(z+Z)/2,Math.abs(X-x)*.5+.22,Math.abs(Z-z)*.5+.22);
     for(let i=1;i<=n;i++){
       const t=i/n,px=mix(x,X,t),pz=mix(z,Z,t);
       for(let c of cols){

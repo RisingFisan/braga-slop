@@ -12,6 +12,8 @@ import {disposeVehicle} from '../game/drive.js';
 import {oriented,otherEnd} from '../world/navigation.js';
 import {mix,clamp,smoothstep,rng,dist2,distance,angDif,angDamp,damp,approach,heading,choose,hash} from '../core/math.js';
 import {onSteps} from '../world/sites/hills.js';
+import {A,xy,nearMinho,local} from '../world/sites/minhocenter.js';
+import {counters,diners,passages} from '../world/sites/minhoRetail.js';
 
 const trafficColors=[0xf1eddf,0x243b52,0x8e3540,0x1a7281,0x494e58,0xb7c0c6,0xdfb865,0x4168a7,0xa9aea2,0x6a735d,0x353942,0xf0f0ef];
 const carRoad=r=>!r.track&&r.kind<=4&&r.style!==2&&r.width>2.91;
@@ -62,6 +64,26 @@ function nextLeg(obj,edge,from,walker){
 function nearAny(list,x,z,d,omit=null){
   return list.some(v=>v!==omit&&v.root.visible&&dist2(x,z,v.x,v.z)<d*d&&(!omit||Math.abs(omit.y-v.y)<2.57));
 }
+// A small pedestrian-only loop in the two galleries. It reuses the crowd
+// pool, avoidance and path following without creating roads on the roof.
+function galleryWalks(){
+  const edges=[],road={kind:8,width:2.6};
+  const line=v=>passages.map(u=>{
+    const [x,z]=xy(u,v);
+    return {x,z,edges:[]};
+  });
+  const connect=(a,b)=>{
+    const edge={a,b,road,dir:heading(b.x-a.x,b.z-a.z)};
+    a.edges.push(edge);b.edges.push(edge);edges.push(edge);
+  };
+  const front=line(-16.9),back=line(-44.1);
+  for(let i=0;i<front.length;i++){
+    connect(front[i],back[i]);
+    if(i){connect(front[i-1],front[i]);connect(back[i-1],back[i])}
+  }
+  return edges;
+}
+const mallWalks=galleryWalks();
 
 // Ambient agents reuse a small local pool and join the same street graph
 // used by the route planner. Distant agents are recycled beyond the player.
@@ -131,7 +153,7 @@ export class Traffic{
     ];
     for(let i=0;i<poses.length&&i<this.people.length;i++){
       let [x,z,a,speed]=poses[i],p=this.people[i];
-      Object.assign(p,{x,z,a,speed,cruise:speed,stuck:0,bias:.862,idle:0,stationary:!speed,seen:0});
+      Object.assign(p,{x,z,a,speed,cruise:speed,stuck:0,bias:.862,idle:0,stationary:!speed,dining:false,seen:0});
       let near=this.w.nearestRoad(x,z,{minKind:6,maxKind:6,limit:8});
       if(!near)continue;
       let s=near.segment;
@@ -185,7 +207,7 @@ export class Traffic{
     if(v.parked){
       const space=parkingBay(w,p,v,[this.driver.car,...this.cars]);
       if(space&&(initial||distance(p,space)>41.5)){
-        v.set(space.x,space.z,space.a,w);v.root.visible=true;
+        v.set(space.x,space.z,space.a,w,space.level);v.root.visible=true;
         v.stuck=0;v.wait=0;v.passive=0;v.speed=0;
         return;
       }
@@ -224,7 +246,7 @@ export class Traffic{
       if(w.blocked(q.x,q.z,.423)||w.water(q.x,q.z)||w.infra.openCut(q.x,q.z))continue;
       if(nearAny(this.people,q.x,q.z,2.83)||nearAny(this.cars,q.x,q.z,3.8)||distance(q,this.driver.car)<3.14)continue;
       const speed=.872+r()*.74;
-      Object.assign(v,{...q,level:w.infra.spawn(q.x,q.z,road.passage),speed,cruise:speed,stuck:0,bias,idle:0,stationary:false,seen:0});
+      Object.assign(v,{...q,level:w.infra.spawn(q.x,q.z,road.passage),speed,cruise:speed,stuck:0,bias,idle:0,stationary:false,dining:false,seen:0});
       nextLeg(v,s,from,true);
       v.proxyY=w.floor(q.x,q.z,v.level)+.018;
       this.setFar(v,distance(q,this.game.camera.position)>this.proxyAt);
@@ -254,9 +276,27 @@ export class Traffic{
       const pool=initial&&closeDrive.length>4&&i<6?closeDrive:driving;
       this.spawnCar(v,pool,p,initial);
     }
+    const mall=this.w.minho&&nearMinho(p.x,p.z)&&distance(p,{x:2002,z:1017})<124;
     for(let j=0;j<this.countPeople;j++){
       const v=this.people[j];
+      if(mall&&j<counters.length+diners.length){
+        const dining=j>=counters.length,q=dining?diners[j-counters.length]:counters[j];
+        const a=A+q.a+(dining?0:Math.PI);
+        const [x,z]=dining?xy(q.u,q.v):xy(q.u+1.24*Math.sin(q.a)+(q.checkouts?1.26:0),q.v-1.24*Math.cos(q.a));
+        if(dist2(p.x,p.z,x,z)<(this.walkFar-4)**2){
+          if(!v.root.visible||!v.stationary&&distance(v,p)>32){
+            Object.assign(v,{x,z,a,stationary:true,dining,level:null,speed:0,proxyY:this.w.floor(x,z)+.02});
+            v.body.place(x,v.proxyY,z,a);v.root.visible=true;
+            if(dining)v.body.sit(0);
+          }
+          continue;
+        }
+      }
       if(v.root.visible)continue;
+      if(mall&&j%3!==0){
+        this.spawnPerson(v,mallWalks,p,initial||local(p.x,p.z)[1]>0);
+        if(v.root.visible)continue;
+      }
       this.spawnPerson(v,initial&&j<10&&closeWalk.length?closeWalk:walking,p,initial);
     }
   }
@@ -324,7 +364,8 @@ export class Traffic{
     if(struck.loss<1)v.speed*=struck.loss;
     const contact=sameFloor&&dist2(x,z,this.driver.car.x,this.driver.car.z)<4.782**2||nearPlayer&&dist2(x,z,p.x,p.z)<2.956**2;
     if(contact||nearAny(this.cars,x,z,3.91,v)||avoidSite(x,z,true)||
-       !(Math.abs(layer.delta)>1.05)&&(w.blocked(x,z,v.spec.w*.48)||w.blocked(x+Math.sin(a)*1.488,z-Math.cos(a)*1.488,.947)||w.water(x,z))){
+       !(Math.abs(layer.delta)>1.05)&&(w.blocked(x,z,v.spec.w*.48,0,true,layer.level)||
+         w.blocked(x+Math.sin(a)*1.488,z-Math.cos(a)*1.488,.947,0,true,layer.level)||w.water(x,z))){
       v.speed=0;braking=true;v.kx=v.kz=0;
     }else{
       v.steer=clamp(angDif(v.a,a)*3,-1,1);
@@ -346,7 +387,7 @@ export class Traffic{
     x=layer.x;z=layer.z;
     const struck=strikeProps(w,v,Math.hypot(speed,kx,kz),x,z,a);
     if(struck.loss<1)v.speed*=struck.loss;
-    if(w.blocked(x,z,v.spec.w*.48)||w.water(x,z)){
+    if(w.blocked(x,z,v.spec.w*.48,0,true,layer.level)||w.water(x,z)){
       v.speed=0;v.kx=v.kz=0;
     }else{
       v.x=x;v.z=z;v.a=a;v.level=layer.level;
@@ -438,7 +479,8 @@ export class Traffic{
       v.proxyY=w.floor(v.x,v.z,v.level)+.025;
     }else{
       v.body.place(v.x,w.floor(v.x,v.z,v.level)+.025,v.z,v.a);
-      v.body.pose(dt,v.speed);
+      if(v.dining)v.body.sit(dt);
+      else v.body.pose(dt,v.speed);
       if(v.stationary){
         const time=v.body.time;
         v.body.arms[1].elbow.rotation.x=.675+Math.sin(time*2.7)*.422;
@@ -458,7 +500,7 @@ export class Traffic{
     const cam=this.game.camera.position;
     for(let a of this.people)if(a.root.visible){
       const d=dist2(cam.x,cam.z,a.x,a.z);
-      this.setFar(a,a.far?d>(this.proxyAt+7)**2:d>this.proxyAt**2);
+      this.setFar(a,!a.dining&&(a.far?d>(this.proxyAt+7)**2:d>this.proxyAt**2));
       this.walk(a,p,dt,t);
     }
     if(!this.last||this.cooldown<=0||distance(p,this.last)>23)this.fill(p);

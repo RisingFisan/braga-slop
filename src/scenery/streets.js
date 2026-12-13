@@ -72,7 +72,7 @@ function soutoPavers(x,z,type){
 function localPaving(x,z){
   if(x>=-1632&&x< -1248&&z>=2304&&z<2784)return solPavers;
   if(x>1410&&x<2250&&z>-1000&&z< -520)return santaPavers;
-  if(x>1660&&x<1950&&z>500&&z<910)return irmaosPavers;
+  if(x>1660&&x<2150&&z>500&&z<910)return irmaosPavers;
   if(x>-160&&x<100&&z>-170&&z<0)return soutoPavers;
   if(x>120&&x<470&&z>-245&&z<-90)return centralPavers;
   if(x>560&&x<1020&&z>-240&&z<480)return avenuePavers;
@@ -82,8 +82,9 @@ function localPaving(x,z){
   return null;
 }
 function irmaosPavers(x,z){
-  if(x<1749||z<550||z>909)return null;
+  if(x<1749||x>2145||z<545||z>909)return null;
   if(z>834&&z<866&&x>1832&&x<1939)return oldStone;
+  if(x>1885&&x<2135&&z>550&&z<875)return lightTile;
   if(z>610&&Math.abs(x-(1785.5+.234*(z-621)))<14.2)return lightTile;
   return null;
 }

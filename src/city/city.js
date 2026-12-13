@@ -92,7 +92,7 @@ export class City {
       site.spray=spray(b.jets,this.materials);
       this.scene.add(site.spray);
     }
-    site.mesh=pack(b.mesh(this.materials.main));
+    site.mesh=pack(b.mesh(site.indoor?this.materials.indoor:this.materials.main));
     if(b.benches)site.mesh.userData.benches=b.benches;
     if(b.props)site.mesh.userData.props=b.props;
     if(b.props)this.registerProps(site.mesh,false);
@@ -120,14 +120,14 @@ export class City {
     }
     if(active)site.used=this.cycle;
     if(site.spray)site.spray.visible=active&&!this.low&&d<130;
-    mesh.castShadow=active&&d<(this.low||this.software?140:280);
+    mesh.castShadow=!site.indoor&&active&&d<(this.low||this.software?140:280);
   }
   landmarks(pending,elevation){
     const {view,compact}=this;
     for(const site of this.sites){
       if(site.empty)continue;
       let radius=site.r;
-      if(compact&&site.r<500)radius=Math.min(radius,elevation>58?410:site.r>=480?229:127);
+      if(compact&&!site.indoor&&site.r<500)radius=Math.min(radius,elevation>58?410:site.r>=480?229:127);
       const d=site.d=view.distance(site.x,site.z);
       const reach=view.reach(site.x,site.z,0,0,d);
       const active=site.active=d<radius+(site.active?18:0);

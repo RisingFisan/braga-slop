@@ -7,7 +7,7 @@ import {ivory,slate,zinc,metal,stone,sand,white,windowUnit,porthole,rail,
   entryDoor,garage,sconce,plant,flowers,roofUnit} from './solnascenteDetails.js';
 import {forecourt} from './solnascenteGardens.js';
 
-function doorstep(b,x,h,depth,width,q,c=stone){
+function doorstep(b,x,h,depth,width,q,c=stone,railSide=0){
   if(q>1)return;
   const n=Math.max(2,Math.round(h/.169)),rise=h/n;
   const run=Math.min(.281,(depth-.359)/n);
@@ -17,7 +17,9 @@ function doorstep(b,x,h,depth,width,q,c=stone){
       const y=h-i*rise;
       b.box(x,y-.074,.276+i*step,width,.17,.053+step,c,S.granite);
     }
-    const sign=x>0?1:-1;
+    // The 2024 elevation mounts the handrail against the stair tower, so
+    // house 33 asks for the inboard edge instead of the outboard default.
+    const sign=railSide||(x>0?1:-1);
     const u=x+sign*(width*.5-.028),end=.286+(n-1)*step;
     b.beam([u,h+.8,.262],[u,.8+rise,end],.037,.048,zinc);
     for(const [d,k] of [[.263,h],[end,rise]])b.box(u,k+.377,d,.041,.826,.041,metal);
@@ -160,6 +162,144 @@ function privateFront(b,p,seed,q,tone,d,side){
   }
 }
 
+// Rua do Sol Nascente 33. Warm cream render with a projecting terracotta-brick
+// stair tower breaking through the hipped eaves, a stacked-stone entry porch
+// with stairs up from the pedestrian gate, cantilevered frosted-glass balconies
+// on the left 2nd floor and right 1st floor, roller shutters over the openings,
+// and a recessed ground-floor garage. Built from the owner's 2024 elevation and
+// aerials plus the September 2025 Mapillary pass.
+function shutterWindow(b,x,y,z,w,h,close,q,sill=true,splitBottom=false){
+  const frame=0xf2efe6,shutter=0xcbc8be,dark=0x76736c;
+  if(q>1){
+    b.panel(x,y,z+.02,w,h,shutter,S.blind,w*.45,h*.55);
+    return;
+  }
+  b.panel(x,y,z+.012,w+.06,h+.05,dark);
+  b.panel(x,y,z+.026,w,h,frame);
+  const iw=w-.06,ih=h-.06;
+  b.panel(x,y,z+.04,iw,ih,splitBottom?0x728c9c:0x4b5c66,S.window);
+  if(splitBottom){
+    b.panel(x,y,z+.052,.055,ih,white);
+    b.panel(x,y-ih*.5+.04,z+.052,iw,.06,white);
+    for(const a of both)b.panel(x+a*(iw*.5-.035),y,z+.052,.055,ih,white);
+  }
+  if(close>0){
+    const sh=ih*close;
+    b.panel(x,y+(ih-sh)*.5,z+.062,iw-.01,sh,shutter,S.blind,w*.42,sh*.65);
+    b.panel(x,y+ih*.5-sh,z+.072,iw,.042,0xa2a098);
+  }
+  if(!q&&sill){
+    b.box(x,y-h*.5-.042,z+.062,w+.12,.068,.16,0xc8c2b6,S.granite);
+  }
+}
+
+function glassBalcony(b,x,y,z,W,D,panels,openSide,q){
+  const glass=0xbec8ca,post=0x8f9598,slab=0xc6c0b4,lip=0xa8a194;
+  // Cantilevered granite/concrete slab with subtle weathered lower edge
+  b.box(x,y-.13,D*.5,W,.26,D,slab,S.granite,1.6);
+  if(!q)b.box(x,y-.245,D-.015,W+.02,.045,.05,lip);
+  if(q>1)return;
+  const H=.96,gap=.07,gh=H-gap-.05,fz=z;
+  // Frosted glass front + side return (inset slightly behind stainless posts)
+  b.box(x,y+gap+gh*.5,fz-.018,W-.08,gh,.022,glass,S.glass);
+  b.box(x,y+H,fz,W+.03,.046,.052,post);
+  b.box(x,y+gap,fz,W-.04,.028,.036,post);
+  const n=q?2:panels;
+  for(let i=0;i<=n;i++){
+    const u=x-W*.5+.03+(W-.06)*i/n;
+    b.box(u,y+H*.5,fz,.042,H,.044,post);
+  }
+  if(openSide){
+    const sx=x+openSide*(W*.5-.025),sd=D-.06;
+    b.box(sx-openSide*.016,y+gap+gh*.5,sd*.5,.022,gh,sd,glass,S.glass);
+    b.box(sx,y+H,sd*.5,.050,.046,sd+.04,post);
+    b.box(sx,y+gap,sd*.5,.036,.028,sd,post);
+    if(!q)b.box(sx,y+H*.5,.06,.042,H,.044,post);
+  }
+}
+
+function brickPanelFront(b,p,seed,q,tone,d,side){
+  const W=p.lot,H=p.H,half=W*.5,s=side;
+  const body=0xede4d0,brick=0xb56e5c,coping=0xe4ded0,stacked=0xcfcac0;
+  const X=f=>s*(f*W-half);
+  const f1=2.24,f2=5.24;
+  // Center projecting terracotta-brick stair tower (f = 0.245..0.600)
+  const tL=.245,tR=.60,tW=(tR-tL)*W,tX=X((tL+tR)*.5),tD=.48;
+  const tBot=1.98,tTop=H+.84;
+  b.box(tX,(tBot+tTop)*.5,tD*.5,tW,tTop-tBot,tD,brick,S.brick,2.2);
+  b.box(tX,tTop+.028,tD*.5,tW+.05,.056,tD+.05,coping);
+
+  // Ground-floor recessed garage under right half of brick tower & right bay
+  const garX=X(.665),garW=Math.min(W*.44,3.98);
+  garage(b,garX,-.26,.02,garW,2.16,q,0x8c847c);
+  if(!q)b.box(garX,1.94,.04,garW+.24,.10,.14,coping);
+
+  // Right bay (f = 0.60..1.00): 1st-floor terrace + 2nd-floor twin-pane window
+  const rBayW=(.992-tR)*W,rBayX=X((tR+.992)*.5);
+  glassBalcony(b,rBayX,f1,.92,rBayW,.96,3,s,q);
+  shutterWindow(b,X(.748),f1+1.14,.02,2.56,2.24,.88,q,false,false);
+  shutterWindow(b,X(.724),f2+1.62,.02,1.64,1.38,.70,q,true,true);
+
+  // Left bay (f = 0.00..0.245): stacked-stone entry porch, stairs & 2nd-floor balcony
+  const lBayW=tL*W,lBayX=X(tL*.5),porchD=1.12;
+  // Stacked-stone cladding inside entry porch + left wing wall supporting 2nd-floor balcony
+  b.panel(lBayX,(1.90+4.94)*.5,.024,lBayW-.04,3.04,stacked,S.ashlar,lBayW*.75,4.2);
+  const wThick=.22,wX=X(0)+s*(wThick*.5);
+  b.box(wX,(4.96-.35)*.5,porchD*.5,wThick,5.31,porchD,stacked,S.ashlar,1.1);
+  // Sloped stacked-stone stair parapet descending from porch wall to left street pier
+  if(q<2){
+    const z0=porchD,z1=Math.max(porchD+.4,d-.06);
+    const yTop0=3.15,yTop1=1.52,yBot=-.30;
+    const xOut=X(0),xIn=X(0)+s*wThick;
+    b.face([xOut,yBot,z0],[xOut,yBot,z1],[xOut,yTop1,z1],[xOut,yTop0,z0],stacked,S.ashlar,[0,0,1.0,0,1.0,2.4,0,3.8]);
+    b.face([xIn,yBot,z1],[xIn,yBot,z0],[xIn,yTop0,z0],[xIn,yTop1,z1],stacked,S.ashlar,[0,0,1.0,0,1.0,3.8,0,2.4]);
+    b.face([xOut,yTop0,z0],[xOut,yTop1,z1],[xIn,yTop1,z1],[xIn,yTop0,z0],coping,S.granite);
+    b.face([xOut,yBot,z1],[xIn,yBot,z1],[xIn,yTop1,z1],[xOut,yTop1,z1],stacked,S.ashlar);
+  }
+  // Warm chestnut-brown front door on 1st-floor landing
+  const doorX=X(.152),doorW=1.02,doorH=2.18;
+  b.panel(doorX,f1+doorH*.5,.035,doorW+.11,doorH+.08,0xf2efe6);
+  b.panel(doorX,f1+doorH*.5,.052,doorW,doorH,0x66493c);
+  if(!q){
+    b.box(doorX+s*(doorW*.38),f1+1.04,.078,.028,.34,.045,zinc);
+    b.panel(doorX+s*(doorW*.38),f1+.82,.064,.04,.07,metal);
+  }
+  // Granite entry landing & steps rising from pedestrian gate to front door
+  const stairW=lBayW-wThick-.04,stairX=X(0)+s*(wThick+stairW*.5+.02);
+  const landD=.56,stepZ0=landD,stepZ1=Math.max(landD+.8,d-.14);
+  const botY=p.base(0,d)-p.datum[0]+.26;
+  b.box(stairX,(f1+botY)*.5-.15,landD*.5,stairW,f1-botY+.30,landD,0xd8d3c7,S.granite);
+  if(q<2){
+    const n=q?4:9,rise=(f1-botY)/n,run=(stepZ1-stepZ0)/n;
+    for(let i=0;i<n;i++){
+      const sz=stepZ0+(i+.5)*run;
+      const fillH=f1-i*rise-(botY-.35);
+      b.box(stairX,botY-.35+fillH*.5,sz,stairW,fillH,run+.02,0xd8d3c7,S.granite);
+    }
+    // Stainless-steel diagonal handrail hugging the brick stair tower
+    if(!q){
+      const rx=X(tL)-s*.07;
+      b.beam([rx,f1+.86,stepZ0+.06],[rx,botY+1.02,stepZ1-.08],.032,.038,zinc);
+      b.beam([rx,f1+.52,stepZ0+.06],[rx,botY+.68,stepZ1-.08],.020,.024,metal);
+      for(const [rz,ry] of [[stepZ0+.08,f1],[stepZ1-.10,botY+.18]]){
+        b.box(rx,ry+.43,rz,.032,.86,.032,metal);
+      }
+    }
+  }
+  // 2nd-floor left cantilevered balcony & tall shuttered door
+  glassBalcony(b,lBayX,f2,porchD-.05,lBayW+.02,porchD,2,-s,q);
+  shutterWindow(b,X(.168),f2+1.06,.02,1.28,2.08,.92,q,false,false);
+
+  // Corner rainwater downspouts
+  if(!q){
+    for(const [fx,fy] of [[.986,0],[.022,f2]]){
+      const dx=X(fx),dh=H-fy-.06;
+      b.cyl(dx,fy+dh*.5,.065,.038,.038,dh,body,6);
+      b.beam([dx,H-.16,.065],[dx,H-.05,.58],.045,.045,body);
+    }
+  }
+}
+
 function yellowVilla(b,p,q,seed,tone){
   const W=p.lot,H=p.H;
   b.box(0,H-.195,.565,W+.071,.178,1.367,ivory);
@@ -174,7 +314,7 @@ function yellowVilla(b,p,q,seed,tone){
   entryDoor(b,1.626,.292,.039,1.236,2.232,q,slate);
   doorstep(b,1.626,.292,3.444,1.432,q);
 }
-function endFace(b,p,q,seed,tone){
+function endFace(b,p,q,seed,tone,sideEnd=0){
   const {style,D,H}=p;
   const cube=style==='cube'||style==='glass'||style==='aqua';
   if(cube){
@@ -211,6 +351,26 @@ function endFace(b,p,q,seed,tone){
     windowUnit(b,D*.285,H-2.283,.034,1.004,1.131,seed+3,q);
     windowUnit(b,D*.081,H-.988,.039,.614,.592,seed,q);
     b.box(0,H-.096,.446,D+.26,.192,1.145,ivory);
+  }else if(style==='brickpanel'){
+    if(sideEnd>0){
+      // SW (right) side wall facing pergola & house 35: brick projecting bay near front,
+      // cream wall with 1st-floor side openings, upper windows, and AC condenser.
+      b.box(-D*.28,1.95,.31,2.25,4.25,.62,0xb56e5c,S.brick,2.2);
+      b.box(-D*.28,4.11,.32,2.33,.07,.68,0xc4bdb0,S.granite);
+      shutterWindow(b,D*.05,3.30,.02,1.65,1.85,.65,q,true,false);
+      shutterWindow(b,D*.26,3.30,.02,1.45,1.85,.50,q,true,false);
+      shutterWindow(b,D*.05,6.60,.02,1.10,1.05,.45,q,true,false);
+      shutterWindow(b,D*.28,6.60,.02,1.10,1.05,.55,q,true,false);
+      if(!q){
+        // Small wall-mounted AC condenser visible from SW approach
+        b.box(-D*.08,4.65,.22,.78,.54,.36,0xe2dfd7);
+        b.panel(-D*.08,4.65,.41,.36,.36,0x525658);
+      }
+    }else{
+      // NE (left) side wall facing uphill lot: clean cream render with two small high windows
+      shutterWindow(b,-D*.12,6.65,.02,.95,.90,.35,q,true,false);
+      shutterWindow(b,-D*.32,3.45,.02,1.05,1.15,.55,q,true,false);
+    }
   }else{
     for(const i of [-1,1]){
       windowUnit(b,i*D*.211,H*.72,.019,1.116,1.32,seed+i*3,q);
@@ -225,6 +385,17 @@ function endFace(b,p,q,seed,tone){
 
 function backs(b,p,q,seed){
   const W=p.lot,H=p.H,s=seed%2?1:-1;
+  if(p.style==='brickpanel'){
+    // Rear SE elevation: vertical terracotta-brick accent bay + shuttered windows & terrace
+    b.box(0,(H-.45)*.5,.14,2.35,H+.45,.28,0xb56e5c,S.brick,2.2);
+    shutterWindow(b,-W*.31,3.30,.02,1.75,1.95,.45,q,true,false);
+    shutterWindow(b,W*.31,3.34,.02,1.85,2.16,.40,q,false,false);
+    for(const a of both)shutterWindow(b,a*W*.31,6.55,.02,1.45,1.25,.55,q,true,false);
+    if(q<2){
+      glassBalcony(b,W*.31,2.24,.90,W*.36,.94,2,1,q);
+    }
+    return;
+  }
   for(let j=0;j<2;j++){
     const y=H-(j+1)*2.956;
     for(const a of both)windowUnit(b,a*W*.243,y+1.422,.022,W*.257,1.447,seed+3*a+j*2,q);
@@ -256,6 +427,17 @@ function distantFront(b,p,seed,q,tone,d,x){
       b.panel(m,lo+.942,z,R,.068,zinc);
     }
     b.panel(0,H-.112,z+.089,W,.257,white);
+    return;
+  }
+  if(p.style==='brickpanel'){
+    const tW=W*.355,tX=x*(.4225*W-W*.5);
+    b.panel(tX,(1.98+H+.84)*.5,.055,tW,H+.84-1.98,0xb56e5c,S.brick,tW/2.2);
+    if(q>2)return;
+    b.panel(x*(.665*W-W*.5),.82,.03,W*.44,2.10,0x867e76,S.blind);
+    b.panel(x*(.765*W-W*.5),3.36,.04,2.50,2.15,0xcbc8be,S.blind);
+    b.panel(x*(.735*W-W*.5),6.86,.04,1.64,1.35,0xcbc8be,S.blind);
+    b.panel(x*(.168*W-W*.5),6.30,.04,1.26,2.04,0xcbc8be,S.blind);
+    b.panel(x*(.152*W-W*.5),3.30,.04,1.02,2.10,0x5c4237);
     return;
   }
   const terrace=['terrace','oxide','white','ochre'].includes(p.style);
@@ -294,13 +476,14 @@ function row(b,h,q){
       if(q>1)distantFront(b,p,seed,q,tone,d,side);
       else if(brick)brickFront(b,p,seed,q,tone,d);
       else if(style==='corredoura')yellowVilla(b,p,q,seed,tone);
+      else if(style==='brickpanel')brickPanelFront(b,p,seed,q,tone,d,side);
       else if(['terrace','oxide','white','ochre'].includes(style))terraceFront(b,p,seed,q,tone,d,side);
       else privateFront(b,p,seed,q,tone,d,side);
       if(q>2)return;
       if(q<2)b.in(0,0,-D,Math.PI,()=>backs(b,p,q+1,seed));
-      if(i===0)b.in(-lot*.5,0,-D*.5,Math.PI*.5,()=>endFace(b,p,q,seed,tone));
-      if(i===p.count-1)b.in(lot*.5,0,-D*.5,-Math.PI*.5,()=>endFace(b,p,q,seed+24,tone));
-      if(q<2){
+      if(i===0)b.in(-lot*.5,0,-D*.5,Math.PI*.5,()=>endFace(b,p,q,seed,tone,-1));
+      if(i===p.count-1)b.in(lot*.5,0,-D*.5,-Math.PI*.5,()=>endFace(b,p,q,seed+24,tone,1));
+      if(q<2&&style!=='brickpanel'){
         b.box(lot*.5-.043,H*.435,.167,.077,H*1.118,.081,metal);
         if(!q)b.box(-lot*.4,H-.483,.092,.183,.638,.166,tint(tone,.963));
       }

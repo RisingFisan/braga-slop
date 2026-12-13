@@ -5,7 +5,7 @@ const halfTurn=Math.PI,quarter=halfTurn/2;
 
 // One shared plan controls architecture, movement, camera occlusion and the
 // map. The street is always behind the player when they cross the threshold.
-function design(s){
+export function design(s){
   const q=livery(s);
   // Units in a shopping centre can have identical entrance coordinates.
   let seed=q.seed;

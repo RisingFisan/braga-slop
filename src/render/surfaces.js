@@ -1719,6 +1719,7 @@ export function makeMaterials(software=false,maxAniso=16){
     if(software&&mat.map)mat.map.anisotropy=1;
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms);
+      if(mode==='indoor')shader.uniforms.outdoor={value:0};
       if(isMain||isFar)shader.uniforms.cellPhase={value:0};
       shader.vertexShader=vertexExtra+(hasLayer?'attribute float surface; varying vec3 vLayer; uniform float gameTime; uniform vec4 weather;\n':'')+
         shader.vertexShader.replace('#include <project_vertex>',[
@@ -1796,7 +1797,17 @@ export function makeMaterials(software=false,maxAniso=16){
             'material.f0 = matF0;',
             'material.clearcoat = matCoat;',
           ].join('\n'))
-          .replace('#include <lights_fragment_end>',isSlim?actorLightsEnd:envReflectAndNightSpec(isVehicle))
+          .replace('#include <lights_fragment_end>',mode==='indoor'?[
+            envReflectAndNightSpec(false),
+            // Moving tread joints on the inclined supermarket walkways.
+            'if(kind=='+S.ribbed+'.0){',
+            '  float seam=abs(fract((vLayer.y-gameTime)*2.0)-.5);',
+            '  diffuseColor.rgb *= mix(.28,1.,smoothstep(.017,.046,seam));',
+            '}',
+            // Diffuse bounce from the overhead fittings, even at night.
+            'reflectedLight.directDiffuse *= .13;',
+            'reflectedLight.indirectDiffuse = reflectedLight.indirectDiffuse * .25 + diffuseColor.rgb * vec3(.90,.86,.81) * (.95 + .19 * worldN.y + .075 * worldN.x) * matCav;'
+          ].join('\n'):isSlim?actorLightsEnd:envReflectAndNightSpec(isVehicle))
           .replace('#include <tonemapping_fragment>',[
             '#if defined(USE_FOG) && defined(FOG_EXP2)',
             'if(outdoor > 0.5){',
@@ -1811,10 +1822,11 @@ export function makeMaterials(software=false,maxAniso=16){
             '}',
           ].join('\n'));
     };
-    mat.customProgramCacheKey=()=>isActor?'actor-v9':isFoliage?'foliage-v9':isProp?'prop-v9':isFar?'far-v9':isLand?'land-v9':isVehicle?'vehicle-v9':'surface-v9';
+    mat.customProgramCacheKey=()=>mode==='indoor'?'indoor-v1':isActor?'actor-v9':isFoliage?'foliage-v9':isProp?'prop-v9':isFar?'far-v9':isLand?'land-v9':isVehicle?'vehicle-v9':'surface-v9';
     return mat;
   }
   const main=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,alphaToCoverage:!software}),'main');
+  const indoor=patch(main.clone(),'indoor');
   const mainInstanced=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide}),'prop');
   const foliage=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide,alphaToCoverage:!software}),'foliage');
   const farBase=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide}),'far');
@@ -1827,6 +1839,6 @@ export function makeMaterials(software=false,maxAniso=16){
   main._uniforms=uniforms;
   vehicle._uniforms=uniforms;
   const terrain=map=>patch(new T.MeshLambertMaterial({map}),'land');
-  return {main,vehicle,actor,terrain,uniforms,software,dummyCube};
+  return {main,indoor,vehicle,actor,terrain,uniforms,software,dummyCube};
 }
 

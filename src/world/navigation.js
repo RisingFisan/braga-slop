@@ -1,4 +1,6 @@
 import {MUNICIPAL,MAIO,localField} from './sites/pitches.js';
+import {GARAGE,entries,inCentre,local,onRamp,ramp,walks,walkTop,xy} from './sites/minhocenter.js';
+import {marketAisles,passages} from './sites/minhoRetail.js';
 import {dist2,nearest,clamp,dSegment2,mix,distance,angDif} from '../core/math.js';
 
 class Queue{
@@ -39,6 +41,11 @@ function pitchGate(p){
   }
   return null;
 }
+const mallPoint=(u,v,level=null)=>{
+  const [x,z]=xy(u,v);
+  return {x,z,level};
+};
+const closestAisle=(values,u)=>values.reduce((a,b)=>Math.abs(a-u)<Math.abs(b-u)?a:b);
 function heuristic(a,b) {return Math.hypot(a.x-b.x,a.z-b.z)}
 function span(p,node,altNode) {
   return Math.sqrt(dSegment2(p.x,p.z,node.x,node.z,altNode.x,altNode.z));
@@ -182,7 +189,69 @@ export class Router{
     path.push(initial.get(last));
     return path.reverse();
   }
+  // Split long indoor trips at open cross-aisles. A single local search
+  // from the back of the hypermarket can exhaust its budget among shelves.
+  mallWalk(a,b){
+    if(this.lineClear(a,b,.368,Infinity))return [a,b];
+    const [u,v]=local(a.x,a.z),[x,z]=local(b.x,b.z);
+    if(v>z)return this.mallWalk(b,a).reverse();
+    const path=[a];
+    if(v< -60&&z> -58){
+      const lane=closestAisle(marketAisles,u);
+      const cross=closestAisle([-127.6,-114,-94,-76,-58],v);
+      if(cross< -58)path.push(mallPoint(lane,cross));
+      path.push(mallPoint(lane,-58));
+    }
+    if(v< -41&&z> -41||v< -30.8&&z> -20.3&&Math.abs(u-x)>50){
+      const lane=closestAisle(passages,x);
+      const checkout=mallPoint(lane,-58);
+      if(v< -51&&distance(path.at(-1),checkout)>1)path.push(checkout);
+      if(v>=-51&&Math.abs(u-lane)>35)path.push(mallPoint(clamp(u,-12,134),-44.3));
+      path.push(mallPoint(lane,-44.3));
+    }
+    return this.unblock([...path,b],false);
+  }
+  // The street graph ends at the forecourt. Join it to the actual door
+  // axis and solve the rest on foot among the shop partitions and tables.
+  mallRoute(source,target,car){
+    const fromGarage=source.level===GARAGE;
+    const toGarage=target.level===GARAGE;
+    if(toGarage&&fromGarage)return this.unblock([source,target],car);
+    if(toGarage)return this.mallRoute(target,source,car).reverse();
+    const fromInside=!fromGarage&&inCentre(this.w,source.x,source.z);
+    const toInside=inCentre(this.w,target.x,target.z);
+    if(!fromInside&&!toInside&&!fromGarage)return;
+    if(fromGarage){
+      const [u,v]=local(source.x,source.z);
+      if(onRamp(u,v)){
+        const crest=mallPoint(u,ramp.top-1);
+        return [source,...this.route(crest,target,car)];
+      }
+      if(toInside||v<0){
+        const walk=closestAisle(walks,u),x=walk+(u<walk?-.94:.94);
+        const base=mallPoint(x,3,GARAGE),top=mallPoint(x,walkTop,GARAGE);
+        const start=mallPoint(x,walkTop-1.6);
+        const path=v<0?[source]:this.unblock([source,base],car);
+        return [...path,top,...this.route(start,target,false)];
+      }
+      const exit=mallPoint(-28,19);
+      const path=[source];
+      if(v>32&&u>16)path.push(mallPoint(15*Math.round(u/15),19,GARAGE));
+      path.push(mallPoint(-25,19,GARAGE));
+      return [...this.unblock(path,car),...this.route(exit,target,car)];
+    }
+    if(fromInside&&toInside)return this.mallWalk(source,target);
+    const outside=fromInside?target:source;
+    const [u,v]=entries[local(outside.x,outside.z)[0]<58?0:1];
+    const door=mallPoint(u,v+3.3),aisle=mallPoint(u,-16.9);
+    if(fromInside)return [...this.mallWalk(source,aisle),...this.route(door,target,false)];
+    return [...this.route(source,door,car),...this.mallWalk(aisle,target)];
+  }
   route(source,target,car=false){
+    if(this.w.minho){
+      const mall=this.mallRoute(source,target,car);
+      if(mall)return mall;
+    }
     if(!car){
       const a=pitchGate(source),b=pitchGate(target);
       if(a||b){
@@ -225,7 +294,8 @@ export class Router{
   unblock(path,drive){
     let out=[path[0]],i=1;
     const min=drive?1.12:.368;
-    const valid=q=>this.w.infra.separates(q.x,q.z,q.level)||!this.w.blocked(q.x,q.z,min)&&!this.w.water(q.x,q.z);
+    const level=path[0].level===GARAGE?GARAGE:null;
+    const valid=q=>this.w.infra.separates(q.x,q.z,q.level)||!this.w.blocked(q.x,q.z,min,0,true,level)&&!this.w.water(q.x,q.z);
     while(i<path.length){
       let end=path[i],start=out.at(-1);
       if(valid(end)&&this.lineClear(start,end,min,Infinity)){
@@ -240,7 +310,7 @@ export class Router{
       if(span>.05){
         const dx=(end.z-start.z)/span,dz=(start.x-end.x)/span;
         for(let shift of [1,-1,2,-2,3.8,-3.8,6.6,-6.6]){
-          const q={x:(start.x+end.x)*.5+dx*shift,z:(start.z+end.z)*.5+dz*shift};
+          const q={x:(start.x+end.x)*.5+dx*shift,z:(start.z+end.z)*.5+dz*shift,level};
           if(valid(q)&&this.lineClear(start,q,min,Infinity)&&this.lineClear(q,end,min,Infinity)){
             way=[q,end];break;
           }
@@ -259,7 +329,8 @@ export class Router{
   }
   detour(a,b,r,step=r>.7?1.75:.972){
     const Q=new Queue(),seen=new Map(),dx=[1,1,0,-1,-1,-1,0,1],dz=[0,1,1,1,0,-1,-1,-1];
-    Q.push({x:a.x,z:a.z,u:0,v:0,g:0,f:0,parent:null});
+    const level=a.level===GARAGE?GARAGE:null;
+    Q.push({x:a.x,z:a.z,u:0,v:0,g:0,f:0,parent:null,level});
     seen.set(0,0);
     for(let i=0;i<3200&&Q.a.length;i++){
       const n=Q.pop();
@@ -268,7 +339,7 @@ export class Router{
         const route=[b];
         let q=n;
         while(q.parent){
-          if(!this.lineClear(q.parent,route.at(-1),r,Infinity))route.push({x:q.x,z:q.z});
+          if(!this.lineClear(q.parent,route.at(-1),r,Infinity))route.push({x:q.x,z:q.z,level});
           q=q.parent;
         }
         return route.reverse();
@@ -278,10 +349,10 @@ export class Router{
         const g=n.g+step*(j%2?1.414214:1);
         if((seen.get(key)??Infinity)<=g)continue;
         const x=a.x+u*step,z=a.z+v*step;
-        if(this.w.blocked(x,z,r)||this.w.water(x,z)){seen.set(key,-1);continue}
-        if(!this.lineClear(n,{x,z},r,Infinity))continue;
+        if(this.w.blocked(x,z,r,0,true,level)||this.w.water(x,z)){seen.set(key,-1);continue}
+        if(!this.lineClear(n,{x,z,level},r,Infinity))continue;
         seen.set(key,g);
-        Q.push({x,z,u,v,g,f:g+Math.hypot(x-b.x,z-b.z)*1.13,parent:n});
+        Q.push({x,z,u,v,g,f:g+Math.hypot(x-b.x,z-b.z)*1.13,parent:n,level});
       }
     }
     return null;
@@ -293,7 +364,7 @@ export class Router{
     for(let j=step*.5;j<d;j+=step){
       const x=mix(a.x,b.x,j/d),z=mix(a.z,b.z,j/d);
       if(this.w.infra.separates(x,z,b.level))continue;
-      if(this.w.blocked(x,z,r)||this.w.water(x,z))return false;
+      if(this.w.blocked(x,z,r,0,true,b.level)||this.w.water(x,z))return false;
     }
     return true;
   }

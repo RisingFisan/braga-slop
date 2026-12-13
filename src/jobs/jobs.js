@@ -5,6 +5,7 @@ import {throughRing} from './tours.js';
 import {CircuitLap} from './circuit.js';
 import {distance,heading,angDif} from '../core/math.js';
 import {gentleRide} from '../vehicles/models.js';
+import {GARAGE} from '../world/sites/minhocenter.js';
 
 function stepMessage(kind,timed){
   switch(kind){
@@ -70,6 +71,7 @@ export class Jobs{
   onLevel(p,goal){
     if(p.spec?.flight&&p.airborne&&p.agl>12&&!goal?.flight)return false;
     if(!Number.isInteger(p.level)||p.level===goal?.level)return true;
+    if(p.level===GARAGE)return false;
     const crossing=this.world.infra.pick(p.x,p.z,p.level);
     if(!crossing||Math.abs(crossing.delta)<1.76)return true;
     // A landmark above the tunnel hasn't been visited by driving below it.

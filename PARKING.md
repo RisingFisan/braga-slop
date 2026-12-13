@@ -1,6 +1,10 @@
 # Street parking in Braga
 
-The game has 547 usable spaces in 110 rows on 17 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
+The game has 700 usable spaces in 128 rows on 21 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
+
+## Minho Center
+
+The street totals exclude the [Minho Center car park](https://www.openstreetmap.org/way/41680183). In the game, enter P −1 from Avenida Robert Smith under the striped bars or use the signed ramp from the outdoor lot. Walk to either end of the covered parking area and follow the orange signs to the inclined walkways. Your car stays on the floor where you parked it. The lower bay layout and ramp dimensions are estimates for play.
 
 ## Survey
 
@@ -24,7 +28,11 @@ The game has 547 usable spaces in 110 rows on 17 streets and their access lanes.
 | Rua do Caires | 9 | [West carriageway](https://www.openstreetmap.org/way/158014215) |
 | Rua Cidade do Porto | 137 | [Angled bays](https://www.openstreetmap.org/way/597012651), [Froiz](https://www.openstreetmap.org/way/160390880), [concrete service lane](https://www.openstreetmap.org/way/157387906), Satélite’s [two](https://www.openstreetmap.org/way/160957780) [access lanes](https://www.openstreetmap.org/way/160957781) and the [Ferreiros parking strip](https://www.openstreetmap.org/way/925576462) |
 | Rua Conselheiro Lobato | 54 | [West](https://www.openstreetmap.org/way/323646319), [middle](https://www.openstreetmap.org/way/383763497) and [east](https://www.openstreetmap.org/way/383763496) sections |
+| Rua Doutor Egídio Guimarães | 45 | [Six rows in Lamaçães](src/scenery/streetparking.js) |
+| Rua Engenheiro Villalobos | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
+| Rua Francisco Mendes | 86 | [Eight rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Irmãos Sousa | 25 | [West](https://www.openstreetmap.org/way/311430287) and [east](https://www.openstreetmap.org/way/311430111) rows near Minho Center |
+| Rua Luís Manuel da Silva | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Nova de Santa Cruz | 16 | [Confiança](https://www.openstreetmap.org/way/483327361), the DGT aerial by the garden and the Peões shops on the [south](https://www.openstreetmap.org/way/468960766) and [north](https://kartaview.org/details/3649313/227) |
 | Rua do Sol Nascente | 18 | [Sett roadway](https://www.openstreetmap.org/way/159144315) and [KartaView 3651449](https://kartaview.org/details/3651449/1) in Ferreiros |
 

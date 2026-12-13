@@ -1,4 +1,5 @@
 import {onSteps} from '../world/sites/hills.js';
+import {A,xy,local,bays,deckBays,GARAGE,inCentre} from '../world/sites/minhocenter.js';
 import {flightSurface,findLanding} from './flight.js';
 import {MODELS,gentleRide} from './models.js';
 import {mix,clamp,angDif,distance,dist2,nearest} from '../core/math.js';
@@ -180,7 +181,7 @@ export function impacts(w,car,x,z,a,obstacles,check=false,layer=null) {
   let offsetX=0,offsetZ=0,hit=null;
   for(let f of [.5,.25,.75,0,1]){
     let cx=mix(obj.x,obj.X,f),cz=mix(obj.z,obj.Z,f);
-    let p={x:cx+offsetX,z:cz+offsetZ};
+    let p={x:cx+offsetX,z:cz+offsetZ,level:layer?layer.level:car.level};
     if(!(layer&&Math.abs(layer.delta)>1.05)&&w.pushOut(p,r,0,check)){
       if(check)return true;
       hit=w;
@@ -202,15 +203,33 @@ export function impacts(w,car,x,z,a,obstacles,check=false,layer=null) {
   if(check)return false;
   return {x:x+offsetX,z:z+offsetZ,hit,depth:Math.hypot(offsetX,offsetZ)};
 }
-export function fits(w,spec,x,z,a,vehicles=[]){
+export function fits(w,spec,x,z,a,vehicles=[],level=null){
   if(spec.flight)return flightSurface(w,x,z,a,vehicles).landable;
-  return !onSteps(x,z,2)&&!impacts(w,{spec},x,z,a,vehicles,true)&&!w.water(x,z);
+  const y=vehicles.length?w.floor(x,z,level):undefined;
+  return !onSteps(x,z,2)&&!impacts(w,{spec,level,y},x,z,a,vehicles,true)&&!w.water(x,z);
 }
 export function findParking(w,pos,spec=MODELS[0],vehicles=[],offRoad=false,clearView=false) {
   if(spec.flight)return findLanding(w,pos,vehicles);
+  // Recover or exchange a parked car on its own level. Fast travel to a
+  // retail counter leaves the car in a marked space outside the nearer door.
+  const lower=pos.level===GARAGE;
+  const shopping=w.minho&&!lower&&inCentre(w,pos.x,pos.z);
+  if((lower||shopping)&&spec.len<=4.85){
+    const level=lower?GARAGE:null,[u,v]=local(pos.x,pos.z);
+    const lane=shopping?(u<58?0:117.46):u;
+    let best=Infinity,spot;
+    for(const q of lower?bays:deckBays){
+      const score=dist2(lane,shopping?29:v,q.u,q.v);
+      if(score>=best)continue;
+      const [x,z]=xy(q.u,q.v),a=A+q.hand*Math.PI/2;
+      if(!lower&&w.paving.typeAt(x,z)!==8||!fits(w,spec,x,z,a,vehicles,level))continue;
+      best=score;spot={x,z,a,level};
+    }
+    if(spot)return spot;
+  }
   // A cycle or scooter can be picked up on a footway. Keep its narrow
   // wheelbase close to the rider at both ends of a trip.
-  if(gentleRide(spec)&&!w.infra.openCut(pos.x,pos.z)){
+  if(!shopping&&!lower&&gentleRide(spec)&&!w.infra.openCut(pos.x,pos.z)){
     const a=pos.a??0;
     for(const d of [2.28,3.54,4.38])for(const offset of [1.32,-1.32,2.26,-2.26,.621,-.621]){
       const x=pos.x+d*Math.sin(a+offset),z=pos.z-d*Math.cos(a+offset);

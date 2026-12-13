@@ -1,6 +1,7 @@
 import {drawParking} from '../scenery/parking.js';
 import {byTracks} from '../world/sites/incline.js';
 import {MUNICIPAL,MAIO} from '../world/sites/pitches.js';
+import {minhoCut,nearMinho} from '../world/sites/minhocenter.js';
 import * as T from 'three';
 import {TILE,cellKey,inCentre} from '../world/spatial.js';
 import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
@@ -238,12 +239,15 @@ export function drawMask(w,tx,tz,res,software=false) {
 export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
   const baseX=tx*TILE,baseZ=tz*TILE;
   if(baseX>3600&&baseX<4100&&baseZ<-380&&baseZ>-740)step=1.5;
+  const garage=w.minho&&baseX+TILE>1830&&baseX<2020&&baseZ+TILE>928&&baseZ<1130;
+  if(garage)step=1.5;
   const n=TILE/step,geom=new T.PlaneGeometry(TILE,TILE,n,n);
   geom.rotateX(-Math.PI/2);
   const pos=geom.attributes.position;
   for(let i=0;i<pos.count;i++){
     let u=pos.getX(i)+baseX+TILE*.5,v=pos.getZ(i)+baseZ+TILE*.5;
     let y=w.height(u,v);
+    if(garage&&nearMinho(u,v))y=minhoCut(u,v,y);
     // The finer street grid still meets the 6 m intermediate grid along
     // cell edges. The road builder samples these same vertices.
     if(step===3){

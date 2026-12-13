@@ -629,7 +629,7 @@ export class Aerial {
         if(detailed!==!!old?.detailed)pending.push({i,j,d:score+81441,id,roofs:true,detailed});
       }
       for(const site of this.sites){
-        if(site.r<(view?237:260))continue;
+        if(site.indoor||site.r<(view?237:260))continue;
         const d=(x-site.x)**2+(z-site.z)**2;
         const present=this.features.has(site);
         if(!overview&&!present&&site.active&&Math.sqrt(d)<(compact?82:site.r-51))continue;

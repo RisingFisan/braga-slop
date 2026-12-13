@@ -4,6 +4,7 @@ import {connectLowerTurns,groundPassages} from './portalclearance.js';
 import {fitTunnels,isCovered} from './tunnelfit.js';
 import {connectFerreiros} from './stationways.js';
 import {fitLiberdadeBridge,liberdadeDeck} from '../sites/liberdadeBridge.js';
+import {nearMinho,garageLevel,garageMove,minhoCeiling,cameraLevel,GARAGE,deckY,drop} from '../sites/minhocenter.js';
 import {Passage,coordinate,VIA,FEEDERS,viaIds,highway,put} from './passage.js';
 const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
 const tile=(x,z)=>Math.floor(x/96)*8192+Math.floor(z/96);
@@ -240,6 +241,9 @@ export class Structures{
   // The distant landscape is still visible down a long tunnel. Lower
   // every corner of a coarse terrain cell touched by its roadbed.
   lowerBackdrop(pos,n,pitch){
+    if(this.w.minho)for(let i=0;i<pos.count;i++){
+      if(nearMinho(pos.getX(i),pos.getZ(i)))pos.setY(i,Math.min(pos.getY(i),deckY-drop-1));
+    }
     for(const t of this.routes)for(const {a,b,bore} of t.segments){
       if(!bore)continue;
       const r=Math.max(a.half,b.half)+.5,h=Math.min(a.h,b.h)-1;
@@ -287,6 +291,7 @@ export class Structures{
     return best;
   }
   spawn(x,z,level){
+    if(this.w.minho&&nearMinho(x,z)&&garageLevel(x,z,level)===GARAGE)return GARAGE;
     if(level===null)return null;
     if(Number.isInteger(level)){
       const q=this.pick(x,z,level,.31,true);
@@ -296,7 +301,7 @@ export class Structures{
   }
   // A camera on the lower road must not rise through an overhead deck.
   ceiling(x,z,level,floor){
-    let high=Infinity;
+    let high=this.w.minho&&nearMinho(x,z)?minhoCeiling(this.w,x,z,level):Infinity;
     for(const s of this.at(x,z)||[]){
       if(s.route.id===level||s.route.tunnel)continue;
       if(dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z)>(Math.max(s.a.half,s.b.half)+.17)**2)continue;
@@ -309,7 +314,7 @@ export class Structures{
   }
   camera(p,X,Z,alt){
     const path=this.routes[p.level];
-    if(!path)return this.w.clearance(p.x,p.z,X,Z,alt);
+    if(!path)return this.w.clearance(p.x,p.z,X,Z,alt,this.w.minho?cameraLevel(p,X,Z):p.level);
     if(!path.tunnel){
       const road=this.pick(p.x,p.z,path.id,.3,true);
       if(!road||road.delta<1.6)return this.w.clearance(p.x,p.z,X,Z,alt+(road?.delta||0));
@@ -328,6 +333,11 @@ export class Structures{
   // Existing levels have priority at crossings. A surface traveller cannot
   // drop through the side of an open cut.
   move(p,x,z,r,dir){
+    if(this.w.minho&&nearMinho(x,z)){
+      const level=garageMove(p,x,z);
+      if(level==='heightLimit')return {x:p.x,z:p.z,level:null,wall:true};
+      if(level===GARAGE)return {x,z,level,y:this.w.floor(x,z,level),delta:0};
+    }
     const list=this.at(x,z),prior=this.routes[p.level],car=dir!==undefined;
     if(!list)return {x,z,level:null};
     if(!car&&!prior?.tunnel){

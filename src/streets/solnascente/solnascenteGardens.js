@@ -51,15 +51,111 @@ function gardenSurface(b,p,origin,height,u,width,d,shade,tex){
   b.face(at(a,d),at(c,d),at(c,.046),at(a,.046),shade,tex,[0,0,width*.43,0,width*.43,d*.516,0,d*.516]);
 }
 
+// Dedicated street frontage for Rua do Sol Nascente 33: far-left pier,
+// cream-grey pedestrian gate, "33" intercom pier, sloped meter wall, wide
+// two-panel silver-grey sliding driveway gate, and right meter wall.
+function slopedWall(b,u0,u1,lo0,lo1,H,body,q){
+  const z=.09,cap=0xc7c0b2;
+  const b0=lo0-.45,b1=lo1-.45,t0=lo0+H,t1=lo1+H;
+  b.face([u0,b0,z],[u1,b1,z],[u1,t1,z],[u0,t0,z],body,S.stucco,[0,0,1,0,1,1,0,1]);
+  b.face([u1,b1,-z],[u0,b0,-z],[u0,t0,-z],[u1,t1,-z],body,S.stucco,[0,0,1,0,1,1,0,1]);
+  b.face([u0,t0,z],[u1,t1,z],[u1,t1,-z],[u0,t0,-z],cap,S.granite);
+  if(q>1)return;
+  b.beam([u0,t0+.03,0],[u1,t1+.03,0],.06,.22,cap);
+  if(!q)b.beam([u0+.06,t0+.11,.02],[u1-.06,t1+.11,.02],.055,.045,0xd7d6cf);
+}
+
+function forecourt33(b,p,x,y,d,q,side){
+  const W=p.lot,half=W*.5,s=side;
+  const X=f=>s*(f*W-half);
+  const loAt=u=>p.base(x+u,d)-y+.029;
+  const body=0xede6d5,cap=0xc7c0b2,frame=0x767b7e,leaf=0xb1b7bc,ped=0xd7d2c5;
+  if(q<2){
+    gardenSurface(b,p,x,y,X(.665),W*.65,d+.20,0xb5b0a7,S.interlock);
+    gardenSurface(b,p,x,y,X(.17),W*.34,d+.12,0xd8d2c4,S.graniteFloor);
+  }
+  const skew=Math.atan2(p.depth(x+half)-p.depth(x-half),W);
+  b.in(0,0,d,skew,()=>{
+    // Piers along the frontage
+    const pier=(f,w,H)=>{
+      const u=X(f),lo=loAt(u);
+      b.box(u,lo+(H-.45)*.5,0,w,H+.45,.25,body,S.stucco);
+      if(q<2)b.box(u,lo+H+.03,0,w+.04,.065,.28,cap,S.granite);
+      return [u,lo];
+    };
+    pier(.015,.26,1.52);
+    const [u33,lo33]=pier(.153,.27,1.48);
+    pier(.335,.27,1.46);
+    pier(.806,.28,1.46);
+    pier(.986,.26,1.42);
+
+    // Pedestrian gate (f = 0.030..0.138) with narrow left sidelight + main leaf
+    const pg0=X(.030),pg1=X(.138),pgU=(pg0+pg1)*.5,pgW=Math.abs(pg1-pg0),pgLo=loAt(pgU),pgH=1.42;
+    b.box(pgU,pgLo+pgH*.5,0,pgW,pgH,.065,ped);
+    if(q<2){
+      for(const u of [pg0+.025,pg0+pgW*.31,pg1-.025])b.box(u,pgLo+pgH*.5,0,.045,pgH+.02,.085,frame);
+      for(const dy of [.03,pgH-.02])b.box(pgU,pgLo+dy,0,pgW,.045,.085,frame);
+    }
+
+    // House number "33" & video intercom on the pier next to the pedestrian gate
+    if(!q){
+      b.box(u33,lo33+1.26,.135,.095,.19,.04,0x45494b);
+      b.panel(u33,lo33+1.29,.158,.055,.075,0xcfd6d8);
+      words(b,u33,lo33+1.04,.132,.19,.12,'33',0x2a2d30,0);
+    }
+
+    // Left meter wall (f = 0.168..0.320)
+    const lw0=X(.168),lw1=X(.320),lwLo0=loAt(lw0),lwLo1=loAt(lw1);
+    slopedWall(b,lw0,lw1,lwLo0,lwLo1,1.36,body,q);
+    if(!q){
+      const midU=(lw0+lw1)*.5,midLo=(lwLo0+lwLo1)*.5;
+      // Two recessed light-grey meter doors + small white cabinet
+      for(const [du,mw,mh,col] of [[-.32,.46,.38,0xc7c8c2],[.12,.28,.34,0xc7c8c2],[.44,.22,.28,0xe6e4dc]]){
+        b.panel(midU+du,midLo+.64,.098,mw+.05,mh+.05,0x8b8c87);
+        b.panel(midU+du,midLo+.64,.106,mw,mh,col);
+      }
+    }
+
+    // Wide two-panel silver-grey sliding driveway gate (f = 0.350..0.790)
+    const g0=X(.350),g1=X(.790),gM=(g0+g1)*.5;
+    const glo0=loAt(g0),glo1=loAt(g1),gloM=(glo0+glo1)*.5,gH=1.34;
+    const zf=.042,zb=-.042;
+    b.face([g0,glo0+.04,zf],[g1,glo1+.04,zf],[g1,glo1+gH,zf],[g0,glo0+gH,zf],leaf);
+    b.face([g1,glo1+.04,zb],[g0,glo0+.04,zb],[g0,glo0+gH,zb],[g1,glo1+gH,zb],leaf);
+    if(q<2){
+      for(const dy of [.05,gH*.47,gH]){
+        b.beam([g0,glo0+dy,0],[g1,glo1+dy,0],.06,.095,frame);
+      }
+      for(const [gu,gl] of [[g0+.03,glo0],[gM,gloM],[g1-.03,glo1]]){
+        b.box(gu,gl+gH*.5+.02,0,.07,gH+.04,.095,frame);
+      }
+    }
+
+    // Right meter wall (f = 0.822..0.972)
+    const rw0=X(.822),rw1=X(.972),rwLo0=loAt(rw0),rwLo1=loAt(rw1);
+    slopedWall(b,rw0,rw1,rwLo0,rwLo1,1.34,body,q);
+    if(!q){
+      const midU=(rw0+rw1)*.5,midLo=(rwLo0+rwLo1)*.5;
+      b.panel(midU-.24,midLo+.60,.098,.48,.34,0x848784);
+      b.panel(midU-.24,midLo+.60,.106,.42,.28,0xc2c5c2);
+      b.panel(midU-.24,midLo+.63,.112,.22,.09,0x555b5a);
+      b.panel(midU+.28,midLo+.66,.098,.32,.40,0x9b988e);
+      b.panel(midU+.28,midLo+.66,.106,.27,.35,0xdcd9ce);
+    }
+  });
+}
+
 // A physical frontage for each dwelling. Up the incline the walls are
 // stepped, with a second low gate beside the opening for the car.
 export function forecourt(b,p,x,i,y,d,seed,q,side){
+  if(p.style==='brickpanel'){forecourt33(b,p,x,y,d,q,side);return;}
   const {lot:W,style}=p,half=W*.5;
   const concrete=style==='quarry'||style==='aqua'||style==='glass';
   const narrow=style==='brick';
   const tall=style==='terrace'||style==='oxide'||style==='white';
-  const body=concrete?0xf0eee8:tall?tint(0xe4ddca,.961+(seed%4)*.025):ivory;
-  const face=concrete||style==='white'?seed%3===0?0x5b5751:0x797875:seed%4===0?0xc1bdb5:0xf2eee3;
+  const brickpanel=style==='brickpanel';
+  const body=brickpanel?0xf4f1e8:concrete?0xf0eee8:tall?tint(0xe4ddca,.961+(seed%4)*.025):ivory;
+  const face=brickpanel?0x8f9598:concrete||style==='white'?seed%3===0?0x5b5751:0x797875:seed%4===0?0xc1bdb5:0xf2eee3;
   const H=concrete?1.394:style==='brick'?1.113:1.291+(seed%5)*.064;
   const door=Math.min(W*.414,3.588),small=1.032;
   const middle=side*(half-.216-door*.5);
@@ -177,6 +273,16 @@ function partition(b,w,segment,id){
       if(type==='rail'||type==='portal'||type==='screen'){
         railWall(b,H,type,span,next);return;
       }
+      if(id===20){
+        // House 33 SW side-yard fence: pale cream horizontally-divided metal panels
+        // framed by brushed grey steel posts, matching the 2024 street elevation.
+        const pf=0xe7e1d1,st=0x767b7e,pH=1.34;
+        b.box(0,pH*.5-.18,0,span-.04,pH+.36,.075,pf);
+        for(const dy of [.02,pH*.48,pH])b.box(0,dy,0,span+.02,.055,.105,st);
+        b.box(span*.5,pH*.5+.02,0,.085,pH+.12,.115,st);
+        b.box(-span*.5,pH*.5+.02,0,.085,pH+.12,.115,st);
+        return;
+      }
       fence(b,0,0,0,span+.031,section,color,1);
       b.box(span*.5,H*.369+next,0,.275,H+.603,.31,color,S.limestone);
       b.box(span*.5,H*.869+.311+next,0,.31,.095,.361,tint(color,.814));
@@ -264,15 +370,50 @@ function skip(b,w,u,v,tone,wide=false){
   b.cutaway(start);
 }
 
+function yard33(b,w){
+  // House 33 SW side yard: dark timber pergola directly behind wall #20 and
+  // trimmed cypress/laurel hedge along the SW boundary toward the pool.
+  const wood=0x69452e,woodTop=0x785136;
+  const [px,pz]=metres(90.1,9.6),py=w.height(px,pz);
+  const start=b.tex.length;
+  b.in(px,py,pz,bearing,()=>{
+    const W=4.9,D=3.9,H=2.45;
+    for(const u of [-W*.5,0,W*.5]){
+      for(const v of [-D*.5,D*.5]){
+        b.box(u,H*.5-.15,v,.13,H+.30,.13,wood,S.woodDeck);
+      }
+    }
+    for(const v of [-D*.5,D*.5])b.box(0,H,v,W+.35,.15,.13,woodTop,S.woodDeck);
+    for(let i=0;i<=8;i++){
+      const u=-W*.5+W*i/8;
+      b.box(u,H+.11,0,.08,.11,D+.32,woodTop,S.woodDeck);
+    }
+    // Small leafy shrubs/vines growing up beside the pergola posts
+    for(const [u,v,r] of [[-1.6,-1.1,.72],[-.4,1.2,.65],[1.3,-1.0,.58]]){
+      b.ell(u,1.45,v,r,r*.88,r*.76,0x496b34,6,3,.3);
+    }
+  });
+  // Lush dark-green trimmed hedge along the SW boundary wall (u = 86.0, v = 8.4..24.5)
+  for(let k=0;k<11;k++){
+    const v=8.6+k*1.52;
+    const [hx,hz]=metres(86.2,v),hy=w.height(hx,hz);
+    const col=k%2?0x3a582b:0x456533;
+    b.ell(hx,hy+1.15,hz,.72,1.22,.92,col,7,4,.15*k);
+    b.ell(hx,hy+1.75,hz,.56,.74,.78,tint(col,1.1),6,3,.2*k);
+  }
+  b.cutaway(start);
+}
+
 export function gardens(b,w,n){
   const [start,end]=[[-40,65],[65,135],[135,178],[178,275]][n];
   courts(b,w,start,end);
   for(const {sun:p} of solNascenteBounds(w)){
     if(!p.doors)continue;
-    const width=Math.min(p.lot*.414,3.588);
+    const bp=p.style==='brickpanel';
+    const width=bp?3.99:Math.min(p.lot*.414,3.588);
     for(let i=0;i<p.count;i++){
       const mid=(i+.5)*p.lot-p.W*.5;
-      const gate=mid+p.doors[i]*(p.lot*.5-.216-width*.5);
+      const gate=mid+p.doors[i]*(bp?.07*p.lot:p.lot*.5-.216-width*.5);
       const [u]=grid(...p.at(gate,p.depth(gate)));
       if(u>=start&&u<end)driveway(b,w,u,width);
     }
@@ -282,6 +423,7 @@ export function gardens(b,w,n){
     if(mid>=start&&mid<end)partition(b,w,walls[i],i);
   }
   for(const [i,[u,v]] of groups[n].entries())smallTree(b,w,u,v,n*23+i);
+  if(n===1)yard33(b,w);
   if(n===0){
     approach(b,w);
     skip(b,w,18.19,16.393,0x39734b,true);

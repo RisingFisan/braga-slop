@@ -1,5 +1,7 @@
 import {distance} from '../core/math.js';
 import {district} from './places.js';
+import {xy,A,nearMinho} from './sites/minhocenter.js';
+import {counters} from './sites/minhoRetail.js';
 
 export const grocery=k=>['supermarket','greengrocer','convenience'].includes(k);
 export const pastry=k=>['bakery','pastry','ice_cream','confectionery'].includes(k);
@@ -40,12 +42,22 @@ export function foodIndex(w,places){
     const category=labels[s.kind]||'Restaurant';
     const p={...s,id:'food-'+s.id,source:s.id,business:true,category,group,info:location,line,
       pitch:s.hub?.044:.083,keywords:[s.name,s.brand,s.street,mall,branch,area,s.cuisine,category,names[s.kind]].join(' ')};
+    // Keep the shared street address in the source directory. In the
+    // continuous mall each searchable destination is its own counter.
+    const counter=s.hub==='minho'&&w.minho&&counters.find(q=>q.id===s.id);
+    if(counter){
+      const {u,v,a}=counter;
+      const [tx,tz]=xy(u,v),[x,z]=xy(u-1.77*Math.sin(a),v+1.77*Math.cos(a));
+      Object.assign(p,{tx,tz,x,z,a:A+a,inWorld:true});
+      if(counter.checkouts)p.checkouts=counter.checkouts.map(u=>xy(u,v));
+      if(counter.kiosks)p.kiosks=counter.kiosks.map(q=>xy(q.u,q.v));
+    }
     byId.set(p.id,p);
     if(s.hub){
       if(!hubs.has(s.hub))hubs.set(s.hub,[]);
       hubs.get(s.hub).push(p);
     }
-    const key=s.x+','+s.z;
+    const key=p.x+','+p.z;
     if(!doors.has(key))doors.set(key,[]);
     p.door=key;
     doors.get(key).push(p);
@@ -56,6 +68,16 @@ export function foodIndex(w,places){
   return result;
 }
 
+// Other tills and touchscreens belong to the same shop and save record.
+// Only the customer-facing side accepts an interaction.
+function atTerminal(points,p,a,r){
+  return points?.some(([x,z])=>{
+    const dx=p.x-x,dz=p.z-z;
+    return dx*dx+dz*dz<r*r&&dz*Math.cos(a)-dx*Math.sin(a)>.12;
+  });
+}
+export const atOrderScreen=(stop,p)=>!!atTerminal(stop?.kiosks,p,stop?.a,1.56);
+
 export function approach(w,food,driver,preferred){
   if(driver.driving||driver.ride||driver.support||driver.swimming||driver.jump>.42)return null;
   const p=driver.p;
@@ -63,9 +85,14 @@ export function approach(w,food,driver,preferred){
   let best=Infinity,at=null;
   for(const stop of food.stops){
     if(stop.kind==='fuel')continue;
+    if(stop.inWorld){
+      if(p.level!=null||!nearMinho(p.x,p.z)||Math.abs(w.floor(stop.x,stop.z)-p.y)>1.64)continue;
+      if(atOrderScreen(stop,p)||atTerminal(stop.checkouts,p,stop.a,2.38))return stop;
+      if((p.z-stop.tz)*Math.cos(stop.a)-(p.x-stop.tx)*Math.sin(stop.a)<.12)continue;
+    }
     if(Math.abs(stop.x-p.x)>5.5||Math.abs(stop.z-p.z)>5.5)continue;
     const d=distance(stop,p);
-    if(d>(stop.hub?5.4:3.74)||Math.abs(w.floor(stop.x,stop.z)-p.y)>1.64)continue;
+    if(d>(stop.inWorld?2:stop.hub?5.4:3.74)||Math.abs(w.floor(stop.x,stop.z)-p.y)>1.64)continue;
     // Do not open a shop through a wall from the opposite pavement.
     if(!stop.hub&&(p.x-stop.tx)*-Math.sin(stop.a)+(p.z-stop.tz)*Math.cos(stop.a)<.12)continue;
     const back=Math.atan2(stop.tx-p.x,p.z-stop.tz);

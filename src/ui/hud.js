@@ -1,4 +1,5 @@
 import {showCheats} from './cheats.js';
+import {GARAGE,inCentre,local,nearMinho,onTerrace} from '../world/sites/minhocenter.js';
 import {Gazetteer} from './gazetteer.js';
 import {Language} from './language.js';
 import {guidance} from './guide.js';
@@ -256,7 +257,7 @@ export class HUD{
       key='E';label=this.game.train.nearby(this.game)==='station'?'Train to Braga':'Train to Ferreiros';
     }else if(this.game.fuel.nearby()){key='E';label=this.game.fuel.prompt}
     else if(visit.near){key='E';label=visit.prompt}
-    else if(driver.nearbyBench){key='E';label='Sit on bench'}
+    else if(driver.nearbyBench){key='E';label=driver.nearbyBench.chair?'Sit at table':'Sit on bench'}
     else if(v){
       car=v;key='F';label='Enter vehicle';
     }
@@ -342,6 +343,12 @@ export class HUD{
       if(distance(p,{x:-406,z:-1388})<99)loc='Estádio Municipal';
       if(distance(p,{x:3984,z:-522})<80)loc='Bom Jesus do Monte';
       loc=w.infra.routes[p.level]?.name||loc;
+      if(p.level===GARAGE)loc='Minho Center · P -1';
+      else if(w.minho&&!driver.flying&&!p.spec?.flight&&p.level==null&&nearMinho(p.x,p.z)){
+        const [u,v]=local(p.x,p.z);
+        if(inCentre(w,p.x,p.z))loc=v< -51?'Continente':v> -19&&Math.abs(u-57.5)<16?'Minho Center · Restauração':'Minho Center';
+        else if(onTerrace(u,v))loc='Minho Center';
+      }
       const shop=this.game.visits.stop;
       fill(c.roadName,shop?.name||loc);fill(c.area,shop?this.lang.text(shop.category):district(p.x,p.z,w));
     }

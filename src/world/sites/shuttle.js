@@ -1,5 +1,5 @@
 import {frame,heading} from '../../core/math.js';
-import {A,xy} from './minhocenter.js';
+import {A,xy,GARAGE} from './minhocenter.js';
 
 // The minibus faces local -Z; the open passenger door is on the right.
 export function shuttle([x,z],a,destination){
@@ -19,6 +19,6 @@ export const minhoStop={
 };
 
 export function nearShuttle(d,stop){
-  if(d.driving||d.flying||d.ride||d.seated||d.support||d.swimming||d.jump>.48)return false;
+  if(d.driving||d.flying||d.ride||d.seated||d.support||d.swimming||d.jump>.48||d.p.level===GARAGE)return false;
   return Math.hypot(d.p.x-stop.door.x,d.p.z-stop.door.z)<3.25;
 }

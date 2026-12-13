@@ -28,6 +28,7 @@ import {Campus} from './city/campus.js';
 import {TecMaia} from './world/tecmaia.js';
 import {campusPlaces,inbound} from './world/sites/tecmaia.js';
 import {minhoStop,nearShuttle,outbound} from './world/sites/shuttle.js';
+import {sheltered} from './world/sites/minhocenter.js';
 import {parkShuttle} from './vehicles/shuttle.js';
 import {Driver,HOME,HOME_CAR,disposeVehicle} from './game/drive.js';
 import {findParking,fits} from './vehicles/placement.js';
@@ -233,7 +234,7 @@ class Game{
       const point=w.water(f.x,f.z)&&!wet&&!Number.isInteger(f.level)?HOME:f;
       d.travel(point.x,point.z,point.a,false,point.level);
       const road=Number.isInteger(c.level)&&w.infra.pick(c.x,c.z,c.level,.15);
-      const slot=road||MODELS[model].flight||fits(w,MODELS[model],c.x,c.z,c.a)?c:findParking(w,c,MODELS[model],[],true);
+      const slot=road||MODELS[model].flight||fits(w,MODELS[model],c.x,c.z,c.a,[],c.level)?c:findParking(w,c,MODELS[model],[],true);
       d.spawn(model,paint,slot,!!l.driving);
       if(d.car.spec.bus&&this.jobs.active?.id==='line43')d.car.busLoad=this.data.stage;
       if(!l.driving&&wet){d.swimming=true;d.foot(0,{},point.a)}
@@ -299,7 +300,7 @@ class Game{
     const valid=WEATHER_ORDER.includes(mode)?mode:'clear';
     this.data.weather=valid;
     this.weather?.setMode(valid,instant,this.t);
-    this.weather?.sync(!!this.visits?.active);
+    this.weather?.sync(!!this.visits?.active||sheltered(this.w,this.driver?.position));
     if(instant&&this.atmo&&!this.visits?.active){
       this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t,this.weather);
       this.lamps?.update(this);
@@ -545,7 +546,7 @@ class Game{
           if(!s.cars.includes(model))s.cars.push(model);
           this.visits.leave(true);
           s.model=model;s.paint=h.paint;
-          const point={x:d.position.x,z:d.position.z,a:d.position.a};
+          const point={x:d.position.x,z:d.position.z,a:d.position.a,level:d.position.level};
           const local=Number.isInteger(d.position.level)&&!MODELS[model].flight&&
             this.w.infra.pick(point.x,point.z,d.position.level,.83);
           const spot=local&&!local.route.walk&&local.width>MODELS[model].w*.6?
@@ -639,7 +640,7 @@ class Game{
       const sun=this.atmo.sun;
       this._lightDir.copy(sun.position).sub(sun.target.position).normalize();
       this.post.render(scene,camera,{
-        outdoor,
+        outdoor:outdoor&&!sheltered(this.w,this.driver.position),
         daylight:this.mat.uniforms.daylight.value,
         amber:this.mat.uniforms.amber.value,
         sunDirection:this.mat.uniforms.sunDirection.value,

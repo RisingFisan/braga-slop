@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {clamp,damp,rng,smoothstep} from '../core/math.js';
 import {WEATHER_ORDER} from '../settings/weather.js';
+import {sheltered} from '../world/sites/minhocenter.js';
 
 const PROFILES={
   clear:{cloudCover:0,wetness:0,rain:0,fogBoost:0,storm:0},
@@ -185,7 +186,7 @@ export class Weather{
     }else{
       this.lightning=0;
     }
-    this.sync(!!game.visits?.active);
+    this.sync(!!game.visits?.active||sheltered(game.w,game.driver?.position));
   }
   dispose(){
     if(!this.rainMesh)return;

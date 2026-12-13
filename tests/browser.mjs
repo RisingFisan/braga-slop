@@ -3,6 +3,8 @@
 import {chromium} from 'playwright-core';
 import {readFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
+import {A,xy,walks,deckY,drop,GARAGE} from '../src/world/sites/minhocenter.js';
+import {court,kiosks} from '../src/world/sites/minhoRetail.js';
 
 const html=new URL('../index.html',import.meta.url);
 const errors=[],requests=[];
@@ -518,6 +520,91 @@ async function campus(){
   }));
   await p.close();console.log('TecMaia map, local routes, saved location, both shuttles and resumed job passed.');
 }
+async function minho(){
+  const p=await create();
+  const [x,z]=xy(-41,28);
+  const parked=await p.evaluate(({x,z,a,distance})=>{
+    const g=debugGame,d=g.driver;
+    g.jobs.start(null);
+    d.spawn(0,0x3377aa,{x,z,a,level:null},true);
+    g.city.update(x,z,true);
+    g.traffic.reset();
+    const input={back:0,turn:0,brake:0};
+    for(let i=0;i<700&&d.car.mileage<distance;i++)
+      d.update(1/60,{...input,forward:d.car.speed<5?1:0});
+    g.command('vehicle');
+    g.save();
+    return [d.driving,d.p.level,d.car.level,d.nearby===d.car];
+  },{x,z,a:A+Math.PI/2,distance:41+walks[0]+.94});
+  assert.deepEqual(parked,[false,GARAGE,GARAGE,true]);
+  await p.reload();await ready(p);
+  const trip=await p.evaluate(({a,lower})=>{
+    const g=debugGame,d=g.driver,scene=g.scene;
+    const start=[d.p.level,d.car.level,d.p.y];
+    d.yaw=a;
+    for(let i=0;i<440;i++){
+      d.update(1/60,{forward:1,sprint:true});
+      if(g.visits.active||scene!==g.scene||!Number.isFinite(g.camera.position.y))throw Error('interrupted ascent');
+      if(d.p.level!==lower)break;
+    }
+    return [...start,d.p.level,d.p.y,d.car.level];
+  },{a:A,lower:GARAGE});
+  assert.deepEqual(trip,[GARAGE,GARAGE,deckY-drop,null,deckY,GARAGE]);
+  // Keep the same player and car while crossing the building from the
+  // lower landing via the food court to the opposite exterior doorway.
+  const [u,v]=court,k=kiosks[0];
+  const walk=async points=>p.evaluate(points=>{
+    const g=debugGame,d=g.driver,scene=g.scene;
+    for(const [x,z] of points){
+      for(let i=0;i<800&&Math.hypot(x-d.p.x,z-d.p.z)>.34;i++){
+        d.yaw=Math.atan2(x-d.p.x,d.p.z-z);
+        d.update(1/60,{forward:1,sprint:true});
+      }
+      for(let i=0;i<20;i++)d.update(1/60,{});
+      if(Math.hypot(x-d.p.x,z-d.p.z)>.5||d.p.level!==null||scene!==g.scene||g.visits.active)
+        throw Error('gallery walk stopped at '+JSON.stringify(d.p));
+    }
+    g.city.update(d.p.x,d.p.z,true);g.visits.updateDoor(true);
+  },points.map(([x,z])=>xy(x,z)));
+  await walk([[walks[0]+.94,-17],[u-3,-17],[u-3,v-4.5]]);
+  await ready(p);
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame;
+    g.command('use');
+    const seated=g.driver.seated&&g.driver.p.chair;
+    g.command('use');
+    return seated&&!g.driver.seated;
+  }),'sit and stand at a free chair');
+  await walk([[u,v-4.5],[u,v],[k.u-Math.sin(k.a),k.v+Math.cos(k.a)]]);
+  assert.ok(await p.evaluate(()=>{
+    const g=debugGame;
+    g.command('use');
+    const kiosk=g.visits.atKiosk&&g.hud.screen==='counter';
+    g.command('buy-0');
+    return kiosk&&!g.hud.screen&&!g.visits.active;
+  }),'order without changing rooms');
+  await walk([[u,v],[u,-17],[117.46,-17],[117.46,13]]);
+  assert.equal(await p.evaluate(()=>debugGame.driver.car.level),GARAGE);
+  const interactions=await p.evaluate(()=>{
+    const g=debugGame,d=g.driver;
+    g.data.cash=20;
+    const stops=g.visits.food.hubs.get('minho');
+    for(const shop of stops){
+      g.jumpTo(shop);
+      const {x,z}=d.p,n=g.data.refreshments;
+      g.visits.updateDoor(true);g.command('use');
+      if(g.hud.el.counterPane.querySelector('#counterName')?.textContent!==shop.name)throw Error(shop.name);
+      g.command('buy-0');
+      if(g.visits.active||n+1!==g.data.refreshments||x!==d.p.x||z!==d.p.z)throw Error('purchase at '+shop.name);
+    }
+    g.command('use');g.command('acceptOrder');
+    const accepted=g.jobs.step?.kind;
+    g.jobs.start(null);g.jobs.start('takeaway');g.command('use');
+    return [stops.length,accepted,g.jobs.step?.kind,g.visits.active];
+  });
+  assert.deepEqual(interactions,[9,'deliver','deliver',false]);
+  await p.close();console.log('Minho Center garage, saved levels, continuous ascent, ordering and pickups passed.');
+}
 async function tour(){
   const p=await create();
   const ids=await p.evaluate(()=>debugGame.places.map(q=>q.id));
@@ -536,10 +623,11 @@ async function tour(){
 }
 try{
   if(process.argv.includes('--tour'))await tour();
+  else if(process.argv.includes('--minho'))await minho();
   else if(process.argv.includes('--campus'))await campus();
   else if(process.argv.includes('--cheats')){await cheats();await touch()}
   else if(process.argv.includes('--collisions'))await collisions();
-  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats();await campus()}
+  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats();await campus();await minho()}
   assert.deepEqual(errors,[],'Unexpected browser errors');
   assert.deepEqual(requests,[],'The game tried to use a remote resource');
   console.log('Offline file verified.');

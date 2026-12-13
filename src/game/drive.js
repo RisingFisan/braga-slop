@@ -1,6 +1,7 @@
 import {flyCharacter,flyingBoom,setFlying} from './freeflight.js';
 import {carCockpit} from '../vehicles/cockpit/cockpit.js';
 import {beachSlope} from '../world/sites/prado.js';
+import {GARAGE,garageLevel,cameraLevel,carryOnWalk} from '../world/sites/minhocenter.js';
 import {GRAVITY,jumpVelocity,vehicleSides,stepOnVehicle} from '../vehicles/platforms.js';
 import {onSteps,stairHeading,HILL_ANGLE} from '../world/sites/hills.js';
 import * as T from 'three';
@@ -142,10 +143,10 @@ export class Driver {
       if(Math.abs(p.y-b.y)>.48)continue;
       const dx=p.x-b.x,dz=p.z-b.z;
       const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
-      const offset=clamp(u,-.67,.67),d=(u-offset)**2+v*v;
+      const offset=b.chair?0:clamp(u,-.67,.67),d=(u-offset)**2+v*v;
       if(d>=range)continue;
       range=d;
-      best={x:b.x+b.c*offset-b.s*.055,y:b.y,z:b.z+b.s*offset+b.c*.055,a:Math.atan2(-b.s,-b.c)};
+      best={x:b.x+b.c*offset-b.s*.055,y:b.y,z:b.z+b.s*offset+b.c*.055,a:Math.atan2(-b.s,-b.c),chair:b.chair};
     }
     return best;
   }
@@ -230,13 +231,17 @@ export class Driver {
         const d=(c.spec.w*.5+.71)*side;
         let x=c.x+Math.cos(c.a)*d+Math.sin(c.a)*shift,z=c.z+Math.sin(c.a)*d-Math.cos(c.a)*shift;
         const zone=c.level===null?null:this.w.infra.pick(x,z,c.level);
-        if(c.level!==null&&(!zone||zone.dist>zone.width-.28))continue;
-        if((zone&&Math.abs(zone.delta)>1.1||!this.w.blocked(x,z,.38)&&!this.w.water(x,z))&&!this.intersectsCar(x,z,.31)){
+        if(c.level===GARAGE){
+          if(garageLevel(x,z,c.level)!==GARAGE||Math.abs(this.w.floor(x,z,c.level)-c.y)>.74||
+            this.w.clearance(c.x,c.z,x,z,1,c.level)<1)continue;
+        }else if(c.level!==null&&(!zone||zone.dist>zone.width-.28))continue;
+        if((zone&&Math.abs(zone.delta)>1.1||!this.w.blocked(x,z,.38,0,true,c.level)&&!this.w.water(x,z))&&!this.intersectsCar(x,z,.31)){
           slot={x,z};break;
         }
       }
       if(slot)break;
     }
+    if(!slot&&c.level===GARAGE&&!silent)return false;
     if(!slot)slot=this.w.openAt(c.x+3*Math.cos(c.a),c.z+3*Math.sin(c.a),.4);
     this.driving=false;
     this.climb=null;this.camGrace=0;this.top=null;
@@ -254,7 +259,7 @@ export class Driver {
   }
   intersectsCar(x,z,r=.32) {
     for(let v of [this.car,...this.external]){
-      if(!v.root.visible||dist2(x,z,v.x,v.z)>24)continue;
+      if(!v.root.visible||dist2(x,z,v.x,v.z)>24||Math.abs(v.y-this.position.y)>2.86)continue;
       let c=carOutline(v);
       if(dSegment2(x,z,c.x,c.z,c.X,c.Z)<(r+c.r)**2)return true;
     }
@@ -292,7 +297,7 @@ export class Driver {
       this.car.set(q.x,q.z,q.dir+(back?Math.PI:0),this.w,q.route.id);
     }else{
       const slot=findParking(this.w,p,this.car.spec,this.external,true);
-      this.car.set(slot.x,slot.z,slot.a,this.w);
+      this.car.set(slot.x,slot.z,slot.a,this.w,slot.level);
     }
     if(!this.driving)this.enter(this.car);
     this.pitch=this.car.spec.flight?-.24:-.12;this.yaw=this.car.a;this.moveDelay=0;
@@ -346,7 +351,7 @@ export class Driver {
     }
     if(speed>.1)p.a=angDamp(p.a,a,15.8,dt);
     if(input.jump&&climbCanStart(this.climb?1:0,air?1:0,this.swimming?1:0)){
-      const plan=!this.support&&climbPlan(w,p.x,p.z,a,p.level,
+      const plan=!this.support&&p.level!==GARAGE&&climbPlan(w,p.x,p.z,a,p.level,
         (x,z)=>this.intersectsCar(x,z,CLIMB_RADIUS));
       if(plan){this.startClimb(plan,a);return this.climbStep(0)}
       this.vy=jumpVelocity(this,a,speed);
@@ -360,9 +365,10 @@ export class Driver {
     this.vy-=GRAVITY*dt;
     let beforeX=p.x,beforeZ=p.z;
     let next={x:p.x+this.vx*dt,z:p.z+this.vz*dt};
+    if(p.level===GARAGE&&!air&&!this.support)carryOnWalk(p,next,dt);
     vehicleSides(this,next,feet,previous);
     const layer=this.swimming||this.wading?null:w.infra.move(p,next.x,next.z,.308);
-    if(layer){next.x=layer.x;next.z=layer.z}
+    if(layer){next.x=layer.x;next.z=layer.z;next.level=layer.level}
     const solidNext=w.walkTop?.(next.x,next.z,layer?.level??null)||null;
     const high=Math.max(feet,previous);
     // Ignore the solid the feet are standing on or about to land on so the
@@ -421,8 +427,9 @@ export class Driver {
       stepOnVehicle(this,solid?Math.max(base,solid.y):base,feet,previous,(air&&!leaving)||off);
       if(this.support)this.top=null;
       else this.top=solid&&this.jump===0?solid.c:null;
-      if(layer?.q?.s.bore){
-        const max=(layer.q.route.walk?2.54:4.513)-1.86;
+      if(layer?.q?.s.bore||p.level===GARAGE){
+        const max=p.level===GARAGE?Math.max(0,w.infra.ceiling(p.x,p.z,p.level,p.y)-p.y-1.8):
+          (layer.q.route.walk?2.54:4.513)-1.86;
         if(this.jump>max){this.jump=max;this.vy=Math.min(this.vy,0)}
       }
     }
@@ -590,9 +597,10 @@ export class Driver {
       const x=p.x-si*D,z=p.z+co*D;
       const want=mix(y,p.y+up-Math.sin(this.pitch-(driving?-.146:far?-.05:.009))*d,this.collisionD);
       const road=Number.isInteger(p.level)&&w.infra.pick(x,z,p.level,.45,true);
-      const ground=road?road.y:this.swimming?w.hydro.surface(x,z,w.floor(x,z,null)):w.floor(x,z,null);
+      const level=w.minho?cameraLevel(p,x,z):p.level;
+      const ground=road?road.y:this.swimming?w.hydro.surface(x,z,w.floor(x,z,null)):w.floor(x,z,level===GARAGE?GARAGE:null);
       const roof=road?w.infra.tunnelLimit(road):Infinity;
-      let ceiling=this.flying?Infinity:Math.min(roof,w.infra.ceiling(x,z,p.level,ground));
+      let ceiling=this.flying?Infinity:Math.min(roof,w.infra.ceiling(x,z,level,ground));
       if(this.swimming||this.wading){
         ceiling=Math.min(ceiling,w.infra.ceiling(p.x,p.z,null,p.y),w.infra.ceiling(x,z,null,ground-.75));
       }

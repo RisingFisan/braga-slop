@@ -5,7 +5,9 @@ import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {words} from '../render/lettering.js';
 import {building,curtain,slidingDoors,roofServices} from '../scenery/modernkit.js';
-import {id,X,Z,A,xy,entries,lamps,shelters} from '../world/sites/minhocenter.js';
+import {id,X,Z,A,xy,entries,lamps,shelters,wallSpans,doorHalf,deckY,drop,local,deckPitch,deckRows} from '../world/sites/minhocenter.js';
+import {parkingDeck,coveredParking} from './minhoParking.js';
+import {gallery,hypermarket} from './minhoInterior.js';
 
 const cocoa=0x5b4038,mahogany=0x563339,coffee=0x35272a,orange=0xe38b47;
 const copper=0xad5739,bronze=0x644337,gold=0xf9bd47,ivory=0xfffaeb;
@@ -174,9 +176,9 @@ function tenantBoard(b,x,y,z,tenants){
   b.panel(x,y+2.257,z+.14,1.518,.49,0x884234);
   words(b,x,y+2.261,z+.154,1.308,.155,'Minho Center',ivory,1);
   for(const [j,text] of tenants.entries()){
-    const top=y+1.791-j*.349;
-    words(b,x,top,z+.161,1.307,.137,text,coffee,1);
-    b.panel(x,top-.168,z+.147,1.361,.014,0xcba18b);
+    const spacing=1.86/tenants.length,top=y+2.01-(j+.5)*spacing;
+    words(b,x,top,z+.161,1.307,.123,text,coffee,1);
+    b.panel(x,top-spacing*.5,z+.147,1.361,.014,0xcba18b);
   }
 }
 
@@ -186,23 +188,29 @@ function entrance(b,w,y,u,v,hand,tenants){
   const base=w.height(...xy(u,v));
   const floor=(x,z)=>w.height(...xy(u+x,v+z))-base;
   b.in(u,base-y,v,0,()=>{
-    b.box(0,3.145,-.035,15.78,8.24,.716,coffee);
-    curtain(b,0,-.496,.471,14.864,6.585,12,4,0x282932,0x42545b);
+    b.box(0,5.234,-.035,15.78,4.118,.716,coffee);
+    curtain(b,0,3.24,.471,14.864,2.849,12,2,0x282932,0x42545b);
     curtain(b,0,6.075,.526,14.816,1.098,8,1,steel,0x37484e);
     for(let s of both){
-      const offset=s*2.841;
-      slidingDoors(b,offset,-.111,.516,5.472,3.187,0x999993);
+      // Retracted glass leaves stack behind the side lights. A continuous
+      // clear opening through the shell keeps the outside visible from inside.
+      curtain(b,s*5.15,.067,.466,2.6,3.14,2,1,steel,glass);
+      for(let j=0;j<2;j++){
+        const x=s*(doorHalf+1.09+j*.26),z=.53+j*.11;
+        b.box(x,1.631,z,2.18,3.09,.086,zinc);
+        b.panel(x,1.68,z+.052,2.08,2.86,glass,S.glass);
+        b.panel(x,1.39,z+.057,2.09,.091,ivory);
+      }
+      for(const k of [.82,2.46]){
+        b.cyl(s*k,.58,1.24,.077,.089,.96,steel,8);
+        b.cyl(s*k,.936,1.24,.082,.082,.073,ivory,8);
+      }
       b.box(s*6.885,2.854,1.824,.579,7.067,2.904,copper);
       b.box(s*6.561,3.626,1.748,.131,6.498,2.885,0xc87540);
       b.box(s*6.872,.148,1.825,.739,1.56,2.973,coffee);
       b.box(s*6.443,3.24,.627,.168,6.653,.181,zinc);
       b.panel(s*5.953,1.161,.658,.432,.321,0x75372b);
       words(b,s*5.935,1.158,.694,.345,.115,'→',ivory);
-      for(let j=0;j<3;j++){
-        const x=s*(.869+1.777*j);
-        b.panel(x,1.436,.732,.142,.091,ivory);
-        b.panel(x,1.753,.732,.14,.044,ivory);
-      }
     }
     b.box(0,3.267,.562,12.875,.179,.456,0x383737);
     b.box(0,3.176,.749,11.759,.04,.063,cream,S.lamp);
@@ -247,17 +255,26 @@ function garage(b,x,y,width){
 }
 
 function shell(b,w,y){
-  building(b,w,id,y,roof,cocoa,{roof:0x858681,trim:0xaca8a4,tex:S.plain,
+  building(b,w,id,y,roof,cocoa,{roof:0x858681,trim:0xaca8a4,wall:false,
     face:(width,i,x,z,a,inner,low)=>{
       const base=w.height(x,z)-y;
-      const n=Math.max(2,Math.round(width/3.37));
-      // Long runs of horizontally banded metal, with vertical joints.
-      for(let j=0;j<n;j++){
-        const u=(j+.5)*width/n-width*.5;
-        let color=tint(cocoa,[.985,1.042,1.017,1.008][j%4]);
-        b.panel(u,(roof+low)/2,.019,width/n-.033,roof-low,color);
-        if(j>0)b.panel(u-.5*width/n,(roof+low)/2,.029,.035,roof-low,0x463734);
+      for(const [l,h] of wallSpans(i,width,x,z,a)){
+        const n=Math.max(1,Math.round((h-l)/3.37)),span=(h-l)/n;
+        // Stop the cladding at the upper slab over both lower lobbies.
+        const bottom=i>=14?-.15:low;
+        b.panel((l+h)/2,(roof+bottom)/2,0,h-l+.014,roof-bottom,cocoa);
+        for(let j=0;j<n;j++){
+          const u=l+(j+.5)*span;
+          const color=tint(cocoa,[.985,1.042,1.017,1.008][j%4]);
+          b.panel(u,(roof+bottom)/2,.019,span-.033,roof-bottom,color);
+          if(j>0)b.panel(u-.5*span,(roof+bottom)/2,.029,.035,roof-bottom,0x463734);
+        }
       }
+      if(i===22){
+        const u=(-23-local(x,z)[0])/Math.cos(a-A);
+        b.panel((u-width/2)/2,-drop/2,0,u+width/2,drop+.25,cocoa);
+      }
+      if(i===14||i===22)b.panel(0,7.23,0,width,8.1,cocoa);
       if(i<14&&i!==0){
         for(let H of [roof-.093,roof-2.534])b.box(0,H,.073,width+.072,.17,.158,orange);
         if(width>15){
@@ -299,11 +316,12 @@ function shell(b,w,y){
 
 function frontSigns(b){
   b.in(-25.712,0,.379,-.009,()=>{
-    for(let i=-1;i<=1;i++)garage(b,i*4.829,-1.272+.186*i,4.18);
-    b.box(0,2.532,.412,16.337,.934,.258,0x186452);
-    words(b,-3.767,2.55,.62,6.262,.637,'Feu Vert',ivory,1);
-    words(b,4.277,2.55,.62,5.873,.425,'AUTOCENTRO',ivory,0);
-    for(let k=0;k<3;k++)b.box(-.843+k*.459,2.546,.578,.453,.908,.067,[0xe9c631,0x9eca49,0x38a856][k]);
+    b.in(-2.6,-drop,0,0,()=>{
+      for(let i of both)garage(b,i*2.49,.14,4.53);
+      b.box(0,3.841,.412,11.337,.757,.258,0x186452);
+      words(b,-2.852,3.84,.62,4.38,.543,'Feu Vert',ivory,1);
+      words(b,2.59,3.84,.62,4.82,.399,'AUTOCENTRO',ivory,0);
+    });
     panelSign(b,-.355,5.016,.375,11.748,2.423,'worten',ivory,red);
   });
   panelSign(b,-15.89,7.478,.423,12.79,2.408,'SPORT ZONE',0x342c2c,0xed7139,0);
@@ -377,7 +395,7 @@ function roofDetails(b){
 // The two approaches slope differently. Sample local ground at every corner
 // so the tiles, lamps and white bay markings follow the actual car park.
 function apron(b,w,y){
-  const pt=(u,v,h)=>[u,w.height(...xy(u,v))-y+h,v];
+  const pt=(u,v,h)=>[u,(u>=-23&&u<=147&&v>=0&&v<=124?deckY-.1:w.height(...xy(u,v)))-y+h,v];
   const rect=(x,z,W,D,h,color,tex=0)=>{
     b.face(pt(x,z,h),pt(x,z+D,h),pt(x+W,z+D,h),pt(x+W,z,h),color,tex,
       [0,0,0,D/3,W/3,D/3,W/3,0]);
@@ -393,15 +411,15 @@ function apron(b,w,y){
       if(j===m-1)rect(u,edge-.224,W,.222,.109,0xe3ddd0);
     }
   }
-  tiled(-33.7,-6.42,.19,10.914);
+  tiled(-23,-6.42,.19,10.4);
   tiled(-6.42,8.52,-.08,17.386);
   tiled(8.52,25.75,-.08,11.917);
   tiled(92.23,160.97,1.228,16.559);
   // A low flush margin joining the drive-through and zebra crossings to
   // the marked lanes. Leave the existing through roads and stairs above it.
   for(let i=0;i<49;i++){
-    const u=-33.7+i*3.96;
-    for(let j=0;j<6;j++)rect(u,1.418+j*4.32,3.964,4.323,.034,0x595b60,S.asphalt);
+    const u=-23+i*3.74;
+    for(let j=0;j<6;j++)rect(u,1.418+j*4.32,3.742,4.323,.034,0x595b60,S.asphalt);
   }
   // Match the access coming in from the east road to the loading docks.
   for(let i=0;i<16;i++)for(let j=0;j<9;j++){
@@ -425,14 +443,15 @@ function apron(b,w,y){
   }
   for(let i=-1;i<=9;i++){
     const u=(i+.5)*15;
-    for(const [a,count] of [[30.397,9],[60.026,19]]){
+    for(const [a,count] of deckRows){
       for(let j=0;j<=count;j++){
-        const v=a+j*2.675;
+        const v=a+j*deckPitch;
+        if(i===0&&v>58&&v<93)continue;
         if(w.paving.typeAt(...xy(u,v))!==8)continue;
         if(i===1&&count===9&&(j===1||j===2))continue;
         rect(u-4.702,v,4.708,.094,.072,0xe3e3d6);
         rect(u+.006,v,4.705,.094,.072,0xe3e3d6);
-        if(j<count)rect(u-.052,v,.104,2.675,.071,0xe3e3d6);
+        if(j<count)rect(u-.052,v,.104,deckPitch,.071,0xe3e3d6);
       }
     }
   }
@@ -527,6 +546,7 @@ function minho(b,w){
     }
   });
   b.in(X,y,Z,A,()=>{
+    b.in(0,deckY-y,0,0,()=>parkingDeck(b));
     frontSigns(b);
     driveThrough(b);
     roofDetails(b);
@@ -543,4 +563,7 @@ export function registerMinho(w,site,remove){
   remove(id);
   for(const q of serviceBuildings(w))q.special=true;
   site(h.x,h.z,514,minho);
+  site(...xy(58,-19),267,gallery,true);
+  site(...xy(58,-92),246,hypermarket,true);
+  site(...xy(58,57),286,coveredParking,true);
 }

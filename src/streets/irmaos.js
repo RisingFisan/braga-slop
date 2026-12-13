@@ -9,6 +9,7 @@ import {installBlock,photoWindow,shopBay,apartmentDoor,snow,ivory,brick,concrete
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {trace,stencil,parallelLines,roadPoint} from '../scenery/roadpaint.js';
 import {walls} from '../world/sites/irmaos.js';
+import {setupFranciscoMendes,mendesBarDecorate,mendesBarCrown,irmaosSouthRoofCrown} from './franciscoMendes.js';
 
 const both=[-1,1],wine=0xa74d51,teal=0x187577,redBrick=0xc27a62,ochre=0xd6ac7d,
   china=0xdee0e1,rose=0xd19c89,limestone=0xd1beb1,pink=0xdba893,
@@ -98,28 +99,30 @@ function cornerAttic(b,w,h,d){
 }
 const bronzeTint=0x695243;
 function east(w){
-  const first={wall:pink,trim:dove,tex:S.ceramic,sash:snow,base:3.74,rise:2.982,
-    rail:'solid',balcony:0xe6d9c9,accent:0xf1dfd5,reach:.896,roof:0x9b9794};
+  const first={wall:0xd4bc92,trim:0xe8e2d5,tex:S.ceramic,sash:snow,base:3.74,rise:2.982,
+    podium:0xbcb6aa,baseTex:S.stone,rail:'solid',topBar:true,balcony:0xdfd5c2,accent:0xc8ae82,reach:.896,roof:0x6f7376};
   installBlock(w,179320994,{...first,floors:6,base:3.879,faces:{
     0:'bwcpwbaawwb',1:'bbwbcwbwabwbcwwbwbw',2:'wawaawbpwwcbpwbbw',3:'bwwb',
     4:'bpwcwabwbbwp',5:'wbwacwbwwbw',6:'wwcwbww',7:'pawb'},decorate:piazza});
-  installBlock(w,179321098,{...first,wall:0xe1b4a1,accent:0xbf7d71,balcony:0xcea192,floors:6,roof:0xb69683,
+  installBlock(w,179321098,{...first,wall:0xcbb996,accent:0xb39f7e,balcony:0xd4c7ae,trim:0xe2dac8,floors:5,base:3.55,roof:0xa49e96,
     faces:{0:'wwpb',1:'pcbwwbw',2:'bwwcwbaawa',3:'wpwp',4:'bwawwwcwbwpwab',5:'wbawcwwbwwpb'},
-    entry:{4:6,5:4},garage:[1,3],shop:[4,5],lintel:0x957469,span:3.76});
-  installBlock(w,179321099,{...first,wall:0xe2c4ac,accent:clay,trim:0xcfa88f,balcony:0xd9c7bc,floors:6,
+    entry:{4:6,5:4},garage:[1,3],shop:[4,5],lintel:0x8c7b66,span:3.76});
+  installBlock(w,179321099,{...first,wall:0xcfb892,accent:0xb89f78,trim:0xdfd6c6,balcony:0xd6c8b2,floors:6,roof:0x8f8c86,
     faces:{0:'wwbwbcwwbwpww',1:'nwww',2:'wwbpcwwbw',5:'bwcbwbwp',6:'wwpw',7:'bwwbwpcwbwawbb'},
-    entry:{0:7,7:4},shop:[0,7],garage:[2,5],lintel:0xac8264});
-  const longer={floors:5,wall:0xdda991,trim:0xca9b89,rail:'aqua',roof:0x998e82,tex:S.ceramic,accent:0xedcfbc,
-    balcony:0xc6b6ad,base:3.424,rise:3.015,sash:0xf2eeeb,span:3.141};
+    entry:{0:7,7:4},shop:[0,7],garage:[2,5],lintel:0x9c8264,crown:irmaosSouthRoofCrown});
+  const longer={floors:5,wall:0xcbc3b2,trim:0xded9ce,rail:'solid',topBar:true,roof:0x8d8982,tex:S.ceramic,accent:0xbcb3a1,
+    podium:0x9b968c,baseTex:S.stone,balcony:0xc2b9a8,base:3.45,rise:2.98,sash:0xebe8e0,span:3.141};
   installBlock(w,179321129,{...longer,faces:{0:'wbccwb',1:'wwbw',2:'bwwawb',3:'-'},garage:[0],entry:{2:2}});
-  installBlock(w,179321131,{...longer,wall:0xf0d4c2,faces:{0:'-',1:'wwwbbwwbw',2:'-',3:'bnwpwbwb'},garage:[1],entry:{3:5}});
-  installBlock(w,179321130,{...longer,wall:0xcf9183,tex:S.brick,floors:6,sash:anthracite,balcony:0x9d665b,
+  installBlock(w,179321131,{...longer,wall:0xcdc5b4,balcony:0xc5bdaa,roof:0x928e86,faces:{0:'-',1:'wwwbbwwbw',2:'-',3:'bnwpwbwb'},garage:[1],entry:{3:5}});
+  installBlock(w,179321130,{...longer,wall:0xc9c2b2,balcony:0xbdb6a6,floors:4,base:3.55,rise:3.0,sash:snow,roof:0x89857d,
     faces:{0:'bwwwbcwawbwb',1:'-',2:'wbwapbwwcbbb',3:'-',4:'-'},entry:{2:6},shop:[2],garage:[0]});
-  installBlock(w,179321421,{...longer,wall:0xd9b276,sash:0x523e36,accent:0xe5cc98,
-    rail:'iron',faces:{0:'bwwbwpxrbwbrwwwbbwwbwwbwbbwwbwpb',2:'awbwwbbwcbwwbwawcwbwwbbwpwwwwbw',3:'pbwp'},
-    garage:[2],basement:[0],entry:{0:3,2:17}});
+  installBlock(w,179321421,{floors:5,base:3.05,rise:2.95,wall:0xc5b57e,trim:0xb9aa76,podium:0xbcb086,
+    tex:S.ceramic,sash:0xd8d2be,lintel:0x31363c,balcony:0x2d3339,accent:0xb8a872,roof:0x8c8a84,
+    rail:'solid',topBar:true,bands:true,reach:.92,
+    faces:{0:'brrrbrrrrrrbrrrrrrbrrrrrbrrrrb',1:'brrbr',2:'brrrbrrrrrrbrrrrrrbrrrrrbrrrrb',3:'bwwb'},
+    garage:[2],basement:[0],entry:{0:3,2:17},decorate:mendesBarDecorate,crown:mendesBarCrown});
   installBlock(w,179456596,{floors:8,base:3.517,rise:2.957,parapet:.47,wall:0xad6b51,tex:S.brick,accent:0xdaac8c,
-    podium:0x86513d,trim:0x995944,roof:0x947d68,reach:1.174,sash:0x5d4635,rail:'aqua',balcony:0x897262,
+    podium:0x86513d,trim:0x995944,roof:0x947d68,reach:1.174,sash:0x5d4635,rail:'aqua',balcony:0x5c969c,
     faces:{0:'wwnwbw',1:'-',2:'-',3:'-bnaab',4:'bbbbbb'},entry:{4:3},basement:[0,3],shop:[4],
     shops:{4:[[.278,5.664,'SAKUS',anthracite,snow,anthracite],[.014,5.178,'',0xc35f88,ivory,0xc35f88]]},
     decorate:corner,upper:3.58,crown:cornerAttic});
@@ -136,7 +139,7 @@ function west(w){
   installBlock(w,find(1768.55,613.65),{...row,faces:{0:'bwxcw',1:'-',2:'bwpcbwb',3:'-'},shop:[0,2],entry:{2:1},basement:[3]});
   installBlock(w,find(1775.7,647.05),{...row,accent:0xccc6c3,faces:{0:'wn',1:'-',2:'bwbcpwpb',5:'wbb',6:'-',7:'nbw',9:'p',11:'n',13:'p'},
     shop:[2,5,7,9,13],entry:{2:[5,4]},shops:{2:[[.311,7.413,'LOJAPRO',0x1e82a1,snow,0xa0cd49,1,'L',S.gallery]]}});
-  installBlock(w,find(1781.9,677.95),{...row,wall:0xdddddc,accent:0xbcb7a5,faces:{0:'wpc',1:'-',2:'bpwbcp',3:'pwnw',6:'w'},
+  installBlock(w,find(1781.9,677.95),{...row,floors:5,wall:0xd6d9da,accent:0xbcb7a5,faces:{0:'wpc',1:'-',2:'bpwbcp',3:'pwnw',6:'w'},
     basement:[0,3],entry:{2:[2,8]},shop:[2]});
   const stone={floors:6,wall:limestone,trim:quartz,tex:S.limestone,baseTex:S.stone,podium:0xb3ada5,balcony:0xd8d2c8,rail:'solid',
     base:3.96,rise:2.953,accent:0x887d70,reach:.85,sash:snow,roof:0x9a9893};
@@ -152,16 +155,17 @@ function west(w){
   // The adjoining plot was still being built in the 2025 orthophoto.
   installBlock(w,find(1809.55,793.4),{floors:1,base:2.843,wall:0xbcb8b0,
     tex:S.ribbed,trim:quartz,garage:[2,3,7],blank:[0,1,4,5,6,8,9]});
-  installBlock(w,178313323,{floors:7,base:3.409,rise:2.966,wall:0xc27659,trim:0x9b5b4c,podium:0xaa6049,
-    tex:S.brick,baseTex:S.brick,balcony:0xe4ddcd,rail:'solid',sash:snow,accent:0xbc735c,reach:1.018,
+  installBlock(w,178313323,{floors:7,base:3.409,rise:2.966,wall:0xb86d4a,trim:0x9b5b4c,podium:0xa45c43,
+    tex:S.brick,baseTex:S.brick,balcony:0xe4ddcd,rail:'solid',sash:snow,accent:0xb4694e,reach:1.018,
     faces:{0:'wwww',1:'bwwwbcpwbw',2:'wwp',3:'wbw',4:'n',5:'bwwpbwwb'},basement:[2,3,5],entry:{1:5,5:3},garage:[1],
-    attic:[1815.08,834.44,11.38,29.011,-.21,1.991],atticColor:0xb5755e,roof:0x817e79});
+    attic:[1815.08,834.44,11.38,29.011,-.21,1.991],atticColor:0xe2dcd2,roof:0x817e79});
 }
 
 
 export function setupIrmaos(w,sites){
   east(w);
   west(w);
+  setupFranciscoMendes(w,sites);
   schoolSite(w,sites);
   sites.push({x:1848,z:733,r:236,fn:courtyardTrees},{x:1847,z:749,r:225,fn:patios});
   for(const r of w.roads)if(r.name==='Rua Irmãos Sousa')r.laneMarkings=localStreets;
