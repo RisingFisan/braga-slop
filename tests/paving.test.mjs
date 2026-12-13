@@ -229,3 +229,36 @@ test('wayfindingTile emits tree-pit kerbs and keeps H7 crossing sign posts off c
   assert.ok(h7Blue>0,'expected H7 blue crossing sign vertices');
 });
 
+test('major road tunnel portals have no protruding asphalt or gutter end-cap blobs',()=>{
+  for(const osm of [132951672,220804197,132953488,220804784,468966948,468966946,8387467,8387472,95453435]){
+    const r=w.infra.byOsm.get(osm);
+    assert.ok(r,'missing tunnel '+osm);
+    for(const s of r.segments){
+      if(!s.entry&&!s.exit)continue;
+      const px=s.entry?s.a.x+s.dx*.8:s.b.x-s.dx*.8;
+      const pz=s.entry?s.a.z+s.dz*.8:s.b.z-s.dz*.8;
+      const k=w.paving.typeAt(px,pz);
+      assert.ok(k!==ASPHALT&&k!==CHANNEL,'portal blob surf='+k+' on OSM '+osm+' at '+px.toFixed(1)+','+pz.toFixed(1));
+    }
+  }
+});
+
+test('Mercure crossing tactile pads stay on pavement/kerb and off cycleways or grass',()=>{
+  const tile=paving(4,4);
+  for(const p of tile.cell.parts)tile.surface(p);
+  const b=tile.main,v0=b.tex.length;
+  markStreets(tile);
+  let pads=0;
+  for(let i=v0;i<b.tex.length;i++){
+    const ci=3*i;
+    if(Math.abs(b.c[ci]-.6867)<.01&&Math.abs(b.c[ci+1]-.5395)<.01&&Math.abs(b.c[ci+2]-.2542)<.01){
+      pads++;
+      const x=b.p[ci],z=b.p[ci+2];
+      const surf=tile.typeNear(x,z);
+      assert.ok(surf===PAVEMENT||surf===KERB,'tactile vertex off pavement surf='+surf+' at '+x.toFixed(2)+','+z.toFixed(2));
+      assert.ok(!w.infra.openCut(x,z),'tactile vertex inside openCut at '+x.toFixed(2)+','+z.toFixed(2));
+    }
+  }
+  assert.ok(pads>0,'expected clipped tactile pad vertices on Mercure tile');
+});
+

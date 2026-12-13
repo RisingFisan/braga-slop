@@ -281,7 +281,35 @@ function tunnel(b,w,s,detail){
       const span=k=>k===inner?.086:.308;
       b.in(p.x,p.h,p.z,dir,()=>{
         const h=p.roof-p.h-ceiling;
-        b.box((span(1)-span(-1))*.5,ceiling+h*.5,0,p.half*2+span(-1)+span(1),h,.541,0xbfb9ae,S.stone);
+        const N=6,uL=-(p.half+span(-1)),uR=p.half+span(1),dz=.2705;
+        const u=[],top=[],paved=[];
+        for(let i=0;i<=N;i++){
+          u[i]=mix(uL,uR,i/N);
+          const [fx,,fz]=b.xyz(u[i],0,0);
+          const [rx,,rz]=b.xyz(u[i],0,-.35);
+          const [bx,,bz]=b.xyz(u[i],0,-.75);
+          const g=Math.max(w.height(fx,fz),w.height(rx,rz))-p.h;
+          paved[i]=w.paving.typeAt(rx,rz)>=0||w.paving.typeAt(bx,bz)>=0;
+          top[i]=Math.max(ceiling+h,paved[i]?g-.015:g+(walk||route.station?.02:.074));
+        }
+        for(let i=0;i<N;i++){
+          const u0=u[i],u1=u[i+1],t0=top[i],t1=top[i+1];
+          const s0=(u0-uL)*.5,s1=(u1-uL)*.5,h0=(t0-ceiling)*.5,h1=(t1-ceiling)*.5;
+          b.face([u0,ceiling,dz],[u1,ceiling,dz],[u1,t1,dz],[u0,t0,dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,h1,s0,h0]);
+          b.face([u1,ceiling,-dz],[u0,ceiling,-dz],[u0,t0,-dz],[u1,t1,-dz],0xbfb9ae,S.stone,[s1,0,s0,0,s0,h0,s1,h1]);
+          b.face([u0,t0,dz],[u1,t1,dz],[u1,t1,-dz],[u0,t0,-dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,.27,s0,.27]);
+          b.face([u0,ceiling,-dz],[u1,ceiling,-dz],[u1,ceiling,dz],[u0,ceiling,dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,.27,s0,.27]);
+          if(i===0)b.face([u0,ceiling,-dz],[u0,ceiling,dz],[u0,t0,dz],[u0,t0,-dz],0xbfb9ae,S.stone,[0,0,.27,0,.27,h0,0,h0]);
+          if(i===N-1)b.face([u1,ceiling,dz],[u1,ceiling,-dz],[u1,t1,-dz],[u1,t1,dz],0xbfb9ae,S.stone,[0,0,.27,0,.27,h1,0,h1]);
+        }
+        if(!walk&&!route.station&&!paved.some(Boolean)){
+          for(let i=0;i<N;i++){
+            b.beam([u[i],top[i],0],[u[i+1],top[i+1],0],.22,.56,concrete);
+            b.beam([u[i],top[i]+.39,0],[u[i+1],top[i+1]+.39,0],.058,.064,steel);
+            b.beam([u[i],top[i]+.74,0],[u[i+1],top[i+1]+.74,0],.058,.064,steel);
+          }
+          for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,steel);
+        }
         for(let k of [-1,1]){
           b.box(k*(p.half+span(k)*.5),ceiling*.5,0,span(k),ceiling,.61,0xbab7ab,S.stone);
           if(!walk&&!santos){

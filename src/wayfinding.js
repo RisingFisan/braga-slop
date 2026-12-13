@@ -354,7 +354,8 @@ export function wayfindingTile(b,w,tx,tz,lod,low){
     const sig=streetSignals(w);
     for(const q of w.paving.cell(tx,tz).ramps){
       if(q.bike||q.road.kind>3||dist2(q.x,q.z,-1310,2555)<45*45)continue;
-      if(sig.some(s=>dist2(s.x,s.z,q.x,q.z)<7.5*7.5))continue;
+      const sr=Math.max(8.5,q.half+5.5);
+      if(sig.some(s=>dist2(s.x,s.z,q.x,q.z)<sr*sr))continue;
       const off=(q.length??3.016)*.5+.65;
       const sx=q.x+q.rx*(q.half+.62)+q.rz*off,sz=q.z+q.rz*(q.half+.62)-q.rx*off;
       if(sx<sx0||sx>=sx0+96||sz<sz0||sz>=sz0+96)continue;

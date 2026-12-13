@@ -28,8 +28,12 @@ export class Structures{
     // Some streets under an explicitly mapped overpass have both tunnel=yes
     // and layer=0. Keep those streets on the ground, raising only the deck.
     // The two short João XXI links are the shadow of a steel footbridge.
+    // Ground-level bridge=yes streets/footways over covered tunnel bores at
+    // Av. 31 de Janeiro (239609145, 1306116538, 1306116539) and Largo do Areal
+    // (23412430, 109267121, 1491368167, 1491368168) also keep ground paving.
     const under=new Set([...groundPassages,700855302,1069999605,1462454983,1465700808,1465700814,
-      1479851770,1479851771,1479851776,1479851777,1491368181,1455901239,1455901241]);
+      1479851770,1479851771,1479851776,1479851777,1491368181,1455901239,1455901241,
+      239609145,1306116538,1306116539,23412430,109267121,1491368167,1491368168]);
     for(const road of select)if(under.has(road.meta?.[0])){
       road.underDeck=true;road.underground=false;
     }

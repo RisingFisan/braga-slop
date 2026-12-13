@@ -4,6 +4,8 @@ import {world as w,router,simulatedCar} from './world.mjs';
 import {distance,mix,heading,clamp,angDif} from '../src/math.js';
 import {ceilingHeight} from '../src/tunnelfit.js';
 import {moveCar} from '../src/drive.js';
+import * as T from 'three';
+import {crossingTile} from '../src/crossings.js';
 import {MODELS} from '../src/vehicles.js';
 
 const byOsm=id=>w.infra.byOsm.get(id);
@@ -314,4 +316,40 @@ test('landmark foundations and the backdrop stay clear of outlying bores without
     for(const a of [Math.floor(x/24),Math.ceil(x/24)])for(const b of [Math.floor(z/24),Math.ceil(z/24)])
       assert.ok(heights.get((b+384)*769+a+384)<h);
   }
+});
+
+test('ground-level tunnel-overpass bridge ways remain on ground paving without deck segments',()=>{
+  for(const osm of [239609145,1306116538,1306116539,23412430,109267121,1491368167,1491368168]){
+    const route=byOsm(osm);
+    assert.ok(route&&route.underDeck,'expected underDeck on OSM '+osm);
+    assert.equal(route.segments.length,0,'expected no bridge deck segments on OSM '+osm);
+  }
+});
+
+test('portal headwall fascias at Mercure and João Paulo II seal cleanly up to terrain height',()=>{
+  const mats={main:new T.MeshStandardMaterial()};
+  let checked=0;
+  for(const [tx,tz] of [[3,4],[4,4],[23,-8]]){
+    const grp=new T.Group();
+    crossingTile(w,mats,grp,tx,tz,0);
+    const pos=grp.children[0]?.geometry?.attributes?.position;
+    assert.ok(pos&&pos.count>100);
+    for(const s of w.infra.parts(tx,tz)||[]){
+      if(!s.route.tunnel||s.route.underDeck)continue;
+      for(const p of [s.entry&&s.a,s.exit&&s.b]){
+        if(!p||Math.floor(p.x/96)!==tx||Math.floor(p.z/96)!==tz)continue;
+        checked++;
+        const c=Math.cos(p.angle),d=Math.sin(p.angle);
+        for(let i=0;i<=6;i++){
+          const u=mix(-p.half,p.half,i/6),wx=p.x+c*u,wz=p.z+d*u;
+          let maxY=-Infinity;
+          for(let k=0;k<pos.count;k++){
+            if(Math.hypot(pos.getX(k)-wx,pos.getZ(k)-wz)<.85)maxY=Math.max(maxY,pos.getY(k));
+          }
+          assert.ok(maxY>=w.height(wx,wz)-.025,'headwall sky gap at OSM '+s.route.osm+' '+wx.toFixed(1)+','+wz.toFixed(1));
+        }
+      }
+    }
+  }
+  assert.ok(checked>=6,'expected >=6 checked portals, got '+checked);
 });

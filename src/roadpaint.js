@@ -236,17 +236,38 @@ function crossing(t,q){
   const span=(half*2-.117)/count;
   for(let i=0;i<count;i++)rect((i+.5-count/2)*span,0,span*.551,length,bright);
   if(t.lod>0)return;
+  const cs=Math.cos(dir),sn=Math.sin(dir);
   for(let sign of [-1,1]){
     const f=half+.726,u=x+q.rx*f*sign,v=z+q.rz*f*sign;
-    const k=roadAt(t,u,v);
-    if(k!==KERB&&k!==PAVEMENT)continue;
+    const okPad=(du,dv)=>{
+      const px=u+du*cs+dv*sn,pz=v+du*sn-dv*cs;
+      if(t.w.infra.openCut(px,pz))return false;
+      const k=roadAt(t,px,pz);
+      return k===KERB||k===PAVEMENT;
+    };
+    const M=Math.max(8,Math.round(length/.15)),spanV=(length-.03)*.5;
+    let bestLo=0,bestHi=0,curLo=null,prev=0;
+    for(let m=0;m<=M;m++){
+      const dv=-spanV+2*spanV*(m/M);
+      if(okPad(-.41,dv)&&okPad(0,dv)&&okPad(.41,dv)){
+        if(curLo===null)curLo=dv;
+        prev=dv;
+        if(m===M&&prev-curLo>bestHi-bestLo){bestLo=curLo;bestHi=prev}
+      }else if(curLo!==null){
+        if(prev-curLo>bestHi-bestLo){bestLo=curLo;bestHi=prev}
+        curLo=null;
+      }
+    }
+    const padLen=bestHi-bestLo;
+    if(padLen<.65)continue;
+    const vMid=(bestLo+bestHi)*.5;
     // Raised tactile rows on both lowered landings.
-    stencil(t,u,v,dir,.009,PAVEMENT,0).rect(0,0,.81,length-.03,0x6f685c);
+    stencil(t,u,v,dir,.009,PAVEMENT,0).rect(0,vMid,.81,padLen,0x6f685c);
     const hatch=stencil(t,u,v,dir,.013,PAVEMENT,0);
-    const rows=Math.floor((length-.285)/.436);
-    hatch.rect(0,0,.739,length-.106,0xd8c28a);
+    const rows=Math.floor((padLen-.26)/.436);
+    hatch.rect(0,vMid,.739,Math.max(.4,padLen-.08),0xd8c28a);
     for(let i=-rows;i<=rows;i++)for(let j of [-.22,0,.22]){
-      const [a,b,c]=hatch.pos(j,i*.218);
+      const [a,b,c]=hatch.pos(j,vMid+i*.218);
       t.main.cyl(a,b+.012,c,.035,.043,.027,0xe7d39c,6);
     }
   }

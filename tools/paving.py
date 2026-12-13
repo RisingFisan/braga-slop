@@ -7,7 +7,8 @@ Local units are centimetres from the north-west corner of each 96 m cell.
 """
 from pathlib import Path
 import math, json, gzip, struct, base64, time, subprocess, collections
-from shapely import box, Polygon, LineString, union_all, STRtree, orient_polygons, set_precision
+from shapely import box, Point, Polygon, LineString, union_all, STRtree, orient_polygons, set_precision
+from shapely.ops import substring
 from shapely.errors import GEOSException
 from hydrology import polys
 import portopaving
@@ -210,10 +211,17 @@ def contours(data,edges):
     for i,j,kind,level,x,z,p in data['water']:
         add(CUT,geo(p,.01))
     for p in edges['cuts']:add(CUT,Polygon(p).buffer(.018,quad_segs=1))
+    cut_polys=[Polygon(p).buffer(.05,quad_segs=1) for p in edges['cuts']]
+    cut_tree=STRtree(cut_polys)
     # Do not lay low-detail service paths over the modelled stair flights.
     add(CUT,Polygon([(3856,-513),(3890,-518),(3894,-500),(3859,-494)]))
     add(CUT,Polygon([(3904,-519),(3929,-523),(3932,-507),(3907,-502)]))
     under=set(edges['ground'])
+    tunnel_ends=set()
+    for idx,(kind,width,style,flags,n,coords) in enumerate(data['roads']):
+        if flags&4 and idx not in under and len(coords)>=4:
+            tunnel_ends.add((coords[0],coords[1]))
+            tunnel_ends.add((coords[-2],coords[-1]))
     # Infill depends on the paving layer. Ignore its previous output on a
     # repeat build to keep the residential footway estimates reproducible.
     n=len(data['buildings'])-data.get('infill',{}).get('count',0)
@@ -230,6 +238,21 @@ def contours(data,edges):
         L,R=sides%4,sides//4
         radius=width*.05
         lod=3 if kind<=3 else 2
+        start_portal=(coords[0],coords[1]) in tunnel_ends
+        end_portal=(coords[-2],coords[-1]) in tunnel_ends
+        flat_buffer=None
+        if start_portal or end_portal:
+            s0,s1=0.0,line.length
+            if start_portal and len(cut_tree.query(Point(coords[0]*.1,coords[1]*.1).buffer(.6),predicate='intersects'))>0:
+                s0=min(.45,max(0.0,line.length-.15))
+            if end_portal and len(cut_tree.query(Point(coords[-2]*.1,coords[-2]*.1).buffer(.6),predicate='intersects'))>0:
+                s1=max(s0+.15,line.length-.45)
+            trimmed=substring(line,s0,s1) if (s0>0 or s1<line.length) and s1>s0+.05 else line
+            def flat_buffer(r,tr=trimmed,sp=start_portal,ep=end_portal,q=lod,c=coords):
+                g=tr.buffer(r,quad_segs=q,join_style='round',cap_style='flat')
+                if not sp:g=g.union(Point(c[0]*.1,c[1]*.1).buffer(r,quad_segs=q))
+                if not ep:g=g.union(Point(c[-2]*.1,c[-1]*.1).buffer(r,quad_segs=q))
+                return g
         if kind<6:
             k=GRAVEL if style==2 else SETTS if style==1 else CONCRETE if surface==4 else ASPHALT
             if kind==5 and surface in (1,4):k=ASPHALT
@@ -240,7 +263,7 @@ def contours(data,edges):
         elif tag&36:k=PAVEMENT
         elif style==2:k=GRAVEL
         else:k=PATH
-        base=line.buffer(radius,quad_segs=lod,join_style='round')
+        base=flat_buffer(radius) if flat_buffer else line.buffer(radius,quad_segs=lod,join_style='round')
         if name=='Rua Cidade do Porto':
             base=portopaving.margins(idx,line,base,add,PAVEMENT,APRON)
         if kind<=3 and k not in (GRAVEL,SETTS):
@@ -298,7 +321,7 @@ def contours(data,edges):
             for side,w in [(-1,left),(1,right)]:
                 if w>0:add(APRON,line.buffer(side*(radius+apron),quad_segs=2,single_sided=True))
         if left==right and left>0:
-            add(PAVEMENT,line.buffer(radius+left,quad_segs=lod))
+            add(PAVEMENT,flat_buffer(radius+left) if flat_buffer else line.buffer(radius+left,quad_segs=lod))
         else:
             # Positive single-sided buffers go to the right in +Z-south space.
             for side,w in [(-1,left),(1,right)]:
