@@ -12,7 +12,7 @@ import {money,metres,clamp,distance,angDif,heading,DEG,speedText,mod} from '../c
 import {district} from '../world/places.js';
 import {clockText,asTime,TIME_PRESETS,normaliseTime,timePresetAt} from '../core/daytime.js';
 import {basePay} from '../jobs/rewards.js';
-import {PRESET_LABELS,PRESET_ORDER,graphicsPreset} from '../settings/graphics.js';
+import {PRESET_LABELS,PRESET_ORDER,RENDER_SCALES,graphicsPreset} from '../settings/graphics.js';
 import {WEATHER_ORDER,WEATHER_LABELS} from '../settings/weather.js';
 import {MODELS,PAINTS} from '../vehicles/models.js';
 
@@ -515,7 +515,9 @@ export class HUD{
     const {data}=this.game;
     const scroll=this.el.subPane.querySelector('.scroll')?.scrollTop||0;
     const toggle=(key,name,on,disabled=false)=>'<button data-action="'+key+'" class="setting"'+(disabled?' disabled aria-disabled="true"':'')+'><span>'+name+'</span><b class="'+(on?'on':'off')+'">'+(on?'On':'Off')+'</b></button>';
-    const choice=(key,name,value)=>'<button class="setting" data-action="'+key+'"><span>'+name+'</span><b>'+value+' '+icon('chevron',13)+'</b></button>';
+    const select=(key,name,options)=>'<label class="setting"><span>'+name+'</span><span class="selectWrap">'+
+      '<select data-setting="'+key+'">'+options.map(([value,label,on])=>'<option value="'+value+'"'+(on?' selected':'')+'>'+label+'</option>').join('')+'</select>'+
+      icon('chevron',13)+'</span></label>';
     const preset=graphicsPreset(data);
     const presets=PRESET_ORDER.map(id=>'<button class="action preset'+(preset===id?' strong':'')+'" data-action="preset'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(preset===id)+'">'+PRESET_LABELS[id]+'</button>').join('');
     const weather=data.weather||'clear';
@@ -546,17 +548,19 @@ export class HUD{
       this.display.controlsHTML('h5',true)+'</div></section>'+
       '<section class="settingsSection graphicsSection"><h3>Graphics</h3><div class="presetRow"><span>Preset</span><div class="presets">'+presets+(preset==='custom'?'<b class="customPreset">Custom</b>':'')+'</div></div>'+
       '<div class="optionsGrid settingsGrid"><div>'+
-      choice('quality','World detail',data.low?'Standard':'High')+
-      choice('renderScale','Render resolution',Math.round(data.renderScale*100)+'%')+'</div><div>'+
+      select('quality','World detail',[['high','High',!data.low],['standard','Standard',data.low]])+
+      select('renderScale','Render resolution',RENDER_SCALES.map(scale=>[String(scale),Math.round(scale*100)+'%',scale===data.renderScale]))+'</div><div>'+
       toggle('shadows','Shadows',!software&&data.shadows,software)+
       toggle('effects','Lighting effects',!software&&postSupported&&data.effects,software||!postSupported)+'</div></div>'+
       (note?'<p class="graphicsNote">'+note+'</p>':'')+'</section>'+
       '<section class="settingsSection generalSection"><h3>General &amp; controls</h3><div class="optionsGrid settingsGrid"><div><h5>General</h5>'+
-      '<button class="setting" data-action="language"><span>Language</span><b>'+(this.lang.pt?'Português':'English')+' '+icon('chevron',13)+'</b></button>'+
+      select('language','Language',[['en','English',!this.lang.pt],['pt','Português',this.lang.pt]])+
       toggle('sound','Sound',!data.muted)+
       '<p>'+saveNote+'</p></div><div><h5>Controls</h5>'+
       toggle('mouseLook','Mouse look',data.mouseLook)+
-      '<button class="setting" data-action="sensitivity"><span>Mouse sensitivity</span><b>'+Math.round(data.sensitivity*100)+'% '+icon('chevron',13)+'</b></button>'+
+      '<div class="rangeRow"><label class="setting" for="sensitivity"><span>Mouse sensitivity</span><output id="sensitivityValue" for="sensitivity">'+Math.round(data.sensitivity*100)+'%</output></label>'+
+      '<input aria-label="Mouse sensitivity" id="sensitivity" type="range" min="50" max="165" step="5" value="'+Math.round(data.sensitivity*100)+'">'+
+      '<div class="scale"><span>50%</span><span>165%</span></div></div>'+
       toggle('vibration','Controller vibration',data.vibration)+
       (data.vibration?'<button class="setting" data-action="connectUSB"><span>Connect DualSense USB</span><b>'+icon('chevron',13)+'</b></button>'+
         '<p id="rumbleStatus" role="status" hidden></p>':'')+
@@ -567,10 +571,36 @@ export class HUD{
       '<p>Map data © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), via OpenStreetMap France. Additional building footprints © Microsoft, CDLA Permissive 2.0. Elevation from Mapzen Terrain Tiles, including European Union Copernicus EU-DEM. Landmark research from <a target="_blank" rel="noopener" href="https://visitbraga.travel/">Visit Braga</a>. Built with Three.js, Earcut and fflate. Manrope and Barlow Condensed fonts licensed under the SIL OFL.</p>'+
       '<div class="actions">'+action('licenses','License texts','save')+action('database','Map database','save')+'</div></details></div>';
     this.lang.apply(this.el.subPane);
+    for(const field of this.el.subPane.querySelectorAll('select[data-setting]')){
+      field.onchange=()=>this.setting(field.dataset.setting,field.value);
+    }
+    const sensitivity=this.el.subPane.querySelector('#sensitivity');
+    if(sensitivity){
+      const output=this.el.subPane.querySelector('#sensitivityValue');
+      const show=()=>{
+        const value=Math.round(this.game.data.sensitivity*100)+'%';
+        output.textContent=value;sensitivity.setAttribute('aria-valuetext',value);
+      };
+      sensitivity.oninput=()=>{this.game.data.sensitivity=sensitivity.valueAsNumber/100;show()};
+      sensitivity.onchange=()=>{
+        this.game.data.sensitivity=sensitivity.valueAsNumber/100;
+        show();this.game.save();this.game.audio.cue('click');
+      };
+      show();
+    }
     const scroller=this.el.subPane.querySelector('.scroll');
     if(scroller)scroller.scrollTop=scroll;
-    if(focus)this.el.subPane.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
+    if(focus)this.el.subPane.querySelector('[data-action="'+focus+'"],[data-setting="'+focus+'"]')?.focus({preventScroll:true});
     else if(hudFocus)this.el.subPane.querySelector('[data-hud="'+hudFocus+'"]')?.focus({preventScroll:true});
+  }
+  setting(key,value){
+    const g=this.game,s=g.data;
+    if(key==='language'){this.language(value);return}
+    if(key==='quality')s.low=value==='standard';
+    else if(key==='renderScale')s.renderScale=Number(value);
+    else return;
+    g.applyGraphics();g.save();g.audio.cue('click');
+    this.options(key);
   }
   timeSettings(focus){
     const {data}=this.game,c=this.el.subPane;
@@ -606,11 +636,14 @@ export class HUD{
     const scroller=c.querySelector('.scroll');if(scroller)scroller.scrollTop=scroll;
     if(focus)c.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true});
   }
-  language(){
-    this.game.data.language=this.lang.pt?'en':'pt';
+  language(value){
+    const {data}=this.game;
+    data.language=value==='pt'||value==='en'?value:this.lang.pt?'en':'pt';
     document.documentElement.lang=this.lang.pt?'pt-PT':'en';
     this.refresh();this.open('pause');
     this.lang.apply(this.ui);
+    this.game.save();
+    this.el.subPane.querySelector('[data-setting="language"]')?.focus({preventScroll:true});
   }
   select(place,center=true){
     if(!place)return;

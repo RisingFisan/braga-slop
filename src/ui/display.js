@@ -38,16 +38,24 @@ export class Display{
       const btn=e.target.closest('button[data-hud]');
       if(!btn)return;
       const name=btn.dataset.hud;
-      const cfg=this.cfg,m=modes.find(v=>v[0]===name);
+      const cfg=this.cfg;
       if(name==='reset')this.g.data.hud=displaySettings();
       else if(name==='minimal'){
         for(let [key] of toggles)cfg[key]=false;
-      }else if(m)cfg[name]=(cfg[name]+1)%m[2].length;
-      else if(toggles.some(([key])=>key===name))cfg[name]=!cfg[name];
+      }else if(toggles.some(([key])=>key===name))cfg[name]=!cfg[name];
       else return;
       this.update();this.g.save();
       if(c.subPane.querySelector('.hudSettings'))this.settings(name);
       else this.h.options(null,name);
+    });
+    // Dropdowns pick a value directly; nothing cycles behind the player's back.
+    c.subPane.addEventListener('change',e=>{
+      const field=e.target.closest('select[data-hud]');
+      if(!field)return;
+      const key=field.dataset.hud;
+      if(!modes.some(([name])=>name===key))return;
+      this.cfg[key]=Number(field.value);
+      this.update();this.g.save();
     });
   }
   update(){
@@ -96,13 +104,16 @@ export class Display{
   }
   controlsHTML(headingTag='h3',includeViewBtn=false){
     const c=this.cfg;
-    const selection=(key,title,val,isBool)=>'<button data-hud="'+key+'" class="setting"'+(isBool?' aria-pressed="'+c[key]+'"':'')+'><span>'+title+'</span><b class="'+(isBool?c[key]?'on':'off':'')+'">'+val+(isBool?'':icon('chevron',14))+'</b></button>';
+    const dropdown=(key,title,values)=>'<label class="setting"><span>'+title+'</span><span class="selectWrap">'+
+      '<select data-hud="'+key+'">'+values.map((value,i)=>'<option value="'+i+'"'+(i===c[key]?' selected':'')+'>'+value+'</option>').join('')+'</select>'+
+      icon('chevron',14)+'</span></label>';
+    const toggle=(key,title)=>'<button data-hud="'+key+'" class="setting" aria-pressed="'+c[key]+'"><span>'+title+'</span><b class="'+(c[key]?'on':'off')+'">'+(c[key]?'On':'Off')+'</b></button>';
     return '<div class="optionsGrid hudGrid"><div><'+headingTag+'>Minimap and timing</'+headingTag+'>'+
-      modes.map(([key,title,values])=>selection(key,title,values[c[key]],false)).join('')+
+      modes.map(([key,title,values])=>dropdown(key,title,values)).join('')+
       '<div class="actions"><button class="action" data-hud="minimal">'+icon('locate',16)+'Minimap only</button><button class="action" data-hud="reset">'+icon('restart',16)+'Reset HUD</button>'+
       (includeViewBtn?'<button class="action" data-action="hud">'+icon('settings',16)+'Dynamic HUD</button>':'')+
       '</div></div>'+
-      '<div><'+headingTag+'>Show when relevant</'+headingTag+'>'+toggles.map(([key,title])=>selection(key,title,c[key]?'On':'Off',true)).join('')+'</div></div>';
+      '<div><'+headingTag+'>Show when relevant</'+headingTag+'>'+toggles.map(([key,title])=>toggle(key,title)).join('')+'</div></div>';
   }
   settings(focus){
     const el=this.h.el.subPane;

@@ -139,19 +139,23 @@ export class Controller {
     if(move)this.repeat=now+(dir===this.direction?115:360);
     this.direction=dir;
     if(!move&&!hit(0)&&pane.contains(current))return;
-    const items=()=>[...pane.querySelectorAll('button:enabled,summary,input[type=range]')].filter(n=>n.getClientRects().length);
+    const items=()=>[...pane.querySelectorAll('button:enabled,summary,input[type=range],select:enabled')].filter(n=>n.getClientRects().length);
     const nodes=items(),i=nodes.indexOf(current);
     if(!nodes.length)return;
     if(i<0){focus(nodes[dir<0?nodes.length-1:0]);return}
     if(hit(0)){
-      current.click();
+      // Native select popups are not usable with a gamepad; left and right change the value.
+      if(current.tagName!=='SELECT')current.click();
       if(game.hud.screen!==screen)return;
       const target=current.dataset.place?'#placeCard [data-action="route"],#placeCard [data-action="unpin"]':
         current.dataset.job?'[data-action="takeJob"]':current.dataset.model!==undefined?'[data-action="takeCar"]':null;
       const updated=items();
       focus((target&&pane.querySelector(target))||updated[i]||updated[0]);
-    }else if(current.type==='range'&&(Math.abs(s.x)>.55||s.buttons&(3<<14))){
-      current.stepUp(dir);
+    }else if((current.type==='range'||current.tagName==='SELECT')&&(Math.abs(s.x)>.55||s.buttons&(3<<14))){
+      if(current.tagName==='SELECT'){
+        const count=current.options.length;
+        current.selectedIndex=Math.max(0,Math.min(count-1,current.selectedIndex+(dir>0?1:-1)));
+      }else current.stepUp(dir);
       current.dispatchEvent(new Event('input',{bubbles:true}));
       current.dispatchEvent(new Event('change',{bubbles:true}));
     }else focus(nodes[(i+dir+nodes.length)%nodes.length]);

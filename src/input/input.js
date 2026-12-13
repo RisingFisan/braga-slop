@@ -35,7 +35,11 @@ export class Input {
     addEventListener('keydown',e=>{
       this.controllerHints(false);
       if(e.altKey||e.ctrlKey||e.metaKey)return;
-      if(e.target.tagName==='INPUT'&&e.code!=='Escape')return;
+      if(e.target.tagName==='INPUT'){
+        if(e.target.type!=='range'&&e.code!=='Escape')return;
+        if(e.target.type==='range'&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))return;
+      }
+      if(e.target.tagName==='SELECT'&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))return;
       if(e.code==='Tab'){
         if(!game.hud.screen){e.preventDefault();this.keys.add('Tab');game.hud.display.touch()}
         return;

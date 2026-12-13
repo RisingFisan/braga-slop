@@ -191,6 +191,12 @@ p.empty{padding:0 16px}
 .setting b{font-size:13px;display:flex;align-items:center;color:var(--gold)}
 .setting .on{color:var(--mint)}
 .setting .off{color:var(--muted)}
+.setting>span:first-child{min-width:0}
+.setting .selectWrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;max-width:64%}
+.setting .selectWrap select{appearance:none;-webkit-appearance:none;font:inherit;font-size:13px;font-weight:800;line-height:1.2;color:var(--gold);background:#13252d;border:1px solid #3d525b;border-radius:8px;padding:6px 30px 6px 10px;max-width:100%;cursor:pointer;color-scheme:dark;text-overflow:ellipsis}
+.setting .selectWrap select:hover{border-color:#617a85;color:#fff}
+.setting .selectWrap select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.setting .selectWrap svg{position:absolute;right:8px;pointer-events:none;color:var(--gold)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .quick .action{justify-content:flex-start}
 .optionsGrid p{font-size:13px}
@@ -683,11 +689,12 @@ body.touch #dial{bottom:max(147px,calc(env(safe-area-inset-bottom) + 145px))}
 .timePresets .action span{font-size:13px}
 .timePresets .action b{font:700 20px/1 'Barlow Condensed';color:var(--gold)}
 .timePresets .action.strong b{color:#172126}
-.timeSlider{border-top:1px solid var(--line);padding:18px 0 0}
-.timeSlider .setting{border:0;padding:0}
+.timeSlider,.rangeRow{border-top:1px solid var(--line);padding:18px 0 0}
+.timeSlider .setting,.rangeRow .setting{border:0;padding:0}
 .timeSlider output{font:700 28px/1 'Barlow Condensed';color:var(--gold);font-variant-numeric:tabular-nums}
-.timeSlider input[type=range]{accent-color:var(--gold);display:block;width:100%;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:pan-y}
-.timeSlider .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.rangeRow output{font:700 22px/1 'Barlow Condensed';color:var(--gold);font-variant-numeric:tabular-nums}
+.timeSlider input[type=range],.rangeRow input[type=range]{accent-color:var(--gold);display:block;width:100%;height:28px;margin:12px 0 2px;cursor:pointer;touch-action:pan-y}
+.timeSlider .scale,.rangeRow .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.timePresets{grid-template-columns:1fr 1fr}.timePresets .action{min-height:50px}.timeSlider output{font-size:24px}}
 .settingsGrid,.graphicsGrid{margin:0}
 .settingsSection .setting:disabled,.graphicsSection .setting:disabled{opacity:.55;cursor:default}

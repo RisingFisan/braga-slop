@@ -37,7 +37,7 @@ import {placesFor,district} from './world/places.js';
 import {Jobs} from './jobs/jobs.js';
 import {profile,save} from './progress/profile.js';
 import {spend} from './progress/balance.js';
-import {RENDER_SCALES,applyGraphicsPreset} from './settings/graphics.js';
+import {applyGraphicsPreset} from './settings/graphics.js';
 import {normaliseTime,timePresetById} from './core/daytime.js';
 import {Markers} from './ui/markers.js';
 import {disposeObject} from './render/geometry.js';
@@ -433,12 +433,7 @@ class Game{
         case 'album':h.album();break;
         case 'backOptions':h.options();break;
         case 'language':h.language();this.save();break;
-        case 'sensitivity':{
-          const values=[.5,.75,1,1.3,1.65];
-          s.sensitivity=values[(values.indexOf(s.sensitivity)+1)%values.length];h.options();this.save();break;
-        }
         case 'traffic':s.traffic=!s.traffic;this.traffic?.reset();this.save();h.options('traffic');break;
-        case 'quality':s.low=!s.low;this.applyGraphics();this.save();h.options('quality');break;
         case 'presetLow':case 'presetBalanced':case 'presetHigh':
           applyGraphicsPreset(s,cmd.slice(6).toLowerCase());
           this.applyGraphics();this.save();h.options(cmd);break;
@@ -446,11 +441,6 @@ class Game{
           const mode=cmd.slice(7).toLowerCase();
           this.setWeather(mode,!!this.hud?.screen);
           h.options(cmd);break;
-        }
-        case 'renderScale':{
-          const i=RENDER_SCALES.indexOf(s.renderScale);
-          s.renderScale=RENDER_SCALES[(i+1)%RENDER_SCALES.length];
-          this.applyGraphics();this.save();h.options('renderScale');break;
         }
         case 'shadows':s.shadows=!s.shadows;this.applyGraphics();this.save();h.options('shadows');break;
         case 'effects':s.effects=!s.effects;this.applyGraphics();this.save();h.options('effects');break;

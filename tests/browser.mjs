@@ -181,7 +181,7 @@ async function desktop(){
       assert.deepEqual(await get(()=>[debugGame.data.effects,debugGame.post.enabled]),[true,true]);
     }
   }
-  await act('renderScale');
+  await p.locator('[data-setting="renderScale"]').selectOption('0.85');
   assert.equal(await get(()=>debugGame.data.renderScale),.85);
   await act('presetLow');
   assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects]),[true,.7,false,false]);
@@ -198,14 +198,14 @@ async function desktop(){
     await wait(()=>!debugGame.football.active);
   }
   assert.equal(await get(()=>debugGame.data.done.penalties),1);
-  await key('Escape');await act('language');
+  await key('Escape');await p.locator('[data-setting="language"]').selectOption('pt');
   assert.equal(await p.locator('html').getAttribute('lang'),'pt-PT');
   await key('m');await p.locator('#search').fill('Santa Barbara');await p.locator('#search').press('Enter');
   assert.equal(await get(()=>debugGame.hud.selection?.id),'garden');
   assert.ok((await p.locator('#placeCard').innerText()).includes('Viagem rápida'));
   await p.reload();await ready(p);
   assert.equal(await get(()=>debugGame.data.language),'pt');
-  await key('Escape');await act('language');await p.locator('#subPane summary').click();
+  await key('Escape');await p.locator('[data-setting="language"]').selectOption('en');await p.locator('#subPane summary').click();
   for(const action of ['database','licenses']){
     const download=p.waitForEvent('download');await act(action);
     const file=await download;assert.equal(await file.failure(),null);
@@ -228,7 +228,8 @@ async function interfaceAndJumps(){
   await p.keyboard.down('Tab');await p.locator('#assignment').waitFor({state:'visible'});
   await p.keyboard.up('Tab');
   await key('u');
-  for(let opt of ['size','north','dots','delay','minimal'])await click('[data-hud="'+opt+'"]');
+  for(const [opt,value] of [['size','2'],['north','1'],['dots','0'],['delay','2']])await p.locator('[data-hud="'+opt+'"]').selectOption(value);
+  await click('[data-hud="minimal"]');
   await key('Escape');await key('f');await key('f');
   await p.keyboard.down('d');await key('Space');
   await p.waitForFunction(()=>debugGame.driver.jump>1.1);
@@ -290,7 +291,7 @@ async function cheats(){
   await get(()=>debugGame.jumpTo(debugGame.byId.arco));await ready(p);
   await p.keyboard.down('w');await p.keyboard.down('Shift');await wait(()=>debugGame.driver.p.v>38);
   await p.keyboard.up('w');await p.keyboard.up('Shift');
-  await key('Escape');await click('[data-action="language"]');await click('[data-action="cheats"]');
+  await key('Escape');await p.locator('[data-setting="language"]').selectOption('pt');await click('[data-action="cheats"]');
   assert.equal(await p.locator('.cheats h2').textContent(),'Truques');
   await click('#clearMovement');
   assert.deepEqual(await get(()=>[debugGame.driver.runSpeed,debugGame.data.cash>=44210]),[1,true]);

@@ -28,7 +28,7 @@ function restoreSettings(p,s){
   p.effects=s.effects===undefined?!p.low:s.effects!==false;
   if(!RENDER_SCALES.includes(p.renderScale))p.renderScale=1;
   if(!Number.isFinite(p.runSpeed)||p.runSpeed<.5||p.runSpeed>8)p.runSpeed=1;
-  if(![.5,.75,1,1.3,1.65].includes(p.sensitivity))p.sensitivity=1;
+  if(!Number.isFinite(p.sensitivity)||p.sensitivity<.5||p.sensitivity>1.65)p.sensitivity=1;
 }
 
 export function profile(store,compact=false){
