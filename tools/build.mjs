@@ -1,6 +1,7 @@
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync,watch,readdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
+import {pathToFileURL} from 'node:url';
 
 const read=p=>readFileSync(p,'utf8');
 const font=(name,w,src,style='normal')=>'@font-face{font-family:"'+name+'";font-style:'+style+';font-weight:'+w+';font-display:swap;src:url(data:font/woff2;base64,'+readFileSync('node_modules/'+src).toString('base64')+') format("woff2")}';
@@ -11,10 +12,10 @@ const fonts=[
   font('Barlow Condensed',900,'@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2','italic'),
 ].join('\n');
 
-async function compile(){
+export async function compile({minify=true,out='index.html'}={}){
   const {outputFiles}=await build({
     entryPoints:['src/main.js'],format:'iife',bundle:true,target:'es2021',
-    write:false,legalComments:'inline',minify:true,charset:'utf8',
+    write:false,legalComments:'inline',minify,charset:'utf8',
   });
   const notices=[read('THIRD_PARTY_NOTICES.md'),...readdirSync('licenses').sort().map(
     f=>'\n\n'+f+'\n\n'+read('licenses/'+f)
@@ -25,12 +26,15 @@ async function compile(){
     .replace('CITY_DATA',()=>readFileSync('assets/city.json.gz').toString('base64'))
     .replace('TERRAIN_DATA',()=>gzipSync(readFileSync('assets/elevation.bin'),{level:8}).toString('base64'))
     .replace('/*BUNDLE*/',()=>outputFiles[0].text.replaceAll('</script','<\\/script'));
-  writeFileSync('index.html',result);
-  console.log('Built index.html · '+(Buffer.byteLength(result)/1048576).toFixed(2)+' MiB');
+  writeFileSync(out,result);
+  console.log('Built '+out+' · '+(Buffer.byteLength(result)/1048576).toFixed(2)+' MiB');
+  return result;
 }
-await compile();
-if(process.argv.includes('--watch')){
-  let timer;
-  watch('src',{recursive:true},()=>{clearTimeout(timer);timer=setTimeout(()=>compile().catch(console.error),100)});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  await compile();
+  if(process.argv.includes('--watch')){
+    let timer;
+    watch('src',{recursive:true},()=>{clearTimeout(timer);timer=setTimeout(()=>compile().catch(console.error),100)});
+  }
 }
 
