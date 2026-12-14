@@ -3,7 +3,45 @@ import {Batch,tint} from '../render/geometry.js';
 import {rng,mix,clamp,smoothstep,TAU,mod,damp} from '../core/math.js';
 import {outfit,randomAppearance} from './looks.js';
 
-// Rounded profiles keep the silhouette soft while retaining flat facets.
+// Batch duplicates corners for face colours and UVs. Share only the shading
+// across those copies, within one bone's local space at a time.
+function smoothPart({p,n},start=0){
+  const corners=new Map();
+  for(let i=start*3;i<p.length;i+=3){
+    // Snap to 0.01 mm so closed rings and ellipsoid poles meet exactly.
+    const key=Math.round(p[i]*1e5)+','+Math.round(p[i+1]*1e5)+','+Math.round(p[i+2]*1e5);
+    const group=corners.get(key);
+    if(group)group.push(i);
+    else corners.set(key,[i]);
+  }
+  for(const group of corners.values()){
+    // Separate sharp edges (boxes, end caps), but allow neighbouring
+    // faces on even a five-sided ring to form one continuous surface.
+    while(group.length>1){
+      let end=1,x=0,y=0,z=0;
+      for(let j=0;j<end;j++){
+        const a=group[j];
+        x+=n[a];y+=n[a+1];z+=n[a+2];
+        for(let k=end;k<group.length;k++){
+          const b=group[k];
+          if(n[a]*n[b]+n[a+1]*n[b+1]+n[a+2]*n[b+2]>.2*127*127){
+            group[k]=group[end];group[end++]=b;
+          }
+        }
+      }
+      const length=Math.hypot(x,y,z);
+      if(end>1&&length>1e-6){
+        const scale=127/length;
+        for(let j=0;j<end;j++){
+          const i=group[j];
+          n[i]=x*scale;n[i+1]=y*scale;n[i+2]=z*scale;
+        }
+      }
+      group.splice(0,end);
+    }
+  }
+}
+
 const dark=0x202731,sole=0xede7dc,zip=0xbeb394,cream=0xffefe3,thread=0xe8c89a,metal=0xd8d2c0;
 const sides=[-1,1];
 function pivot(parent,x,y,z) {
@@ -14,6 +52,7 @@ function pivot(parent,x,y,z) {
 }
 function part(parent,material,build,cast=true,light=false){
   let b=new Batch();build(light?sketch(b):b);
+  smoothPart(b);
   let mesh=b.mesh(material,cast,true);parent.add(mesh);
   return mesh;
 }
@@ -494,19 +533,19 @@ function skirt(actor,material,colour){
         const x=s*Math.sin(a),z=s*Math.cos(a);
         const offset=new T.Vector3(x*(.097+length*.11),0,z*(.123+length*.056));
         const point=new T.Vector3(s*.091+x*.097,.036,z*.127);
-        ring.push({thigh,offset,point});
+        ring.push({thigh,offset,point,normal:new T.Vector3()});
       }
     }
     return ring;
   });
-  const normal=new T.Triangle(),axis=new T.Vector3();
+  const axis=new T.Vector3(),diagonal=new T.Vector3();
   for(let j=1;j<rings.length;j++){
     const upper=rings[j-1],lower=rings[j];
     for(let i=0;i<upper.length;i++){
       const k=(i+1)%upper.length;
-      const corners=[upper[i],lower[i],lower[k],upper[k]].map(v=>v.point);
+      const corners=[upper[i],lower[i],lower[k],upper[k]];
       panels.push(corners);
-      b.face(...corners.map(v=>v.toArray()),j===rings.length-1?tint(colour,.85):colour);
+      b.face(...corners.map(v=>v.point.toArray()),j===rings.length-1?tint(colour,.85):colour);
     }
   }
   const mesh=b.mesh(material),geo=mesh.geometry,{position,normal:n}=geo.attributes;
@@ -526,13 +565,18 @@ function skirt(actor,material,colour){
         rotation.identity().slerp(thigh.quaternion,Math.min(1,t/.225));
         point.copy(offset).applyQuaternion(rotation).add(centre);
       }
-      let index=0;
+      // The panels share ring points even when the hem changes colour.
+      for(const ring of rings)for(const v of ring)v.normal.set(0,0,0);
       for(const panel of panels){
-        normal.set(...panel).getNormal(axis);
-        for(const v of panel){
-          position.setXYZ(index,v.x,v.y,v.z);
-          n.setXYZ(index++,axis.x,axis.y,axis.z);
-        }
+        const [a,b,c,d]=panel;
+        axis.subVectors(c.point,a.point).cross(diagonal.subVectors(d.point,b.point)).normalize();
+        for(const v of panel)v.normal.add(axis);
+      }
+      for(const ring of rings)for(const v of ring)v.normal.normalize();
+      let index=0;
+      for(const panel of panels)for(const {point,normal} of panel){
+        position.setXYZ(index,point.x,point.y,point.z);
+        n.setXYZ(index++,normal.x,normal.y,normal.z);
       }
       position.needsUpdate=n.needsUpdate=true;
     }
@@ -555,6 +599,7 @@ export class Walker{
       if(hero)return part(parent,material,build);
       const start=skinBatch.tex.length,bi=bones.indexOf(parent);
       build(sketch(skinBatch));
+      smoothPart(skinBatch,start);
       for(let i=start;i<skinBatch.tex.length;i++)boneIds.push(bi);
       return null;
     };

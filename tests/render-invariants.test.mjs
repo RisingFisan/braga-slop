@@ -7,7 +7,7 @@ import {Batch,disposeObject} from '../src/render/geometry.js';
 import {landscape,LANDSCAPE_N,LANDSCAPE_GRID,LANDSCAPE_RADIUS,LANDSCAPE_MARGIN} from '../src/city/ground.js';
 import {EnvProbe} from '../src/render/envprobe.js';
 import {Vehicle} from '../src/vehicles/vehicles.js';
-import {MODELS,BUS,HELICOPTER} from '../src/vehicles/models.js';
+import {CARS,MODELS,BUS,HELICOPTER} from '../src/vehicles/models.js';
 import {disposeVehicle} from '../src/game/drive.js';
 import {Handover} from '../src/city/streamBlend.js';
 
@@ -24,6 +24,37 @@ function withMockCanvas(t){
   globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>ctx})};
   t.after(()=>{if(prev===undefined)delete globalThis.document;else globalThis.document=prev});
 }
+
+test('player and traffic car exteriors close every edge, including wheel backs and undersides',t=>{
+  withMockCanvas(t);
+  const mat=new T.MeshLambertMaterial();
+  for(const [model,spec] of CARS.entries())for(const detail of [true,false]){
+    const car=new Vehicle(mat,model,0x346789,detail);
+    car.body.traverse(check);
+    for(const {m} of car.wheels)check(m);
+    function check(mesh){
+      if(!mesh.isMesh)return;
+      const {index,attributes:{position,normal}}=mesh.geometry;
+      // Weld only for this check: separate attributes at paint and UV seams
+      // are intentional. Each edge must be traversed once in each direction.
+      const points=[],edges=new Map(),label=`${spec.name} ${detail?'player':'traffic'}`;
+      const v=new T.Vector3();
+      for(let i=0;i<position.count;i++){
+        points.push(v.fromBufferAttribute(position,i).toArray().map(x=>Math.round(x*1e6)).join());
+        assert.ok(Math.abs(v.fromBufferAttribute(normal,i).length()-1)<.02,label);
+      }
+      for(let i=0;i<index.count;i+=3)for(let k=0;k<3;k++){
+        const a=points[index.getX(i+k)],b=points[index.getX(i+(k+1)%3)];
+        assert.notEqual(a,b,label);
+        const key=a<b?`${a}:${b}`:`${b}:${a}`;
+        const edge=edges.get(key)??{count:0,balance:0};
+        edge.count++;edge.balance+=a<b?1:-1;
+        edges.set(key,edge);
+      }
+      for(const [key,edge] of edges)assert.ok(edge.count===2&&edge.balance===0,`${label}: ${key}`);
+    }
+  }
+});
 
 test('non-hero Walker SkinnedMesh matches bone world transforms, bounds all poses and disposes skeleton',t=>{
   withMockCanvas(t);
