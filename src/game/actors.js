@@ -479,7 +479,9 @@ export class Walker{
     }
   }
   place(x,y,z,a){
-    this.root.position.set(x,y,z);this.root.rotation.y=-a;
+    this.root.position.set(x,y,z);
+    // A copied wardrobe or riding quaternion can leave X and Z at π.
+    this.root.rotation.set(0,-a,0);
   }
 }
 
