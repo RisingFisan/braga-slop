@@ -1,9 +1,10 @@
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync,watch,readdirSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
+import {gzipSync} from 'fflate';
 
 const read=p=>readFileSync(p,'utf8');
+const lf=p=>read(p).replaceAll('\r\n','\n');
 const font=(name,w,src,style='normal')=>'@font-face{font-family:"'+name+'";font-style:'+style+';font-weight:'+w+';font-display:swap;src:url(data:font/woff2;base64,'+readFileSync('node_modules/'+src).toString('base64')+') format("woff2")}';
 const fonts=[
   font('Manrope','200 800','@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'),
@@ -17,14 +18,14 @@ export async function compile({minify=true,out='index.html',check=false}={}){
     entryPoints:['src/main.js'],format:'iife',bundle:true,target:'es2021',
     write:false,legalComments:'inline',minify,charset:'utf8',
   });
-  const notices=[read('THIRD_PARTY_NOTICES.md'),...readdirSync('licenses').sort().map(
-    f=>'\n\n'+f+'\n\n'+read('licenses/'+f)
+  const notices=[lf('THIRD_PARTY_NOTICES.md'),...readdirSync('licenses').sort().map(
+    f=>'\n\n'+f+'\n\n'+lf('licenses/'+f)
   )].join('\n');
-  const result=read('src/index.html')
+  const result=lf('src/index.html')
     .replace('OFFLINE_NOTICES',()=>notices.replaceAll('</script','<\\/script'))
     .replace('/*STYLES*/',()=>fonts+'\n'+read('src/style.css'))
     .replace('CITY_DATA',()=>readFileSync('assets/city.json.gz').toString('base64'))
-    .replace('TERRAIN_DATA',()=>gzipSync(readFileSync('assets/elevation.bin'),{level:8}).toString('base64'))
+    .replace('TERRAIN_DATA',()=>Buffer.from(gzipSync(readFileSync('assets/elevation.bin'),{level:8,mtime:0})).toString('base64'))
     .replace('/*BUNDLE*/',()=>outputFiles[0].text.replaceAll('</script','<\\/script'));
   if(check){
     if(!readFileSync(out).equals(Buffer.from(result)))throw Error(`${out} is out of date. Run npm run build.`);
