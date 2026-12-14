@@ -3,6 +3,8 @@ import {strict as assert} from 'node:assert';
 import {world as w,router,simulatedCar} from './world.mjs';
 import {distance,mix,heading,clamp,angDif} from '../src/core/math.js';
 import {ceilingHeight} from '../src/world/infrastructure/tunnelfit.js';
+import {ASPHALT} from '../src/world/paving.js';
+import {S} from '../src/render/surfaces.js';
 import {moveCar} from '../src/game/drive.js';
 import * as T from 'three';
 import {crossingTile} from '../src/scenery/crossings.js';
@@ -145,6 +147,60 @@ for(let [id,name] of [
   });
 }
 
+test('the Caires underpass remains covered beneath the roundabout',()=>{
+  for(const id of [235607452,570488988]){
+    const tunnel=byOsm(id);
+    assert.equal(tunnel.skywell,undefined);
+    assert.ok(tunnel.sharedBore,'Caires lanes share one bore');
+    assert.ok(tunnel.segments.some(s=>s.bore));
+    for(const s of tunnel.segments){
+      if(s.a.s>=tunnel.portalA-.001&&s.b.s<=tunnel.portalB+.001)
+        assert.ok(s.bore,'unroofed Caires segment '+id+' at '+s.a.s);
+    }
+  }
+  const a=byOsm(235607452),b=byOsm(570488988);
+  for(const p of a.points.filter(p=>p.s>=a.portalA+6&&p.s<=a.portalB-6)){
+    const q=b.points.reduce((best,q)=>distance(q,p)<distance(best,p)?q:best,b.points[0]);
+    const aEdge={x:p.x-p.rx*p.half,z:p.z-p.rz*p.half};
+    const bEdge={x:q.x-q.rx*q.half,z:q.z-q.rz*q.half};
+    assert.ok(distance(aEdge,bEdge)<.35,'Caires lane edges stay close enough to join');
+  }
+  for(const s of [110,116,184]){
+    const p=a.points.reduce((best,p)=>Math.abs(p.s-s)<Math.abs(best.s-s)?p:best,a.points[0]);
+    const q=b.points.reduce((best,q)=>distance(q,p)<distance(best,p)?q:best,b.points[0]);
+    const x=(p.x-p.rx*p.half+q.x-q.rx*q.half)*.5;
+    const z=(p.z-p.rz*p.half+q.z-q.rz*q.half)*.5;
+    assert.ok(w.infra.openCut(x,z),'Caires ramp has a terrain sliver at s='+s);
+  }
+  for(const [x,z] of [[-700,590],[-679,637]])
+    assert.equal(w.paving.typeAt(x,z),ASPHALT,'the shared three-lane mouth is paved through its splitter');
+});
+
+test('the Caires shared-bore geometry builds in the roundabout tile',()=>{
+  const group=new T.Group();
+  crossingTile(w,{main:new T.MeshStandardMaterial()},group,-8,6,0);
+  const mesh=group.children.find(m=>m.name==='Crossings · -8 6');
+  assert.ok(mesh?.geometry.attributes.position.count>1000);
+  const tunnel=byOsm(235607452),peer=byOsm(570488988);
+  const p=tunnel.points.reduce((a,b)=>Math.abs(b.s-154.3)<Math.abs(a.s-154.3)?b:a);
+  const q=peer.points.reduce((a,b)=>distance(b,p)<distance(a,p)?b:a);
+  const seam={x:(p.x-p.rx*p.half+q.x-q.rx*q.half)*.5,
+    z:(p.z-p.rz*p.half+q.z-q.rz*q.half)*.5};
+  const pos=mesh.geometry.attributes.position,index=mesh.geometry.index;
+  for(let k=0;k<pos.count;k++){
+    const nearSeam=Math.hypot(pos.getX(k)-seam.x,pos.getZ(k)-seam.z)<1.05;
+    const lampHeight=Math.abs(pos.getY(k)-(p.h+ceilingHeight(tunnel)-.233))<.3;
+    if(mesh.geometry.attributes.surface.getX(k)===S.lamp&&nearSeam&&lampHeight)
+      assert.fail('Caires shared bore has duplicate inner ceiling lights');
+  }
+  for(let i=0;i<index.count;i+=3){
+    const v=[0,1,2].map(j=>index.getX(i+j));
+    const y=v.map(k=>pos.getY(k)),cx=v.reduce((n,k)=>n+pos.getX(k),0)/3,cz=v.reduce((n,k)=>n+pos.getZ(k),0)/3;
+    if(Math.max(...y)-Math.min(...y)>3.5&&Math.hypot(cx-seam.x,cz-seam.z)<2.7)
+      assert.fail('Caires shared bore has an internal divider wall');
+  }
+});
+
 
 test('climb out of Rua Cidade do Porto onto Avenida Imaculada Conceição',()=>{
   const tunnel=byOsm(95453435);
@@ -251,6 +307,7 @@ test('independent tunnel lanes have distinct walls, even at their curved approac
       for(const f of w.infra.at(s.x,s.z)){
         const other=f.route;
         if(!other.tunnel||other.rail||other.id<=t.id||t.links.has(other.id))continue;
+        if(t.sharedBore&&other.sharedBore)continue;
         const b=footprint(f);
         assert.ok(clears(a,b)||clears(b,a),'wall conflict '+t.osm+' and '+other.osm);
         checked++;

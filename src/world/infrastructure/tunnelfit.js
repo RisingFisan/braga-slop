@@ -1,10 +1,11 @@
 import {clamp,dSegment2,angDif} from '../../core/math.js';
 
 // Opposing one-way tunnels. The mapped lines are the traffic axes, so
-// independent, full-width shoulders would overlap in the centre.
+// independent, full-width shoulders would overlap in the centre. Caires is a
+// single shared bore: its two road surfaces meet without an internal wall.
 const twins=[
   [468966948,468966946], // Avenida João Paulo II
-  [570488988,235607452], // Caires
+  [570488988,235607452,true], // Caires
   [122249969,372275034], // Frei Bartolomeu dos Mártires
   [132951672,220804197], // Imaculada Conceição / Liberdade
   [132953488,220804784]  // Avenida João XXI
@@ -27,11 +28,13 @@ function resize(p,left,right){
   p.x+=p.rx*shift;p.z+=p.rz*shift;
   p.half=(right+left)*.5;
 }
-function divide(a,b,side=-1){
+function divide(a,b,side=-1,clearance=gap){
   const sum=a.points[0].half+b.points[0].half;
   const widths=(t,other)=>t.points.map(p=>{
     const d=separation(p,other.points);
-    return p.half*clamp((d-gap)/sum,0,1);
+    const join=t.sharedBore?clamp((sum+1.5-d)/.75,0,1):0;
+    const max=1+.18*join;
+    return p.half*clamp((d-clearance)/sum,0,max);
   });
   const left=widths(a,b),right=widths(b,a);
   for(const [t,list,sign] of [[a,left,side],[b,right,-1]]){
@@ -128,7 +131,14 @@ export function roofLevel(w,p){
 }
 export function fitTunnels(infra){
   const get=id=>infra.byOsm.get(id);
-  for(const [x,y] of twins)if(get(x)&&get(y))divide(get(x),get(y));
+  for(const [x,y,sharedBore=false] of twins)if(get(x)&&get(y)){
+    if(sharedBore){
+      get(x).sharedBore=get(y).sharedBore=true;
+      get(x).sharedBorePeer=get(y).id;
+      get(y).sharedBorePeer=get(x).id;
+    }
+    divide(get(x),get(y),-1,sharedBore?-.12:gap);
+  }
   // Both mapped driveways here run west, with opposite inner edges.
   if(get(1353247232)&&get(1353247239))divide(get(1353247232),get(1353247239),1);
   if(get(467549548)&&get(1479336058)&&get(1491368291))

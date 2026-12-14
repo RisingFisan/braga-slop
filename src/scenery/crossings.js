@@ -61,6 +61,7 @@ function bed(b,w,s,detail){
   const left=route.divider===-1?.16:verge,right=route.divider===1?.16:verge;
   const laneAt=(p,f)=>(left-right)*.5+(p.half-(left+right)*.5)*f;
   for(const sign of [-1,1]){
+    if(route.sharedBore&&sign===route.divider)continue;
     const width=sign<0?left:right;
     for(const [a,c] of trimJunction(w,s,sign,width)){
       const x=(a.half-width)*sign,X=(c.half-width)*sign;
@@ -208,11 +209,52 @@ function trimJunction(w,s,k,inset=0){
   s.trim.set(key,result);
   return result;
 }
+function peerPoint(p,peer){
+  if(!peer)return null;
+  let best,score=Infinity;
+  for(const s of peer.segments){
+    const t=clamp(((p.x-s.a.x)*s.dx+(p.z-s.a.z)*s.dz)/s.len,0,1);
+    const x=mix(s.a.x,s.b.x,t),z=mix(s.a.z,s.b.z,t),d=(p.x-x)**2+(p.z-z)**2;
+    if(d>=score)continue;
+    score=d;
+    best={x,z,h:mix(s.a.h,s.b.h,t),rx:mix(s.a.rx,s.b.rx,t),rz:mix(s.a.rz,s.b.rz,t),
+      half:mix(s.a.half,s.b.half,t),bore:s.bore};
+  }
+  return best;
+}
+function sharedBoreSeam(b,w,s,peer){
+  if(s.route.osm!==235607452)return;
+  const {a,b:c,route}=s,pa=peerPoint(a,peer),pc=peerPoint(c,peer);
+  if(!pa||!pc||Math.hypot(pa.x-a.x,pa.z-a.z)>8||Math.hypot(pc.x-c.x,pc.z-c.z)>8)return;
+  const left=route.divider,right=peer.divider,ceiling=ceilingHeight(route);
+  const A=point(a,left*a.half),D=point(pa,right*pa.half),C=point(pc,right*pc.half),B=point(c,left*c.half);
+  if(Math.hypot(A[0]-D[0],A[2]-D[2])>1.2||Math.hypot(B[0]-C[0],B[2]-C[2])>1.2)return;
+  b.face(A,D,C,B,s.bore?0x9da2ac:0x64666a,s.bore?S.bore:S.asphalt);
+  if(!s.bore||!pa.bore||!pc.bore)return;
+  b.face(point(a,left*a.half,ceiling),point(c,left*c.half,ceiling),
+    point(pc,right*pc.half,ceiling),point(pa,right*pa.half,ceiling),0x49505d,S.stone);
+}
+function sharedPortal(w,route,p,end){
+  const peer=w.infra.routes[route.sharedBorePeer];
+  if(!peer)return null;
+  let paired,score=Infinity;
+  for(const s of peer.segments){
+    if(end?!s.entry:!s.exit)continue;
+    const q=end?s.a:s.b,d=Math.hypot(p.x-q.x,p.z-q.z);
+    if(d<score){score=d;paired=q}
+  }
+  if(!paired||score>8)return null;
+  const a=point(p,p.half),b=point(paired,paired.half);
+  return {...p,x:(a[0]+b[0])*.5,z:(a[2]+b[2])*.5,h:(p.h+paired.h)*.5,
+    ground:(p.ground+paired.ground)*.5,half:Math.hypot(a[0]-b[0],a[2]-b[2])*.5,
+    roof:Math.min(p.roof??w.height(p.x,p.z),paired.roof??w.height(paired.x,paired.z))};
+}
 function tunnel(b,w,s,detail){
   const {a,b:c,route}=s;
   const walk=route.walk,via=route.via,dark=s.bore,santos=route.osm===95453435;
   const ceiling=ceilingHeight(route);
   for(const sign of [-1,1])for(const [a,c] of trimJunction(w,s,sign)){
+    if(route.sharedBore&&sign===route.divider)continue;
     const roofA=dark?ceiling:Math.max(.35,-a.delta+.074);
     const roofB=dark?ceiling:Math.max(.35,-c.delta+.074);
     const x=a.half*sign,X=c.half*sign;
@@ -258,7 +300,10 @@ function tunnel(b,w,s,detail){
   if(dark){
     b.face(point(a,-a.half,ceiling),point(c,-c.half,ceiling),point(c,c.half,ceiling),point(a,a.half,ceiling),0x49505d,S.stone,[0,0,0,1.2,2,1.2,2,0]);
     if(detail){
-      for(let k of walk?[0]:[-1,1]){
+      // The Caires lanes share a shell, so retain only the outer light rail
+      // on each route instead of duplicating a pair of rows per direction.
+      const rows=walk?[0]:route.sharedBore?[-route.divider]:[-1,1];
+      for(let k of rows){
         const x=(a.half-.635)*k,X=(c.half-.635)*k;
         b.beam(point(a,x,ceiling-.16),point(c,X,ceiling-.16),.097,.094,0x22272b);
         const start=along(s,.07),end=along(s,.734);
@@ -275,10 +320,15 @@ function tunnel(b,w,s,detail){
     }
     for(const end of [false,true]){
       if(end?!s.exit:!s.entry)continue;
-      const p=end?c:a;
+      if(route.sharedBore&&route.osm!==235607452)continue;
+      let p=end?c:a;
+      if(route.sharedBore){
+        p=sharedPortal(w,route,p,end);
+        if(!p)continue;
+      }
       const dir=p.angle+(end?Math.PI:0);
       const inner=route.divider*(end?-1:1);
-      const span=k=>k===inner?.086:.308;
+      const span=k=>route.sharedBore ? .308 : k===inner ? .086 : .308;
       b.in(p.x,p.h,p.z,dir,()=>{
         const h=p.roof-p.h-ceiling;
         const N=6,uL=-(p.half+span(-1)),uR=p.half+span(1),dz=.2705;
@@ -311,6 +361,7 @@ function tunnel(b,w,s,detail){
           for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,steel);
         }
         for(let k of [-1,1]){
+          if(route.sharedBore&&k===inner)continue;
           b.box(k*(p.half+span(k)*.5),ceiling*.5,0,span(k),ceiling,.61,0xbab7ab,S.stone);
           if(!walk&&!santos){
             b.box(k*(p.half-.059),.939,.32,.153,1.79,.138,0xffd052);
@@ -340,6 +391,7 @@ function tunnel(b,w,s,detail){
       });
     }
   }
+  if(route.sharedBore)sharedBoreSeam(b,w,s,w.infra.routes[route.sharedBorePeer]);
 }
 
 export function crossingTile(w,materials,group,tx,tz,lod){

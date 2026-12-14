@@ -169,10 +169,6 @@ export class Passage{
       this.endLinks.length?null:L-clamp(approach*.77-(this.end-L),0,L*.31);
     fitPortals(this);
     const {portalA:firstRamp,portalB:endRamp}=this;
-    // The roundabout has a central opening between two short covered
-    // sections. Their boundaries coincide with the mapped carriageways.
-    if(cairesSouth)this.skywell=[station(1208526479),station(1208526476)];
-    if(cairesNorth)this.skywell=[station(570488987),station(570488986)];
     for(let q of pts){
       const onDeck=osm===144904083&&q.s>=L-.1||osm===144904078&&q.s<=.1;
       q.ground=onDeck?w.hospitalDeck:w.height(q.x,q.z);

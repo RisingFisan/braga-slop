@@ -6,6 +6,13 @@ export const STEP_RISE=.147;
 const rise=[.049,.057,.042,.193,.079,.081,.083,.086,.049,.079,.044,.197,.053,.098];
 const TILE=96;
 const key=(i,j)=>i*8192+j;
+// The Caires tunnel is one three-lane bore, not two portals split by this
+// mapped grass wedge. Pave the local throat so the one- and two-lane flows
+// read as a single entrance while retaining their separate route IDs.
+const cairesMouths=[
+  new Float64Array([-694.6,586.5,-693.9,587.8,-705.9,593,-706.1,591.5]),
+  new Float64Array([-684.3,638.8,-678.3,636,-672.9,632.2,-672.1,635.1,-682.2,641.1])
+];
 function decode(encoded,i,j){
   const x=i*TILE,z=j*TILE,bin=atob(encoded),parts=[];
   let index=0;
@@ -97,6 +104,8 @@ export class Paving {
       if(!encoded)tile=empty;
       else{
         const parts=decode(encoded,i,j),ramps=[];
+        if(i===-8&&j===6)for(const ring of cairesMouths)
+          parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
         let surveyed;
         const cx=(i+.5)*TILE,cz=(j+.5)*TILE;
         for(const pt of this.world.points.query(cx,cz,TILE*.5+14)){
@@ -125,6 +134,7 @@ export class Paving {
     return tile;
   }
   typeAt(x,z,cell=this.cell(Math.floor(x/TILE),Math.floor(z/TILE))){
+    for(const p of cell.parts)if(p.mouth&&within(p,x,z))return p.type;
     for(let p of cell.parts)if(within(p,x,z))return p.type;
     return -1;
   }
