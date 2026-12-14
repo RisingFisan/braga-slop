@@ -22,6 +22,21 @@ function rgb(c) {
   return v;
 }
 const defaultUV=[0,0,1,0,1,1,0,1];
+const sections=new Map();
+// Unit ring. An exponent below 1 squares the ellipse into a rounded rectangle.
+function section(n,e){
+  const key=e===1?n:n+':'+e;
+  let s=sections.get(key);
+  if(!s){
+    s=[];
+    for(let i=0;i<n;i++){
+      const a=TAU*(i+.5)/n,u=Math.sin(a),v=Math.cos(a);
+      s.push(e===1?[u,v]:[Math.sign(u)*Math.abs(u)**e,Math.sign(v)*Math.abs(v)**e]);
+    }
+    sections.set(key,s);
+  }
+  return s;
+}
 /** A small indexed mesh builder. Local up is Y, local front is +Z.
  * All architecture in a scenery cell shares a draw call, including the trim.
  */
@@ -171,6 +186,64 @@ export class Batch {
         }
       }
       last=q;
+    }
+  }
+  // Lofted rings stacked along Y. Each row is [y, halfWidth, halfDepth,
+  // zOffset, colour]. Faces point outwards whichever way the rows run, and
+  // `skip(angle)` leaves gaps so a ring can open around a face.
+  loft(rows,col,n=12,e=1,skip=null) {
+    const unit=section(n,e),down=rows.length>1&&rows[1][0]<rows[0][0];
+    let prev;
+    for(let [y,w,d,z=0,c=col] of rows){
+      const ring=[];
+      for(let i=0;i<n;i++){const [u,v]=unit[i];ring.push([w*u,y,z+d*v])}
+      if(prev)for(let i=0;i<n;i++){
+        if(skip&&skip(TAU*(i+1)/n))continue;
+        const j=(i+1)%n;
+        if(down)this.face(prev[j],prev[i],ring[i],ring[j],c);
+        else this.face(prev[i],prev[j],ring[j],ring[i],c);
+      }
+      prev=ring;
+    }
+  }
+  // A round cord, or a flat strap when `squash` is below one, following a
+  // polyline. `r` is one radius or one per point. `face` is the direction the
+  // flattened side should turn to at the first point; the frame is then
+  // carried along the path so the strap never twists.
+  tube(points,r,col,n=8,face=null,squash=1,caps=true) {
+    const radii=typeof r==='number'?points.map(()=>r):r;
+    let nx=0,ny=0,nz=0;
+    const rings=points.map((p,i)=>{
+      const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+      let tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2];
+      const len=Math.hypot(tx,ty,tz)||1;tx/=len;ty/=len;tz/=len;
+      if(!i){
+        if(face){[nx,ny,nz]=face}
+        else if(Math.abs(ty)<.9){nx=0;ny=1;nz=0}else{nx=1;ny=0;nz=0}
+      }
+      // Parallel transport: keep the previous normal, less its tangent part.
+      const dot=nx*tx+ny*ty+nz*tz;
+      nx-=tx*dot;ny-=ty*dot;nz-=tz*dot;
+      if((nx*nx+ny*ny+nz*nz)<1e-10){nx=Math.abs(ty)<.9?0:1;ny=Math.abs(ty)<.9?1:0;nz=0}
+      const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+      const ux=ny*tz-nz*ty,uy=nz*tx-nx*tz,uz=nx*ty-ny*tx;
+      const ring=[];
+      for(let k=0;k<n;k++){
+        const c=Math.cos(TAU*(k+.5)/n)*radii[i],s=Math.sin(TAU*(k+.5)/n)*radii[i]*squash;
+        ring.push([p[0]+ux*c+nx*s,p[1]+uy*c+ny*s,p[2]+uz*c+nz*s]);
+      }
+      return ring;
+    });
+    for(let i=1;i<rings.length;i++)for(let k=0;k<n;k++){
+      const j=(k+1)%n;
+      this.face(rings[i-1][k],rings[i-1][j],rings[i][j],rings[i][k],col);
+    }
+    if(!caps)return;
+    const first=rings[0],last=rings[rings.length-1],a=points[0],b=points[points.length-1];
+    for(let k=0;k<n;k++){
+      const j=(k+1)%n;
+      this.tri(a,first[j],first[k],col);
+      this.tri(b,last[k],last[j],col);
     }
   }
   poly(points,z,d,col,tex=0){

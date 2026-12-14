@@ -157,7 +157,8 @@ function sleeve(s,look){
     }));
     loft(b,ring,c);
   };
-  const exposed=look.jacket>=2;
+  // Short and sleeveless tops leave the forearm bare.
+  const exposed=look.sleeve!=='long';
   const cuff=exposed?.78:.144;
   const cloth=look.jacket===1?0xeee7d7:look.shirt;
   tube([[-.018,.027],[.04,.031],[.12,.032],[.32,.037],[.58,.049],[.91,.05]],look.skin);
@@ -184,9 +185,10 @@ function driver(k,look){
   const b=new Batch();
   for(const s of [-1,1]){
     const x=k.seatX+s*.097;
-    b.beam([x,k.eyeY-.641,k.eyeZ+.034],[x+s*.031,k.eyeY-.542,k.eyeZ-.513],.164,.162,look.pants);
+    // Tapered tubes read as clothed legs under the dashboard.
+    b.tube([[x,k.eyeY-.641,k.eyeZ+.034],[x+s*.031,k.eyeY-.542,k.eyeZ-.513]],[.084,.079],look.pants,10);
     b.ell(x+s*.033,k.eyeY-.554,k.eyeZ-.501,.081,.083,.086,look.pants,11,7);
-    b.beam([x+s*.031,k.eyeY-.559,k.eyeZ-.495],[x+s*.05,k.floorY+.083,k.eyeZ-.651],.127,.126,look.pants);
+    b.tube([[x+s*.031,k.eyeY-.559,k.eyeZ-.495],[x+s*.05,k.floorY+.083,k.eyeZ-.651]],[.064,.057],look.pants,10);
     b.ell(x+s*.052,k.floorY+.051,k.eyeZ-.688,.083,.059,.139,tint(look.shoe,.448),9,5);
   }
   return b;

@@ -931,7 +931,12 @@ function floorLight(g){
   floor.renderOrder=1;g.root.add(floor);
 }
 function person(g,mat,x,z,a,exercise,seed){
-  const actor=new Walker(mat,false,seed);
+  // Visitors dress for a workout: sporty tops, shorts or joggers, trainers,
+  // and no bag. Everything else about them stays random.
+  const r=rng(hash(seed,17)),pick=list=>list[Math.floor(r()*list.length)];
+  const actor=new Walker(mat,false,seed,{
+    jacket:pick([2,3,6,8,12]),legwear:pick([0,2,3,6]),footwear:pick([0,4]),bag:1,headwear:pick([0,0,3]),beard:0
+  });
   actor.place(x,.017,z,a);
   g.people.push({actor,exercise,x,z,a,t:1+seed%5});
   g.root.add(actor.root);

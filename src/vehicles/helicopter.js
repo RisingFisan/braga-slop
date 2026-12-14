@@ -188,21 +188,22 @@ function cockpit(b,detail){
   b.box(.323,1.18,-1.572,.117,.008,.012,amber,S.lamp);
 }
 function pilot(b,look){
-  const {shirt:coat,jacket,skin,pants,frame}=outfit(look);
-  const vest=0x2d464f,helmet=0xecf0ed;
+  const {shirt:coat,jacket,skin,pants,frame,sleeve:length}=outfit(look);
+  const vest=0x2d464f,helmet=0xecf0ed,long=length==='long';
   const sleeve=jacket===1||jacket===2?white:coat;
   const x=.415,z=-.824;
-  b.ell(x,1.159,z,.209*[1,.872,1.135][frame],.326,.139,coat,12,7);
+  b.ell(x,1.159,z,.209*[1,.872,1.135][frame],.326,.139,coat,14,7);
   if(jacket===2)b.box(x,1.214,z-.139,.068,.328,.012,white);
   for(const s of sides){
-    b.beam([x+s*.093,.944,z],[x+s*.119,.898,z-.388],.139,.166,pants);
-    b.beam([x+s*.119,.898,z-.388],[x+s*.114,.683,z-.654],.115,.133,tint(pants,.86));
-    b.beam([x+s*.145,1.37,z],[x+s*.241,1.112,z-.131],.115,.115,sleeve);
-    b.beam([x+s*.241,1.112,z-.131],[x+s*.052,1.165,z-.303],.101,.102,jacket>=2?skin:coat);
+    // Seated limbs are soft tapered tubes rather than square beams.
+    b.tube([[x+s*.093,.944,z],[x+s*.119,.898,z-.388]],[.072,.066],pants,8);
+    b.tube([[x+s*.119,.898,z-.388],[x+s*.114,.683,z-.654]],[.06,.052],tint(pants,.86),8);
+    b.tube([[x+s*.145,1.37,z],[x+s*.241,1.112,z-.131]],[.058,.053],sleeve,8);
+    b.tube([[x+s*.241,1.112,z-.131],[x+s*.052,1.165,z-.303]],[.05,.046],long?coat:skin,8);
     b.ell(x+s*.045,1.168,z-.324,.062,.059,.068,vest,8,4);
-    b.beam([x+s*.106,1.426,z-.071],[x+s*.062,1.009,z-.153],.054,.031,vest);
+    b.tube([[x+s*.106,1.426,z-.071],[x+s*.062,1.009,z-.153]],[.028,.018],vest,6);
   }
-  b.cyl(x,1.455,z,.086,.073,.202,tint(skin,.81),9);
+  b.cyl(x,1.455,z,.086,.073,.202,tint(skin,.81),12);
   b.ell(x,1.607,z-.033,.134,.159,.143,skin,12,7);
   b.ell(x,1.689,z-.017,.161,.16,.17,helmet,14,8);
   b.ell(x,1.648,z-.123,.157,.088,.093,0x223d4b,13,6);
@@ -211,7 +212,7 @@ function pilot(b,look){
     b.ell(x+s*.153,1.625,z-.019,.045,.095,.074,slate,8,5);
     b.ell(x+s*.182,1.624,z-.019,.021,.072,.059,helmet,8,5);
   }
-  b.beam([x-.167,1.586,z-.03],[x-.063,1.537,z-.161],.017,.017,soot);
+  b.tube([[x-.167,1.586,z-.03],[x-.061,1.539,z-.161]],.009,soot,5);
   b.ell(x-.061,1.539,z-.161,.037,.023,.023,soot,6,4);
 }
 
