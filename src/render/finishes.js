@@ -3,10 +3,10 @@
 export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,finish,R,N,hRoundBox,grey}){
   // Hexagonal concrete pavers, five colour diagonal chains on Santa Cruz.
   // Eight columns by eight staggered rows form a repeating rectangular section.
-  box(0,0,N,N,'#5d524b');
+  box(0,0,N,N,'#5c5b58');
   box(0,0,N,N,'#1e1e1e',hg);
   const radius=N/12,ry=N/(8*Math.sqrt(3));
-  const palette=['#aa574c','#b15e4e','#cca25f','#88827c','#a59c93','#b2aaa0','#716e6c','#c68e4c'];
+  const palette=['#918e88','#97938b','#a39f97','#878580','#9c9891','#aaa69d','#7d7b77','#939089'];
   function hex(ctx,x,y,shrink){
     ctx.beginPath();
     for(let i=0;i<6;i++){
@@ -33,8 +33,8 @@ export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,fin
     gr.addColorStop(0,'rgba(255,250,242,0.10)');gr.addColorStop(1,'rgba(32,24,18,0.12)');
     g.fillStyle=gr;g.fillRect(x-radius,y-ry,radius*2,ry*2);
     g.restore();
-    hex(g,x,y,.75);g.strokeStyle='#45342b98';g.lineWidth=1.35;g.stroke();
-    hex(g,x,y,2.2);g.strokeStyle='#ffecc930';g.lineWidth=1.15;g.stroke();
+    hex(g,x,y,.75);g.strokeStyle='#3c3a3798';g.lineWidth=1.35;g.stroke();
+    hex(g,x,y,2.2);g.strokeStyle='#f2efe830';g.lineWidth=1.15;g.stroke();
   }
   fleck(9500,1.66,.28,.19);fleck(2800,1.6,.48,.16,hg);finish(S.hexPavers,14,null,'hcan');
   // Light limestone / granite precast panels, stacked joints.

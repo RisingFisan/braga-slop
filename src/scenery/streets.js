@@ -17,17 +17,18 @@ const styles=[
 ];
 export const surfaceNames=['Asphalt','Granite setts','Gravel','Sidewalk','Footpath','Cycleway','Pedestrian street','Steps','Parking','Square','Gutter','Kerb','Concrete','Boardwalk'];
 const raised=new Set([PAVEMENT,KERB]);
-const sixSides=[0xfffefa,S.hexPavers,1.5,Math.sqrt(3)],oldStone=[0xd5d3c8,S.limestone,2.139,3.717];
+const sixSides=[0xfffefa,S.hexPavers,1.5,Math.sqrt(3)],santaPark=[0xbd7a5e,S.hexPavers,1.5,Math.sqrt(3)],oldStone=[0xd5d3c8,S.limestone,2.139,3.717];
 const setts=[0xc9c5b9,S.graniteFloor,1.879],lightTile=[0xdbd6c9,S.interlock,2.118];
 // Follow the fronts, including the cobbled stretch between the lower houses.
 // Both sides of a tile boundary use the same world coordinates and scale.
 const santa=[1509,-544,1736,-561,1763,-564,1786,-571,1823,-589,1888,-623,1958,-672,2083,-762,2170,-840,2248,-902];
-function santaPavers(x,z){
+function santaPavers(x,z,type){
   const n=santa.length;
   for(let i=2;i<n;i+=2){
     if(x>santa[i]+4)continue;
     const t=(x-santa[i-2])/(santa[i]-santa[i-2]),offset=z-mix(santa[i-1],santa[i+1],t);
     if(Math.abs(offset)>12.5||x<1508||x>2246)return null;
+    if(type===CARPARK)return santaPark;
     if(x<1736)return offset<0?oldStone:null;
     if(x<1808&&x>1772&&offset<0)return setts;
     return sixSides;
@@ -253,8 +254,8 @@ export class PavedTile {
   }
   *surfaceSteps(part){
     const type=part.type,original=styles[type];
-    const styled=this.pavers&&(type===PAVEMENT||type===PATH||type===PRECINCT||this.pavers===solPavers&&type===SETTS);
-    const deco=type===CARPARK||type===SQUARE||type===PRECINCT&&Math.abs(part.x)<653&&Math.abs(part.z)<480;
+    const styled=this.pavers&&(type===PAVEMENT||type===PATH||type===PRECINCT||this.pavers===solPavers&&type===SETTS||this.pavers===santaPavers&&type===CARPARK);
+    const deco=type===CARPARK&&this.pavers!==santaPavers||type===SQUARE||type===PRECINCT&&Math.abs(part.x)<653&&Math.abs(part.z)<480;
     const b=deco?this.decor:this.main;
     const vertices=[],flat=[],holes=[];
     const bevel=this.lod===0&&type===KERB;
