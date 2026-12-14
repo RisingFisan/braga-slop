@@ -111,11 +111,6 @@ function giraffeBadge(b,x,y,z,r){
   ])b.poly(P(pts),z+.084,0,ink);
 }
 
-// Continente's 2005-2020 lowercase wordmark is tall and tightly set on the facade.
-function lowerWord(b,x,y,z,width,cap,text,color,tracking=.3,font=wordmark){
-  words(b,x,y,z,width,cap,text,color,font,tracking);
-}
-
 // Follow the rounded wall of the food court for the projecting cornice.
 // The car lane bends underneath it, with the order boards by the north end.
 function driveThrough(b){
@@ -355,8 +350,10 @@ function shell(b,w,y){
           for(let k=0;k<8;k++)b.box(u,4.031+.259*k,.162,13.582,.145,.287,0x716966);
           b.box(u-6.896,5.222,.262,.256,11.739,.594,0x352a2a);
         }
-        b.box(64.48,10.052,.343,12.4,3.219,.24,0xeee9e4);
-        lowerWord(b,64.48,10.052,.49,10.8,2.85,'continente',red,.15);
+        // The wide 2005-2020 Continente lockup spans several glazing bays. Its
+        // backing panel sits proud of the façade mullions, as on the real wall.
+        b.box(64.48,10.052,.70,26.8,3.219,.24,0xeee9e4);
+        brand(b,'continente',64.48,10.052,.832,23.7,2.875,red);
         for(let j=0;j<8;j++){
           const u=31.2-j*14.671;
           b.box(u,(roof+low)/2,.107,.223,roof-low,.253,0x4c3a37);
@@ -391,7 +388,7 @@ function frontSigns(b){
     giraffeBadge(b,6.42,7.61,.47,.82);
   });
   b.in(146.1,0,1.872,.006,()=>{
-    lowerWord(b,2.151,8.38,.367,14.0,3.6,'continente',0xef303b,.15);
+    brand(b,'continente',2.151,8.38,.367,21.9,21.9/brandAspect('continente'),0xef303b);
     for(let j=0;j<5;j++)curtain(b,-6.61+j*3.655,3.307,.347,3.308,2.386,2,1,steel,glass);
     slidingDoors(b,12.59,2.715,.35,2.684,2.513,steel);
   });
@@ -550,7 +547,7 @@ function trolleyShelter(b,w,y,u,v){
       for(const k of [-3,-1,1,3])b.box(k*1.011,.965,0,.065,2.447,.086,steel);
       b.box(0,2.144,.034,6.178,.254,.198,0xae2830);
       b.box(0,.348,.061,6.11,.164,.122,steel);
-      lowerWord(b,0,2.154,.154,1.7,.28,'continente',ivory,.1);
+      brand(b,'continente',0,2.154,.154,2.0,.243,ivory);
     });
     for(const s of both)b.in(0,0,s*2.876,s===1?0:Math.PI,()=>{
       b.box(0,.657,-.291,.651,.463,.74,0x838981);
