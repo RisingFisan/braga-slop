@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
 import {Driver} from '../src/game/drive.js';
 import {climbPlan} from '../src/game/parkour.js';
+import {A,xy,local,GARAGE,deckY,walks} from '../src/world/sites/minhocenter.js';
+import {PRADO,pradoXY} from '../src/world/sites/prado.js';
+import {frame} from '../src/core/math.js';
+import {picoto} from '../src/world/sites/picoto.js';
 
 // Synthetic walls on a clear, gently sloping field near the edge of the city.
 // Each is far enough from the others that only the wall under test is in range.
@@ -26,6 +30,72 @@ function climb(d,fps=60,startDelay=0){
   }
   return false;
 }
+function vault(x,z,a,level=null){
+  const d=pedestrian(x,z,a);
+  d.p.level=level;d.p.y=w.floor(x,z,level);
+  let landings=0;
+  d.events.land=()=>landings++;
+  d.foot(1/60,{forward:1,jump:true},a);
+  assert.equal(d.climb?.kind,'vault');
+  for(let i=0;i<180&&(d.climb||d.jump);i++){
+    const feet=d.p.y+d.jump;
+    d.foot(1/60,{},a);
+    assert.ok(Math.abs(d.p.y+d.jump-feet)<.6,'abrupt change in foot height');
+  }
+  assert.equal(d.climb,null);
+  assert.equal(d.jump,0);
+  if(!d.swimming&&!d.wading)assert.equal(landings,1);
+  return d;
+}
+test('all five Picoto railing spans stop walking and vault both ways, leaving the entrance open',()=>{
+  const {x,z,a}=picoto,at=frame(x,z,a);
+  for(const [u,v,angle] of [[0,-7,0],[-10,-3,-Math.PI/2],[10,-3,Math.PI/2],[-8,7,Math.PI],[8,7,Math.PI]]){
+    const facing=a+angle,d=pedestrian(...at(u,v),facing);
+    for(let i=0;i<45;i++)d.foot(1/60,{forward:1},facing);
+    const [X,Z]=at(u,v);
+    const progress=p=>(p.x-X)*Math.sin(facing)-(p.z-Z)*Math.cos(facing);
+    assert.ok(progress(d.p)<.8,'walked through the rail');
+    const out=vault(d.p.x,d.p.z,facing);
+    assert.ok(progress(out.p)>1.2);
+    assert.ok(progress(vault(out.p.x,out.p.z,facing+Math.PI).p)<.8);
+  }
+  assert.equal(w.blocked(...at(0,7.931),.31),false);
+  assert.equal(climbPlan(w,...at(0,7),a+Math.PI),null);
+});
+test('running toward the Picoto overlook can start the jump before reaching the rail',()=>{
+  const {x,z,a}=picoto,at=frame(x,z,a);
+  const d=pedestrian(...at(0,-5.4),a);
+  assert.equal(climbPlan(w,d.p.x,d.p.z,a),null);
+  d.vx=6.98*Math.sin(a);d.vz=-6.98*Math.cos(a);
+  for(let i=0;i<60;i++)d.foot(1/60,{forward:1,sprint:true,jump:i===0},a);
+  assert.ok((d.p.x-x)*Math.sin(a)-(d.p.z-z)*Math.cos(a)>8.3);
+});
+test('Minho rails allow a vault both ways, a drop to street level and entry to the ramp',()=>{
+  const out=vault(...xy(50,123),A+Math.PI);
+  assert.ok(local(out.p.x,out.p.z)[1]>124);
+  const back=vault(out.p.x,out.p.z,A);
+  assert.ok(local(back.p.x,back.p.z)[1]<123.86);
+  const street=vault(...xy(-22,70),A-Math.PI/2);
+  assert.ok(street.p.y<deckY-4);
+  assert.equal(climbPlan(w,street.p.x,street.p.z,A+Math.PI/2),null,'retaining wall from below');
+  assert.equal(climbPlan(w,...xy(18,123),A+Math.PI),null,'lamp post');
+  assert.equal(climbPlan(w,...xy(50,123),A+Math.PI,null,()=>true),null,'occupied landing');
+  const ramp=vault(...xy(4.8,75),A+Math.PI/2);
+  assert.equal(ramp.p.level,GARAGE);
+  assert.ok(ramp.p.y<deckY-2);
+  const belt=vault(...xy(walks[0]-.9,-7),A+Math.PI/2,GARAGE);
+  assert.equal(belt.p.level,GARAGE);
+  assert.ok(local(belt.p.x,belt.p.z)[0]>walks[0]);
+});
+test('low rails clear into swimmable water, and passage rails release the bridge level',()=>{
+  const river=vault(...pradoXY(0,3.7),PRADO.a+Math.PI);
+  assert.ok(river.swimming);
+  const route=w.infra.byOsm.get(20320014);
+  const p=route.points[Math.floor(route.points.length/2)];
+  const d=vault(p.x+p.rx*(p.half-.9),p.z+p.rz*(p.half-.9),Math.atan2(p.rx,-p.rz),route.id);
+  assert.equal(d.p.level,null);
+  assert.ok(d.p.y<p.h-3);
+});
 test('a jump against a 2.5 m wall vaults over it at every frame rate',()=>{
   for(const fps of [15,30,60,144]){
     const d=pedestrian(1965,298.9);

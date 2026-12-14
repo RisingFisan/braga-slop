@@ -21,6 +21,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/hind": "^5.3.1",
     "earcut": "^3.2.4",
     "fflate": "^0.8.4",
     "three": "^0.187.0"

@@ -399,7 +399,7 @@ export const translations={
   '. Roofs, kerbs and planting interpreted and simplified for play.':'. Coberturas, lancis e vegetação interpretados e simplificados para o jogo.',
   'Map data ©':'Dados cartográficos ©',
   '(ODbL), via OpenStreetMap France. Additional building footprints © Microsoft, CDLA Permissive 2.0. Elevation from Mapzen Terrain Tiles, including European Union Copernicus EU-DEM. Landmark research from':'(ODbL), via OpenStreetMap France. Contornos adicionais © Microsoft, CDLA Permissive 2.0. Relevo de Mapzen Terrain Tiles, com dados Copernicus EU-DEM da União Europeia. Referências sobre os monumentos em',
-  '. Built with Three.js, Earcut and fflate. Manrope and Barlow Condensed fonts licensed under the SIL OFL.':'. Desenvolvido com Three.js, Earcut e fflate. Tipos de letra Manrope e Barlow Condensed ao abrigo da licença SIL OFL.',
+  '. Built with Three.js, Earcut and fflate. Manrope, Barlow Condensed and Hind fonts licensed under the SIL OFL.':'. Desenvolvido com Three.js, Earcut e fflate. Tipos de letra Manrope, Barlow Condensed e Hind ao abrigo da licença SIL OFL.',
   'Weather':'Meteorologia',
   'Clear':'Limpo',
   'Overcast':'Nublado',

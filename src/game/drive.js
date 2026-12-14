@@ -257,9 +257,9 @@ export class Driver {
     if(!silent)this.events.car?.(false,this.car);
     return true;
   }
-  intersectsCar(x,z,r=.32) {
+  intersectsCar(x,z,r=.32,y=this.position.y) {
     for(let v of [this.car,...this.external]){
-      if(!v.root.visible||dist2(x,z,v.x,v.z)>24||Math.abs(v.y-this.position.y)>2.86)continue;
+      if(!v.root.visible||dist2(x,z,v.x,v.z)>24||Math.abs(v.y-y)>2.86)continue;
       let c=carOutline(v);
       if(dSegment2(x,z,c.x,c.z,c.X,c.Z)<(r+c.r)**2)return true;
     }
@@ -351,8 +351,9 @@ export class Driver {
     }
     if(speed>.1)p.a=angDamp(p.a,a,15.8,dt);
     if(input.jump&&climbCanStart(this.climb?1:0,air?1:0,this.swimming?1:0)){
-      const plan=!this.support&&p.level!==GARAGE&&climbPlan(w,p.x,p.z,a,p.level,
-        (x,z)=>this.intersectsCar(x,z,CLIMB_RADIUS));
+      const plan=!this.support&&climbPlan(w,p.x,p.z,a,p.level,
+        (x,z,y)=>this.intersectsCar(x,z,CLIMB_RADIUS,y),
+        this.vx*Math.sin(a)-this.vz*Math.cos(a));
       if(plan){this.startClimb(plan,a);return this.climbStep(0)}
       this.vy=jumpVelocity(this,a,speed);
       const ride=this.support?this.support.speed||0:0;
@@ -483,7 +484,9 @@ export class Driver {
       }
       return;
     }
-    p.y=this.w.floor(x,z,p.level);
+    // Keep the arc on the takeoff plane across a ledge, then let normal
+    // airborne movement handle the remaining fall to the lower floor.
+    p.y=c.drop?c.start:mix(c.start,c.end.ground,smoothstep(c.last/c.span,1,u));
     this.jump=vaultLift(c,u);
     this.vx=this.vz=this.vy=0;
     moved=c.span*(u-(c.u||0));
@@ -493,12 +496,12 @@ export class Driver {
     this.walker.vault?.(dt,u,this.jump);
     if(c.t>=1){
       p.x=c.end.x;p.z=c.end.z;p.level=c.end.level;p.y=c.end.ground;
-      p.v=0;this.jump=0;this.climb=null;this.step=0;
+      p.v=0;this.jump=c.drop?c.start-p.y:0;this.climb=null;this.step=0;
       this.top=climbKeepsTop(c.kind==='mantle'?1:0)?c.end.c:null;
       const speed=Math.min(this.climbSpeed||0,6.98*(this.runSpeed||1));
       this.vx=Math.sin(p.a)*speed;this.vz=-Math.cos(p.a)*speed;
-      this.walker.place(p.x,p.y+.024,p.z,p.a);
-      this.events.land?.();
+      this.walker.place(p.x,p.y+this.jump+.024,p.z,p.a);
+      if(!c.drop)this.events.land?.();
     }
   }
   update(dt,input) {

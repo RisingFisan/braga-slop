@@ -8,6 +8,7 @@ const lf=p=>read(p).replaceAll('\r\n','\n');
 const font=(name,w,src,style='normal')=>'@font-face{font-family:"'+name+'";font-style:'+style+';font-weight:'+w+';font-display:swap;src:url(data:font/woff2;base64,'+readFileSync('node_modules/'+src).toString('base64')+') format("woff2")}';
 const fonts=[
   font('Manrope','200 800','@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2'),
+  font('Hind',600,'@fontsource/hind/files/hind-latin-600-normal.woff2'),
   font('Barlow Condensed',700,'@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2'),
   font('Barlow Condensed',800,'@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2'),
   font('Barlow Condensed',900,'@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2','italic'),

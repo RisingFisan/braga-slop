@@ -86,7 +86,14 @@ export class Batch {
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2];
     const bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
     let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
-    const k=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+    let len=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    if(len<1e-8&&d){
+      const dx=d[0]-a[0],dy=d[1]-a[1],dz=d[2]-a[2];
+      nx=by*dz-bz*dy;ny=bz*dx-bx*dz;nz=bx*dy-by*dx;
+      len=Math.sqrt(nx*nx+ny*ny+nz*nz);
+    }
+    if(len<1e-8){nx=0;ny=1;nz=0;len=1;}
+    const k=1/len;
     nx*=k;ny*=k;nz*=k;
     const cs=this.cs,sn=this.sn,oX=this.oX,oY=this.oY,oZ=this.oZ;
     const nnx=(nx*cs-nz*sn)*127,nny=ny*127,nnz=(nx*sn+nz*cs)*127;

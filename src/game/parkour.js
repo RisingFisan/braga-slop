@@ -1,4 +1,5 @@
 import {clamp,inside,smoothstep} from '../core/math.js';
+import {GARAGE} from '../world/sites/minhocenter.js';
 
 // A jump near a low solid either vaults over a thin one or climbs onto a thick
 // one. The obstacle is measured along the direction the player is facing, and
@@ -24,13 +25,13 @@ export const climbKind=(heightCm,depthCm)=>
 export const climbCanStart=(active,air,swimming)=>active>0?0:air>0?0:swimming>0?0:1;
 export const climbKeepsTop=mantle=>mantle>0?1:0;
 
-function heightAt(colliders,x,z){
-  let height=0;
+function obstacleAt(colliders,x,z){
+  let hit=null;
   for(const c of colliders){
     if(x<c.minX||x>c.maxX||z<c.minZ||z>c.maxZ)continue;
-    if(c.height>height&&inside(x,z,c.rings))height=c.height;
+    if((!hit||c.height>hit.height)&&inside(x,z,c.rings))hit=c;
   }
-  return height;
+  return hit;
 }
 function inBounds(w,x,z,pad=.35){
   return x>w.bounds[0]+pad&&x<w.bounds[2]-pad&&z>w.bounds[1]+pad&&z<w.bounds[3]-pad;
@@ -39,26 +40,36 @@ function inBounds(w,x,z,pad=.35){
 // Return a plan for the solid in front of the player. Thin walls become a
 // vault when there is a clear landing beyond; thick solids become a mantle
 // onto their top surface.
-export function climbPlan(w,x,z,a,level=null,clear=null){
+export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
   const dx=Math.sin(a),dz=-Math.cos(a);
   const start=w.floor(x,z,level);
-  const scan=CLIMB_REACH+VAULT_MAX_DEPTH+1.4;
+  // A runner can reach a rail by the apex of the jump. Use actual velocity
+  // toward it, so turning in place doesn't pull the player across the deck.
+  const railReach=clamp(approachSpeed*.38+CLIMB_RADIUS+.3,CLIMB_REACH,3.2);
+  const scan=railReach+VAULT_MAX_DEPTH+1.4;
   const cx=x+dx*scan*.5,cz=z+dz*scan*.5,reach=scan*.5+1.2;
-  const colliders=[
+  const nearby=level===GARAGE?w.minho.query(cx,cz,reach,reach):[
     ...(w.colliders?.query?.(cx,cz,reach,reach)||[]),
     ...(w.objects?.query?.(cx,cz,reach,reach)||[]),
-  ].filter(c=>c.active!==false&&Math.round(c.height*100)>=CLIMB_MIN_CM);
-  if(!colliders.length)return null;
+  ];
+  const colliders=nearby.filter(c=>c.active!==false&&(c.rail||Math.round(c.height*100)>=CLIMB_MIN_CM))
+    .map(c=>{
+      if(c.vaultY==null)return c;
+      const top=typeof c.vaultY==='function'?c.vaultY(x,z):c.vaultY;
+      return {...c,rail:true,height:top-start};
+    });
 
   // Find the first run of solid ground ahead. Merely low kerbs are ignored;
   // a taller setback ends the search because the arc could not clear it.
-  let first=-1,last=-1,height=0;
+  let first=-1,last=-1,height=0,target=null;
   for(let d=.16;d<=scan;d+=STEP){
     const px=x+dx*d,pz=z+dz*d;
-    const h=heightAt(colliders,px,pz),cm=Math.round(h*100);
+    const hit=obstacleAt(colliders,px,pz)??w.infra?.railingAt?.(px,pz,level);
+    const h=hit?.height||0,cm=Math.round(h*100);
     if(first<0){
       if(cm>CLIMB_MAX_CM)return null;
-      if(h>0){first=d;last=d;height=h}
+      if(h>0){first=d;last=d;height=h;target=hit}
+      else if(d>railReach)return null;
       continue;
     }
     if(!h)break;
@@ -66,13 +77,14 @@ export function climbPlan(w,x,z,a,level=null,clear=null){
     last=d;
     if(h>height)height=h;
   }
-  if(first<0||first>CLIMB_REACH)return null;
+  if(first<0||first>(target.rail?railReach:CLIMB_REACH))return null;
 
   const depth=last-first;
-  const kind=climbKind(Math.round(height*100),Math.round(depth*100));
+  // A low rail still needs enough horizontal travel to clear the body
+  // radius. It can be vaulted, but never treated as a platform.
+  const kind=target.rail?(depth<=VAULT_MAX_DEPTH?1:0):climbKind(Math.round(height*100),Math.round(depth*100));
   if(kind===1){
-    const plan=landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear);
-    if(plan)return plan;
+    return landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target);
   }
   if(kind===2)return mantle(w,x,z,dx,dz,a,level,start,first,last,height,clear);
   return null;
@@ -80,7 +92,7 @@ export function climbPlan(w,x,z,a,level=null,clear=null){
 
 // A thin wall with a clear patch of ground on the far side. The feet are held
 // above the top until the body clears the face, then dropped to the landing.
-function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear){
+function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target){
   const from=last+CLIMB_RADIUS+.34;
   const to=Math.min(from+1.05,last+CLIMB_RADIUS+1.4);
   for(let d=from;d<=to;d+=.08){
@@ -89,15 +101,24 @@ function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear){
     if(w.contains&&!w.contains(lx,lz))continue;
     let blocked=false;
     for(let q=last+STEP;q<=d&&!blocked;q+=STEP){
-      if(Math.round(heightAt(colliders,x+dx*q,z+dz*q)*100)>=CLIMB_MIN_CM)blocked=true;
+      if(obstacleAt(colliders,x+dx*q,z+dz*q))blocked=true;
     }
     if(blocked)continue;
-    const nextLevel=w.infra?w.infra.spawn(lx,lz,level):null;
-    const ground=w.floor(lx,lz,nextLevel);
-    if(Math.abs(ground-start)>1.35)continue;
-    if(w.water(lx,lz)||w.blocked(lx,lz,CLIMB_RADIUS+.01,0))continue;
-    if(clear&&clear(lx,lz))continue;
-    return {kind:'vault',x,z,dx,dz,a,start,first,last,height,span:d,
+    const nextLevel='exit' in target?target.exit:w.infra?.spawn(lx,lz,level===GARAGE?null:level)??null;
+    if('exit' in target){
+      const next=w.infra.move({x:lx,z:lz,level:nextLevel},lx,lz,CLIMB_RADIUS);
+      if(next.wall||next.level!==nextLevel)continue;
+    }
+    const water=w.water(lx,lz);
+    const body=water&&target.rail&&w.hydro?.swimmable(lx,lz);
+    if(water&&!body)continue;
+    const ground=body?w.hydro.level(body,lx,lz):w.floor(lx,lz,nextLevel);
+    const drop=target.rail&&start-ground>1.35;
+    if(!drop&&Math.abs(ground-start)>1.35)continue;
+    if(target.rail&&w.infra?.ceiling?.(lx,lz,nextLevel,ground)<start+height+1.8)continue;
+    if(w.blocked(lx,lz,CLIMB_RADIUS+.01,0,true,nextLevel))continue;
+    if(clear&&clear(lx,lz,ground))continue;
+    return {kind:'vault',x,z,dx,dz,a,start,first,last,height,span:d,drop,
       end:{x:lx,z:lz,d,level:nextLevel,ground}};
   }
   return null;

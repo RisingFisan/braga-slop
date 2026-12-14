@@ -147,11 +147,17 @@ for(let u=-7.5;u<=142.5;u+=15)for(const [first,count] of deckRows){
   }
 }
 function garageBounds(w,solid){
+  // The deck edge also retains the lower floor. Measure vaults against the
+  // upper rail in world space so it can't be climbed from the street below.
+  const fence=(u,v,width,depth,height=1.168)=>{
+    solid(u,v,width,depth,3).vaultY=deckY+height;
+  };
   const index=w.minho=new Spatial();
   const lower=(u,v,width,depth)=>{
     const ring=rect(...xy(u,v),width,depth,A);
     const q={rings:[ring],height:drop,...extents(ring)};
     index.add(q,q.minX,q.minZ,q.maxX,q.maxZ);
+    return q;
   };
   for(const [u,v] of columns)lower(u,v,.62,.62);
   for(const [a,b] of [[1,15],[23.4,24.2],[33,118]])lower(-23,(a+b)/2,.48,b-a);
@@ -161,22 +167,25 @@ function garageBounds(w,solid){
     lower((a+b)/2,1,b-a,.52);
   for(const u of walks){
     for(const k of both){
-      lower(u+k*2,-7,.22,16.3);
-      solid(u+k*2,-7.7,.22,14.7,3);
+      lower(u+k*2,-7,.22,16.3).vaultY=deckY+1.11;
+      fence(u+k*2,-7.7,.22,14.7,1.11);
     }
     solid(u,-.53,4,.2,3);
-    lower(u,-7,.13,16);
-    solid(u,walkTop,.13,.24,3);
+    const divider=lower(u,-7,.13,16);
+    divider.rail=true;divider.height=.95;
+    fence(u,walkTop,.13,.24,.95);
   }
   for(const k of both){
-    lower(ramp.u+k*ramp.half,74,.32,35);
-    solid(ramp.u+k*ramp.half,75,.32,32.4,3);
-    solid(-29,12.5+k*2.08,12.2,.15,3);
+    lower(ramp.u+k*ramp.half,74,.32,35).vaultY=deckY+1.168;
+    fence(ramp.u+k*ramp.half,75,.32,32.4);
+    solid(-29,12.5+k*2.08,12.2,.15,3).vaultY=(x,z)=>
+      deckY+drop*(local(x,z)[0]+23)/12+1.12;
   }
   lower(ramp.u,55.9,7.4,.35);
-  solid(ramp.u,91.25,7.45,.31,3);
-  for(const [a,b] of [[0,10.4],[14.6,124]])solid(-22.96,(a+b)/2,.22,b-a,3);
-  solid(55.5,123.86,157,.23,3);
+  fence(ramp.u,91.25,7.45,.31);
+  for(const [a,b] of [[0,10.4],[14.6,124]])fence(-22.96,(a+b)/2,.22,b-a);
+  fence(55.5,123.86,157,.23);
+  for(const u of [-21,18,57,96,133])solid(u,123.82,.52,.52,3.56);
   // Clearance frames and the central pedestrian refuge at street level.
   for(const v of [15,23.8,33])solid(-30.6,v,.21,.21,3.8);
 }

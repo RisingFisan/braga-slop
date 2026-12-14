@@ -1,6 +1,7 @@
 import {solNascenteBounds} from './sites/solnascentePlots.js';
 import {imaculadaBounds} from './sites/imaculadaBounds.js';
 import {schoolBoundary} from './sites/irmaos.js';
+import {picotoBounds} from './sites/picoto.js';
 import {eaves} from './sites/rooftops.js';
 import {radicalDeck,radicalGround} from './sites/radical.js';
 import {platformFloor,railRoof,railLines} from './sites/rail.js';
@@ -222,7 +223,7 @@ export class World{
       const toUV=(x,z)=>{const X=x-2092.6,Z=z+2057.1;return [X*cs+Z*sn,-X*sn+Z*cs]};
       const edgeWall=(ax,az,bx,bz)=>{
         const len=Math.hypot(bx-ax,bz-az);
-        if(len>.1)this.solid((ax+bx)*.5,(az+bz)*.5,len+.24,.42,Math.atan2(bz-az,bx-ax),1.31);
+        if(len>.1)this.solid((ax+bx)*.5,(az+bz)*.5,len+.24,.42,Math.atan2(bz-az,bx-ax),1.31).vaultY=this.hospitalDeck+1.31;
       };
       for(let i=0;i<padRing.length;i+=2){
         const j=(i+2)%padRing.length;
@@ -416,7 +417,11 @@ export class World{
     return c;
   }
   solid(x,z,w,d,a=0,height=20){
-    return this.collider([rect(x,z,w,d,a)],height);
+    const c=this.collider([rect(x,z,w,d,a)],height);
+    // Narrow, continuous barriers also need a vault when they're below
+    // mantle height. Don't treat posts, kerbs or broad platforms as rails.
+    if(Math.min(w,d)<=.3&&Math.max(w,d)>=1.2&&height>=.6&&height<=2.5)c.rail=true;
+    return c;
   }
   // Street furniture is indexed separately from architecture. Its records come
   // from the deterministic furniture survey (and from streamed artwork batches)
@@ -460,10 +465,7 @@ export class World{
     schoolBoundary(this);
     imaculadaBounds(this);
     solNascenteBounds(this);
-    const terrace=frame(899.43,1348.57,-.562);
-    this.solid(...terrace(3.342,.642),2.52,2.371,-.434,2.14);
-    this.solid(...terrace(0,-7.968),21.78,.116,-.562,1.3);
-    for(let i of [-1,1])this.solid(...terrace(i*10.842,0),.126,15.779,-.562,1.3);
+    picotoBounds(this);
     this.solid(491.8,937.3,7.88,7.88,-.131,6.42);
     this.solid(387.6,1083.9,3.8,10.6,-.317,1.08);
     this.solid(491.8,898.45,1.599,1.599,0,5.72);

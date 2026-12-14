@@ -365,15 +365,15 @@ export function landscape(w,software=false,materials=null){
         '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<11664.)discard;')
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
-        'float n1=mNoise(vWorldPos.xz*.048), n2=mNoise(vWorldPos.xz*.015), n3=mNoise(vWorldPos.xz*.004);',
-        'float canopy=n1*.50+n2*.35+n3*.15;',
+        'float n0=mNoise(vWorldPos.xz*.15), n1=mNoise(vWorldPos.xz*.048), n2=mNoise(vWorldPos.xz*.015), n3=mNoise(vWorldPos.xz*.004);',
+        'float canopy=n0*.18+n1*.42+n2*.28+n3*.12;',
         'float slope=clamp((1.-vWorldNormal.y)*5.2,0.,1.);',
-        'vec3 rock=mix(vec3(.48,.45,.40),vec3(.70,.64,.55),n1*.7+n2*.3);',
+        'vec3 rock=mix(vec3(.46,.43,.38),vec3(.72,.66,.57),n0*.25+n1*.50+n2*.25);',
         'float isGreen=step(diffuseColor.r*1.04,diffuseColor.g);',
         'vec3 forestTint=mix(vec3(.78,.86,.74),vec3(1.16,1.12,.92),n2*.65+n3*.35);',
         'float crownShade=0.70+0.54*canopy;',
         'diffuseColor.rgb*=mix(vec3(1.),forestTint*crownShade,isGreen);',
-        'float ridgeRock=smoothstep(.16,.72,slope+(n2-.45)*.28);',
+        'float ridgeRock=smoothstep(.16,.72,slope+(n2-.45)*.28+(n0-.5)*.10);',
         'diffuseColor.rgb=mix(diffuseColor.rgb,rock,ridgeRock*isGreen*.58);',
       ].join('\n'))
       .replace('#include <lights_fragment_end>',[

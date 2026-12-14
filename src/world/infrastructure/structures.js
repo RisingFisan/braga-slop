@@ -284,6 +284,28 @@ export class Structures{
     if(!list)return false;
     return list.some(s=>s.open&&dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z)<(s.a.half+.11)**2);
   }
+  // These rails constrain movement through the passage width rather than a
+  // world collider. Include the retaining wall when jumping out of a cut.
+  railingAt(x,z,level){
+    if(level==null){
+      if(!this.openCut(x,z))return null;
+      const q=this.visible(x,z);
+      if(q?.s.open&&q.delta<-.37&&Math.abs(q.lat)>=q.width-.12)
+        return {height:.86,rail:true,exit:q.route.id};
+      return null;
+    }
+    const route=this.routes[level];
+    if(!route||route.rail)return null;
+    if(route.liberdadeDeck){
+      if(!liberdadeDeck(x,z,.01)?.wall)return null;
+    }else{
+      const q=this.pick(x,z,level,.1);
+      if(!q||q.margin>.1||Math.abs(q.lat)<q.width-.17)return null;
+      if(q.s.open&&q.delta<-.37)return {height:.86-q.delta,rail:true,exit:null};
+      if(route.tunnel||q.delta<.38)return null;
+    }
+    return {height:1.12,rail:true,exit:null};
+  }
   // With no assigned route choose the surface a pedestrian could see from
   // above. Subterranean traffic is only reached via a ramp or prior level.
   visible(x,z,deck=liberdadeDeck(x,z)){

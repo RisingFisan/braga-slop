@@ -2,7 +2,7 @@ import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from '../scenery/props.js';
-import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
+import {TAU,DEG,clamp,dist2,rng,mix,frame} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
 import {MUNICIPAL,MAIO,fieldXY} from '../world/sites/pitches.js';
 
@@ -107,26 +107,32 @@ function grandstand(b,side){
 }
 function roofHeight(u){return 34.102+u*u*.00089}
 function quarry(b){
-  const r=rng(6004),colors=[0x856854,0x896956,0x756257,0x736359,0xad8a70,0xb59a7d,0x877565];
-  let prev;
+  const r=rng(6004),colors=[0x766558,0x826f60,0x8d7967,0x998470,0xa5907a];
+  let prev,prevCol;
   for(let row=0;row<8;row++){
-    const ring=[];
+    const ring=[],colRing=[];
     for(let i=0;i<=36;i++){
       const X=-95+i*5.292+(r()-.5)*3.11;
       const base=22.186+4*Math.sin(i*.68)+3.6*Math.cos(i*.11)+r()*3.811;
       const y=-2.482+row/7*base+(r()-.41)*2.192;
       const z=71.61+(r()-.5)*4.27+row*1.418;
       ring.push([X,y,z]);
+      const ci=clamp(Math.round(row/7*(colors.length-1)+(r()-.5)*1.4),0,colors.length-1);
+      colRing.push(colors[ci]);
       if(row&&i){
-        b.tri(prev[i-1],prev[i],ring[i],choose(r,colors),S.ashlar);
-        b.tri(ring[i-1],prev[i-1],ring[i],choose(r,colors),S.granite);
+        const a=prev[i-1],c=prev[i],d=ring[i],e=ring[i-1],s=.14;
+        b.tri(a,c,d,[prevCol[i-1],prevCol[i],colRing[i]],S.stone,[a[0]*s,a[1]*s,c[0]*s,c[1]*s,d[0]*s,d[1]*s]);
+        b.tri(e,a,d,[colRing[i-1],prevCol[i-1],colRing[i]],S.stone,[e[0]*s,e[1]*s,a[0]*s,a[1]*s,d[0]*s,d[1]*s]);
       }
       if(row===7){
-        if(i)b.face(ring[i-1],ring[i],[X,-4.71,106],[ring[i-1][0],-4.732,106],0x75814d,S.grass);
+        if(i){
+          const p0=ring[i-1],p1=ring[i],g=.25;
+          b.face(p0,p1,[X,-4.71,106],[p0[0],-4.732,106],0x75814d,S.grass,[p0[0]*g,p0[2]*g,p1[0]*g,p1[2]*g,X*g,106*g,p0[0]*g,106*g]);
+        }
         if(r()>.57)b.ell(X,y-.793,z+1.117,3.342,2.015,3.106,0x577a36,7,4);
       }
     }
-    prev=ring;
+    prev=ring;prevCol=colRing;
   }
   for(let j of both)b.box(j*7.381,9.321,69.697,.546,20.671,.563,steel);
   b.box(0,15.137,68.342,20.581,11.073,1.317,0x2d3539);

@@ -1,4 +1,5 @@
 import {words} from '../render/lettering.js';
+import {picoto,picotoRails} from '../world/sites/picoto.js';
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
@@ -14,7 +15,7 @@ const shrubs=[0xe33457,0xffecdf,0xe68c47,0xd5597a,0xe4b638,0x985e9f];
 const planted=(b,w,x,z,i=1,pine=false)=>b.in(x,w.height(x,z),z,i*.79,()=>pine?cypress(b):tree(b,i));
 function panorama(b,w){
   const y=w.height(901.8,1348);
-  b.in(899.43,y,1348.57,-.562,()=>{
+  b.in(picoto.x,y,picoto.z,picoto.a,()=>{
     b.box(0,-.354,0,21.85,.739,16.229,0x805939);
     for(let i=0;i<60;i++){
       const v=-8.043+i*.271;
@@ -31,10 +32,8 @@ function panorama(b,w){
         last=[u,v];
       }
     };
-    railing(-10.842,-7.968,10.842,-7.968,10);
+    for(const span of picotoRails)railing(...span);
     for(let i of both){
-      railing(i*10.842,-7.968,i*10.842,7.931,7);
-      railing(i*10.842,7.931,i*4.479,7.931,3);
       bench(b,i*9.739,.103,2.095,i*Math.PI/2);
     }
     const rock=0xa98b69;

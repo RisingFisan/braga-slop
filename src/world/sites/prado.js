@@ -47,6 +47,6 @@ export function crossing(w,x,z) {
   return deckY(w,pradoLocal(x,z).u);
 }
 export function bridgeBounds(w){
-  for(let k of [-1,1])w.solid(...pradoXY(0,4.495*k),198,.394,PRADO.a,.99);
+  for(let k of [-1,1])w.solid(...pradoXY(0,4.495*k),198,.394,PRADO.a,.99).rail=true;
 }
 
