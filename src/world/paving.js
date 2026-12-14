@@ -13,6 +13,45 @@ const cairesMouths=[
   new Float64Array([-694.6,586.5,-693.9,587.8,-705.9,593,-706.1,591.5]),
   new Float64Array([-684.3,638.8,-678.3,636,-672.9,632.2,-672.1,635.1,-682.2,641.1])
 ];
+// The packed surface map left a thin strip of asphalt and gutter between
+// the two southern ramp cutouts. Its last piece joins the surface road.
+function trimCaires(ring){
+  const {minX,maxX,minZ,maxZ}=extents(ring);
+  if(minX>=-676.36&&maxX<=-658.18&&minZ>=641.36&&maxZ<=672)return null;
+  if(minX===-650.44&&minZ===686.35&&ring[0]===-637.34)
+    return new Float64Array([...ring.slice(0,4),-649.31,688.34,-649.18,688.26,...ring.slice(16)]);
+  if(minX===-658.51&&minZ===672){
+    const tip=ring.findIndex((x,i)=>!(i%2)&&x===-648.96&&ring[i+1]===688.14);
+    if(tip>0){
+      const road=ring.slice(tip-2);
+      road[0]=-649.18;road[1]=688.26;
+      return road;
+    }
+  }
+  return ring;
+}
+// At the Caires bus stop the packed map reserves a tunnel cut before
+// the descent. Extend the street to the opposing carriageway instead.
+function cairesApproach(r,type,j){
+  if(j===4){
+    if(type===KERB&&r[0]===-727.68&&r[1]===480)
+      return new Float64Array([...r.slice(0,34),-726.63,469.48,-727.47,480]);
+    if(type===CHANNEL&&r[0]===-726.5&&r[1]===469.62)return r.slice(0,8);
+    if(type===CHANNEL&&r[0]===-722.18&&r[1]===469.14)return r.slice(4);
+    if(type===CHANNEL&&r[0]===-721.22&&r.length===12)return null;
+    if(type===ASPHALT&&r[0]===-720.92&&r.length===10)return null;
+    if(type===ASPHALT&&r[0]===-723.8&&r[1]===478.5)
+      return new Float64Array([-727.34,480,-726.5,469.62,-726.47,469.26,
+        -722.18,469.14,-721.36,469.02,-721.34,469.04,-721.33,469.11,
+        -721.31,469.25,-719.8,469.2,
+        -718.4,468.97,-718.79,476.11,-718.8,476.22,-718.89,480]);
+  }else if(type===ASPHALT&&r[18]===-723.58&&r[19]===480){
+    return new Float64Array([...r.slice(0,18),-718.75,480,-718.87,484.72,
+      -719.02,491.45,-718.93,494.87,-718.83,498.44,-718.73,501.49,
+      -718.63,504.54,-718.64,507.59,-718.62,508.2,-722.26,508.26,...r.slice(38)]);
+  }
+  return r;
+}
 function decode(encoded,i,j){
   const x=i*TILE,z=j*TILE,bin=atob(encoded),parts=[];
   let index=0;
@@ -24,6 +63,14 @@ function decode(encoded,i,j){
       const n=u16(),p=new Float64Array(n*2);
       for(let q=0;q<2*n;q+=2){p[q]=x+u16()*.01;p[q+1]=z+u16()*.01}
       rings.push(p);
+    }
+    if(i===-8&&(j===4||j===5)){
+      rings[0]=cairesApproach(rings[0],type,j);
+      if(!rings[0])continue;
+    }
+    if((i===-8||i===-7)&&(j===6||j===7)&&(type===ASPHALT||type===CHANNEL)){
+      rings[0]=trimCaires(rings[0]);
+      if(!rings[0])continue;
     }
     parts.push({type,rings,...extents(rings[0])});
   }

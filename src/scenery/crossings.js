@@ -7,10 +7,11 @@ import {TAU,clamp,mix} from '../core/math.js';
 import {liberdadeBridge} from '../streets/liberdadeBridge.js';
 
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
-const point=(p,u=0,y=0)=>[p.x+p.rx*u,p.h+y,p.z+p.rz*u];
+const point=(p,u=0,y=0)=>[p.x+p.rx*u,p.h+y+u*(p.bank??0),p.z+p.rz*u];
 function along(s,t){
   const a=s.a,b=s.b;
-  return {x:mix(a.x,b.x,t),z:mix(a.z,b.z,t),h:mix(a.h,b.h,t),rx:mix(a.rx,b.rx,t),rz:mix(a.rz,b.rz,t),half:mix(a.half,b.half,t)};
+  return {x:mix(a.x,b.x,t),z:mix(a.z,b.z,t),h:mix(a.h,b.h,t),bank:mix(a.bank??0,b.bank??0,t),
+    rx:mix(a.rx,b.rx,t),rz:mix(a.rz,b.rz,t),half:mix(a.half,b.half,t)};
 }
 function strip(b,a,c,ua,uc,y,width,color,tex=0){
   b.face(point(a,ua-width*.5,y),point(a,ua+width*.5,y),point(c,uc+width*.5,y),point(c,uc-width*.5,y),color,tex);
@@ -71,7 +72,9 @@ function bed(b,w,s,detail){
       if(detail)strip(b,a,c,x-sign*.122,X-sign*.122,.016,.105,line);
     }
   }
-  if(!detail)return;
+  if(route.osm===570488988)
+    strip(b,a,c,-a.half,-c.half,.024,.15,line);
+  if(!detail&&!route.sharedBore)return;
   // Dashes maintain their spacing across streamed cell boundaries.
   let lanes=a.road.width>8.3?3:a.road.width>5.28||!(a.road.flags&1)?2:1;
   for(let k=1;k<lanes;k++){
@@ -209,31 +212,6 @@ function trimJunction(w,s,k,inset=0){
   s.trim.set(key,result);
   return result;
 }
-function peerPoint(p,peer){
-  if(!peer)return null;
-  let best,score=Infinity;
-  for(const s of peer.segments){
-    const t=clamp(((p.x-s.a.x)*s.dx+(p.z-s.a.z)*s.dz)/s.len,0,1);
-    const x=mix(s.a.x,s.b.x,t),z=mix(s.a.z,s.b.z,t),d=(p.x-x)**2+(p.z-z)**2;
-    if(d>=score)continue;
-    score=d;
-    best={x,z,h:mix(s.a.h,s.b.h,t),rx:mix(s.a.rx,s.b.rx,t),rz:mix(s.a.rz,s.b.rz,t),
-      half:mix(s.a.half,s.b.half,t),bore:s.bore};
-  }
-  return best;
-}
-function sharedBoreSeam(b,w,s,peer){
-  if(s.route.osm!==235607452)return;
-  const {a,b:c,route}=s,pa=peerPoint(a,peer),pc=peerPoint(c,peer);
-  if(!pa||!pc||Math.hypot(pa.x-a.x,pa.z-a.z)>8||Math.hypot(pc.x-c.x,pc.z-c.z)>8)return;
-  const left=route.divider,right=peer.divider,ceiling=ceilingHeight(route);
-  const A=point(a,left*a.half),D=point(pa,right*pa.half),C=point(pc,right*pc.half),B=point(c,left*c.half);
-  if(Math.hypot(A[0]-D[0],A[2]-D[2])>1.2||Math.hypot(B[0]-C[0],B[2]-C[2])>1.2)return;
-  b.face(A,D,C,B,s.bore?0x9da2ac:0x64666a,s.bore?S.bore:S.asphalt);
-  if(!s.bore||!pa.bore||!pc.bore)return;
-  b.face(point(a,left*a.half,ceiling),point(c,left*c.half,ceiling),
-    point(pc,right*pc.half,ceiling),point(pa,right*pa.half,ceiling),0x49505d,S.stone);
-}
 function sharedPortal(w,route,p,end){
   const peer=w.infra.routes[route.sharedBorePeer];
   if(!peer)return null;
@@ -255,8 +233,14 @@ function tunnel(b,w,s,detail){
   const ceiling=ceilingHeight(route);
   for(const sign of [-1,1])for(const [a,c] of trimJunction(w,s,sign)){
     if(route.sharedBore&&sign===route.divider)continue;
-    const roofA=dark?ceiling:Math.max(.35,-a.delta+.074);
-    const roofB=dark?ceiling:Math.max(.35,-c.delta+.074);
+    // Finish retaining walls flush with the kerb where a ramp joins
+    // a surface junction. Start the railing only once the road drops.
+    const lip=walk?.35:.104;
+    const drop=p=>p.leftGround===undefined?-p.delta:
+      (sign<0?p.leftGround:p.rightGround)-p.h-sign*p.half*p.bank;
+    const depthA=drop(a),depthB=drop(c);
+    const roofA=dark?ceiling:Math.max(lip,depthA+.074);
+    const roofB=dark?ceiling:Math.max(lip,depthB+.074);
     const x=a.half*sign,X=c.half*sign;
     const subway=via&&(dark||Math.max(a.progress,c.progress)>.21&&a.s<route.length);
     if(santos){
@@ -275,7 +259,7 @@ function tunnel(b,w,s,detail){
     if(!dark){
       const p=point(a,x,roofA),q=point(c,X,roofB);
       const narrow=sign===route.divider;
-      b.beam(p,q,narrow?.115:.218,narrow?.118:.323,concrete);
+      if(walk)b.beam(p,q,narrow?.115:.218,narrow?.118:.323,concrete);
       if(route.station){
         const u=x-sign*.105,v=X-sign*.105;
         if(Math.max(roofA,roofB)>.91){
@@ -287,13 +271,17 @@ function tunnel(b,w,s,detail){
           const u=along({a,b:c},t),v=u.half*sign,h=mix(roofA,roofB,t);
           b.beam(point(u,v,h),point(u,v,h+.784),.049,.058,0x496579);
         }
-      }else if(!walk){
-        b.beam(point(a,x,roofA+.74),point(c,X,roofB+.74),.069,.062,steel);
-        b.beam(point(a,x,roofA+.39),point(c,X,roofB+.39),.057,.05,steel);
-        for(let l of [0,.5]){
-          const n=along(s,l),v=(n.half-.022)*sign,h=mix(roofA,roofB,l);
-          b.beam(point(n,v,h),point(n,v,h+.744),.058,.061,steel);
-        }
+      }else if(!walk&&Math.max(depthA,depthB)>.38){
+        const cut=depthA===depthB?0:clamp((.38-depthA)/(depthB-depthA),0,1);
+        const start=depthA<=.38?cut:0,end=depthB<=.38?cut:1;
+        const at=(t,h)=>[mix(p[0],q[0],t),mix(p[1],q[1],t)+h,mix(p[2],q[2],t)];
+        b.beam(at(start,0),at(end,0),narrow?.115:.218,narrow?.118:.323,concrete);
+        b.beam(at(start,.74),at(end,.74),.069,.062,steel);
+        b.beam(at(start,.39),at(end,.39),.057,.05,steel);
+        const post=t=>b.beam(at(t,0),at(t,.744),.058,.061,steel);
+        post(start);
+        if((end-start)*s.len>2)post((start+end)*.5);
+        if(depthB<=.38)post(end);
       }
     }
   }
@@ -391,7 +379,6 @@ function tunnel(b,w,s,detail){
       });
     }
   }
-  if(route.sharedBore)sharedBoreSeam(b,w,s,w.infra.routes[route.sharedBorePeer]);
 }
 
 export function crossingTile(w,materials,group,tx,tz,lod){
@@ -400,6 +387,11 @@ export function crossingTile(w,materials,group,tx,tz,lod){
   const b=new Batch();
   for(let s of parts){
     const detail=lod<2;
+    if(s.surfaceApproach){
+      // Street paving carries the flat approach up to the retaining walls.
+      strip(b,s.a,s.b,-s.a.half,-s.b.half,.024,.15,line);
+      continue;
+    }
     if(s.route.liberdadeDeck){
       liberdadeBridge(b,w,s,detail);
       continue;

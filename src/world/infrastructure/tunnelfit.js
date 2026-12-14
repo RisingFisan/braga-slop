@@ -129,6 +129,43 @@ export function roofLevel(w,p){
   }
   return low-.075;
 }
+// The northbound way starts and ends at the lips of the cut. Use its
+// cross-sections in reverse so both decks share vertices and a grade.
+function joinCaires(w,north,south){
+  // Match the transverse edge of the street paving at the northern lip.
+  // The mapped centreline ends at an angle, leaving a triangular gap.
+  const lip=north.points.at(-1);
+  lip.x=(-718.62-712.31)/2;lip.z=(508.2+508.09)/2;
+  lip.half=Math.hypot(6.31,.11)/2;
+  lip.rx=6.31/(2*lip.half);lip.rz=-.11/(2*lip.half);
+  lip.angle=Math.atan2(lip.rz,lip.rx);
+  lip.ground=w.height(lip.x,lip.z);lip.h=lip.ground+.049;lip.delta=.049;
+  const outer=south.points.map(p=>({x:p.x+p.rx*p.half,z:p.z+p.rz*p.half}));
+  const start=south.portalA-(north.end-north.portalB);
+  const lead=south.points.filter(p=>p.s<start-3);
+  for(const p of lead){
+    p.progress=0;p.delta=.049;p.h=p.ground+p.delta;
+  }
+  const joined=north.points.slice().reverse().map(p=>{
+    const seam={x:p.x-p.rx*p.half,z:p.z-p.rz*p.half};
+    const half=separation(seam,outer)*.5;
+    const x=seam.x-p.rx*half,z=seam.z-p.rz*half;
+    const s=p.s>=north.portalB?south.portalA-(p.s-north.portalB):
+      p.s<=north.portalA?south.portalB+(north.portalA-p.s):
+      south.portalA+(north.portalB-p.s)/(north.portalB-north.portalA)*(south.portalB-south.portalA);
+    const road=south.points.find(q=>q.s>=s)?.road??south.points.at(-1).road;
+    const ground=w.height(x,z);
+    const q={...p,x,z,s,half,road,lane:road.width,ground,rx:-p.rx,rz:-p.rz,angle:p.angle+Math.PI};
+    if(p.roof!==undefined){
+      q.roof=roofLevel(w,q);
+      p.h=Math.min(p.h,q.roof-ceilingHeight(south)-.065);
+      p.delta=p.h-p.ground;
+    }
+    q.h=p.h;q.delta=q.h-ground;
+    return q;
+  });
+  south.points=lead.concat(joined);
+}
 export function fitTunnels(infra){
   const get=id=>infra.byOsm.get(id);
   for(const [x,y,sharedBore=false] of twins)if(get(x)&&get(y)){
@@ -161,6 +198,15 @@ export function fitTunnels(infra){
         p.h=Math.min(p.h,p.roof-ceilingHeight(t)-.065);
       }
       p.delta=p.h-p.ground;
+      // Carry the street's cross-slope through independent ramp mouths,
+      // then ease back to a level deck before the roof.
+      if(!t.walk&&!t.rail&&!t.divider&&!t.fork&&!before&&!after&&p.progress<1){
+        const edge=k=>infra.w.height(p.x+k*p.rx*p.half,p.z+k*p.rz*p.half);
+        const left=edge(-1),right=edge(1);
+        p.bank=(right-left)/(2*p.half)*(1-p.progress)**2;
+        p.leftGround=left;p.rightGround=right;
+      }
     }
   }
+  if(get(570488988)&&get(235607452))joinCaires(infra.w,get(570488988),get(235607452));
 }

@@ -3,7 +3,7 @@ import {strict as assert} from 'node:assert';
 import {world as w,router,simulatedCar} from './world.mjs';
 import {distance,mix,heading,clamp,angDif} from '../src/core/math.js';
 import {ceilingHeight} from '../src/world/infrastructure/tunnelfit.js';
-import {ASPHALT} from '../src/world/paving.js';
+import {ASPHALT,CHANNEL} from '../src/world/paving.js';
 import {S} from '../src/render/surfaces.js';
 import {moveCar} from '../src/game/drive.js';
 import * as T from 'three';
@@ -159,11 +159,12 @@ test('the Caires underpass remains covered beneath the roundabout',()=>{
     }
   }
   const a=byOsm(235607452),b=byOsm(570488988);
-  for(const p of a.points.filter(p=>p.s>=a.portalA+6&&p.s<=a.portalB-6)){
-    const q=b.points.reduce((best,q)=>distance(q,p)<distance(best,p)?q:best,b.points[0]);
+  for(const [i,q] of b.points.entries()){
+    const p=a.points.at(-1-i);
     const aEdge={x:p.x-p.rx*p.half,z:p.z-p.rz*p.half};
     const bEdge={x:q.x-q.rx*q.half,z:q.z-q.rz*q.half};
-    assert.ok(distance(aEdge,bEdge)<.35,'Caires lane edges stay close enough to join');
+    assert.ok(distance(aEdge,bEdge)<.001,'Caires lane edges meet through both ramps');
+    assert.ok(Math.abs(p.h-q.h)<.001,'no step between opposing lanes');
   }
   for(const s of [110,116,184]){
     const p=a.points.reduce((best,p)=>Math.abs(p.s-s)<Math.abs(best.s-s)?p:best,a.points[0]);
@@ -174,6 +175,53 @@ test('the Caires underpass remains covered beneath the roundabout',()=>{
   }
   for(const [x,z] of [[-700,590],[-679,637]])
     assert.equal(w.paving.typeAt(x,z),ASPHALT,'the shared three-lane mouth is paved through its splitter');
+});
+
+test('the Caires bus stop approach is paved and clear of tunnel railings',()=>{
+  for(let z=469.3;z<508;z+=.25)for(let x=-726.4;x<-718.2;x+=.1)
+    assert.ok([ASPHALT,CHANNEL].includes(w.paving.typeAt(x,z)),`gap or kerb at ${x}, ${z}`);
+  const group=new T.Group();
+  for(const tz of [4,5])crossingTile(w,{main:new T.MeshStandardMaterial()},group,-8,tz,0);
+  for(const mesh of group.children){
+    const pos=mesh.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),z=pos.getZ(i);
+      if(x>-727&&x<-718&&z>469&&z<507)
+        assert.ok(pos.getY(i)<w.height(x,z)+.15,'raised barrier on flat road');
+    }
+  }
+});
+
+test('street paving does not hang above any road tunnel ramp',()=>{
+  for(const t of w.infra.routes){
+    if(!t.tunnel||t.walk||t.rail||t.underDeck)continue;
+    for(const s of t.segments){
+      if(!s.open)continue;
+      for(const f of [.05,.33,.66,.95])for(const u of [-.97,-.8,-.4,0,.4,.8,.97]){
+        const {a,b}=s;
+        const x=mix(a.x+a.rx*a.half*u,b.x+b.rx*b.half*u,f);
+        const z=mix(a.z+a.rz*a.half*u,b.z+b.rz*b.half*u,f);
+        assert.equal(w.paving.typeAt(x,z),-1,`surface paving above ${t.osm} at ${x}, ${z}`);
+      }
+    }
+  }
+});
+
+test('cars can cross the Caires centre line in both directions but not the outer walls',()=>{
+  for(const id of [235607452,570488988]){
+    const road=byOsm(id),peer=w.infra.routes[road.sharedBorePeer];
+    for(const s of road.segments.filter(s=>s.a.delta<-.4)){
+      const a=s.a,b=peer.points.reduce((best,p)=>distance(a,p)<distance(a,best)?p:best);
+      let car={x:a.x,z:a.z,level:road.id};
+      for(let i=1;i<=30;i++){
+        car=w.infra.move(car,a.x+(b.x-a.x)*i/30,a.z+(b.z-a.z)*i/30,.9,s.dir);
+        assert.ok(!car.wall&&car.level!=null,`blocked at ${id} station ${a.s}`);
+      }
+      assert.equal(car.level,peer.id);
+      const outer=w.infra.move({level:road.id},a.x+a.rx*a.half,a.z+a.rz*a.half,.9,s.dir);
+      assert.ok(outer.wall);
+    }
+  }
 });
 
 test('the Caires shared-bore geometry builds in the roundabout tile',()=>{

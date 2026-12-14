@@ -197,7 +197,8 @@ export function drawMask(w,tx,tz,res,software=false) {
   // Street decks, pavements, paths and lane markings are separate geometry.
   const roads=new Set(streets.map(e=>e.road).filter(r=>!(r.flags&6)));
   for(const r of roads){
-    if(r.kind===12)stroke(g,r.p,r.width,asphalt);
+    if(w.infra.approachRoads?.has(r))stroke(g,r.p,r.width,r.style===2?'#a69984':asphalt);
+    else if(r.kind===12)stroke(g,r.p,r.width,asphalt);
     else if(r.track){stroke(g,r.p,r.width+2.638,'#967956');stroke(g,r.p,r.width+.644,'#bdbbaf')}
     else if(r.kind===11){
       stroke(g,r.p,r.width+.9,'#817971');

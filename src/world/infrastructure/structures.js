@@ -24,7 +24,8 @@ function sample(s,x,z){
   const px=mix(s.a.x,s.b.x,t),pz=mix(s.a.z,s.b.z,t);
   const lateral=(x-px)*s.rx+(z-pz)*s.rz;
   const width=mix(s.a.half,s.b.half,t);
-  return {s,t,x:px,z:pz,lat:lateral,width,y:mix(s.a.h,s.b.h,t),
+  const bank=mix(s.a.bank??0,s.b.bank??0,t);
+  return {s,t,x:px,z:pz,lat:lateral,width,y:mix(s.a.h,s.b.h,t)+lateral*bank,
     dist:Math.hypot(x-px,z-pz),delta:mix(s.a.delta,s.b.delta,t),
     margin:Math.max(-u,u-s.len),dir:s.dir,route:s.route};
 }
@@ -131,6 +132,7 @@ export class Structures{
     fitLiberdadeBridge(this.byOsm);
     for(const route of this.routes){
       route.links=new Set([...route.startLinks,...route.endLinks].map(r=>r.passage).filter(id=>id!==undefined));
+      if(route.sharedBore)route.links.add(route.sharedBorePeer);
       if(route.via)for(const id of viaIds)if(this.byOsm.has(id))route.links.add(this.byOsm.get(id).id);
       route.links.delete(route.id);
       const points=route.points,segments=route.segments=[];
@@ -152,6 +154,8 @@ export class Structures{
         if(bore)for(let u=Math.floor((left-42)/96);u<=Math.floor((right+42)/96);u++){
           for(let v=Math.floor((top-42)/96);v<=Math.floor((bottom+42)/96);v++)this.bores.add(u*8192+v);
         }
+        s.surfaceApproach=route.sharedBore&&a.progress===0&&b.progress===0;
+        if(s.surfaceApproach)s.open=false;
         if(s.open){
           for(let u=Math.floor(left/96);u<=Math.floor(right/96);u++)for(let v=Math.floor(top/96);v<=Math.floor(bottom/96);v++){
             if(!this.cuts)this.cuts=new Map();
@@ -180,6 +184,19 @@ export class Structures{
     }
     // A branch can meet the interior of a longer way rather than its end.
     for(const route of this.routes)for(const id of route.links)this.routes[id].links.add(route.id);
+    // At São Martinho and Portela the detailed paving ends before the
+    // junction. Keep the connecting roads visible on the terrain beyond it.
+    this.approachRoads=new Set();
+    for(const osm of [8387353,293428845]){
+      const t=this.byOsm.get(osm);
+      if(!t)continue;
+      for(const p of [t.points[0],t.points.at(-1)]){
+        for(const e of w.segments.query(p.x,p.z,1)){
+          if(highway(e.road)&&!(e.road.flags&6)&&dSegment2(p.x,p.z,e.ax,e.az,e.bx,e.bz)<.01)
+            this.approachRoads.add(e.road);
+        }
+      }
+    }
   }
   at(x,z){return this.map.get(cell(x,z))}
   parts(i,j){return this.tiles.get(i*8192+j)}
@@ -396,8 +413,16 @@ export class Structures{
     let wall=false;
     if(Math.abs(q.lat)>room){
       // A wall shared with a merging lane has an opening at the junction.
+      // In a shared bore the centre line is open even before the
+      // traveller's centre reaches the other carriageway.
       let opening=false;
       for(const id of q.route.links){
+        if(id===q.route.sharedBorePeer&&Math.sign(q.lat)===q.route.divider){
+          // Check the shared edge, since the ramps diverge near the surface.
+          const edge=q.width*q.route.divider;
+          const peer=this.pick(q.x+q.s.rx*edge,q.z+q.s.rz*edge,id,1.2);
+          if(peer&&Math.abs(peer.y-q.y)<.68){opening=true;break}
+        }
         const branch=this.pick(x,z,id,.33);
         if(branch&&branch.dist<branch.width-.27&&Math.abs(branch.y-q.y)<.75){opening=true;break}
       }
