@@ -106,15 +106,15 @@ function rustic(b,s){
   b.face(point(a,-a.half,-.156),point(c,-c.half,-.156),point(c,c.half,-.156),point(a,a.half,-.156),0x6a5849);
   for(const sign of [-1,1]){
     wall(b,a,c,a.half*sign,c.half*sign,.025,.025,-.164,-.164,0x846e5a);
-    const u=(a.half-.076)*sign;
+    const {u,from,to}=s.rails[sign];
     const P=(d,y,x=0)=>point(along(s,d),u+x*sign,y);
     // Cast branches, including the angled fork below the top rail.
     b.beam(P(.011,0),P(.172,.498,.063),.118,.104,wood);
     b.beam(P(.172,.498,.063),P(.105,1.022),.093,.082,wood);
     b.beam(P(.172,.495,.061),P(.86,1.034),.075,.066,wood);
     b.beam(P(.172,.495,.061),P(.632,.357,.026),.059,.063,wood);
-    b.beam(P(0,1.035),P(.59,.98,.061),.101,.09,wood);
-    b.beam(P(.59,.98,.061),P(1,1.035),.096,.088,wood);
+    b.beam(from,P(.59,.98,.061),.101,.09,wood);
+    b.beam(P(.59,.98,.061),to,.096,.088,wood);
   }
 }
 function bridge(b,w,s,detail){
@@ -132,19 +132,19 @@ function bridge(b,w,s,detail){
     if(start&&clearance<3.96&&clearance>.11){
       wall(b,a,c,u,U,.013,.013,Math.min(-.46,-a.delta-.38),Math.min(-.46,-c.delta-.38),0xa7947a,S.ashlar);
     }
-    if(start&&clearance<.42)continue;
-    const r=(a.half-.108)*sign,R=(c.half-.108)*sign;
+    if(!s.rails)continue;
+    const {u:r,v:R,from,to}=s.rails[sign];
     if(!walk){
       wall(b,a,c,r,R,.44,.44,.098,.098,0xcac8bc);
       strip(b,a,c,r,R,.44,.214,concrete);
     }
-    b.beam(point(a,r,1.076),point(c,R,1.076),.078,porto?.147:.081,walk?steel:porto?0xf9fcff:rail);
+    b.beam(from,to,.078,porto?.147:.081,walk?steel:porto?0xf9fcff:rail);
     if(detail||walk){
       for(let y of walk?[.32,.68]:porto?[.589,.826]:[.707])
         b.beam(point(a,r,y),point(c,R,y),.084,porto?.128:.055,porto?0xd4e1ea:steel);
       const n=Math.max(1,Math.ceil(s.len/(narrow?1.68:2.292)));
       for(let k=0;k<n;k++){
-        const q=along(s,k/n),off=(q.half-.108)*sign;
+        const q=along(s,k/n),off=(q.half-s.rails.inset)*sign;
         b.beam(point(q,off,.061),point(q,off,1.086),.079,.083,steel);
         if(k===0&&!walk&&Math.floor(a.s/12)!==Math.floor(c.s/12)){
           const [x,y,z]=point(q,off,.794);

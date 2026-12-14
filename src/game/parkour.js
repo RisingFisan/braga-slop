@@ -64,16 +64,21 @@ export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
   let first=-1,last=-1,height=0,target=null;
   for(let d=.16;d<=scan;d+=STEP){
     const px=x+dx*d,pz=z+dz*d;
-    const hit=obstacleAt(colliders,px,pz)??w.infra?.railingAt?.(px,pz,level);
+    const solid=obstacleAt(colliders,px,pz);
+    const edge=w.infra?.railingAt?.(px,pz,level,start,dx,dz);
+    const hit=solid&&(!edge||solid.height>edge.height)?solid:edge;
     const h=hit?.height||0,cm=Math.round(h*100);
     if(first<0){
       if(cm>CLIMB_MAX_CM)return null;
-      if(h>0){first=d;last=d;height=h;target=hit}
+      if(h>0){first=d;last=d;height=h;target=edge&&hit.rail?edge:hit}
       else if(d>railReach)return null;
       continue;
     }
     if(!h)break;
     if(cm>CLIMB_MAX_CM)return null;
+    // A deck rail may touch a second rail (e.g. the viewpoint terrace).
+    // Keep the passage transition even if the other rail was sampled first.
+    if(edge&&target.rail)target=edge;
     last=d;
     if(h>height)height=h;
   }
@@ -93,8 +98,9 @@ export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
 // A thin wall with a clear patch of ground on the far side. The feet are held
 // above the top until the body clears the face, then dropped to the landing.
 function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target){
-  const from=last+CLIMB_RADIUS+.34;
-  const to=Math.min(from+1.05,last+CLIMB_RADIUS+1.4);
+  const passage='exit' in target;
+  const from=last+CLIMB_RADIUS+(passage ? .13 : .34);
+  const to=last+CLIMB_RADIUS+1.39;
   for(let d=from;d<=to;d+=.08){
     const lx=x+dx*d,lz=z+dz*d;
     if(!inBounds(w,lx,lz))continue;
@@ -104,8 +110,8 @@ function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,tar
       if(obstacleAt(colliders,x+dx*q,z+dz*q))blocked=true;
     }
     if(blocked)continue;
-    const nextLevel='exit' in target?target.exit:w.infra?.spawn(lx,lz,level===GARAGE?null:level)??null;
-    if('exit' in target){
+    const nextLevel=passage?target.exit:w.infra?.spawn(lx,lz,level===GARAGE?null:level)??null;
+    if(passage){
       const next=w.infra.move({x:lx,z:lz,level:nextLevel},lx,lz,CLIMB_RADIUS);
       if(next.wall||next.level!==nextLevel)continue;
     }
@@ -114,7 +120,8 @@ function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,tar
     if(water&&!body)continue;
     const ground=body?w.hydro.level(body,lx,lz):w.floor(lx,lz,nextLevel);
     const drop=target.rail&&start-ground>1.35;
-    if(!drop&&Math.abs(ground-start)>1.35)continue;
+    if(!drop&&start-ground>1.35)continue;
+    if(ground-start>(passage?height:1.35))continue;
     if(target.rail&&w.infra?.ceiling?.(lx,lz,nextLevel,ground)<start+height+1.8)continue;
     if(w.blocked(lx,lz,CLIMB_RADIUS+.01,0,true,nextLevel))continue;
     if(clear&&clear(lx,lz,ground))continue;

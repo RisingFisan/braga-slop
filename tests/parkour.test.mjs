@@ -70,6 +70,44 @@ test('running toward the Picoto overlook can start the jump before reaching the 
   for(let i=0;i<60;i++)d.foot(1/60,{forward:1,sprint:true,jump:i===0},a);
   assert.ok((d.p.x-x)*Math.sin(a)-(d.p.z-z)*Math.cos(a)>8.3);
 });
+test('both sides of every Picoto boardwalk span can be vaulted from the path',()=>{
+  const route=w.infra.byOsm.get(166257079);
+  assert.ok(route.length>190);
+  for(const s of route.segments)for(const side of [-1,1]){
+    const a=Math.atan2(side*s.rx,-side*s.rz);
+    const label=`Picoto at ${s.a.s.toFixed(1)} m, side ${side}`;
+    const d=pedestrian(s.x,s.z,a);
+    d.p.level=route.id;d.p.y=s.h;
+    for(let i=0;i<24;i++)d.foot(1/60,{forward:1},a);
+    assert.equal(d.p.level,route.id,label);
+    const out=vault(d.p.x,d.p.z,a,route.id);
+    assert.equal(out.p.level,null,label);
+    assert.ok(side*((out.p.x-s.x)*s.rx+(out.p.z-s.z)*s.rz)>s.a.half,label);
+    // On the high side the combined rise of deck and rail can exceed
+    // climbing height. Low sections must allow the reverse trip too.
+    if(s.h-out.p.y<1.25){
+      const back=vault(out.p.x,out.p.z,a+Math.PI);
+      assert.equal(back.p.level,route.id,label);
+    }
+  }
+});
+test('the jump planner sees both rendered edges of every non-railway bridge',()=>{
+  let count=0;
+  for(const route of w.infra.routes){
+    if(route.tunnel||route.rail||route.liberdadeDeck)continue;
+    for(const s of route.segments){
+      if(s.a.s<0||s.b.s>route.length)continue;
+      for(const side of [-1,1]){
+        const {from,to}=s.rails[side];
+        const x=(from[0]+to[0])/2,z=(from[2]+to[2])/2;
+        const hit=w.infra.railingAt(x,z,route.id,s.h,side*s.rx,side*s.rz);
+        assert.equal(hit?.exit,null,`missing rail on ${route.osm} at ${s.a.s}`);
+        count++;
+      }
+    }
+  }
+  assert.ok(count>1000);
+});
 test('Minho rails allow a vault both ways, a drop to street level and entry to the ramp',()=>{
   const out=vault(...xy(50,123),A+Math.PI);
   assert.ok(local(out.p.x,out.p.z)[1]>124);

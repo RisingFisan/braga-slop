@@ -1,5 +1,6 @@
 
-import {clamp,mix,smoothstep,distance,dist2,heading,angDif,dSegment2} from '../../core/math.js';
+import {clamp,mix,smoothstep,distance,dist2,heading,angDif,dSegment2,nearest} from '../../core/math.js';
+import {bridgeRails} from './bridgeRails.js';
 import {connectLowerTurns,groundPassages} from './portalclearance.js';
 import {fitTunnels,isCovered} from './tunnelfit.js';
 import {connectFerreiros} from './stationways.js';
@@ -155,6 +156,7 @@ export class Structures{
           for(let v=Math.floor((top-42)/96);v<=Math.floor((bottom+42)/96);v++)this.bores.add(u*8192+v);
         }
         s.surfaceApproach=route.sharedBore&&a.progress===0&&b.progress===0;
+        s.rails=bridgeRails(s);
         if(s.surfaceApproach)s.open=false;
         if(s.open){
           for(let u=Math.floor(left/96);u<=Math.floor(right/96);u++)for(let v=Math.floor(top/96);v<=Math.floor(bottom/96);v++){
@@ -286,7 +288,20 @@ export class Structures{
   }
   // These rails constrain movement through the passage width rather than a
   // world collider. Include the retaining wall when jumping out of a cut.
-  railingAt(x,z,level){
+  railingAt(x,z,level,start,dx,dz){
+    // Sample the actual beam, including the mitred joints around bends.
+    // From the outside, measure its full rise from the takeoff floor.
+    for(const s of this.at(x,z)||[]){
+      if(!s.rails||s.route.rail||level!=null&&s.route.id!==level)continue;
+      const sign=(x-s.x)*s.rx+(z-s.z)*s.rz<0?-1:1;
+      const {from:a,to:b}=s.rails[sign];
+      if(dSegment2(x,z,a[0],a[2],b[0],b[2])>.07**2)continue;
+      const {t}=nearest(x,z,a[0],a[2],b[0],b[2]);
+      const height=mix(a[1],b[1],t)+.045-start;
+      if(level==null&&(height>2.51||height<=0))continue;
+      const entering=level==null&&sign*(s.rx*dx+s.rz*dz)<0;
+      return {height,rail:true,exit:entering?s.route.id:null};
+    }
     if(level==null){
       if(!this.openCut(x,z))return null;
       const q=this.visible(x,z);
@@ -302,7 +317,7 @@ export class Structures{
       const q=this.pick(x,z,level,.1);
       if(!q||q.margin>.1||Math.abs(q.lat)<q.width-.17)return null;
       if(q.s.open&&q.delta<-.37)return {height:.86-q.delta,rail:true,exit:null};
-      if(route.tunnel||q.delta<.38)return null;
+      return null;
     }
     return {height:1.12,rail:true,exit:null};
   }
@@ -378,6 +393,8 @@ export class Structures{
       if(level===GARAGE)return {x,z,level,y:this.w.floor(x,z,level),delta:0};
     }
     const list=this.at(x,z),prior=this.routes[p.level],car=dir!==undefined;
+    // Bikes and scooters use pedestrian routes but have vehicle steering.
+    const pedestrian=!car&&!p.spec;
     if(!list)return {x,z,level:null};
     if(!car&&!prior?.tunnel){
       const deck=liberdadeDeck(x,z,r);
@@ -402,18 +419,32 @@ export class Structures{
       else if(q.dist>q.width+2.55)q=null;
     }
     if(!q){
-      let score=Infinity,boundary=null;
+      let score=Infinity,boundary=null,rail=null;
       for(let s of list){
         if(s.bore||s.route.rail||car&&s.route.walk)continue;
         const d=dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z);
         if(d>(Math.max(s.a.half,s.b.half)+r+.44)**2)continue;
         const a=sample(s,x,z);
         if(a.margin>.1)continue;
+        // Approaching a low bridge from outside must not auto-attach the
+        // walker through its rail. Leave the open ends available for entry.
+        if(pedestrian&&s.rails&&!s.rails.junction&&a.margin<=0&&a.delta<1.8&&a.delta>=0&&Math.abs(a.lat)>a.width-.3){
+          const sign=Math.sign(a.lat),{from:u,to:v}=s.rails[sign];
+          const edge=nearest(x,z,u[0],u[2],v[0],v[2]);
+          const gap=sign*((x-edge.x)*s.rx+(z-edge.z)*s.rz);
+          const outside=sign*((p.x-edge.x)*s.rx+(p.z-edge.z)*s.rz);
+          if(outside>0&&gap<r+.045&&dist2(x,z,edge.x,edge.z)<(r+.1)**2){
+            const shift=sign*(r+.045-gap);
+            rail={x:x+s.rx*shift,z:z+s.rz*shift,level:null,wall:true};
+            continue;
+          }
+        }
         const linedUp=!car||Math.abs(Math.cos(a.dir-dir))>.48;
         const cost=d+(car&&s.a.road.flags&1&&Math.cos(a.dir-dir)<0?.04:0);
         if(linedUp&&Math.abs(a.delta)<.391&&a.dist<a.width-.03&&cost<score){q=a;score=cost}
         else if(a.s.open&&a.delta<-.37&&a.dist<=a.width+r+.14&&(!boundary||a.dist<boundary.dist))boundary=a;
       }
+      if(!q&&rail)return rail;
       if(!q&&boundary){
         const f=(boundary.width+r+.14)*Math.sign(boundary.lat||1);
         const bx=boundary.x+boundary.s.rx*f,bz=boundary.z+boundary.s.rz*f;
@@ -431,7 +462,9 @@ export class Structures{
     const extra=car&&p.spec?Math.min(.94,Math.abs(Math.sin(q.dir-dir))*(p.spec.len*.5-r)):.015;
     const inset=clamp(r+.126+extra,0,width-.126);
     let room=width-inset;
-    if(over<.39)room=mix(width+.28,room,smoothstep(.04,.39,over));
+    // Keep at-grade junctions open at the ends of road bridges. Along the
+    // span, low boardwalks have the same continuous rails as high bridges.
+    if(over<.39&&(!pedestrian||!q.s.rails||q.s.rails.junction))room=mix(width+.28,room,smoothstep(.04,.39,over));
     let wall=false;
     if(Math.abs(q.lat)>room){
       // A wall shared with a merging lane has an opening at the junction.
