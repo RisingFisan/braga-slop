@@ -18,7 +18,14 @@ function arrow(b,u,v,a,y=.018){
 function sign(b,u,h,v,a,width,txt,color=blue,size=.31){
   b.in(u,h,v,a,()=>{
     b.box(0,0,0,width,size*1.94,.118,color);
-    words(b,0,0,.065,width-.25,size,txt,white,1);
+    words(b,0,0,.079,width-.25,size,txt,white,1);
+  });
+}
+function hangingSign(b,u,h,v,a,width,txt,color,size){
+  sign(b,u,h,v,a,width,txt,color,size);
+  const half=size*1.94*.5,top=3.72,drop=top-(h+half);
+  if(drop>0)b.in(u,h,v,a,()=>{
+    for(const k of both)b.box(k*width*.41,half+drop*.5,0,.038,drop,.038,steel);
   });
 }
 function fence(b,x,z,a,length){
@@ -212,13 +219,13 @@ function structure(b){
   for(const u of [0,30,60,90,120]){
     for(const v of [40,74,102])arrow(b,u,v,u%60?0:Math.PI);
     for(const k of both){
-      sign(b,u,2.854,28+k*.07,k>0?0:Math.PI,4.85,k>0?'←  Saída   ·   P':'P   ·   Saída  →',blue,.3);
-      sign(b,u,2.84,57+k*.07,k>0?0:Math.PI,4.8,'P  ·  Minho Center',orange,.248);
+      hangingSign(b,u,2.854,28+k*.07,k>0?0:Math.PI,4.85,k>0?'←  Saída   ·   P':'P   ·   Saída  →',blue,.3);
+      hangingSign(b,u,2.84,57+k*.07,k>0?0:Math.PI,4.8,'P  ·  Minho Center',orange,.248);
     }
   }
   for(const u of [0,30,60,90,120]){
-    sign(b,u,2.806,23,half,4.36,u<6?'←  Minho Center':'P   ↑   Parque',u<6?orange:blue,.268);
-    sign(b,u+.13,2.806,23,-half,4.36,'↑   Saída',0x256148,.304);
+    hangingSign(b,u,2.806,23,half,4.36,u<6?'←  Minho Center':'P   ↑   Parque',u<6?orange:blue,.268);
+    hangingSign(b,u+.13,2.806,23,-half,4.36,'↑   Saída',0x256148,.304);
   }
   for(let i=0;i<7;i++)paint(b,-16,16+i,3.9,.45,white);
   arrow(b,-19,28,half);arrow(b,-20,19,-half);

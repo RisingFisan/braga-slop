@@ -32,7 +32,7 @@ python tools/infill.py --pack
 
 This also appends the records to `assets/city.json.gz`, preserving the existing building indices. To work on a copy, add `--city path/to/copy.json.gz`. The only other change is a top-level `infill` object with the appended count and the SHA-256 digest of the extra records. Rerunning the packer verifies and replaces this suffix. A changed or displaced suffix stops the packer to protect subsequent edits. Regenerate from the upstream pack in that case.
 
-The surveyed December 2026 city snapshot yielded 1,772 additional buildings covering 269,167 m². Changing the upstream city can affect the count. The packer prints the current count, area and digest.
+The surveyed December 2026 city snapshot yielded 1,772 additional buildings covering 269,168 m². Changing the upstream city can affect the count. The packer prints the current count, area and digest.
 
 ### Add the walking crossings
 

@@ -68,8 +68,8 @@ function pump(b,top,s,i,colors){
       b.box(0,3.98,.181,1.376,.06,.238,accent);
       for(const [j,label] of ['95','D','E'].entries()){
         const y=3.815-j*.252;
-        words(b,-.421,y,.288,.282,.156,label,[0x81edaf,white,0x81ccf6][j],1);
-        words(b,.208,y,.29,.646,.173,price[['Petrol','Diesel','Electric'][j]].toFixed(2),0xffcf65,1);
+        words(b,-.421,y,.304,.282,.156,label,[0x81edaf,white,0x81ccf6][j],1);
+        words(b,.208,y,.304,.646,.173,price[['Petrol','Diesel','Electric'][j]].toFixed(2),0xffcf65,1);
       }
     });
   }
@@ -79,7 +79,7 @@ function station(b,w,s){
   const rings=[s.canopyRing],at=frame(s.canopyX,s.canopyZ,s.canopyA);
   const coords=s.pumps.map(([u,v])=>at(u,v));
   const top=Math.max(...coords.map(([x,z])=>w.floor(x,z,null)))+4.998;
-  const brand=s.name.startsWith('Posto de')?'Felicíssimo Campos':s.name;
+  const brand=s.name;
   horizontal(b,rings,top,0xe1e0d9,S.stone);
   horizontal(b,rings,top+.961,0xc0c5c6,S.stone);
   const numbered=[];

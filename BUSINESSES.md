@@ -2,7 +2,7 @@
 
 The December 2026 game map contains 870 named outlets at 811 public approaches. The directory uses the 11 December [Braga district extract](https://download.openstreetmap.fr/extracts/europe/portugal/braga-latest.osm.pbf) from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), with local corrections and additions from the sources below. The adapted database is available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) supplement the map where building data are incomplete. See [geographic credits](THIRD_PARTY_NOTICES.md) for the full attribution.
 
-The game places 766 shopfronts on building walls facing an accessible street or path. It uses 31 small freestanding shops in gaps in the building data. The other 73 listings use public entrances at shopping centres, the market and other landmarks. The two Arcada cafés have separate approaches. Where the source omits an entrance or street, the game estimates it from nearby walls, paths and road names.
+The game places 762 shopfronts on building walls facing an accessible street or path. It uses 35 small freestanding shops in gaps in the building data. The other 73 listings use public entrances at shopping centres, the market and other landmarks. The two Arcada cafés have separate approaches. Where the source omits an entrance or street, the game estimates it from nearby walls, paths and road names.
 
 This is a snapshot for play. Individual doors, interiors, branch names and tenant lists can differ from the real city. Shopfront art, prices and interactions are fictional. No business sponsors or endorses the game.
 

@@ -28,11 +28,17 @@ export function setupLodgings(w,sites){
       }
     };
     if(s.id==='w107971561'){
-      front(b=>plaque(b,2.346,1.654,.578,s,0xa42951,silver),124);
+      front(b=>{
+        plaque(b,2.346,1.654,.578,s,0xa42951,silver);
+        b.box(2.346,1.654,.29,.14,.14,.54,silver);
+      },124);
       continue;
     }
     if(s.dedicated||s.id==='w1353955404'){
-      front(b=>plaque(b,3.456,1.597,.353,s,0x427053,pearl),124);
+      front(b=>{
+        plaque(b,3.456,1.597,.353,s,0x427053,pearl);
+        b.box(3.456,1.597,.166,.14,.14,.3,pearl);
+      },124);
       continue;
     }
     if(s.id!=='w167142469'&&s.part==null)(h.fronts??=new Set()).add(s.edge);

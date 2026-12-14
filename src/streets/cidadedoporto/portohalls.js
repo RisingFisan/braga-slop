@@ -147,7 +147,7 @@ function usedCars(w){
   installBlock(w,597006921,{floors:3,wall:0xbaab95,tex:S.limestone,podium:graphite,base:3.85,
     trim:concrete,sash:snow,faces:{1:'rrrrrr',2:'rrrr',3:'-'},blank:[0],shop:[1],bands:true,
     decorate(b,w,h,d,L,i){
-      if(i===1)wordBoard(b,0,3.433,.283,L-.157,.754,'AUTOMÓVEIS',snow,0x373a40,d);
+      if(i===1)wordBoard(b,0,3.433,.283,L-.157,.754,'',snow,0x373a40,d);
     }
   });
   installBlock(w,158910681,{floors:4,wall:0xe9d5b5,tex:S.stucco,base:3.981,rail:'iron',sash:quartz,trim:ivory,
@@ -267,7 +267,7 @@ function townhouses(w){
   shed(w,597002548,5.666,.601,ivory,china,{doors:[2],roofLights:[-896,1412,27,12,.602,4]});
   shed(w,597002546,5.715,-.974,anthracite,concrete,{panels:[1],decorate(b,w,h,d,L){
     curtain(b,0,.206,.297,L-.428,3.802,7,1,anthracite,0x506365);
-    wordBoard(b,0,4.607,.203,L,1.134,'AUTOMÓVEIS',snow,graphite,d);
+    wordBoard(b,0,4.607,.203,L,1.134,'',snow,graphite,d);
   }});
 }
 
@@ -325,7 +325,7 @@ function sofaShops(b,w,h,d,L,i,X,Z,A){
         b.panel(u,1.147,.351,span-.516,.083,style);
       }
     }
-    wordBoard(b,u,4.452,.189,span-.324,1.274,['RODAPANORAMA','RESTAURANTE','SOFÁS  ·  POLTRONAS','prospecta','DECORAÇÃO','NewCar'][k],snow,style,d);
+    wordBoard(b,u,4.452,.189,span-.324,1.274,['RODAPANORAMA','','','prospecta','','NewCar'][k],snow,style,d);
     b.box(u,5.123,.173,span-.087,.121,.569,quartz);
     if(k===2){
       b.panel(u,6.687,.167,span-.362,2.883,snow,S.stucco);

@@ -166,10 +166,11 @@ function parishHall(b,w,h,d){
     if(front)b.panel(0,3.638,.144,L,.093,0x9c937e);
   }});
   b.in(-1375,g+H,2189,-.782,()=>{
-    hipRoof(b,-.29,0,-.815,13.964,25.795,2.356,0xbb6847);
-    hipRoof(b,-10.387,0,1.136,16.297,11.947,1.662,0xb65e40);
-    hipRoof(b,-.386,.036,-2.61,16.439,18.795,1.874,0xc26742);
-    b.box(11.325,.031,-1.696,9.864,.184,15.87,quartz,S.stone,4.264);
+    // Three abutting roof volumes matching the U-shaped footprint: central
+    // nave, left aisle wing and the long right wing, meeting at valleys.
+    hipRoof(b,-.9,0,-3.15,15.2,19.3,2.256,0xbb6847);
+    hipRoof(b,-13.45,0,1.35,9.9,11.9,1.694,0xb65e40);
+    hipRoof(b,11.6,0,-1.3,9.8,26.2,2.02,0xc26742);
     if(d<2)for(const k of both){
       for(const x of [-18.198,-5.015])finial(b,x,.131,1.214+5.687*k,.739,quartz);
     }

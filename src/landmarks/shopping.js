@@ -137,7 +137,19 @@ function nova(b,w){
     slidingDoors(b,7.23,0,-20.71,5.14,3.61,champagne);
     b.box(7.23,4.314,-20.71,8.258,.87,.564,black);
     letters(b,7.23,4.293,-20.384,6,.86,84);
-    letters(b,4.87,8.739,3.61,10.19,1.393,51,lit);
+    {
+      // NOVA ARCADA letters follow the curved glass wall instead of floating in front of it.
+      const cx=4.17,cz=-6.327,rx=16.9,rz=9.084,width=10.19,height=1.393,left=4.87-width*.5,n=12;
+      const p=t=>[cx+rx*Math.cos(t),cz+rz*Math.sin(t)];
+      for(let i=0;i<n;i++){
+        const f0=i/n,f1=(i+1)/n,x0=left+width*f0,x1=left+width*f1;
+        const L=p(Math.acos((x0-cx)/rx)),R=p(Math.acos((x1-cx)/rx));
+        const dx=R[0]-L[0],dz=R[1]-L[1],len=Math.hypot(dx,dz);
+        b.in((L[0]+R[0])*.5,8.739,(L[1]+R[1])*.5,Math.atan2(dz,dx),()=>{
+          b.panel(0,0,.04,len,height,lit,S.words,.987*(f1-f0),.121,.006+.987*f0,.502);
+        });
+      }
+    }
   });
   const point=frame(X,Z,a);
   for(let u of [-6.9,6.9]){
@@ -210,7 +222,7 @@ function bragaParque(b,w){
           b.box(4.945*k,floor+2.292,.235,.367,4.818,.418,metal);
           for(let j=0;j<5;j++)b.box(4.945*k,floor+.26+j*.53,.472,.346,.225,.089,j%2?0x232523:0xf2bc36);
         }
-        letters(b,0,floor+5.831,.128,9.461,1.076,80,0x3c545d);
+        letters(b,0,floor+5.831,.153,9.461,1.076,80,0x3c545d);
       }
     }
   }});

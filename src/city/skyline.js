@@ -3,6 +3,7 @@ import {Batch} from '../render/geometry.js';
 import {TILE} from '../world/spatial.js';
 import {Aerial,coverageTexture,coverageIndex,coverageGLSL} from './aerial.js';
 import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
+import {appearance} from '../scenery/houses.js';
 import {dist2,clamp,smoothstep} from '../core/math.js';
 
 function blockModel(pitched){
@@ -17,9 +18,10 @@ function blockModel(pitched){
   }
   if(pitched){
     const l=[-.27,1,0],r=[.27,1,0];
-    b.face(a,c,r,l,0xb45639);b.face(d,e,l,r,0xb35838);
-    b.tri(c,d,r,0xa75536);b.tri(e,a,l,0xae5736);
-  }else b.face(a,c,d,e,0xb6aea7);
+    // Roof faces carry shade only; the per-instance roof colour supplies hue.
+    b.face(a,c,r,l,0xffffff);b.face(d,e,l,r,0xfbfbfb);
+    b.tri(c,d,r,0xefefef);b.tri(e,a,l,0xf5f5f5);
+  }else b.face(a,c,d,e,0xffffff);
   return b.build();
 }
 // Use each footprint's dominant edge for a compact, oriented silhouette.
@@ -42,7 +44,6 @@ function shape(b) {
   let u=(x+X)/2,v=(z+Z)/2;
   return [u*c-v*s,u*s+v*c,width,depth,yaw];
 }
-const colors=[0xf7edd9,0xeee7d9,0xfffcf4,0xeed6c8,0xffdebd,0xefdfc3,0xe5e2dc,0xf8f2e7,0xe9ded2];
 const extra=[
   [-205,4,5.9,6.1,29,-.29],[-201,20,5.9,6.1,29,-.29],[-189,10,28,21,18,-.29],
   [302,-129,4.6,4.6,32,0],[317,-129,4.6,4.6,32,0],
@@ -67,10 +68,11 @@ function skylineMaterial(coverage,uniforms,lights){
       gameTime:lights?.gameTime||{value:0},
       outdoor:lights?.outdoor||{value:1},
     });
-    const varyings='varying vec4 vFace; varying vec2 vBlock; varying vec3 vWorldPos;\n';
-    shader.vertexShader=coverageGLSL+varyings+'attribute float owner;uniform sampler2D streetCover;uniform float skylineReach;\n'+
+    const varyings='varying vec4 vFace; varying vec2 vBlock; varying vec3 vWorldPos; varying float vRoof; varying float vRoofShade; varying vec3 vRoofCol;\n';
+    shader.vertexShader=coverageGLSL+varyings+'attribute float owner;attribute float roof;attribute float roofShade;attribute vec3 roofCol;uniform sampler2D streetCover;uniform float skylineReach;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',[
         '#include <begin_vertex>',
+        'vRoof=roof;vRoofShade=roofShade;vRoofCol=roofCol;',
         'vec2 center=instanceMatrix[3].xz;',
         'float street=texture2D(streetCover,coverageUV(owner)).r;',
         'float dist=distance(cameraPosition.xz,center);',
@@ -91,6 +93,7 @@ function skylineMaterial(coverage,uniforms,lights){
       AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
+        'if(vRoof>.5)diffuseColor.rgb=vRoofCol*vRoofShade;',
         'float nearAmount=1.-smoothstep(480.,1660.,vBlock.y);',
         'if(vFace.z<.02&&nearAmount>.001){',
           'vec2 grid=vec2(vFace.x*max(1.,floor(vFace.w/2.95+.5))/max(vFace.w,.1),vFace.y/3.09);',
@@ -155,22 +158,22 @@ export class Skyline {
       }
       return id;
     };
-    const add=(x,z,width,depth,a,height,stone,pitched,ground,id)=>{
+    const add=(x,z,width,depth,a,height,stone,pitched,ground,id,roofCol=pitched?0xba603e:0xaaa79f)=>{
       const key=skylineCellKey(Math.floor(x/SKYLINE_SPAN),Math.floor(z/SKYLINE_SPAN),pitched?1:0);
       if(!cells.has(key))cells.set(key,[]);
-      cells.get(key).push([x,z,width,depth,a,height,stone,ground,id]);
+      cells.get(key).push([x,z,width,depth,a,height,stone,ground,id,roofCol]);
     };
     for(let b of w.allBuildings){
       if(b.size<4.2||b.type===7||b.height<2.25)continue;
       if(b.size>97&&b.special)continue;
       let [x,z,width,depth,a]=shape(b);
       if(width<2.97||depth<2.11)continue;
-      const color=b.style?.color||colors[b.seed%colors.length];
-      const pitched=b.roof&&b.size<=34;
+      const ap=appearance(w,b);
+      const pitched=ap.pitched&&b.size<=34;
       const rise=pitched?clamp(depth*.208,.48,2.7):0;
-      add(x,z,width,depth,a,b.height+rise,color,pitched,b.ground,owner(b.x,b.z,b.special));
+      add(x,z,width,depth,a,b.height+rise,ap.color,pitched,b.ground,owner(b.x,b.z,b.special),ap.roofCol);
     }
-    for(let [x,z,W,D,h,a] of extra)add(x,z,W,D,a,h,0xf2e5d6,true,w.height(x,z),owner(x,z,true));
+    for(let [x,z,W,D,h,a] of extra)add(x,z,W,D,a,h,0xf2e5d6,true,w.height(x,z),owner(x,z,true),0xb45639);
     const boxes=[blockModel(false),blockModel(true)];
     this.uniforms={skylineReach:{value:low?852:2450}};
     const mat=skylineMaterial(this.cover,this.uniforms,w.flightScenery?.mat?.uniforms);
@@ -180,6 +183,24 @@ export class Skyline {
       g.setIndex(model.index);
       for(const [k,v] of Object.entries(model.attributes))g.setAttribute(k,v);
       g.setAttribute('owner',new T.InstancedBufferAttribute(Uint16Array.from(items,b=>b[8]),1));
+      // Mark the roof vertices and their shade so the per-instance wall and
+      // roof colours can differ without multiplying one into the other.
+      const pos=model.attributes.position.array,idx=model.index.array,mcol=model.attributes.color.array;
+      const top=key&1?.832:1,roof=new Float32Array(pos.length/3),shade=new Float32Array(pos.length/3).fill(1);
+      for(let i=0;i<idx.length;i+=3){
+        const i0=idx[i],i1=idx[i+1],i2=idx[i+2];
+        if(pos[i0*3+1]>=top-.002&&pos[i1*3+1]>=top-.002&&pos[i2*3+1]>=top-.002){
+          for(const k of [i0,i1,i2]){roof[k]=1;shade[k]=mcol[k*3];}
+        }
+      }
+      g.setAttribute('roof',new T.BufferAttribute(roof,1));
+      g.setAttribute('roofShade',new T.BufferAttribute(shade,1));
+      const roofCol=new Float32Array(items.length*3);
+      for(let i=0;i<items.length;i++){
+        color.set(items[i][9]??0xba603e);
+        roofCol[i*3]=color.r;roofCol[i*3+1]=color.g;roofCol[i*3+2]=color.b;
+      }
+      g.setAttribute('roofCol',new T.InstancedBufferAttribute(roofCol,3));
       let m=new T.InstancedMesh(g,mat,items.length);
       for(let i=0;i<items.length;i++){
         const [x,z,width,depth,a,h,col,ground]=items[i];
@@ -211,6 +232,7 @@ export class Skyline {
       for(const [id,t] of tiles){
         this.tracked.set(id,t);
         const i=Math.floor(id/2048)-1024,j=id%2048-1024;
+        // 174 = tile with block metadata, 125 = bare far tile (legacy/test).
         data[coverageIndex(i,j)]=t.userData.lod<3?255:t.userData.blocks?174:125;
       }
       this.cover.needsUpdate=true;

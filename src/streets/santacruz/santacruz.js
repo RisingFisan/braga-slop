@@ -252,6 +252,11 @@ export function setupSantaCruz(w,sites){
   if(!sites.some(s=>s.fn===santaScenery))sites.push({x:1846,z:-613,r:244,fn:santaScenery},
     {x:1635,z:-546,r:195,fn:westEnd},{x:2147,z:-822,r:205,fn:eastEnd});
   if(roads[0].laneMarkings===santaMarkings)return;
+  // Keep the Nova Santa Cruz stop pole clear of the Madrugadora fascia.
+  for(const o of w.stops||[])if(o.stop?.ref==='0125'&&Math.hypot(o.x-1714.8,o.z+554)<3){
+    const near=w.nearestRoad(o.x,o.z,{maxKind:4,limit:25});
+    if(near){const a=near.segment.dir;o.x-=Math.sin(a)*2.8;o.z+=Math.cos(a)*2.8;}
+  }
   let start=0;
   for(const r of roads){
     r.santaStart=start;r.laneMarkings=santaMarkings;

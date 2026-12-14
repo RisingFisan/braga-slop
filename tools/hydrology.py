@@ -39,6 +39,11 @@ def prepare(bodies,ways,bounds):
             continue
         else:
             pool=t.get('leisure')=='swimming_pool' or t.get('water') in ('wastewater','basin')
+            indoor=pool and (str(t.get('swimming_pool','')).lower() in ('indoor','roof','covered')
+                or str(t.get('location','')).lower() in ('indoor','inside','roof')
+                or str(t.get('indoor','')).lower() in ('yes','true','1')
+                or bool(t.get('building') and t.get('building')!='no'))
+            if indoor:continue
             still.append((0 if pool else 1,0,g))
 
     # Process the fine stream network separately. Remove narrow roads at

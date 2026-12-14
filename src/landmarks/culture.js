@@ -138,7 +138,7 @@ export function registerCulture(w,site,remove,dress){
   const block=w.buildings.query(-283,-166,39);
   for(const [x,z] of court){
     const h=block.find(q=>q.id===0&&Math.abs(q.x-x)<.13&&Math.abs(q.z-z)<.13);
-    if(h){h.special=true;h.height=17.164}
+    if(h){h.special=true;h.height=21.29-h.ground}
   }
   site(-284,-168,287,muzeu);
   remove(131237824,121590158);

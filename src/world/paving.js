@@ -13,6 +13,13 @@ const cairesMouths=[
   new Float64Array([-694.6,586.5,-693.9,587.8,-705.9,593,-706.1,591.5]),
   new Float64Array([-684.3,638.8,-678.3,636,-672.9,632.2,-672.1,635.1,-682.2,641.1])
 ];
+// Repacked data keeps the two carriageways as separate polygons either side
+// of the former grass wedge at the southern throat; bridge the centre gap so
+// the bus-stop approach remains continuous asphalt.
+const cairesThroat=[
+  new Float64Array([-723.4,469.25,-718.45,469.25,-718.45,480.2,-723.4,480.2]),
+  new Float64Array([-723.4,479.8,-718.45,479.8,-718.45,508.35,-723.4,508.35])
+];
 // The packed surface map left a thin strip of asphalt and gutter between
 // the two southern ramp cutouts. Its last piece joins the surface road.
 function trimCaires(ring){
@@ -153,6 +160,10 @@ export class Paving {
         const parts=decode(encoded,i,j),ramps=[];
         if(i===-8&&j===6)for(const ring of cairesMouths)
           parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
+        if(i===-8&&(j===4||j===5)){
+          const ring=cairesThroat[j-4];
+          parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
+        }
         let surveyed;
         const cx=(i+.5)*TILE,cz=(j+.5)*TILE;
         for(const pt of this.world.points.query(cx,cz,TILE*.5+14)){

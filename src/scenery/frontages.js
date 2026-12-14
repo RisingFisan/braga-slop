@@ -1,5 +1,6 @@
 import {tint} from '../render/geometry.js';
 import {S} from '../render/surfaces.js';
+import {UV_SCALE} from '../render/scale.js';
 import {TAU,clamp,dist2,hash,choose,rng} from '../core/math.js';
 import {words} from '../render/lettering.js';
 
@@ -15,16 +16,19 @@ export function frontOnRoad(b,w,style,L,h){
   return true;
 }
 
-const generic=['PAPELARIA','ATELIER','LIVROS','RELOJOARIA','OURIVESARIA','ÓPTICA','BARBEARIA','SAPATARIA','PERFUMARIA','MODA','ARTESANATO','FLORES'];
+// Unmapped shopfronts carry no lettering: the real businesses are rendered
+// from the packed directory (retail.js livery). A plain sign fascias with
+// small trim ornaments avoids inventing names on generic buildings.
 export function storeSign(b,id,y,width,col){
-  const name=generic[id%generic.length];
-  const classic=id===2||id===4||id===10;
-  words(b,0,y,.287,Math.min(width-.715,4.622),.249,name,classic?0xffdda3:0xfff9e9,classic?2:id%2,3.376);
   if(width>5.739){
     for(let s of [-1,1]){
       b.panel(s*(width*.5-.454),y,.287,.058,.324,0xbfa075);
       b.panel(s*(width*.5-.57),y,.287,.031,.256,0xbfa075);
     }
+  }
+  if(id%3===0){
+    const w=Math.min(1.32,width*.28);
+    b.panel(0,y,.289,w,.035,tint(col,1.55));
   }
 }
 function airConditioner(b,x,y) {
@@ -132,7 +136,7 @@ export function apartmentFace(b,w,h,style,L,lod,ground,outer,i,baseShop,front){
   const detail=lod===0&&!low;
   if(lod<2){
     if(!h.parts&&!baseShop){
-      b.panel(0,pitched*.479-1,.019,L-.01,pitched+.006+2,tint(k>2?soffit:color,.851),k===3?S.brick:S.ashlar,L/3.62,1.762);
+      b.panel(0,pitched*.479-1,.019,L-.01,pitched+.006+2,tint(k>2?soffit:color,.851),k===3?S.brick:S.ashlar,L/UV_SCALE.ashlar.u,(pitched+.006+2)/UV_SCALE.ashlar.v);
       b.box(0,pitched+ground-.034,.114,L+.144,.19,.319,trim);
     }
     b.panel(0,H0-.184,.156,L+.12,.32,high?soffit:trim);

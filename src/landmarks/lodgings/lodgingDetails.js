@@ -199,12 +199,11 @@ export function ordinary(b,f){
   }
   const big=W>5.621;
   const canopyWidth=Math.min(W-.086,Math.max(w+.879,W*.737));
+  // The mapped hotel name is recorded data; no generic HOTEL/H blade or
+  // H plaque is mounted without per-hotel reference imagery.
   hotelSign(b,0,Y-.251,.307,W+.031,.634,s.name,tone,trim,modern?1:2);
   if(big){
     canopy(b,0,Y-.666,.259,canopyWidth,modern?1.324:1.101,tone,trim,.129);
-    const tall=H>7.862&&!h?.parts;
-    blade(b,-W*.478,tall?4.913:Math.max(3.018,Y-.067),.199,tone,tall?'HOTEL':'H',trim);
-    plaque(b,W*.406,1.579,.352,s,tone,trim);
   }
 }
 

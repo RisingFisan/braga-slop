@@ -208,11 +208,11 @@ function lidlExtras(b,w){
     b.in(px,py,pz,-.1,()=>{
       b.cyl(0,4.2,0,.16,.22,8.4,0x49525a,8);
       b.box(0,8.9,0,2.35,2.35,.32,0x0050aa);
-      for(const s of both){
-        b.panel(0,8.9,s*.175,1.82,1.82,0xfff000);
-        b.panel(0,8.9,s*.19,1.72,.08,0xe60a14);
-        words(b,0,8.9,s*.205,1.65,.62,'LIDL',0x0050aa,1,1.1);
-      }
+      for(const s of both)b.in(0,0,0,s>0?0:Math.PI,()=>{
+        b.panel(0,8.9,.163,1.82,1.82,0xfff000);
+        b.panel(0,8.9,.169,1.72,.08,0xe60a14);
+        words(b,0,8.9,.176,1.65,.62,'LIDL',0x0050aa,1,1.1);
+      });
     });
   }
   b.cutaway(start);

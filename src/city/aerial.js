@@ -3,6 +3,7 @@ import earcut from 'earcut';
 import {Batch} from '../render/geometry.js';
 import {cellKey,TILE,inCentre} from '../world/spatial.js';
 import {house} from '../scenery/houses.js';
+import {warehouse} from '../scenery/shops.js';
 import {MUNICIPAL,MAIO} from '../world/sites/pitches.js';
 import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
 import {hash,inside,rng,smoothstep,TAU} from '../core/math.js';
@@ -362,8 +363,12 @@ function roofscape(w,i,j,material){
     if(h.special||Math.floor(h.x/SPAN)!==i||Math.floor(h.z/SPAN)!==j)continue;
     const owner=coverageIndex(Math.floor(h.x/TILE),Math.floor(h.z/TILE));
     const a=b.tex.length;
-    house(b,w,h,3,true,true);
-    if(!h.store&&b.tex.length>a)fronts.push({h,start:a*2,end:b.tex.length*2,key:cellKey(Math.floor(h.x/TILE),Math.floor(h.z/TILE))});
+    // Dispatch exactly like the street tiles: block/landmark exterior models
+    // and warehouses keep their own roof shapes and colours at district LOD.
+    if(h.exteriorModel)h.exteriorModel(b,w,h,3,true,false,house);
+    else if(h.store)warehouse(b,w,h,3,true);
+    else house(b,w,h,3,true,false);
+    if(!h.store&&!h.exteriorModel&&b.tex.length>a)fronts.push({h,start:a*2,end:b.tex.length*2,key:cellKey(Math.floor(h.x/TILE),Math.floor(h.z/TILE))});
     for(let k=a;k<b.tex.length;k++){
       b.uv[k*2]=owner;
       b.uv[k*2+1]=(b.p[k*3+1]-h.ground)*h.floors/Math.max(1.48,h.height);
@@ -386,7 +391,7 @@ function compactWindows(mesh,tiles,compact){
   let changed=false;
   for(const {h,start,end,key} of mesh.userData.fronts){
     const t=compact&&tiles?.get(key)?.userData;
-    const bare=!!t&&!t.blocks&&t.lod<3&&Math.hypot(
+    const bare=!!t&&t.lod<3&&Math.hypot(
       Math.max(0,h.minX-t.cx,t.cx-h.maxX),Math.max(0,h.minZ-t.cz,t.cz-h.maxZ)
     )>=120;
     if((uv.array[start]<0)===bare)continue;

@@ -1,6 +1,7 @@
 // Braga. The wall schedules in irmaos.js and cidadedoporto.js switch
 // apartment fronts by street, block, floor, bay and distance from the camera.
 import {S} from '../render/surfaces.js';
+import {UV_SCALE} from '../render/scale.js';
 import {tint} from '../render/geometry.js';
 import {building,frontage,roofServices,horizontal} from './modernkit.js';
 import {clamp,inside,dist2,hash} from '../core/math.js';
@@ -96,8 +97,8 @@ export function veranda(b,x,y,z,W,d,o,key){
   if(!d&&W>2.48){
     if(key%6===1)flowerbox(b,x+W*.154,y+.902,front-.083,key);
     else if(key%17===2){
-      b.box(x-W*.22,y+.387,z+.257,.814,.636,.427,0xeae6dd);
-      b.panel(x-W*.22,y+.394,z+.48,.579,.458,0x74818a,S.blind);
+      b.box(x-W*.22,y+.342,z+.257,.814,.636,.427,0xeae6dd);
+      b.panel(x-W*.22,y+.349,z+.48,.579,.458,0x74818a,S.blind);
     }
     else if(key%19===8){
       b.box(x-.21,y+.832,front+.06,1.041,.743,.04,key%2?0xa9d0dc:0xbe9a78);
@@ -162,8 +163,8 @@ export function shopBay(b,x,y,z,width,top,d,options={}){
   if(mark&&d===0){
     const u=x-width*.5+.344;
     const start=b.tex.length;
-    b.box(u,top-.482,z+.641,.174,.777,.922,base);
-    for(const s of sides)b.in(u,top-.475,z+.643,s*Math.PI*.5,()=>words(b,0,0,.098,.745,.4,mark,color,font));
+    b.box(u,top-.482,z+.615,.174,.777,.922,base);
+    for(const s of sides)b.in(u,top-.475,z+.617,s*Math.PI*.5,()=>words(b,0,0,.098,.745,.4,mark,color,font));
     b.cutaway(start);
   }
 }
@@ -204,10 +205,46 @@ function neighbours(w,h,b,L,i,ground,fc){
   }
   return list;
 }
+// Sparse service frontage for blank or rear schedule faces: metal service
+// doors, louvred vents, utility cabinets, high blinded windows or a plain
+// slot window, chosen deterministically per bay.
+function serviceBay(b,u,y,span,end,d,key,doorOnly=false){
+  const kind=doorOnly?0:((key%6)+6)%6;
+  if(kind===0&&end-y>2.35){
+    const dw=Math.min(1.05,span*.56),H=Math.min(2.14,end-y-.42),col=0x4d575b;
+    b.box(u,y+H*.5+.05,.045,dw+.24,H+.18,.14,tint(col,.72));
+    b.panel(u,y+H*.5+.04,.122,dw,H,col);
+    for(let k=0;k<3;k++)b.panel(u,y+H*.5+H*(k-1)*.27+.04,.136,dw-.15,.032,tint(col,.8));
+    b.box(u+dw*.31,y+1.03,.166,.048,.16,.06,ivory);
+    b.box(u,y+.085,.19,dw+.34,.09,.42,concrete,S.stone);
+  }else if(kind===1||kind===2){
+    const vw=Math.min(span-.3,1.85),vh=Math.min(.9,end-y-.6),vy=y+Math.min(1.58,(end-y)*.46);
+    if(vh<.4)return;
+    b.box(u,vy,.03,vw+.16,vh+.14,.1,concrete);
+    b.panel(u,vy,.088,vw,vh,0x323e42);
+    if(!d)for(let k=0;k<5;k++)b.panel(u,vy+vh*(k-2)/5.5,.102,vw-.06,.05,0x738386);
+  }else if(kind===3&&end-y>1.7){
+    const H=clamp(end-y-2.0,.58,1.02),cy=end-.8-H*.5;
+    for(const s of sides)photoWindow(b,u+s*span*.2,cy,.046,Math.min(span*.27,1.04),H,key+(s>0?3:5),d,ivory,3);
+  }else if(kind===4&&end-y>2.1){
+    const vw=Math.min(.84,span-.36),vh=1.02,vy=Math.min(y+1.48,end-1.35);
+    if(vy-vh*.5<y+.35||vy+vh*.5>end-.15)return;
+    b.box(u-.15,vy,.03,vw+.12,vh+.12,.11,0x999d98);
+    b.panel(u-.15,vy,.095,vw,vh,0x7d8482);
+    b.panel(u-.15,vy+.1,.105,.07,.42,0x5d6462);
+    if(!d)b.cyl(u+.48,(y+end)*.5,.075,.035,.035,Math.max(.2,end-y-.2),0x6f7573,6);
+  }else{
+    const vw=Math.min(span*.3,1.05),vh=.8,vy=Math.min(end-.6,y+1.84);
+    if(vy-vh*.5<y+.25)return;
+    b.box(u,vy,.03,vw+.26,vh+.28,.1,concrete);
+    b.panel(u,vy,.088,vw,vh,0x35434a,S.darkWindow);
+    b.box(u,vy-vh*.5-.12,.13,vw+.36,.11,.2,concrete);
+  }
+}
 function lowerLevel(b,w,h,L,i,lo,o,d,g){
   const end=(o.base??3.523)-.061,clad=o.podium||o.wall,pal=o.trim||ivory;
-  b.panel(0,(lo+end)*.5,.019,L+.007,end-lo,clad,o.baseTex||o.tex||S.stone,L/2.98,(end-lo)/2.98);
-  if(d>2||L<2.35||o.blank?.includes(i))return;
+  b.panel(0,(lo+end)*.5,.019,L+.007,end-lo,clad,o.baseTex||o.tex||S.stone,L/UV_SCALE.podium,(end-lo)/UV_SCALE.podium);
+  if(d>2||L<2.35)return;
   const bays=Math.max(1,Math.floor(L/(o.shopSpan||3.572))),span=L/bays;
   const grade=u=>{
     const [x,,z]=b.xyz(u,0,.291);
@@ -224,27 +261,48 @@ function lowerLevel(b,w,h,L,i,lo,o,d,g){
     shopBay(b,u,grade(u)+.107,.046,width,end-.138,d,{name,base,color,accent,font,mark,tex});
     rooms.push([u,width]);
   }
-  const shop=o.shop?.includes(i),garage=o.garage?.includes(i);
+  const shop=o.shop?.includes(i),garage=o.garage?.includes(i),blank=o.blank?.includes(i),rear=o.rear?.includes(i);
+  const seed=hash(h.x*31+i*17,h.z*7+(h.seed||0));
   for(let j=0;j<bays;j++){
     const u=(j+.5-bays*.5)*span,y=grade(u);
-    if(rooms.some(([v,W])=>Math.abs(u-v)<W*.5+span*.43))continue;
+    if(rooms.some(([v,W])=>Math.abs(v-u)<W*.5+span*.43))continue;
     if(opening===j){
       const size=Math.min(span-.85,2.211);
       if(end>y+2.6)apartmentDoor(b,u,y+.086,.041,size,entry[1],d,o);
+      continue;
+    }
+    if(blank){
+      if((seed+j)%3!==2)serviceBay(b,u,y,span,end,d,seed+j*13);
+      else if(end-y>1.6){
+        const H=clamp(end-y-1.55,.62,1.497),center=end-.624-H*.5;
+        if(center>y+.754)photoWindow(b,u,center,.049,Math.min(span*.653,2.021),H,hash(j,i*73+11),d,o.sash||snow,2);
+      }
       continue;
     }
     if(garage&&end>y+1.992){
       const width=span-.34,H=Math.min(2.42,end-y-.169);
       screen(b,u,y+.083,.066,width,H,0x939898);
     }else if(shop&&end>y+1.731){
-      shopBay(b,u,y+.177,.058,span-.149,end-.141,d,{base:o.lintel||anthracite,glaze:0x406474,door:false});
+      // Text-free shopfront with a real door and lit display window instead of
+      // a dark, doorless glazed panel that read as a blacked-out bay.
+      const base=o.lintel||[anthracite,0x555b60,0x5f4b3d,0x3d4b50][(j+seed)%4+0];
+      const glaze=[0x4d6c77,0x56737c,0x4a646f][(j+(seed&3))%3];
+      shopBay(b,u,y+.16,.058,span-.149,end-.141,d,{base,glaze,door:true,tex:S.shop});
     }else if(o.basement?.includes(i)){
       const H=.543;
       const mid=Math.min(end-.421,y+1.084);
       b.panel(u,mid,.036,span*.7,H+.115,quartz);
       b.panel(u,mid,.059,span*.65,H,0x213341);
       if(!d)for(let k=-4;k<=4;k++)b.panel(u+span*k*.068,mid,.077,.034,H+.01,aluminium);
-    }else if(!o.rear?.includes(i)){
+    }else if(rear){
+      const kind=(seed+j*7)%5;
+      if(kind===0&&end-y>2.45)serviceBay(b,u,y,span,end,d,seed+j,true);
+      else if(kind===1&&end-y>2.1)serviceBay(b,u,y,span,end,d,seed+j*3+1);
+      else{
+        const H=clamp(end-y-1.62,.62,1.497),center=end-.624-H*.5;
+        if(center>y+.754)photoWindow(b,u,center,.049,Math.min(span*.653,2.021),H,hash(j,i*73+5),d,o.sash||snow,2+(j%3===0?1:0));
+      }
+    }else{
       const H=clamp(end-y-1.6,.62,1.497),center=end-.624-H*.5;
       if(center>y+.754)photoWindow(b,u,center,.049,Math.min(span*.653,2.021),H,hash(j,i*73),d,o.sash||snow);
     }
@@ -304,7 +362,7 @@ function upperFloors(b,h,L,i,o,d){
         const W=clamp(w*(wide?.931:narrow?.38:.587),.601,wide?4.964:2.55);
         const H=storey*(wide?.477:narrow?.65:.441);
         photoWindow(b,x,y+storey*(wide?.552:.53),z,W,H,n,d,sash,o.privacy);
-        if(code==='a'&&d<=1)b.box(x,y+.378,z,w,.071,.168,sash);
+        if(code==='a'&&d<=1)b.box(x,y+storey*.3135,z,w,.071,.168,sash);
       }
     }
   }
@@ -322,7 +380,7 @@ export function ridge(b,h,top,axis,tilt,color){
   const m=(v0+v1)*.5;
   b.in(h.x,top,h.z,axis,()=>{
     for(const v of [v0-.124,v1+.124]){
-      const w=(u1-u0+.36)/4.545,l=Math.hypot(m-v,tilt)/4.545;
+      const w=(u1-u0+.36)/UV_SCALE.ridge,l=Math.hypot(m-v,tilt)/UV_SCALE.ridge;
       b.face([u0-.18,0,v],[u1+.18,0,v],[u1+.18,tilt,m],[u0-.18,tilt,m],color,S.roof,[0,0,w,0,w,l,0,l]);
     }
     for(const u of [u0,u1])b.tri([u,0,v0],[u,tilt,m],[u,0,v1],h.block.wall);

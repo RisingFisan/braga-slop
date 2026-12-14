@@ -160,8 +160,6 @@ function sports(b,w,h,W,H,detail){
     slidingDoors(b,.5,lower+.032,.282,2.743,2.658,0x87908d);
     b.box(.5,lower+2.945,.461,3.224,.472,.345,0x412d4d);
     words(b,.5,lower+2.935,.647,2.957,.238,'SPORTS PLACE',0xf3f3d9,0,2.342);
-    b.box(-1.361,lower+1.363,.256,.374,.504,.124,0x6da347);
-    words(b,-1.361,lower+1.368,.33,.298,.117,'611',calc,0,.2);
     b.box(x,floor-.147,.647,stair+.101,.307,1.342,slate);
     const n=11;
     for(let i=0;i<n;i++){

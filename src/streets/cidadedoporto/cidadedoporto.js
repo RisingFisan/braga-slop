@@ -202,7 +202,7 @@ function senhorDaVeiga(w){
       -747.6,1168.6,-744.2,1167.4,-741.1,1165.4,-738.2,1162.3,-735,1155.6,-734.5,1153.1],{
       floors:1,base:4.273,wall:ivory,podium:ivory,trim:lemon,baseTex:S.limestone,shop:[4,5,6,7,8,9,10],
       blank:[1],garage:[2,3],shopSpan:4.028,lintel:lemon,entry:{4:3},shops:{
-        4:[[-.26,9.89,'ÓPTICA',0x448287,snow],[.113,8.187,'Cabeleireiro',ivory,graphite,teal,2]]
+        4:[[-.26,9.89,'',0x448287,snow],[.113,8.187,'',ivory,graphite,teal,2]]
       },
       decorate(b,w,h,d,L,i,X,Z,A){
         if(i<4)return;

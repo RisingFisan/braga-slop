@@ -97,7 +97,7 @@ function pavilion(b,w,door){
     for(let j=0;j<n;j++){
       const u=pitch*(j+.5)-d/2,post=u-pitch*.5;
       b.panel(u,(lo+3.18)/2,.057,pitch,3.051-lo,ink);
-      b.panel(u,(lo+3.228)/2,.081,pitch-.063,2.978-lo,0xe3dcd1,S.cafe,j%2?-1:1);
+      b.panel(u,(lo+3.228)/2,.081,pitch-.063,2.978-lo,0xe3dcd1,S.cafe,1);
       b.panel(u,6.177,.057,pitch,2.499,ink);
       b.panel(u,6.187,.083,pitch-.053,2.387,(i+j)%3?0x627377:0x45535b,S.glass,.512,1,j*.358);
       if((i*3+j)%5===1)for(let k=0;k<16;k++)b.panel(u,5.126+.141*k,.113,pitch-.09,.06,0x9b7856);

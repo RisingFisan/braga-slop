@@ -4,7 +4,7 @@ import {words} from '../../render/lettering.js';
 import {both,circle} from '../../scenery/architecture.js';
 import {building,frontage,horizontal,roofServices} from '../../scenery/modernkit.js';
 import {ink,gold,cream,pearl,glass,silver,iron,granite,boxTree,wallLamp,blade,
-  canopy,plaque,lobbyGlass,pane,hotelSign,stars} from './lodgingDetails.js';
+  canopy,plaque,lobbyGlass,pane,hotelSign} from './lodgingDetails.js';
 
 const PI=Math.PI,white=0xf5f4ee;
 const steel=0x304355,sky=0x487390;
@@ -140,7 +140,6 @@ export function melia(b,w,f,tower){
     }
     b.box(-2.844,1.582,.383,.898,1.096,.198,steel);
     plaque(b,-2.844,1.736,.484,s,ink,silver);
-    stars(b,-2.844,1.21,.496,s.stars,.061);
     b.box(.124,5.896,.591,4.091,1.318,.193,steel);
     words(b,.124,5.897,.704,3.507,.713,'MELIÁ',pearl,2,3.676);
   });
@@ -177,7 +176,7 @@ export function stationHotel(b,f){
   for(const a of both)boxTree(b,a*2.744,floor(a*2.744,.831),.83,iron);
   for(let i=-3;i<=3;i++)b.box(i*2.5,H+.682,.869,.087,1.448,.092,iron);
   b.box(0,H+.631,.952,15.417,.109,.111,iron);
-  words(b,0,H+1.031,1.071,15.814,1.114,'HOTEL  ESTAÇÃO',0xffedef,1,5);
+  words(b,0,H+1.031,1.010,15.814,1.114,'HOTEL  ESTAÇÃO',0xffedef,1,5);
 }
 
 
@@ -261,7 +260,7 @@ export function brandedHotel(b,f,p){
   const canopyWidth=Math.min(W-.159,7.011);
   canopy(b,0,3.112,.374,canopyWidth,1.948,col,accent,.657);
   words(b,0,3.147,2.355,canopyWidth-.662,.329,basic?'BASIC  BRAGA  by  AXIS':s.name,white,1,2.148);
-  plaque(b,1.892,1.607,.567,budget?{...s,stars:'2'}:s,col,accent);
+  plaque(b,1.892,1.607,.567,budget?{...s,stars:s.stars??'2'}:s,col,accent);
   const high=Math.min(3.684,W*.194);
   const X=(flag||budget||basic)?left+high*.601:right-high*.631;
   b.in(X,H-high*.698,.731,0,()=>{

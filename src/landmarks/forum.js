@@ -79,7 +79,7 @@ function square(b,w){
       b.cyl(x,lo+.993,v+2.51,.19,.19,.012,0x111618,10);
     }
   }
-  b.in(13,0,70.7,-.018,()=>{
+  b.in(11.5,0,42.5,-.018,()=>{
     // The pavement drops almost a metre along the sign. Fit its baseline
     // to that grade so the loops and uprights all meet the paving.
     const start=b.p.length,y=localFloor(b,w,0,0)+.023;
@@ -97,14 +97,54 @@ function forum(b,w){
   building(b,w,forumId,y,H,white,{roof:0xd9d8d1,trim:white,face:(d,i,x,z,a)=>{
     const base=localFloor(b,w,0,.45);
     if(i===13){
-      curtain(b,0,-1.2,.111,d-.12,4.66,22,1,black,0x445861);
+      // Plaza front: a tall glazed lobby with three entrance portals, a
+      // white pierced upper wall with framed timber louvre panels and the
+      // FORUM wordmark, all beneath the projecting entrance canopy.
+      const gl=4.62,gy=-1.22;
+      curtain(b,0,gy,.12,d-.3,gl,24,2,black,0x48636e);
       for(let j=-1;j<=1;j++){
-        const u=j*4.089;
-        slidingDoors(b,u,localFloor(b,w,u,.5),.179,3.72,2.857,black,false);
-        b.box(u,3.048,.431,4.076,.313,.93,black);
+        const u=j*4.62;
+        b.box(u,gy+gl*.5,.42,3.58,gl-.04,.46,black);
+        slidingDoors(b,u,localFloor(b,w,u,.55),.66,3.44,3.02,black,true);
+        b.box(u,gy+gl+.06,.63,3.94,.27,.78,black);
+        b.box(u,gy+gl+.061,1.036,3.7,.064,.085,0xffdda3,S.lamp);
       }
-      battens(b,0,3.452,.17,d,9.42);
-      for(let k=-3;k<=3;k++)b.box(k*4.045,3.394,.434,.398,.113,.171,0xffdda3,S.lamp);
+      for(const s of both){
+        b.box(s*(d*.5-.34),gy+gl*.5,.32,.66,gl+.1,.62,black);
+        for(const k of [1,2]){
+          const u=s*(5.75+k*2.25);
+          b.panel(u,gy+gl*.5,.245,2.02,gl-.64,0x49646f,S.glass);
+          b.box(u,gy+gl*.5,.262,.062,gl-.64,.08,black);
+          b.box(u,gy+.16,.255,2.02,.075,.08,black);
+        }
+      }
+      // Upper wall: white render with four framed vertical-timber screens,
+      // narrow glazing slots, string course and parapet band.
+      const topWall=12.32, frameY=4.66;
+      b.box(0,(frameY+topWall)*.5,.045,d-.06,topWall-frameY,.26,white,S.stucco,d/4.5,1.7);
+      const bay=(d-1.72)/4;
+      for(let k=0;k<4;k++){
+        const u=-d*.5+.86+(k+.5)*bay,lw=bay-.68,lh=5.4,ly=5.12+lh*.5;
+        b.box(u,ly,.21,lw+.44,lh+.42,.24,white);
+        b.box(u,ly,.245,lw+.18,lh+.18,.2,0x5e3d27);
+        battens(b,u,4.8,.24,lw,lh);
+        b.box(u,ly-lh*.5-.16,.33,lw+.34,.11,.3,0x4a3426);
+        b.box(u,ly+lh*.5+.15,.33,lw+.34,.1,.28,white);
+        if(k<3){
+          const gx=u+bay*.5;
+          b.box(gx,ly,.1,.64,lh+.34,.22,black);
+          b.panel(gx,ly,.222,.48,lh-.2,0x567481,S.glass);
+          b.panel(gx,ly,.236,.055,lh-.2,black);
+        }
+      }
+      b.box(0,4.45,.16,d-.34,.26,.42,white);
+      b.box(0,4.12,.34,d-.8,.16,.34,black);
+      b.box(0,11.86,.16,d-.24,.44,.44,white);
+      for(const s of both)b.box(s*(d*.5-.32),8.3,.16,.64,7.52,.44,white);
+      for(let k=-4;k<=4;k++)b.box(k*3.16,4.02,.38,.44,.09,.17,0xffdda3,S.lamp);
+      // Wordmark on the white parapet band.
+      b.box(0,11.86,.4,9.4,.86,.1,0x1b262c);
+      words(b,0,11.86,.466,8.6,.6,'FORUM',0xf6f0e2,1,2.3);
     }else if(i===11){
       const D=(d-1.13)/11;
       b.panel(0,(base+5.784)/2,.051,d-1.13,5.304-base,black);
@@ -148,14 +188,22 @@ function forum(b,w){
     }
   }});
   b.in(252.2,y,933.1,-1.839,()=>{
-    b.box(1.531,H-.222,8.349,27.943,.457,16.827,white);
-    for(let i=0;i<4;i++)for(let j=-2;j<=2;j++){
-      b.cyl(1.56+j*5.237,H-.465,2.774+i*3.775,.137,.109,.045,0xffefd9,8,S.lamp);
+    // Shallow entrance canopy over the plaza with a coffered soffit, slim
+    // fascia and downlights; it no longer hides the upper plaza wall.
+    b.box(1.531,H-.19,6.1,27.943,.42,12.5,white);
+    b.box(1.531,H-.02,12.42,28.12,.62,.34,white);
+    b.box(1.531,H-.43,12.38,27.6,.16,.16,0x9aa0a0);
+    for(let k=-5;k<=5;k++)b.box(1.531+k*2.48,H-.42,6.05,.14,.17,12.25,0xcfcac0);
+    for(let i=0;i<3;i++)for(let j=-2;j<=2;j++){
+      b.cyl(1.56+j*5.237,H-.45,2.774+i*3.775,.137,.109,.045,0xffefd9,8,S.lamp);
     }
     b.box(-13.653,H-.231,5.903,3.33,.444,12.137,white);
     b.box(-16.946,8.554,14.09,9.006,9.336,4.711,white);
     battens(b,-16.946,4.092,16.527,8.582,8.902);
     b.box(-12.595,8.555,8.257,.36,9.32,16.321,white);
+    // Parapet cap following the real building outline rather than a deep box
+    // over the plaza facade.
+    b.box(0,12.82,.32,30.3,1.02,1.05,white);
     b.box(-.76,14.092,-13.85,27.48,1.79,22.047,white);
     roofServices(b,17.4,H,-35.1,Math.PI/2,5);
     // Sawtooth lights over the transverse foyer, and the much longer

@@ -20,7 +20,7 @@ function finial(b,x,y,z,size,c=stone){
 }
 function statue(b,x,y,z,scale,c=light){
   b.in(x,y,z,0,()=>{
-    b.lathe(0,0,0,[[0,.26*scale],[.18*scale,.24*scale],[.59*scale,.18*scale],[1.10*scale,.165*scale],[1.28*scale,.202*scale],[1.37*scale,.087*scale]].map(([h,w])=>[h*scale,w]),c,8,.68);
+    b.lathe(0,0,0,[[0,.26*scale],[.18*scale,.24*scale],[.59*scale,.18*scale],[1.10*scale,.165*scale],[1.28*scale,.202*scale],[1.37*scale,.087*scale]],c,8,.68);
     b.ell(0,1.485*scale,0,.129*scale,.174*scale,.12*scale,tint(c,1.04),7,5);
     for(let s of both){
       b.beam([s*.154*scale,scale*1.25,0],[s*.244*scale,scale*.898,.11*scale],.124*scale,.125*scale,c);
@@ -245,7 +245,8 @@ export {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,f
 
 export function label(b,x,y,z,width,height,index,c=0xfff8ec){
   const atlas=(index/16)|0,offset=index%16;
-  b.panel(x,y,z,width,height,c,labelLayer(atlas),.983,.055,.008,(15-offset)/16+.0037);
+  b.box(x,y,z-.036,width+.03,height+.03,.072,0x13232a);
+  b.panel(x,y,z+.002,width,height,c,labelLayer(atlas),.983,.055,.008,(15-offset)/16+.0037);
 }
 export function plaque(b,x,y,z,a,index,width=2.27){
   b.in(x,y,z,a,()=>{

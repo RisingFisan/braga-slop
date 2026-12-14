@@ -66,7 +66,7 @@ def world_limits(path, base_count):
         const w=new World(raw,h);
         const custom=[], decks=[];
         const probe=Object.create(w);
-        probe.collider=rings=>custom.push(rings);
+        probe.collider=rings=>{custom.push(rings);return {};};
         probe.addLandmarkBounds();
         for(const route of w.infra.routes){
           for(const {a,b} of route.segments){

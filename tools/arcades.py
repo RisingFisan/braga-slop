@@ -38,10 +38,9 @@ def extend(data):
     if not strips:return
     tree=STRtree(strips)
     for index,b in enumerate(data['buildings']):
-        # Several intermediate apartment blocks share the covered sidewalk
-        # but have no separately mapped ground-floor outline.
+        # Recess every footprint that overlaps one of the mapped passage
+        # strips, using its existing ground-floor outline when present.
         has_parts=len(b)>5 and bool(b[5])
-        if not has_parts and b[0] not in {602174117,1013197116,1013197115,1013197114}:continue
         base=union_all([shape(poly) for poly in b[5]]) if has_parts else shape(b[4])
         nearby=tree.query(base,predicate='dwithin',distance=.16)
         if not len(nearby):continue

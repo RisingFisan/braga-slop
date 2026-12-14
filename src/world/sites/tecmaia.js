@@ -172,7 +172,7 @@ row('bin',-21,8,0,-24,2);
 row('charger',68,143,12,0,2,Math.PI);
 
 export const campusPlaces=[
-  ['tecmaia','TecMaia · Portaria','Transport',23,142,15,112,.043,'The park entrance on Rua Engenheiro Frederico Ulrich. The shuttle beside the gate goes back to Minho Center.'],
+  ['tecmaia','TecMaia · Portaria','Transport',11.5,124,11.7,147,.04,'The park entrance on Rua Engenheiro Frederico Ulrich. The shuttle beside the gate goes back to Minho Center.'],
   ['critical','Critical Manufacturing','Business',...criticalFrame(14.4,37.9),...criticalFrame(10.6,20.2),.094,'Take the steps beside the motorcycle bay on Rua do Saber. The blue square marks reception between two wings of Génesis.'],
   ['patio','Pátio do Génesis · Mon Bistrot','Garden',...criticalFrame(17.6,-21),...criticalFrame(10,-16.3),.116,'Follow the path beside Critical Manufacturing under the covered link to find four white parasols in the inner garden.'],
   ['adidas','Adidas · Matchpoint','Business',-55,-44,-55,-75,.153,'Four tiers of blue glass overlook Rua da Ciência. Look for the giant lettering across the upper windows.'],

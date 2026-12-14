@@ -207,7 +207,7 @@ function school(b,w){
             curtain(b,x,mid-H*.5,.135,W,H,4,1,0xc0c7ca,0x557a91);
             b.box(x,mid-H/2-.138,.144,W+.281,.225,.369,first?grit:green);
             b.box(x,mid+H/2+.116,.159,W+.277,.166,.469,first?0xe4dfcf:0x9b9792);
-            if((k+i)%3===0)for(let n=0;n<4;n++)b.box(x+W*.378,mid+.773-n*.43,.25,.082,.353,.185,[0xc96049,blue,sun,green][(k+n)%4]);
+            if((k+i)%3===0&&k<bays-1)for(let n=0;n<4;n++)b.box(x+width*.5,mid+.773-n*.43,.0925,.082,.353,.185,[0xc96049,blue,sun,green][(k+n)%4]);
           }
         }
         if(entrance){

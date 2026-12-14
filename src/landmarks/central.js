@@ -33,7 +33,8 @@ function shopping(b,w){
         b.cyl(X,3.065,.527,.316,.316,.075,black,12);
       }
       b.box(0,3.491,.34,11.41,.63,.36,0x464c43);
-      words(b,0,3.424,.533,10.891,.313,'CENTRO COMERCIAL  ·  BRAGA SHOPPING',0xf3ebd5,1,3.175);
+      words(b,-2.98,3.424,.533,4.7,.313,'CENTRO COMERCIAL',0xf3ebd5,1,3.175);
+      words(b,2.98,3.424,.533,4.7,.313,'BRAGA SHOPPING',0xf3ebd5,1,3.175);
       for(let j=0;j<3;j++){
         const Y=4.18+j*4.108;
         curtain(b,0,Y,.132,l-.418,4.12,15,1,0x7d7a71,0x3f5154);

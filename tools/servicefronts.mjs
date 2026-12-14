@@ -61,7 +61,7 @@ function approach(pos,ways,car=false,face){
   for(const s of ways){
     const p=nearest(pos.x,pos.z,s.ax,s.az,s.bx,s.bz);
     const dx=p.x-pos.x,dz=p.z-pos.z,d=Math.hypot(dx,dz);
-    const dot=face?(-face.sin*dx+face.cos*dz)/Math.max(.01,d):1;
+    const dot=face?(dx*face.nx+dz*face.nz)/Math.max(.01,d):1;
     const r=s.road;
     if(d>110||d>3&&dot<-.36)continue;
     const match=face?.street&&normalise(r.name)===face.street;
@@ -240,8 +240,12 @@ function facing(row,b,part,edge,ring,base,foot,openings){
   const x=ring[edge],z=ring[edge+1],dx=ring[j]-x,dz=ring[j+1]-z;
   const len=Math.hypot(dx,dz);
   if(len<3.08)return [];
-  const a=Math.atan2(dz,dx),cs=dx/len,sn=dz/len;
-  const face={sin:sn,cos:cs,street:normalise(row.street)};
+  // Clockwise rings need the edge frame turned 180 degrees so +Z faces out.
+  let det=0;
+  for(let i=0,k=ring.length-2;i<ring.length;k=i,i+=2)det+=ring[k]*ring[i+1]-ring[i]*ring[k+1];
+  const orient=det<0?-1:1,cs=dx/len,sn=dz/len,nx=-sn*orient,nz=cs*orient;
+  const a=Math.atan2(-nx,nz);
+  const face={nx,nz,street:normalise(row.street)};
   const bIndex=index.get(b),width=Math.min(len-.431,row.kind==='hotel'?10.56:9.78);
   const candidates=[],samples=new Set();
   const project=(u,v)=>cs*(u-x)+sn*(v-z);

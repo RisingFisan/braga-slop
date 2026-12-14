@@ -846,8 +846,8 @@ function hotel(b,f){
   const X=-half+W*.26;
   for(let k=0;k<8;k++)b.box(X+(k-3.5)*2.816,H+.782,.372,.062,1.579,.089,beam);
   b.box(X,H+.464,.39,22.187,.087,.11,beam);
-  words(b,X-3.236,H+1.428,.539,14.163,1.991,'Mercure',brand,2);
-  words(b,X+7.976,H+1.276,.539,7.273,1.236,'HOTEL',brand,1);
+  words(b,X-2.92,H+1.428,.539,13.4,1.991,'Mercure',brand,2);
+  words(b,X+7.05,H+1.276,.539,5.9,1.236,'HOTEL',brand,1);
 }
 
 // South of João XXI the street drops by several metres within a single
@@ -1499,6 +1499,9 @@ export function setupLiberdade(w,sites){
   add(post,4,4,0,0xdbcdb7,returnWing,true);
   add(132927165,2,4,14.6,0x514f4c,fashion,true);
   add(132927165,0,4,0,0x514f4c,returnWing,true);
+  // The old CTT side and rear walls are rendered stone/plaster, not the dark
+  // set-back gallery colour of the fashion frontage.
+  { const f=w.byId.get(132927165); if(f)f.style.partyColor=0xd8cbb4; }
 
   // East side of the pedestrian promenade.
   house(1573164073,4,2,3,13.5,0xf3e7d0,1);

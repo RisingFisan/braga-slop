@@ -30,7 +30,7 @@ function nogueira(b,w) {
       cap(b,0,11.544,.12,21.444,.504,light);
       for(let k of both)pillar(b,10.22*k,-.284,.093,.533,11.824,stone);
       flag(b,-2.01,6.927,.24,.747);
-      label(b,0,4.088,.666,6.084,.502,21);
+      label(b,0,4.37,.272,6.084,.502,21);
     });
   });
   const garden=frame(263.39,-269,-.035);
@@ -65,13 +65,71 @@ function seminary(b,w) {
       b.in(i*3.79,6.169,.683,0,()=>balcony(b,0,0,2.458,.385));
     }
     cap(b,0,10.693,.414,12.69,.591,stone);
-    label(b,0,5.196,.779,5.147,.535,42);
-    for(let i=0;i<9;i++){
-      let u=3.086+i*.302;
-      b.box(u,2.486,.666,.161,3.67+.669*Math.cos(i*.39),.483,0xa96a3d);
-    }
-    cross(b,4.238,1.757,1.003,2.207,light);
+    label(b,0,5.196,.362,5.147,.535,42);
   });
+  // Capela Árvore da Vida: a detached oval timber chapel in the seminary
+  // grounds, set beside the entrance frontage on its own granite plinth.
+  {
+    const a=-.565,cx=-104.424+10.35*Math.cos(a)-3.5*Math.sin(a),
+      cz=201.177+10.35*Math.sin(a)+3.5*Math.cos(a);
+    const gy=w.height(cx,cz);
+    b.in(cx,gy,cz,a,()=>{
+      const rx=3.18,rz=3.42,H=5.92,timber=0x9a6234,dark=0x2c241f;
+      // Granite plinth and two entrance steps facing the square (+Z).
+      b.cyl(0,.02,0,rx+.34,rx+.42,.36,0x9d9587,28,S.granite,0,0,rz/rx,false);
+      b.box(0,.09,rz+.42,2.89,.2,.78,0xa9a091,S.granite);
+      b.box(0,.22,rz+.18,2.42,.16,.55,0xb2a999,S.stone);
+      // Dark timber lining visible through the louvred envelope.
+      b.cyl(0,(.34+H)*.5,0,rx-.47,rx-.47,H-.34,dark,26,0,0,(rz-.47)/(rx-.47),true);
+      // Curved envelope of vertical timber louvres. The entrance bay (front)
+      // opens onto a recessed dark doorway with a simple timber door.
+      const n=56;
+      for(let i=0;i<n;i++){
+        const ang=TAU*(i+.5)/n,front=Math.sin(ang)>.86&&Math.abs(Math.cos(ang))<.34;
+        if(front)continue;
+        const sx=Math.cos(ang)*rx,sz=Math.sin(ang)*rz;
+        const depth=.26+.07*Math.sin(ang*3+.4);
+        const h=H-.34+.16*Math.cos(ang*2);
+        b.in(sx,0,sz,Math.atan2(sz/(rz*rz),sx/(rx*rx))+Math.PI*.5,()=>{
+          b.box(0,.34+(H-.34)*.5,0,.095,h,depth,tint(timber,.93+(i%4)*.045));
+          // Short horizontal spacer blocks between slats keep the rhythm.
+          for(const yy of [1.02,H*.54,H-.42])b.box(0,yy,-depth*.32,.055,.13,depth*.6,tint(0x6e4628,.95));
+        });
+      }
+      // Solid head ring and shallow curved roof with overhanging eaves.
+      b.cyl(0,H+.33,0,rx+.12,rx+.12,.34,0x5b4635,26,0,0,(rz+.12)/(rx+.12),false);
+      b.cyl(0,H+.55,0,rx+.12,rx+.12,.14,0x5b4635,26,0,0,(rz+.12)/(rx+.12),true);
+      const rings=[[rx+.36,rz+.36,H+.57],[rx+.03,rz+.03,H+.92],[rx*.55,rz*.55,H+1.2],[rx*.14,rz*.14,H+1.42]];
+      for(let k=0;k<rings.length-1;k++){
+        const [r0,s0,y0]=rings[k],[r1,s1,y1]=rings[k+1];
+        for(let i=0;i<24;i++){
+          const a0=i*TAU/24,a1=(i+1)*TAU/24;
+          const P=[Math.cos(a0)*r0,y0,Math.sin(a0)*s0],Q=[Math.cos(a1)*r0,y0,Math.sin(a1)*s0];
+          const R=[Math.cos(a1)*r1,y1,Math.sin(a1)*s1],S2=[Math.cos(a0)*r1,y1,Math.sin(a0)*s1];
+          const q0=(k%2?0x6e7a73:0x626d67);
+          b.face(P,Q,R,S2,q0,S.roof,[0,0,r0*.42,0,r1*.42,1,0,1]);
+        }
+      }
+      b.cyl(0,H+1.45,0,.29,.34,.18,0x4f5b55,12);
+      // Recessed doorway: dark reveal, door, lintel and threshold.
+      const dz=rz-.42;
+      b.box(0,1.44,dz+.06,1.86,2.62,.42,0x241d19);
+      b.panel(0,1.29,dz+.3,1.16,2.34,0x5d3d26,S.door);
+      b.panel(0,2.74,dz+.29,2.19,.21,0x6d4628);
+      for(const s of both){
+        b.box(s*1.17,1.52,dz+.14,.23,2.94,.5,0x7c512e);
+        b.box(s*1.2,3.02,dz+.14,.3,.17,.62,tint(0x7c512e,.87));
+      }
+      b.box(0,.42,dz+.44,2.52,.12,.74,0xa9a091,S.granite);
+      // Timber cross fixed to the roof ridge above the doorway, rising clear
+      // of the apex so it reads in silhouette from the square.
+      const cy=H+2.52,zc=.95;
+      b.box(0,cy,zc,.24,2.64,.2,0x6a4a2e);
+      b.box(0,cy+.62,zc,1.42,.22,.2,0x6a4a2e);
+      b.box(0,H+1.31,zc,.42,.16,.38,0x4f5b55);
+    });
+    w.solid(cx,cz,5.7,6.0,a,7.1);
+  }
   b.in(-56.87,w.height(-57,179),179.29,.681,()=>{
     b.box(0,5.16,.061,13.632,11.329,.741,white,S.stucco);
     for(let i=-1;i<=1;i++){
@@ -85,7 +143,7 @@ function seminary(b,w) {
     stoneDoor(b,3.498,.087,.601,2.866,3.774,stone,false);
     pediment(b,3.498,3.976,.591,4.443,1.087,.736,dark,true);
     b.panel(-3.572,1.782,.538,1.7,3.506,0x35312e,S.door);
-    label(b,-1.022,3.347,.59,3.327,.408,22);
+    label(b,-1.022,3.347,.447,3.327,.408,22);
     cap(b,0,10.686,.323,13.842,.585,stone);
     for(let i of both)pillar(b,i*6.523,0,.388,.523,10.658,stone);
   });
@@ -102,7 +160,7 @@ function vita(b,w){
     }
     pediment(b,0,14.942,1.423,9.535,2.911,1.519,stone);
     cross(b,0,17.716,1.983,2.742);
-    label(b,0,6.372,2.066,5.11,.513,41);
+    label(b,0,6.372,1.858,5.11,.513,41);
     plaque(b,7.803,0,2.227,.047,41,3.437);
   });
 }
@@ -124,7 +182,7 @@ function convertidas(b,w){
     stoneDoor(b,-6.226,.114,.745,2.024,4.44,light);
     pediment(b,-6.226,4.862,.787,3.883,1.191,.654,stone,true);
     cap(b,0,12.863,.354,22.197,.737,stone);
-    label(b,4.28,4.334,.953,3.79,.511,44);
+    label(b,4.28,4.334,.478,3.79,.511,44);
   });
 }
 function diogo(b,w) {
@@ -138,7 +196,7 @@ function diogo(b,w) {
       b.box(i*3.701,4.39,3.221,.105,.148,5.158,metal);
     }
     b.box(0,4.198,5.663,16.33,.174,.196,metal);
-    label(b,0,5.561,3.057,13.915,.923,20);
+    label(b,0,5.561,3.038,13.915,.923,20);
     for(let s of both){
       b.box(s*13.276,1.665,1.061,11.355,4.553,.941,marble,S.ashlar,4.681);
       b.beam([s*7.858,0,.951],[s*7.858,4.2,5.641],.119,.12,metal);
@@ -165,7 +223,7 @@ function annex(b,w,x,z,a,id,width,floors,c,church=false){
     }
     const h=floors*3.677;
     cap(b,0,h,.224,width+.16,.652,stone);
-    label(b,0,3.339,.72,Math.min(width-.47,5.977),.459,id);
+    label(b,0,3.339,.301,Math.min(width-.47,5.977),.459,id);
     if(church){
       pediment(b,0,h+.281,-.395,width+.4,2.156,1.867,light,true);
       cross(b,0,h+2.202,.024,1.479,dark);
@@ -185,7 +243,7 @@ function dume(b,w){
       else windowArch(b,i*3.834,1.111,.554,1.422,2.571,light,.155);
     }
     cap(b,0,4.422,.394,35.881,.5,stone);
-    label(b,0,3.947,.826,5.288,.515,26);
+    label(b,0,3.947,.522,5.288,.515,26);
     for(let s of both){
       b.box(9.43*s,.226,3.008,9.561,.526,3.047,0xad8a63,S.granite);
       for(let j=0;j<5;j++){

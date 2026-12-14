@@ -132,9 +132,9 @@ function portal(b,ground,H,level){
     }
     for(let i=-8;i<=8;i++)b.panel(i*.153,5.59,1.095,.073,.723,cream);
     b.box(0,8.26,.084,6.6,.737,.098,pink);
-    words(b,0,8.244,.228,6.379,.421,'SABOARIA E PERFUMARIA CONFIANÇA',0x815e56,0,.62);
-    words(b,0,8.263,.243,6.379,.421,'SABOARIA E PERFUMARIA CONFIANÇA',cream,0,.62);
-    words(b,0,H+.372,.478,.965,.281,'1894',cream,0,1.63);
+    words(b,0,8.244,.136,6.379,.421,'SABOARIA E PERFUMARIA CONFIANÇA',0x815e56,0,.62);
+    words(b,0,8.263,.143,6.379,.421,'SABOARIA E PERFUMARIA CONFIANÇA',cream,0,.62);
+    words(b,0,H+.372,.322,.965,.281,'1894',cream,0,1.63);
   }
 }
 function factoryFace(b,t){

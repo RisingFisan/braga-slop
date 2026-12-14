@@ -82,8 +82,17 @@ export function prepare(city,job){
   // only the map at the inner edge. The compact profile starts with a
   // lighter intermediate surface on the way in, retaining kerbs and paint.
   const surface=old?.surfaceLevel===surfaceLevel&&old.low===low?old.surface:null;
-  const street=old?.lod===lod&&old.low===low?old.street:undefined;
-  job.next={tx,tz,low,lod,blocks,packs,pitch,surfaceLevel,surface,res,street,cx:view.x,cz:view.z};
+  // Storefronts follow their owning building pack's detail level rather than
+  // the tile's outer LOD so signs and doors fade with the building itself.
+  const storeLevels=new Map();
+  let storeSig='';
+  for(const [key,p] of blocks){
+    if(!p.items)continue;
+    for(const h of p.items)storeLevels.set(h,p.level);
+    storeSig+=key+':'+p.level+';';
+  }
+  const street=old?.lod===lod&&old.low===low&&old.storeSig===storeSig?old.street:undefined;
+  job.next={tx,tz,low,lod,blocks,packs,pitch,surfaceLevel,surface,res,street,storeLevels,storeSig,cx:view.x,cz:view.z};
   return true;
 }
 
@@ -139,7 +148,7 @@ export function* buildSteps(city,job){
   if(n.street===undefined){
     const b=new Batch();
     if(w.stores){
-      storefrontTile(b,w,tx,tz,lod,compact||low);
+      storefrontTile(b,w,tx,tz,lod,compact||low,n.storeLevels);
       wayfindingTile(b,w,tx,tz,lod,compact||low);
       streetParkingTile(b,w,tx,tz,lod,compact||low);
       standTile(b,w,tx,tz,lod,compact||low);

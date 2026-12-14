@@ -12,6 +12,7 @@ import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {words} from '../render/lettering.js';
 import {building,curtain,slidingDoors,roofServices} from '../scenery/modernkit.js';
+import {broadleaf,clump,sprays,stem,LEAF_PALETTE} from '../scenery/foliage.js';
 import {SKATE,rodoviaRamps,bowlHeight,rampHeight} from '../world/sites/rodovia.js';
 
 const PI=Math.PI,both=[-1,1];
@@ -42,7 +43,7 @@ export function setupRodovia(w,sites){
   installed.add(w);
   prepareFields(w);prepareComplex(w);prepareBaths(w);
   claim(w,lab,14.4);claim(w,residence,7.44);
-  for(const [i,id] of services.entries())claim(w,id,[4.74,7.43,4.52,4.21,16.2][i]);
+  for(const [i,id] of services.entries())claim(w,id,[4.74,7.43,4.52,4.21,14.593][i]);
   for(const p of labInfill)claim(w,matches(w,...p),3.42);
   w.solid(2143.46,-529.72,1.49,1.04,.23,8.48);
   w.solid(2075.1,-517.8,3.49,.413,1.06,2.0);
@@ -115,15 +116,21 @@ function rowOfTrees(b,w,line,n,seed,poplar=false){
     if(w.points.query(x,z,2.52).some(p=>p.kind<2)||w.blocked(x,z,.81)||w.water(x,z))continue;
     const road=w.nearestRoad(x,z,{maxKind:12,limit:8});
     if(road&&road.dist<road.road.width*.5+.793)continue;
-    const height=poplar?9.8+random()*5.6:5.48+random()*2.46;
-    const color=tint(poplar?0x698744:0x678645,.83+random()*.29),r=poplar?1.84:2.79;
-    b.in(x,w.height(x,z),z,random()*7,()=>{
-      b.cyl(0,height*.31-.184,0,.098,.199,height*.63,0x645343,6,0,0,1,false);
-      b.ell(0,height*.71,0,r,height*(poplar?.452:.314),r*.92,color,7,5,.25);
-      if(b.trim===undefined)for(const s of both){
-        b.ell(s*r*.565,height*.622,s*.587,r*.629,height*(poplar?.281:.26),r*.637,tint(color,1+s*.081),6,4,.34);
-      }
-    });
+    const turn=random()*7;
+    if(poplar){
+      // Slender columnar poplar built from the shared leaf clump/spray system.
+      const height=9.8+random()*5.6;
+      const color=tint(LEAF_PALETTE.greens[1+Math.floor(random()*(LEAF_PALETTE.greens.length-1))],.9+random()*.2);
+      b.in(x,w.height(x,z),z,turn,()=>{
+        stem(b,[0,-.2,0],[0,height*.76,0],.17,.07,0x645343,6);
+        clump(b,0,height*.41,0,1.52,height*.27,1.46,tint(color,.9),seed*13+i,7,4);
+        clump(b,0,height*.61,0,1.72,height*.28,1.65,color,seed*17+i+5,7,4);
+        clump(b,0,height*.79,0,1.18,height*.18,1.12,tint(color,1.08),seed*19+i+9,6,4);
+        sprays(b,0,height*.62,0,1.68,height*.25,1.6,tint(color,1.06),seed*23+i,7);
+      });
+    }else{
+      b.in(x,w.height(x,z),z,turn,()=>broadleaf(b,seed*37+i,false,b));
+    }
   }
 }
 function railRun(b,f,p,q,bottom,top,interval,c,thickness=.078){
@@ -969,7 +976,7 @@ function lodging(b,w){
     }
     if(i===6||i===7){
       const u=(i===6?-1:1)*(d/2-6.718);
-      words(b,u,H+.848,0,11.136,1.187,'Holiday Inn',0x81b442,1);
+      words(b,u,H+.702,.145,11.136,1.187,'Holiday Inn',0x81b442,1);
     }
   }});
   for(const [x,z,a,n] of [[1624.7,-299.86,1.061,4],[1638.9,-284.68,1.061,2],[1635.36,-313.68,-.496,3]]){
@@ -1247,6 +1254,7 @@ function tennisHall(b,w){
       const p=courtAt(x,-19.19),y=w.height(...p);
       b.in(x,y,-19.19,PI,()=>{
         b.box(0,2.802,0,d+.242,.559,.396,slate);
+        for(const s of both)b.box(s*(d*.5-.08),2.081,-.12,.09,.882,.09,slate);
         words(b,0,2.8,.223,d-.261,.264,x<24?'TÉNIS':'PADEL',white,1);
       });
     }

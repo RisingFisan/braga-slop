@@ -1,5 +1,6 @@
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
+import {words} from '../render/lettering.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
 import {classicLamp,parasol,bollard,bench,planter} from '../scenery/props.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
@@ -29,17 +30,34 @@ function station(b,w){
     curtain(b,0,-.7,.32,14.5,6.77,12,2,metal);
     for(let i of [-5.62,-1.92,1.92,5.62])b.box(i,3,1.97,.485,6.87,1.56,concrete);
     b.box(0,4.79,2.26,16.64,.195,2.331,metal);
-    // The openwork steel globe above the headhouse.
-    const C=0xbcb495;
-    b.in(-.22,23.44,2.35,0,()=>{
-      const v=(j,a)=>[4.703*Math.cos(j)*Math.cos(a),4.703*Math.sin(j),4.703*Math.cos(j)*Math.sin(a)];
+    // The openwork steel globe sits clear in front of the roof and curtain
+    // wall on a bracket mast from the headhouse roof, held by an equator ring.
+    const C=0xbcb495, GY=24.15, GZ=6.05, GR=4.68;
+    b.in(-.22,GY,GZ,0,()=>{
+      const v=(j,a)=>[GR*Math.cos(j)*Math.cos(a),GR*Math.sin(j),GR*Math.cos(j)*Math.sin(a)];
       for(let i=0;i<20;i++)for(let k=-6;k<6;k++){
         const a=i*TAU/20,r=k*Math.PI/12;
         b.beam(v(r,a),v(r+Math.PI/12,a),.127,.106,C);
         if(k%2===0)b.beam(v(r,a),v(r,a+TAU/20),.16,.19,metal);
       }
-      b.beam([0,-4.62,4.15],[0,-12.45,1.39],.12,.122,iron);
+      // Equatorial retaining ring and lower collar where the bracket meets it.
+      for(let i=0;i<20;i++){
+        const a=i*TAU/20,c=i*TAU/20+TAU/20;
+        b.beam([GR*1.03*Math.cos(a),-.08,GR*1.03*Math.sin(a)],[GR*1.03*Math.cos(c),-.08,GR*1.03*Math.sin(c)],.15,.17,iron);
+      }
+      for(let i=0;i<12;i++){
+        const a=i*TAU/12,c=a+TAU/12;
+        b.beam([.78*Math.cos(a),-4.34,-.35+.78*Math.sin(a)],[.78*Math.cos(c),-4.34,-.35+.78*Math.sin(c)],.085,.095,iron);
+      }
     });
+    // Bracket mast from the headhouse crown to the globe's lower collar.
+    {
+      const topZ=GZ-.35, topY=GY-4.42, baseZ=2.9, baseY=11.27;
+      b.beam([-.22,baseY,baseZ],[-.22,topY,topZ],.2,.22,iron);
+      b.beam([-.22,baseY,baseZ],[-.22,topY-1.6,topZ+1.05],.09,.1,metal);
+      b.beam([-.22,baseY,baseZ],[-.22,topY-2.3,topZ-.4],.09,.1,metal);
+      b.box(-.22,baseY+.08,baseZ,.95,.28,.95,iron);
+    }
     for(let s of both)flag(b,10.7*s,6.642,3.94,1.174);
   });
   plaque(b,-772.62,y,116.25,-2.786,19,3.54);
@@ -131,14 +149,26 @@ function gnration(b,w) {
       }
     }
     // Suspended perforated metal shades, carried past the edge of the opening.
+    // Panels hang from a rear rail; their rotated rear corners stay clear of
+    // the stone surrounds and sill, and the swing is limited to +-0.30 rad.
     const C=[0xb8bbba,0xb6b8af,0xe0e2e1,0x93989a,0x5e676a];
+    const halfW=.655,halfD=.0325,maxAng=.30,wallClear=.675;
+    const rearMax=halfW*Math.sin(maxAng)+halfD*Math.cos(maxAng);
+    const railZ=.635;
     for(let i=-6;i<=6;i++){
       let x=i*1.336,base=Math.abs(i)<4?4.7:1.55+rand()*2.38;
-      b.box(x,7.355,1.032,.04,10.597,.036,metal);
+      b.box(x,7.355,railZ,.04,10.597,.036,metal);
       for(let v=base;v<12;v+=1.533){
         const c=choose(rand,C),d=rand()*.65;
         if(rand()<.23)continue;
-        b.in(x,v,d+.855,rand()*.619-.358,()=>{
+        let ang=clamp(rand()*.619-.358,-maxAng,maxAng);
+        let z=wallClear+rearMax+d;
+        // If a shallower panel is mounted, reduce its swing so the rear edge
+        // still clears the facade by the same margin.
+        if(z-rearMax<wallClear){ang=0;z=wallClear+rearMax+d;}
+        const span=Math.max(.02,z-railZ);
+        b.box(x,v+.162,(railZ+z)*.5,.045,.045,span,metal);
+        b.in(x,v,z,ang,()=>{
           b.box(0,.162,0,1.31,1.486,.065,c);
           for(let k=0;k<6;k++)b.panel(0,(k-2)*.22,.039,1.247,.043,tint(c,.73));
         });
@@ -146,7 +176,8 @@ function gnration(b,w) {
     }
     curtain(b,0,-.22,.43,10.23,4.72,7,2);
     b.box(0,4.288,1.585,12.52,.265,3.28,iron);
-    label(b,0,3.804,3.24,10.205,1.29,9);
+    b.box(0,3.804,3.19,10.205,1.29,.1,0x13232a);
+    words(b,0,3.804,3.244,9.82,.76,'gnration',0xfff2dc,1,1.55);
     for(let i of both)planter(b,i*6.452,0,2.764,45,1.013);
   });
 }

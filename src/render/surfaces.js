@@ -611,36 +611,33 @@ function generate(software,maxAniso) {
   }
   finish(S.window,5,glazedWindow('#2d424e','#ede5cd',false),'hcan');
   {
-    box(0,0,N,N,'#54362c');
+    // One panelled timber door filling the whole atlas tile, so mounting the
+    // tile on a single opening no longer repeats four miniature doors.
+    box(0,0,N,N,'#6a4935');
     box(0,0,N,N,'#9a9a9a',hg);
-    for(let i=0;i<110;i++){
-      const x=(i/110)*N+R()*4,col=R()<.5?'rgba(218,136,68,'+(0.05+R()*0.11).toFixed(3)+')':'rgba(32,16,10,'+(0.06+R()*0.12).toFixed(3)+')';
+    for(let i=0;i<120;i++){
+      const x=(i/120)*N+R()*4,col=R()<.5?'rgba(218,136,68,'+(0.05+R()*0.11).toFixed(3)+')':'rgba(32,16,10,'+(0.06+R()*0.12).toFixed(3)+')';
       line(x,0,x+(R()-.5)*8,N,1.2+R()*2.0,col);
       if(i%3===0)line(x,0,x,N,1.2,R()<.5?'rgba(175,175,175,0.22)':'rgba(125,125,125,0.22)',hg);
     }
-    for(let i=0;i<2;i++)for(let j=0;j<2;j++){
-      const x=20+i*256,y=22+j*241;
-      box(x,y,212,214,'#281914');
-      box(x,y,212,214,'#484848',hg);
-      hRoundBox(x+8,y+8,196,198,2,'#c8c8c8','#909090','#5a5a5a');
-      hRoundBox(x+22,y+22,168,170,2,'#f0f0f0','#d2d2d2','#868686');
-      box(x+8,y+8,196,198,'#8a6142');
-      line(x+8,y+8,x+204,y+8,2.6,'#b3825c');line(x+8,y+8,x+8,y+206,2.2,'#a67551');
-      line(x+8,y+206,x+204,y+206,2.8,'#3a2218');line(x+204,y+8,x+204,y+206,2.4,'#46291d');
-      box(x+16,y+16,180,182,'#583728');
-      grad(x+22,y+22,168,170,'#4e3023','#76523c');
-      line(x+23,y+23,x+189,y+23,2.0,'#9e7353');line(x+23,y+23,x+23,y+191,1.6,'#8e6547');
-      line(x+22,y+191,x+190,y+191,2.0,'#321d15');
+    box(0,0,N,44,'#3c261b');box(0,N-58,N,58,'#3c261b');
+    box(0,0,44,N,'#3c261b');box(N-44,0,44,N,'#3c261b');
+    box(44,44,N-88,N-102,'#583728');
+    grad(44,44,N-88,N-102,'#4e3023','#76523c');
+    for(const [py,ph] of [[82,174],[276,148]]){
+      box(94,py,N-188,ph,'#3a2217');
+      grad(100,py+6,N-200,ph-12,'#5f3d2b','#7d5942');
+      line(100,py+6,100+N-200,py+6,2.4,'#a27150');
+      line(100,py+6,100,py+6+ph-12,2,'#94684a');
+      line(100,py+6+ph-12,100+N-200,py+6+ph-12,2.6,'#2e1a12');
     }
-    box(251,0,10,N,'#2b1a14');box(253,0,6,N,'#6d4935');
-    box(251,0,10,N,'#5a5a5a',hg);box(253,0,6,N,'#c8c8c8',hg);
-    box(212,248,24,64,'#9d773c');box(214,250,20,60,'#cfa255');
-    box(212,248,24,64,'#d8d8d8',hg);
-    circle(224,280,12,'#dcac5c');circle(220,276,4.5,'#f9e294');
-    circle(224,280,12,'#f6f6f6',hg);
-    box(0,486,N,26,'#926f39');grad(0,486,N,26,'#c89c52','#86622f');
-    box(0,486,N,26,'#c4c4c4',hg);
-    grad(0,0,N,60,'#120c08a4','#100c0a00');
+    box(58,N-142,N-116,76,'#8d6b3c');
+    grad(58,N-142,N-116,76,'#c89c52','#86622f');
+    box(404,246,56,94,'#9d773c');
+    grad(406,248,52,90,'#cfa255','#8c6a35');
+    box(352,274,66,18,'#c79a4c');box(352,274,66,18,'#d8b060',hg);
+    circle(432,283,11,'#e2bd70');
+    grad(0,0,N,70,'#120c08a4','#100c0a00');
     finish(S.door,8,null,'hcan');
   }
   finish(S.glass);finish(S.lamp);
@@ -1473,7 +1470,7 @@ const enhancedLambertPars=(isVehicle)=>[
   '#define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert',
 ].join('\n');
 
-const vertexExtra = 'varying vec3 vSurfacePosition;\n';
+const vertexExtra = 'varying vec3 vSurfacePosition;\nvarying vec3 vSurfaceNormal;\n';
 const slimTexFragmentExtra = [
   'uniform highp sampler2DArray tiles;',
   'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor;',
@@ -1639,6 +1636,7 @@ const fragmentExtra = [
   'uniform vec4 headlights; uniform vec3 travelDir; uniform vec4 followTarget;',
   LAMP_GRID_GLSL,
   'varying vec3 vSurfacePosition;',
+  'varying vec3 vSurfaceNormal;',
   AERIAL_FOG_GLSL,
   CLOUD_SHADOW_GLSL,
   PUDDLE_GLSL,
@@ -1647,6 +1645,13 @@ const fragmentExtra = [
   '  vec3 c = cross(dFdx(p), dFdy(p));',
   '  float l2 = dot(c, c);',
   '  return l2 > 1e-12 ? c * inversesqrt(l2) : fallback;',
+  '}',
+  // Interpolated vertex normals stay stable at large world coordinates where
+  // dFdx/dFdy of float32 positions produce per-pixel jitter (glass moire).
+  'vec3 surfNormal(vec3 p, vec3 fallback){',
+  '  float l2 = dot(vSurfaceNormal, vSurfaceNormal);',
+  '  if(l2 > 1e-6) return vSurfaceNormal * inversesqrt(l2);',
+  '  return safeFaceNormal(p, fallback);',
   '}',
   'vec3 perturbBumpNormal(vec3 eyePos, vec3 surfNorm, vec2 mapN, vec2 st0, vec2 st1){',
   '  vec3 q0 = dFdx(eyePos); vec3 q1 = dFdy(eyePos);',
@@ -1739,7 +1744,7 @@ const materialSample=(isVehicle,software)=>[
   // Blue solar-control glass with individually mounted sheets, a broad
   // sky reflection and intermittent light from the offices behind it.
   'if(kind==100.0){',
-    'vec3 nrm=safeFaceNormal(vSurfacePosition, vec3(0.,0.,1.));',
+    'vec3 nrm=surfNormal(vSurfacePosition, vec3(0.,0.,1.));',
     'if(dot(nrm,vv)<0.0)nrm=-nrm;',
     'vec3 ref=reflect(-vv,nrm);',
     'vec2 f=fract(uvv),cell=floor(uvv);',
@@ -1861,7 +1866,7 @@ const materialSample=(isVehicle,software)=>[
     '}',
   ]:[]),
   'if(kind==8.0||kind==6.0||kind==21.0||kind==40.0||kind==16.0||(kind>=35.0&&kind<=38.0)){',
-    'vec3 nrm = safeFaceNormal(vSurfacePosition, vec3(0.,0.,1.));',
+    'vec3 nrm = surfNormal(vSurfacePosition, vec3(0.,0.,1.));',
     'if(dot(nrm,vv)<0.0)nrm=-nrm;',
     'vec3 ref = reflect(-vv,nrm);',
     'float isWin = (kind==6.0||kind==21.0||kind==40.0)?1.0:0.0;',
@@ -2164,6 +2169,11 @@ export function makeMaterials(software=false,maxAniso=16){
           'surfacePos = instanceMatrix*surfacePos;',
           '#endif',
           'vSurfacePosition = (modelMatrix*surfacePos).xyz;',
+          'vec3 _sn=objectNormal;',
+          '#ifdef USE_INSTANCING',
+          '_sn=mat3(instanceMatrix)*_sn;',
+          '#endif',
+          'vSurfaceNormal = mat3(modelMatrix)*_sn;',
           hasLayer?'vLayer=vec3(uv,surface);':'',
         ].join('\n'));
       shader.fragmentShader=(isActor?actorFragmentExtra:(isFoliage||isProp)?slimTexFragmentExtra:fragmentExtra)+(hasLayer?'varying vec3 vLayer;\n':'')+((isMain||isFar)?'uniform float cellPhase;\n':'')+

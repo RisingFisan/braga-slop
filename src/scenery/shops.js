@@ -11,7 +11,7 @@ const iron=0x323838,white=0xf5f2e7,cream=0xfff0ce;
 const grey=0x989893,wood=0x955734,night=0x263344;
 function glass(b,x,w,y,H,style,detail){
   b.panel(x,y+H*.5,.135,w,H+.146,style.base);
-  b.panel(x,y+H*.5,.146,w-.133,H,0xfffcf6,style.glass,x<0?-1:1);
+  b.panel(x,y+H*.5,.146,w-.133,H,0xfffcf6,style.glass,1);
   if(!detail)return;
   b.box(x,y+.122,.19,w,.231,.124,tint(style.base,.864));
   b.box(x,y+H*.802,.182,w,.065,.11,style.base);
@@ -222,7 +222,7 @@ function kiosk(b,w,s,style,lod){
   b.box(0,3.349,-D*.5,W+.239,.076,D+.358,style.accent);
   b.box(0,.153,-D*.5,W+.034,.462,D+.046,tint(style.base,.873));
   if(lod===0)for(let k of both){
-    b.in(k*(W*.5+.006),0,-D*.5,-k*Math.PI*.5,()=>{
+    b.in(k*(W*.5-.128),0,-D*.5,-k*Math.PI*.5,()=>{
       const n=Math.max(1,Math.floor(D/2.144));
       for(let j=0;j<n;j++)
         glass(b,(j+.5-n*.5)*D/n,D/n-.22,.919,1.455,style,true);
@@ -326,18 +326,21 @@ export function warehouse(b,w,h,lod,low){
   });
   if(lod<2&&inside(h.x,h.z,h.rings))roofServices(b,h.x,g+height+.042,h.z,s.a,small?2:4);
 }
-export function storefrontTile(b,w,tx,tz,lod,low=false){
+export function storefrontTile(b,w,tx,tz,lod,low=false,levels=null){
   if(!w.stores)return;
   for(let form of w.stores.at(tx,tz)){
     const {s,h,style}=form;
     if(h?.modelledDoor===s)continue;
-    if(lod===3&&!s.compact||lod===2&&!s.compact&&!h?.store)continue;
+    // Use the owning building pack's level when available; kiosks and other
+    // proxies fall back to the tile LOD.
+    const d=h&&levels?.has(h)?levels.get(h):lod;
+    if(d===3&&!s.compact||d===2&&!s.compact&&!h?.store)continue;
     const floor=w.floor(s.tx-Math.sin(s.a)*.494,s.tz+Math.cos(s.a)*.494,null);
     b.in(s.tx,floor,s.tz,s.a,()=>{
-      if(s.proxy)kiosk(b,w,s,style,lod);
+      if(s.proxy)kiosk(b,w,s,style,d);
       if(s.proxy&&!s.compact)return;
-      if(lod<2)install(b,w,h,s,style,lod===0,low);
-      if(h?.store?.s===s)storeBrand(b,w,s,h,style,lod,low);
+      if(d<2)install(b,w,h,s,style,d===0,low);
+      if(h?.store?.s===s)storeBrand(b,w,s,h,style,d,low);
     });
   }
 }

@@ -2,9 +2,19 @@ import {S} from '../render/surfaces.js';
 import {TAU,rng,choose} from '../core/math.js';
 import {tint} from '../render/geometry.js';
 
-const greens=[0x648739,0x557c3d,0x648442,0x799439,0x537d49,0x6d8b40];
-const planes=[0x66823b,0x517735,0x698745,0x76943b];
-const wood=0x6d513c;
+// One shared species palette for scenery, saplings, campuses and landmarks.
+export const LEAF_PALETTE=Object.freeze({
+  greens:Object.freeze([0x648739,0x557c3d,0x648442,0x799439,0x537d49,0x6d8b40]),
+  planes:Object.freeze([0x66823b,0x517735,0x698745,0x76943b]),
+  sapling:Object.freeze([0x5d8438,0x6e9443]),
+  conifer:Object.freeze([0x386135,0x3e683d,0x477441]),
+  sanctuary:Object.freeze([0x4d772c,0x389041,0x6da541]),
+  scrub:Object.freeze([0x688132,0x50723b]),
+  wood:0x6d513c,
+});
+const greens=LEAF_PALETTE.greens;
+const planes=LEAF_PALETTE.planes;
+const wood=LEAF_PALETTE.wood;
 
 // Tapered limbs with the bark UVs in the negative half-space. The tangent
 // frame is perpendicular to the actual limb, including near-horizontal forks.

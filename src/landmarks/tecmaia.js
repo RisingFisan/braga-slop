@@ -3,7 +3,7 @@ import {tint} from '../render/geometry.js';
 import {words} from '../render/lettering.js';
 import {curtain,roofServices,slidingDoors,railing} from '../scenery/modernkit.js';
 import {planter} from '../scenery/props.js';
-import {clump} from '../scenery/foliage.js';
+import {clump,LEAF_PALETTE} from '../scenery/foliage.js';
 import {grade} from '../world/sites/tecmaiaTerrain.js';
 import {matchpointBalls,matchpointFlags} from '../world/sites/tecmaia.js';
 import {criticalHall} from './critical.js';
@@ -33,7 +33,7 @@ function bed(b,x,z,width,seed){
   const n=Math.ceil(width/.95);
   for(let i=0;i<n;i++){
     const u=x+((i+.5)/n-.5)*(width-.35);
-    clump(b,u,.78,z,.72,.44+Math.sin(i+seed)*.14,.6,i%2?0x688132:0x50723b,seed+i,6);
+    clump(b,u,.78,z,.72,.44+Math.sin(i+seed)*.14,.6,i%2?LEAF_PALETTE.scrub[0]:LEAF_PALETTE.scrub[1],seed+i,6);
   }
 }
 function entrance(b,w,frame=ink){
@@ -187,8 +187,8 @@ function offices(b,{id,width:w,depth:d,height:h}){
       if(rainbow)for(let i=-3;i<=3;i++)b.box(4.51*i,h/2,.27,.11,h,.24,ink);
       b.in(0,0,.22,0,()=>entrance(b,4.75));
       const name={evolutis:'EVOLUTIS',tecnologias:'SYNOPSYS',nonius:'Infineon  ·  NONIUS',business:'BUSINESS CENTER',conference:'TECMAIA',auditorium:'AUDITÓRIO'}[id];
-      b.box(0,3.71,.52,8.05,.74,.32,ink);
-      words(b,0,3.72,.694,7.55,.46,name,white,1);
+      b.box(0,3.71,.17,8.05,.74,.32,ink);
+      words(b,0,3.72,.345,7.55,.46,name,white,1);
       if(ribbon||blue)for(const s of both)bed(b,s*18,1.52,16,81+s);
     }
   });

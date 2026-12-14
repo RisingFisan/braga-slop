@@ -200,18 +200,91 @@ function primeiro(b,w){
       }
       b.box(s*54,4.623,-94.331,29.064,10.578,4.747,c,S.granite);
     }
+    const pt=(t,r,y)=>[Math.cos(t)*r,y,57.84+Math.sin(t)*r];
+    const R=70.592,arc=R*Math.PI/24,chord=2*R*Math.sin(Math.PI/48);
+    const at=(t,r,y,fn)=>b.in(pt(t,r,y)[0],y,pt(t,r,y)[2],t-Math.PI/2,fn);
+    const stoneBand=0xb4ab9a,ashBase=0x9a8d7c,gateCol=0x3d4b4e;
     for(let i=0;i<24;i++){
-      let a=i*Math.PI/24,q=(i+1)*Math.PI/24;
-      const pt=(t,r,y)=>[Math.cos(t)*r,y,57.84+Math.sin(t)*r];
-      let p=pt(a,47.26,.526),k=pt(a,70.592,12.911);
-      let r=pt(q,47.26,.526),j=pt(q,70.592,12.911);
-      b.face(p,k,j,r,0x958877,S.ashlar,[0,0,0,6,2,6,2,0]);
-      b.face(k,j,pt(q,70.592,-4),pt(a,70.592,-4),c,S.granite,[0,0,3,0,3,5,0,5]);
+      const a=i*Math.PI/24,q=(i+1)*Math.PI/24,m=(a+q)*.5;
+      // Bowl seating rake with correctly scaled ashlar, and only the seating
+      // risers drawn over it.
+      b.face(pt(a,47.26,.526),pt(a,R,12.911),pt(q,R,12.911),pt(q,47.26,.526),
+        0x958877,S.ashlar,[0,0,0,26.68/1.762,arc/3.62,26.68/1.762,arc/3.62,0]);
       for(let f=0;f<31;f++){
-        let y=.636+.401*f,R=47.32+f*.753;
-        const A=pt(a,R,y),B=pt(q,R,y);
+        let y=.636+.401*f,RR=47.32+f*.753;
+        const A=pt(a,RR,y),B=pt(q,RR,y);
         b.face(A,B,[B[0],y+.121,B[2]],[A[0],y+.121,A[2]],steel);
       }
+      // Outer envelope: granite plinth / retaining wall.
+      const RH=R+.02;
+      b.face(pt(a,RH,1.92),pt(q,RH,1.92),pt(q,RH,-4),pt(a,RH,-4),c,S.granite,
+        [0,0,arc/2.4,0,arc/2.4,5.92/2.4,0,5.92/2.4]);
+      // Projecting base string course.
+      at(m,R+.1,2.12,()=>b.box(0,0,0,chord+.06,.42,.46,stoneBand,S.stone,3.6));
+      // Recessed ashlar concourse bay between the piers.
+      const ba=a+.034,bq=q-.034,br=R-.3;
+      const bl=pt(ba,br,2.36),bt=pt(ba,br,10.24),qt2=pt(bq,br,10.24),qb=pt(bq,br,2.36);
+      b.face(bt,pt(bq,br,10.24),qb,bl,ashBase,S.ashlar,
+        [0,0,(bq-ba)*br/3.62,0,(bq-ba)*br/3.62,7.88/1.762,0,7.88/1.762]);
+      // Cornice, frieze and coping.
+      at(m,R+.08,10.42,()=>b.box(0,0,0,chord+.08,.38,.52,stoneBand,S.stone,3.6));
+      b.face(pt(a,R,12.95),pt(q,R,12.95),pt(q,R,10.64),pt(a,R,10.64),0xa29786,S.ashlar,
+        [0,12.95/1.762,arc/3.62,12.95/1.762,arc/3.62,10.64/1.762,0,10.64/1.762]);
+      at(m,R+.03,13.06,()=>b.box(0,0,0,chord+.05,.26,.6,0xb9b0a0,S.stone,3.6));
+      // Open concourse bays carry gates, service doors, vents and slot windows.
+      const kind=i%4;
+      if(kind===2){
+        // Vomitory gate: stone portal, recessed steel gate with bars, lamp.
+        at(m,R-.08,0,()=>{
+          b.box(0,1.62,-.16,4.05,3.24,.42,0x303b3e);
+          for(const s of both){
+            b.box(s*1.86,1.66,.06,.44,3.42,.58,stoneBand,S.stone);
+            b.box(s*1.86,3.46,.11,.6,.17,.74,0xb9b0a0);
+          }
+          b.box(0,3.53,.12,4.42,.42,.72,0xa4998a,S.stone);
+          b.panel(0,1.45,.06,3.24,2.74,gateCol);
+          for(let k=-5;k<=5;k++)b.box(k*.28,1.45,.09,.055,2.72,.07,0x58696d);
+          for(let k=0;k<5;k++)b.box(0,.4+k*.53,.1,3.24,.055,.07,0x253235);
+          b.box(0,2.93,.11,3.36,.09,.13,0x263235);
+          b.box(0,3.82,.22,.72,.11,.24,0xffdda3,S.lamp);
+        });
+      }else if(kind===0){
+        // Service door and high-level louvred plant vent.
+        at(m,R-.08,0,()=>{
+          b.box(-2.45,1.16,.02,1.2,2.32,.26,0x2a3538);
+          b.panel(-2.45,1.12,.11,.96,2.08,0x495a5d);
+          for(let k=0;k<4;k++)b.box(-2.45,.36+k*.49,.125,.88,.045,.06,0x2c393c);
+          b.box(-2.45,2.45,.14,1.42,.17,.4,stoneBand);
+          // louvre vent
+          b.box(1.9,8.75,.02,2.5,1.25,.2,0x354246);
+          for(let k=0;k<6;k++)b.box(1.9,8.3+k*.18,.12,2.32,.075,.1,0x76868a);
+          b.box(1.9,9.48,.1,2.72,.14,.3,stoneBand);
+          b.box(1.9,8.02,.1,2.72,.14,.3,stoneBand);
+        });
+      }else{
+        // Twin slot windows over the bay.
+        at(m,R-.14,0,()=>{
+          for(const s of both){
+            b.box(s*2.5,8.62,0,1.12,1.42,.22,0x2b3538);
+            b.panel(s*2.5,8.62,.07,.82,1.14,0x46555c,S.darkWindow);
+            b.box(s*2.5,9.42,.1,1.34,.15,.32,stoneBand);
+            b.box(s*2.5,7.84,.1,1.34,.15,.32,stoneBand);
+          }
+        });
+      }
+      // Steel safety railing along the outer rim.
+      b.beam(pt(a,R+.03,13.72),pt(q,R+.03,13.72),.05,.06,steel);
+      b.beam(pt(a,R+.03,13.38),pt(q,R+.03,13.38),.04,.05,steel);
+      b.box(pt(a,R+.03,13.48)[0],13.48,pt(a,R+.03,13.48)[2],.07,1.02,.07,steel);
+    }
+    // Piers at every segment boundary, with base and capital blocks.
+    for(let i=0;i<=24;i++){
+      const t=i*Math.PI/24;
+      at(t,R-.08,0,()=>{
+        b.box(0,6.14,-.02,.66,7.56,.8,0xb3a998,S.stone,2.4);
+        b.box(0,2.43,.1,.84,.34,.96,0xbdb3a1);
+        b.box(0,9.92,.1,.86,.3,.98,0xbdb3a1);
+      });
     }
   });
 }

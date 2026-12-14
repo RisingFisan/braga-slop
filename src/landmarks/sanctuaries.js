@@ -2,7 +2,7 @@ import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from '../scenery/props.js';
-import {clump,stem,leafyCrown} from '../scenery/foliage.js';
+import {clump,stem,leafyCrown,LEAF_PALETTE} from '../scenery/foliage.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
 
@@ -294,8 +294,8 @@ function escadaria(b,w){
     for(let s of both){
       for(let i=0;i<20;i++){
         let z=-(i+.55)*3.49,H=clamp(-z,0,35)*.6+clamp(-z-49,0,21)*.6;
-        clump(b,s*11.41,H+1.24,z,2.0,1.65,2.0,i%4===0?0x4d772c:0x389041,i*17+(s>0?1:3),6,4);
-        if(i%2===0)clump(b,s*11.314,H+2.65,z,1.45,1.45,1.45,0x6da541,i*23+(s>0?7:11),6,4);
+        clump(b,s*11.41,H+1.24,z,2.0,1.65,2.0,i%4===0?LEAF_PALETTE.sanctuary[0]:LEAF_PALETTE.sanctuary[1],i*17+(s>0?1:3),6,4);
+        if(i%2===0)clump(b,s*11.314,H+2.65,z,1.45,1.45,1.45,LEAF_PALETTE.sanctuary[2],i*23+(s>0?7:11),6,4);
         for(let k=0;k<8;k++){
           b.ell(s*(9.856+r()*.44),H+1.122+r()*.891,z+r()*1.739-.77,.175,.149,.136,choose(r,[0x8992eb,0xb0c3ff,0xd193d4,0xfffcfa]),5,3);
         }

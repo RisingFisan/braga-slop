@@ -1,9 +1,10 @@
 import earcut from 'earcut';
 import {S} from '../render/surfaces.js';
+import {UV_SCALE} from '../render/scale.js';
 import {tint} from '../render/geometry.js';
 import {clamp,mix} from '../core/math.js';
 import {both,iron} from './architecture.js';
-import {clump} from './foliage.js';
+import {clump,LEAF_PALETTE} from './foliage.js';
 
 export const glass=0x456880,metal=0xa7acaa,black=0x252c34,umber=0x965837,concrete=0xdfddd5;
 
@@ -35,9 +36,9 @@ export function sapling(b,w,x,z,seed){
   for(let j=0;j<4;j++){
     const a=seed+j*2.39,dx=.57*Math.cos(a),dz=.57*Math.sin(a);
     b.beam([x,y+h*.42,z],[x+dx,y+h*.86,z+dz],.041,.035,0x836849);
-    clump(b,x+dx,y+h*.92+j*.136,z+dz,.714,1.19,.686,0x86a04c,seed*17+j);
+    clump(b,x+dx,y+h*.92+j*.136,z+dz,.714,1.19,.686,LEAF_PALETTE.sapling[0],seed*17+j);
   }
-  clump(b,x,y+h*1.31,z,.73,1.25,.78,0x94a95a,seed);
+  clump(b,x,y+h*1.31,z,.73,1.25,.78,LEAF_PALETTE.sapling[1],seed);
   b.cutaway(start);
 }
 
@@ -95,7 +96,7 @@ export function building(b,w,id,y,height,color,options={}){
   const h=typeof id==='number'?w.byId.get(id):id;
   if(!h)return;
   const {roof=0x898983,trim=0xaca89e,tex=S.stucco,face,bottom=null,wall=true}=options;
-  horizontal(b,h.rings,y+height,roof,S.stone,6);
+  horizontal(b,h.rings,y+height,roof,S.stone,UV_SCALE.flatRoof);
   if(options.arcade&&h.parts){
     // Use the reduced ground-level polygon to leave the mapped corridors
     // and passages physically open under the floors above.
@@ -104,7 +105,7 @@ export function building(b,w,id,y,height,color,options={}){
     for(let section of h.parts)frontage(b,section,y,(d,i,x,z,a)=>{
       const u=Math.cos(a)*d*.5,v=Math.sin(a)*d*.5;
       const lo=Math.min(w.height(x-u,z-v),w.height(x+u,z+v),w.height(x,z))-y-1.6;
-      b.panel(0,(lo+bottom)*.5,0,d+.014,bottom-lo,options.baseColor||0x625e57,S.stone,d/4.5,(bottom-lo)/4.5);
+      b.panel(0,(lo+bottom)*.5,0,d+.014,bottom-lo,options.baseColor||0x625e57,S.stone,d/UV_SCALE.podium,(bottom-lo)/UV_SCALE.podium);
       if(d<1.46)return;
       const base=w.height(x,z)-y;
       const n=Math.max(1,Math.floor(d/2.36));
@@ -119,7 +120,7 @@ export function building(b,w,id,y,height,color,options={}){
   frontage(b,h.rings,y,(d,i,x,z,a,inner)=>{
     const u=Math.cos(a)*d*.5,v=Math.sin(a)*d*.5;
     const low=(h.parts?options.arcade:null)??bottom??Math.min(-.51,w.height(x-u,z-v)-y-1.6,w.height(x+u,z+v)-y-1.6,w.height(x,z)-y-1.8);
-    if(wall)b.panel(0,(height+low)*.5,0,d+.014,height-low,color,tex,d/4.5,(height-low)/4.5);
+    if(wall)b.panel(0,(height+low)*.5,0,d+.014,height-low,color,tex,d/UV_SCALE.podium,(height-low)/UV_SCALE.podium);
     if(trim)b.box(0,height-.044,.009,d+.047,.206,.246,trim);
     if(face)face(d,i,x,z,a,inner,low);
   });

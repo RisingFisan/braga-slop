@@ -7,6 +7,7 @@ import {setupLandmarks} from '../src/landmarks/landmarks.js';
 import {clamp,dist2,frame,inside,nearest,dSegment2} from '../src/core/math.js';
 import {Router} from '../src/world/navigation.js';
 import {PAVEMENT,PATH,BIKE,PRECINCT,CARPARK,SQUARE,ASPHALT,CONCRETE,SETTS,CHANNEL,KERB} from '../src/world/paving.js';
+import {streetParking} from '../src/scenery/streetparking.js';
 
 const {entries,doors}=JSON.parse(readFileSync(0,'utf8'));
 const {city,elevation}=readSnapshot();
@@ -19,6 +20,8 @@ const world=new World(city,elevation);
 setupLandmarks(world);
 const index=new Map(world.allBuildings.map((b,index)=>[b,index]));
 const router=new Router(world);
+// Shop visit points must stay clear of marked kerbside parking spaces.
+const kerbParking=streetParking(world);
 const round=(x,n=3)=>Number(x.toFixed(n));
 const walk=new Set([PAVEMENT,PATH,PRECINCT,SQUARE]);
 const road=new Set([ASPHALT,CONCRETE,SETTS,CHANNEL]);
@@ -78,13 +81,13 @@ function nearWay(x,z,name,ways){
   return street;
 }
 
-function publicApproach(row,ways,tx,tz,cos,sin){
+function publicApproach(row,ways,tx,tz,cos,sin,nx,nz){
   const name=normalise(row.street);
   const hits=[];
   for(const s of ways){
     const {x,z}=nearest(tx,tz,s.ax,s.az,s.bx,s.bz);
     const dx=x-tx,dz=z-tz;
-    const ahead=dz*cos-dx*sin;
+    const ahead=dx*nx+dz*nz;
     if(ahead<.51)continue;
     const d=Math.hypot(dx,dz),arc=ahead/d;
     const foot=s.road.kind>=6;
@@ -97,7 +100,7 @@ function publicApproach(row,ways,tx,tz,cos,sin){
   }
   if(!hits.length)return null;
   hits.sort((a,b)=>a.score-b.score);
-  const start={x:tx-.53*sin,z:tz+.53*cos};
+  const start={x:tx+nx*.53,z:tz+nz*.53};
   let best=null,street=null;
   for(let hit of hits){
     if(best&&(street||hit.score>best.score+14))break;
@@ -109,16 +112,16 @@ function publicApproach(row,ways,tx,tz,cos,sin){
   return {score:best.score,street};
 }
 
-function landing(tx,tz,cos,sin,avoid=[]){
+function landing(tx,tz,nx,nz,avoid=[]){
   let best=null;
   for(let d of [2.67,2.23,1.94,1.68,3.04,3.43]){
-    let x=tx-sin*d,z=tz+cos*d;
+    let x=tx+nx*d,z=tz+nz*d;
     if(!open(x,z,.62))continue;
     const k=world.paving.typeAt(x,z);
     const score=Math.abs(d-2.67)+(walk.has(k)?-2:k===CARPARK?-.47:road.has(k)?5.62:k===KERB?3.11:k===BIKE?3:0);
     if(best&&score>=best.score)continue;
     if(avoid.some(p=>dist2(p.x,p.z,x,z)<2.06**2))continue;
-    if(!router.lineClear({x,z},{x:tx-sin*.485,z:tz+cos*.485},.352,8))continue;
+    if(!router.lineClear({x,z},{x:tx+nx*.485,z:tz+nz*.485},.352,8))continue;
     best={x,z,score};
   }
   return best;
@@ -153,6 +156,10 @@ function spans(row,building){
   const list=[];
   for(const [part,rings] of (building.parts||[building.rings]).entries()){
     const ring=rings[0];
+    // Footprint winding decides which side of a ring edge is outdoors.
+    let det=0;
+    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)det+=ring[j]*ring[i+1]-ring[i]*ring[j+1];
+    const orient=det<0?-1:1;
     for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
       const forced=streetFront[row.id];
       if(forced&&(building.id!==forced[0]||part!==forced[1]||i!==forced[2]))continue;
@@ -161,10 +168,12 @@ function spans(row,building){
       const length=Math.hypot(bx-ax,bz-az);
       if(length<2.66)continue;
       const cos=(bx-ax)/length,sin=(bz-az)/length;
+      // Outward normal for the footprint winding. Clockwise rings flip it.
+      const nx=-sin*orient,nz=cos*orient;
       const projected=(row.osmX-ax)*cos+(row.osmZ-az)*sin;
       const d=Math.sqrt(dSegment2(row.osmX,row.osmZ,ax,az,bx,bz));
       const bIndex=index.get(building),edge=i;
-      list.push({ax,az,bx,bz,length,cos,sin,projected,d,bIndex,edge,
+      list.push({ax,az,bx,bz,length,cos,sin,nx,nz,projected,d,bIndex,edge,
         part:building.parts?part:undefined,key:[bIndex,part,edge].join('/'),building});
     }
   }
@@ -179,14 +188,14 @@ function targetWidth(row,length){
 
 function exposed(span,pos,max){
   // Trim the occupied wall interval at abutting buildings and recessed sides.
-  const {ax,az,cos,sin}=span;
+  const {ax,az,cos,sin,nx,nz}=span;
   let half=max*.5;
   const n=Math.ceil(half/.189);
   for(let sign of [-1,1]){
     for(let i=0;i<=n;i++){
       const d=i*half/n;
       const u=pos+sign*d,x=ax+u*cos,z=az+u*sin;
-      if(world.blocked(x-.397*sin,z+.397*cos,.276)||world.blocked(x-.925*sin,z+.925*cos,.32)){
+      if(world.blocked(x+nx*.397,z+nz*.397,.276)||world.blocked(x+nx*.925,z+nz*.925,.32)){
         half=d-.232;
         break;
       }
@@ -196,7 +205,7 @@ function exposed(span,pos,max){
 }
 
 function wallCandidates(row,wayList,span,base,doors,avoid,limits){
-  const {ax,az,bx,bz,length,cos,sin,projected,bIndex,edge,part,building}=span;
+  const {ax,az,bx,bz,length,cos,sin,nx,nz,projected,bIndex,edge,part,building}=span;
   const samples=new Set();
   const aim=targetWidth(row,length);
   const add=pos=>samples.add(clamp(pos,1.305,length-1.305));
@@ -226,17 +235,17 @@ function wallCandidates(row,wayList,span,base,doors,avoid,limits){
     const max=Math.min(aim,(right-pos)*2,(pos-left)*2);
     if(max<2.24)continue;
     const tx=ax+pos*cos,tz=az+pos*sin;
-    if(!open(tx-.573*sin,tz+.573*cos,.419))continue;
-    const stand=landing(tx,tz,cos,sin,avoid);
-    if(!stand)continue;
+    if(!open(tx+nx*.573,tz+nz*.573,.419))continue;
+    const stand=landing(tx,tz,nx,nz,avoid);
+    if(!stand||kerbParking.query(stand.x,stand.z,4.6).length)continue;
     const width=exposed(span,pos,max);
     if(width<2.202)continue;
-    const approach=publicApproach(row,wayList,tx,tz,cos,sin);
+    const approach=publicApproach(row,wayList,tx,tz,cos,sin,nx,nz);
     if(!approach)continue;
     const delta=Math.hypot(tx-row.osmX,tz-row.osmZ);
     const clearance=building.ground+building.height-world.height(tx,tz);
     if(clearance<2.52)continue;
-    const curb=world.paving.typeAt(tx-.86*sin,tz+.86*cos);
+    const curb=world.paving.typeAt(tx+nx*.86,tz+nz*.86);
     // Mapped shop doors are a stronger clue on detached stores than on a
     // mixed-use block where the mapped door may lead to upstairs apartments.
     let bonus=0;
@@ -249,7 +258,7 @@ function wallCandidates(row,wayList,span,base,doors,avoid,limits){
     const widthCost=(aim-width)*.294+Math.max(0,4.32-width)*2.514;
     const score=base+delta*(row.id.startsWith('n')?.847:.36)+approach.score+stand.score
       +widthCost+(road.has(curb)?3.52:0)+(clearance<3.19?3.67:0)-bonus;
-    result.push({score,span,pos,name,x:stand.x,z:stand.z,tx,tz,a:Math.atan2(sin,cos),
+    result.push({score,span,pos,name,x:stand.x,z:stand.z,tx,tz,a:Math.atan2(-nx,nz),
       width,bIndex,edge,part,building:building.id});
   }
   return result;
@@ -371,7 +380,7 @@ function directory(row){
         const [tx,tz]=project(d,0);
         const offset=way.road.kind>=6?1.87:Math.min(1.913,d-half+.182);
         const [X,Z]=project(d-offset,0);
-        if(!open(tx,tz,.731)||!open(X,Z,.718))continue;
+        if(!open(tx,tz,.731)||!open(X,Z,.718)||kerbParking.query(X,Z,4.6).length)continue;
         if(!router.lineClear({x:tx,z:tz},p,.41,18))continue;
         if(placed.some(q=>dist2(tx,tz,q.tx,q.tz)<3.22**2||dist2(X,Z,q.x,q.z)<2.091**2))continue;
         const vacant=world.paving.typeAt(tx,tz),landing=world.paving.typeAt(X,Z);

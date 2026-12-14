@@ -2,6 +2,8 @@ import {localStyle} from './avenues.js';
 import {frontOnRoad,storeSign,apartmentFace} from './frontages.js';
 import earcut from 'earcut';
 import {S} from '../render/surfaces.js';
+import {UV_SCALE} from '../render/scale.js';
+import {FEATURE_LOD} from './lod.js';
 import {tint} from '../render/geometry.js';
 import {clamp,rng,choose,inside,mix,hash,TAU} from '../core/math.js';
 
@@ -57,7 +59,8 @@ function capRoof(b,h,col,tex,y) {
   for(let i=0;i<f.length;i+=3){
     const j=f[i]*2,k=f[i+1]*2,l=f[i+2]*2;
     const a=pts[j],c=pts[k],e=pts[l],d=pts[j+1],g=pts[k+1],m=pts[l+1];
-    b.tri([a,y,d],[e,y,m],[c,y,g],col,tex,[a/3,d/3,e/3,m/3,c/3,g/3]);
+    const u0=UV_SCALE.flatRoof;
+    b.tri([a,y,d],[e,y,m],[c,y,g],col,tex,[a/u0,d/u0,e/u0,m/u0,c/u0,g/u0]);
   }
 }
 function tiledRoof(b,h,col,y,lod,r){
@@ -87,25 +90,29 @@ function tiledRoof(b,h,col,y,lod,r){
     let f=u<h0?a:m,s=uu<h0?a:m;
     const d=Math.hypot(P[0]-Q[0],P[2]-Q[2]),offset=f===a?r0:r1;
     let sh=(offset-u)*(uu>u?1:-1);
-    let uv=[0,0,d/2.5,0,(sh+Math.abs(r1-r0))/2.5,depth/4.5,sh/2.5,depth/4.5];
-    if(f===s)b.tri(P,Q,s,col,S.roof,[0,0,d/2.5,0,d/5,depth/4.5]);
+    const ru=UV_SCALE.roof.u,rv=UV_SCALE.roof.v;
+    let uv=[0,0,d/ru,0,(sh+Math.abs(r1-r0))/ru,depth/rv,sh/ru,depth/rv];
+    if(f===s)b.tri(P,Q,s,col,S.roof,[0,0,d/ru,0,d/(ru*2),depth/rv]);
     else b.face(P,Q,s,f,col,S.roof,uv);
   }
-  if(lod===0){
+  if(lod<=FEATURE_LOD.roofProps){
+    // Roof clutter uses its own RNG stream so window and balcony draws stay
+    // identical between LOD levels.
+    const rd=rng(hash(h.seed,7731)+Math.round(len*7));
     b.beam(a,m,.18,.18,tint(col,.9));
-    if(r()>.36){
+    if(rd()>.36){
       b.box(a[0],a[1]-.12,a[2],.69,1.71,.76,0xe3c7a6,S.stucco);
       b.box(a[0],a[1]+.76,a[2],.87,.15,.92,0xb25b38);
     }
-    if(h.size>12&&r()>.55){
+    if(h.size>12&&rd()>.55){
       // A second stack keeps long roofs from reading as one extruded ridge.
       const q=[mix(a[0],m[0],.63),mix(a[1],m[1],.63),mix(a[2],m[2],.63)];
       b.box(q[0],q[1]-.09,q[2],.54,1.28,.61,tint(0xd8bfa1,.96),S.stucco);
       b.box(q[0],q[1]+.57,q[2],.7,.13,.72,0xa95438);
     }
-    if(r()>.58){
+    if(rd()>.58){
       // Thin television aerial on the ridge; visible mainly in silhouette.
-      const q=r()>.5?a:m;
+      const q=rd()>.5?a:m;
       const y=q[1]+.86;
       b.cyl(q[0],y-.43,q[2],.017,.023,1.71,0x4b4f4c,5);
       for(let i=0;i<4;i++)b.box(q[0],y+.08+i*.19,q[2],.52-i*.07,.021,.018,0x4b4f4c);
@@ -163,7 +170,7 @@ function window(b,style,x,y,w,h,f,lod,r){
     b.box(x,y-h/2-.135,.10,w+.42,.13,.30,tint(trim,1.05));
     if(shutter)shutters(b,x,y,w,h,green);
     if(addBalcony){
-      const flowers=r()>.52;
+      const flowers=(hash(Math.round(x*73+w*11),f*17+5)&255)>128;
       if(style.low){
         const W=w+.62,k=y-h/2-.2;
         b.box(x,k-.05,.22,W,.17,.552,0xc3b9a7);
@@ -180,6 +187,14 @@ function window(b,style,x,y,w,h,f,lod,r){
   }else{
     if(lod===1)b.panel(x,y,.028,w+.33,h+.32,trim);
     b.panel(x,y,.056,w,h,0xffffff,pane);
+    if(addBalcony&&!style.low&&lod<=FEATURE_LOD.balcony){
+      // Simplified balcony slab and rail panel, matching the block frontages
+      // that keep their balconies through the mid LOD.
+      const k=y-h*.5-.2,reach=style.low?.5:.55,W=w+.62;
+      b.box(x,k-.05,reach*.49,W,.17,reach+.1,0xc3b9a7);
+      b.panel(x,k+.47,reach*.9,W,.84,0x59676b,S.glass);
+      b.panel(x,k+.9,reach*.9+.02,W,.06,0x2c363c);
+    }
   }
 }
 function shop(b,style,width,bottom,top,r){
@@ -188,7 +203,12 @@ function shop(b,style,width,bottom,top,r){
   const size=(width-.8)/n;
   const H=Math.max(1.75,top-bottom-.69);
   const id=style.shop;
-  const display=id===0||id===4?S.bakery:id===10||id===9?S.gallery:[1,5,8,11,13,14].includes(id)?S.cafe:S.shop;
+  // Display contents follow the mapped business kind when one is recorded on
+  // this building; unmapped bays use a neutral, text-free shop window.
+  const kind=style.mappedKind;
+  const display=kind==='bakery'||kind==='pastry'?S.bakery:
+    kind==='cafe'||kind==='restaurant'||kind==='fast_food'||kind==='ice_cream'?S.cafe:
+    kind==='books'||kind==='gallery'||kind==='pharmacy'||kind==='bank'?S.gallery:S.shop;
   const door=Math.floor((n-1)*.5);
   for(let i=0;i<n;i++){
     let x=(i-(n-1)*.5)*size;
@@ -196,7 +216,7 @@ function shop(b,style,width,bottom,top,r){
     const pane=entry?S.shopDoor:display;
     const bottomRail=entry?0:.235,wide=size-.2;
     b.panel(x,bottom+H*.5,.075,size-.06,H+.18,col);
-    b.panel(x,bottom+(H+bottomRail)*.5,.094,wide,H-bottomRail-.035,i%2?0xfffefa:0xfff5ec,pane,i%2?-1:1);
+    b.panel(x,bottom+(H+bottomRail)*.5,.094,wide,H-bottomRail-.035,i%2?0xfffefa:0xfff5ec,pane,1);
     b.box(x-size*.5,bottom+H*.5,.109,.13,H+.18,.2,style.trim);
     b.box(x,bottom+H*.5,.134,.07,H,.092,col);
     b.box(x,bottom+H*.794,.121,wide,.064,.08,col);
@@ -214,14 +234,14 @@ function shop(b,style,width,bottom,top,r){
     }
   }
   b.box(0,top-.333,.148,width-.36,.57,.23,col);
-  if(style.shop===6&&!style.hasSign){
+  if(style.mappedKind==='pharmacy'&&!style.hasSign){
     b.box(-width*.34,top-.3,.293,.48,.16,.09,0x51c584);
     b.box(-width*.34,top-.3,.3,.16,.48,.09,0x51c584);
   }
   const W=Math.min(width-.71,1.8+style.shop%5*.35);
   if(!style.hasSign&&!(style.corner&&width<7.5)){
     if(style.generic)storeSign(b,id,top-.329,width,col);
-    else sign(b,0,top-.333,.267,W,.372,id);
+    else sign(b,0,top-.333,.267,W,W/(.60*17.49),id);
     style.hasSign=true;
   }else if(width>4){
     b.panel(0,top-.339,.267,width-.74,.021,0xd4bf90);
@@ -237,16 +257,120 @@ function shop(b,style,width,bottom,top,r){
 }
 
 
-function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
+// Height of an abutting solid at a probe point, used to tell fully hidden
+// party walls from walls that rise above, or stand beside, their neighbours.
+function solidHeight(w,x,z){
+  let best=0;
+  for(const c of w.colliders.query(x,z,.12)){
+    if(c.height>best&&inside(x,z,c.rings))best=c.height;
+  }
+  return best;
+}
+function faceCoverage(w,x,z,floor,top,a,L){
+  const nx=-Math.sin(a),nz=Math.cos(a),tx=Math.cos(a),tz=Math.sin(a);
+  const N=clamp(Math.round(L/2.2),3,18),open=[],coverTop=[];
+  let free=0,full=0;
+  for(let s=0;s<N;s++){
+    const u=L*((s+.5)/N-.5),px=x+tx*u,pz=z+tz*u;
+    let bh=0;
+    for(const d of [.34,.68]){
+      const qx=px+nx*d,qz=pz+nz*d;
+      bh=Math.max(bh,solidHeight(w,qx,qz));
+    }
+    const rel=bh-floor;
+    if(bh<=0){free++;open.push(true);coverTop.push(0);}
+    else{
+      open.push(false);coverTop.push(rel);
+      if(rel>=top-floor-.4)full++;
+    }
+  }
+  return {N,open,coverTop,free,hidden:full===N};
+}
+function coverageAt(cov,u,L){
+  const t=clamp((u/L+.5)*cov.N-.5,0,cov.N-1),i=Math.floor(t),k=Math.min(cov.N-1,i+1),f=t-i;
+  const a=cov.open[i]?0:cov.coverTop[i],b=cov.open[k]?0:cov.coverTop[k];
+  return {open:cov.open[i]&&cov.open[k],top:a+(b-a)*f};
+}
+// Reduced-detail treatment for an exposed party/occluded wall: plinth, string
+// courses, simple windows and a few service doors or vents where the wall is
+// actually open to view.
+function partyWall(b,h,style,L,floor,ground,height,lo,cover,site,r,pcol,lod){
+  const trim=style.trim,top=height,base=clamp(ground+.73,.52,1.66);
+  b.box(0,top-.15,.06,L+.1,.21,.21,tint(trim,.94));
+  b.box(0,top+.01,.11,L+.24,.12,.32,h.roof?tint(style.roof,.9):tint(trim,.88));
+  const pbot=Math.min(-1.15,lo);
+  b.panel(0,(pbot+base)*.5,.012,L,base-pbot,tint(pcol,1.06),S.ashlar,L/UV_SCALE.ashlar.u,(base-pbot)/UV_SCALE.ashlar.v);
+  b.box(0,base,.038,L,.12,.16,tint(trim,.91));
+  const bays=clamp(Math.round(L/3.4),1,12),dx=L/bays;
+  const rows=Math.max(1,h.floors||1),pitch=h.height/rows;
+  const W=Math.min(dx*.44,1.05),H=Math.min(pitch*.46,1.42);
+  for(let j=0;j<bays;j++){
+    const u=-L*.5+(j+.5)*dx,cov=coverageAt(cover,u,L),rel=cov.top;
+    if(rel>=top-.25)continue;
+    const key=Math.floor(r()*113)+j*17;
+    // Ground floor: service door, small barred window or vent.
+    if(rel<1.05&&L>=1.9){
+      const gd=site?clamp(site.at(u),ground-1.6,ground+.9):ground;
+      const kind=key%7;
+      if(kind<2&&L>=3.1){
+        const dw=Math.min(1.02,dx*.58),dh=2.06;
+        if(!lod){
+          b.panel(u,gd+dh*.5,.042,dw+.3,dh+.28,trim,S.stone);
+          b.box(u,gd+dh+.16,.12,dw+.44,.16,.28,tint(trim,.94));
+        }
+        b.panel(u,gd+dh*.5-.03,.068,dw,dh,0x3f4e53);
+        b.panel(u,gd+dh*.5+.32,.086,dw-.26,.78,0x596b70,S.darkWindow);
+        b.box(u+ .21,gd+1.0,.11,.05,.19,.07,0xb5a578);
+        b.box(u,gd+.03,.16,dw+.32,.11,.46,0x9f988a,S.granite);
+      }else if(kind<5){
+        b.panel(u,gd+1.13,.02,W+.3,H+.55,trim,S.stone);
+        b.panel(u,gd+1.13,.036,W+.14,H+.36,tint(trim,.7));
+        b.panel(u,gd+1.13,.052,W,H,0xffffff,kind%2?S.darkWindow:S.sash);
+        if(!lod)b.box(u,gd+1.13-H*.5-.13,.09,W+.34,.11,.2,tint(trim,1.04));
+      }else{
+        b.box(u,Math.max(gd+2.0,1.5),.03,W*1.15,.52,.1,0x8b9291);
+        for(let k=-1;k<=1;k++)b.panel(u,Math.max(gd+2.0,1.5)+k*.15,.042,W,0.045,0x5e6868);
+      }
+    }
+    for(let f=(rel>1.05?0:1);f<rows;f++){
+      const y=ground+pitch*(f+.52);
+      if(y-H*.5<rel+.12)continue;
+      if(y+H*.5>top-.05)continue;
+      const pane=[S.window,S.darkWindow,S.sash][(key+f)%3];
+      b.panel(u,y,.026,W+.3,H+.34,trim,S.stone);
+      b.panel(u,y,.036,W+.1,H+.1,0x2b2a28);
+      b.panel(u,y,.047,W,H,0xffffff,pane);
+      b.box(u,y+H*.5+.09,.085,W+.36,.12,.2,tint(trim,1.04));
+      b.box(u,y-H*.5-.09,.08,W+.34,.11,.24,tint(trim,.97));
+      if(style.shutter&&(key+f)%4===1)shutters(b,u,y,W,H,style.green);
+    }
+  }
+  // Rainwater pipe or vent stack breaks the long blank stretches.
+  if(L>6)b.cyl(L*.5-.34,(lo+top)*.5-.3,.13,.045,.045,top-lo+.2,0x666a66,6);
+}
+function wall(b,w,h,lod,style,L,floor,ground,outer,i,site,cover) {
   const {color,tex,trim,modern,roof}=style;
-  let height=h.height+ground,lo=h.parts?ground+4.269:Math.min(-2.8,h.ground-floor-2.5);
-  const c=tint(color,.73);
-  const stone=tex===S.granite||tex===S.ashlar;
+  const hidden=!!cover&&cover.hidden;
+  const party=!!cover&&!hidden&&cover.free<cover.N;
+  const useTex=party&&(tex===S.blue||tex===S.rust||tex===S.roof)?S.stucco:tex;
+  const useCol=party?((tex===S.blue||tex===S.rust)&&!style.partyColor?0xefe4d2:style.partyColor??color):color;
+  const gLo=site?Math.min(site.gLo,ground):ground;
+  let height=h.height+ground,lo=h.parts?ground+4.269:Math.min(-2.8,h.ground-floor-2.5,gLo-1.5);
+  const c=tint(useCol,.73);
+  const stone=useTex===S.granite||useTex===S.ashlar;
   let H=height-lo;
-  const unit=tex===S.blue||tex===S.rust?1.69:stone?2.16:4;
-  b.panel(0,(lo+height)*.5,0,L+0.016,H,[c,c,color,color],tex,L/unit,H/unit);
+  const uS=useTex===S.blue||useTex===S.rust?UV_SCALE.tile:stone?UV_SCALE.ashlar.u:UV_SCALE.stucco;
+  const vS=useTex===S.blue||useTex===S.rust?UV_SCALE.tile:stone?UV_SCALE.ashlar.v:UV_SCALE.stucco;
+  b.panel(0,(lo+height)*.5,0,L+0.016,H,[c,c,useCol,useCol],useTex,L/uS,H/vS);
   if(lod>=3||L<1.46||h.type===7||!outer)return;
   const r=rng(h.seed+i*91);
+  const rd=rng(hash(h.seed+i*91,9137));
+  const rs=rng(hash(h.seed+i*91,3331));
+  if(hidden)return;
+  if(party){
+    partyWall(b,h,style,L,floor,ground,height,lo,cover,site,r,useCol,lod);
+    return;
+  }
   let rows=h.floors;
   if(h.type===5)rows=2;
   const pitch=h.height/rows;
@@ -259,7 +383,7 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
   const exposed=style.generic&&lod<2&&L>=3.25&&(shopFront||style.gallery!==undefined||style.address)&&frontOnRoad(b,w,style,L,h);
   if(style.generic&&!exposed)shopFront=false;
   if(style.gallery!==undefined&&L>3.055){
-    if(shopFront&&lod===0)shop(b,style,L,Math.min(.03,ground),Math.max(3,ground+pitch-.06),r);
+    if(shopFront&&lod===0)shop(b,style,L,Math.min(.03,ground),Math.max(3,ground+pitch-.06),rs);
     apartmentFace(b,w,h,style,L,lod,ground,outer,i,named||shopFront&&!lod,exposed);
     return;
   }
@@ -267,8 +391,29 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
     b.box(0,height-.15,.095,L+.22,.22,.33,trim,S.stone);
     b.box(0,height+.014,.16,L+.35,.133,.46,h.roof?tint(roof,.9):tint(trim,.89));
     const base=clamp(ground+.73,.52,1.66);
-    b.panel(0,base*.5-.7,.012,L,base+1.4,trim,S.ashlar,L/2,.84);
-    b.box(0,base,.04,L,.12,.17,tint(trim,.91));
+    const pbot=Math.min(-1.4,lo);
+    b.panel(0,(pbot+base)*.5,.012,L,base-pbot,trim,S.ashlar,L/UV_SCALE.ashlar.u,(base-pbot)/UV_SCALE.ashlar.v);
+    // String course at the plinth head, interrupted at ground-floor doors and windows.
+    if(shopFront&&lod===0){
+      // The shopfront carries its own surround and sills.
+    }else if(named){
+      b.box(0,base,.04,L,.12,.17,tint(trim,.91));
+    }else{
+      const gaps=[],doorW=Math.min(1.62,dx*.68);
+      if(L>=2.1){const x=dx*(1-n)/2;gaps.push([x-doorW*.5-.33,x+doorW*.5+.33]);}
+      else if(L>1.86){const x=dx*(1-n)/2;gaps.push([x-W*.5-.23,x+W*.5+.23]);}
+      if(L>1.86)for(let j=L>=2.1?1:0;j<n;j++){
+        if(ground+Y<height){const x=dx*(j-(n-1)/2);gaps.push([x-W*.5-.23,x+W*.5+.23]);}
+      }
+      gaps.sort((a,b)=>a[0]-b[0]);
+      let cursor=-L*.5;
+      for(const [a,d] of gaps){
+        const lo=Math.max(-L*.5,a),hi=Math.min(L*.5,d);
+        if(lo>cursor+.02)b.box((cursor+lo)*.5,base,.04,lo-cursor,.12,.17,tint(trim,.91));
+        cursor=Math.max(cursor,hi);
+      }
+      if(cursor<L*.5-.02)b.box((cursor+L*.5)*.5,base,.04,L*.5-cursor,.12,.17,tint(trim,.91));
+    }
     for(let s of [-1,1]){
       b.box(s*(L/2-.133),height/2-.2,.044,.27,height+.34,.135,tint(trim,1.03),S.stone);
       if(!modern&&L>4)b.cyl(s*(L/2-.29),height/2,.151,.038,.038,height+.46,0x64584d,6);
@@ -276,14 +421,14 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
     if(!modern)for(let f=1;f<rows;f++){
       b.box(0,ground+f*pitch-.07,.035,L,.105,.17,tint(trim,1.04));
     }
-    if(!modern&&L>3.4&&r()>.34){
+    if(!modern&&L>3.4&&rd()>.34){
       // Dark rainwater goods break up the rendered wall and read correctly
       // from the pavement, especially on the long historic terraces.
       b.box(0,height-.055,.12,L+.1,.085,.17,0x626460);
-      for(const s of [-1,1])if(r()>.43)b.cyl(s*(L*.5-.09),(lo+height)*.5,.145,.036,.036,height-lo,0x666a66,6);
+      for(const s of [-1,1])if(rd()>.43)b.cyl(s*(L*.5-.09),(lo+height)*.5,.145,.036,.036,height-lo,0x666a66,6);
     }
-    if(shopFront)shop(b,style,L,Math.min(.03,ground),Math.max(3,ground+pitch-.06),r);
-    if((h.id===446995764||r()>.927)&&L>4&&L<15&&rows>1){
+    if(shopFront)shop(b,style,L,Math.min(.03,ground),Math.max(3,ground+pitch-.06),rs);
+    if((h.id===446995764||rd()>.927)&&L>4&&L<15&&rows>1){
       // Mount on the wall beside the last window, clear of balcony planters.
       flag(b,n>1?L/2-dx:(L+W)/4,pitch+ground+.77,0);
     }
@@ -304,22 +449,28 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i) {
       if(f===0&&j===0&&L>=2.1){
         let doorW=Math.min(1.62,dx*.68);
         let doorH=clamp(pitch*.73+ground,1.95,3.8);
+        // Door datum follows the local kerb height along sloped frontages.
+        const gd=site?clamp(site.at(x),ground-1.8,ground+pitch*.32):0;
         if(!lod){
-          b.panel(x,doorH/2-.25,.044,doorW+.4,doorH+.93,trim,S.stone);
-          b.box(x,doorH+.18,.155,doorW+.56,.18,.35,tint(trim,.95));
+          b.panel(x,gd+doorH/2-.25,.044,doorW+.4,doorH+.93,trim,S.stone);
+          b.box(x,gd+doorH+.18,.155,doorW+.56,.18,.35,tint(trim,.95));
         }
-        b.panel(x,doorH*.5-.18,.071,doorW,doorH+.36,0xffffff,S.door);
-      }else if(L>1.86&&base+Y<height){
+        b.panel(x,gd+doorH*.5-.18,.071,doorW,doorH+.36,0xffffff,S.door);
+        b.box(x,gd+.02,.16,doorW+.3,.1,.42,0xa39b8c,S.granite);
+      }else if(L>1.86){
         const tall=(style.balconies&&f>0)?1.21:1;
-        window(b,style,x,base+pitch*(tall>1?.463:.53),W,Y*tall,f,lod,r);
+        const gd=f===0&&site?clamp(site.at(x),ground-1.6,ground+pitch*.32):0;
+        const wy=base+gd+pitch*(tall>1?.463:.53);
+        if(wy+Y*tall*.5<height)window(b,style,x,wy,W,Y*tall,f,lod,r);
       }
     }
   }
 }
 
-export function house(b,w,h,lod,low=false,compact=false) {
-  if(h.special)return;
-  const r=rng(h.seed);
+// Deterministic house/frontage palette shared by the street LODs, the aerial
+// roofscape and the distant skyline so the same building keeps its colour,
+// trim and roof type at every distance.
+function makeStyle(w,h,r,applyLocal,low=false,compact=false){
   const modern=(!h.centre&&(h.floors>3||h.type===3||h.size>23));
   const historic=h.type===5||h.type===7;
   const preset=select[h.id];
@@ -335,9 +486,42 @@ export function house(b,w,h,lod,low=false,compact=false) {
   if(h.type===3){style.shop=-1;style.balconies=false}
   if(h.id===1257535612){style.tex=S.blue;style.color=0xfffdf3;style.trim=0xf5ebd7}
   if(h.type===4){style.tex=S.stucco;style.shop=-1}
-  if(!compact||lod<2)localStyle(w,h,style,preset,historic);
+  if(applyLocal)localStyle(w,h,style,preset,historic);
   if(h.style)Object.assign(style,h.style);
   style.low=compact||low&&!preset;
+  style.preset=!!preset;
+  return style;
+}
+export function appearance(w,h){
+  if(h.exteriorModel&&h.block){
+    const o=h.block;
+    return {color:o.wall??0xe6e1d5,trim:o.trim??0xdfddd5,tex:o.tex??S.stucco,
+      roofCol:o.roof||0xaaa79f,pitched:!!o.pitch,kind:'block'};
+  }
+  if(h.store){
+    const style=h.store.style||{},warm=style.name==='BURGER KING'||style.name==="McDonald’s";
+    const lidl=/LIDL|ALDI/.test(style.name||'');
+    return {color:warm?0x544e42:lidl?0xdddddc:0xe9e5d7,trim:style.base||0x252c34,
+      tex:warm?S.brick:S.stone,roofCol:0xaaa79f,pitched:false,kind:'store'};
+  }
+  const style=makeStyle(w,h,rng(h.seed),true);
+  return {color:style.color,trim:style.trim,tex:style.tex,roofCol:style.roof,
+    pitched:!!h.roof,kind:h.exteriorModel?'model':'house'};
+}
+export function house(b,w,h,lod,low=false,compact=false) {
+  if(h.special)return;
+  const r=rng(h.seed);
+  const style=makeStyle(w,h,r,!compact||lod<2,low,compact);
+  // Mapped businesses attached to this building provide the only shop
+  // lettering; generic houses get a neutral text-free frontage.
+  if(w.stores){
+    for(const p of w.stores.query(h.x,h.z,h.size*.62+4)){
+      if(p.h!==h)continue;
+      style.mappedKind=p.s.kind;
+      style.mappedName=p.style?.name||p.s.name;
+      break;
+    }
+  }
   const top=h.ground+h.height;
   if(h.parts&&lod<3){
     capRoof(b,h,tint(style.trim,.66),S.granite,h.ground+4.27);
@@ -365,14 +549,14 @@ export function house(b,w,h,lod,low=false,compact=false) {
         b.face([ax,h.ground-3,az],[bx,h.ground-3,bz],[bx,top,bz],[ax,top,az],tint(style.color,.87));
         continue;
       }
-      const floor=w.height(x,z);
-      let visible=true;
-      if(lod<2&&L>1.4){
-        let px=-(bz-az)/L,pz=(bx-ax)/L;
-        visible=!w.blocked(x+px*.65,z+pz*.65,.05);
-      }
       const a=Math.atan2(bz-az,bx-ax);
-      b.in(x,floor,z,a,()=>wall(b,w,h,lod,style,L,floor,h.ground-floor,visible,i));
+      const ca=Math.cos(a),sa=Math.sin(a);
+      const hA=w.height(ax,az),hB=w.height(bx,bz),hM=w.height(x,z);
+      const hQ1=w.height(x-L*.25*ca,z-L*.25*sa),hQ2=w.height(x+L*.25*ca,z+L*.25*sa);
+      const floor=hM,gLo=Math.min(hA,hB,hM,hQ1,hQ2)-floor;
+      const site={gLo,at:u=>w.height(x+u*ca,z+u*sa)-floor};
+      const cover=lod<2&&L>1.4?faceCoverage(w,x,z,floor,top,a,L):null;
+      b.in(x,floor,z,a,()=>wall(b,w,h,lod,style,L,floor,h.ground-floor,true,i,site,cover));
     }
   }
 }

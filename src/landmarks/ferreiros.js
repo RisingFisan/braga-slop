@@ -121,9 +121,9 @@ function stationName(b,x,y,z,n,wide=false){
   const L=wide?4.62:2.477,H=wide?.707:.493;
   b.box(x,y,z,L,H,.094,blue);
   b.box(x-L*.5+.064,y,z+.055,.087,H*.84,.034,gold);
-  words(b,x-.122,y+.006,z+.05,L*.717,H*.456,'Ferreiros',white,1,1);
+  words(b,x-.122,y+.006,z+.067,L*.717,H*.456,'Ferreiros',white,1,1);
   b.box(x+L*.424,y,z+.056,H*.617,H*.793,.016,white);
-  words(b,x+L*.424,y,z+.067,H*.477,H*.544,String(n),blue,1,1);
+  words(b,x+L*.424,y,z+.084,H*.477,H*.544,String(n),blue,1,1);
 }
 function refuge(b,w,x,z,angle,n){
   const start=b.tex.length;
@@ -196,7 +196,7 @@ function ferreiros(b,w){
     if(!p)continue;
     b.in(p.x,p.h,p.z,p.angle+Math.PI,()=>{
       b.box(0,2.422,0,1.856,.447,.113,blue);
-      words(b,0,2.422,.062,1.574,.227,text,white,1);
+      words(b,0,2.422,.077,1.574,.227,text,white,1);
     });
   }
 }

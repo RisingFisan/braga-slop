@@ -248,7 +248,6 @@ function shopfront(b,{name,kind,color,ink,u,v,w,d,a}){
     for(let x=1.5;x<w;x+=3.14)for(let y=1.2;y<d;y+=3.65)
       strip(b,x-w/2,-y,large?1.19:.236,.196,light,4.306,S.lamp);
     b.panel(0,2.47,-d+.089,w-.42,1.45,color);
-    words(b,0,2.54,-d+.109,sw*.78,.464,name,ink,1);
   });
 }
 function clothes(b,w,h,color){
@@ -279,7 +278,6 @@ function display(b,f){
       b.box(0,1.384,-.542,width*.78,2.12,.121,black);
       b.panel(0,1.384,-.476,width*.73,2,white,q.kind==='books'?S.gallery:S.shop);
       b.panel(0,.668,-.46,width*.73,.393,q.color);
-      words(b,0,.66,-.45,width*.66,.132,q.name,q.ink,1);
     }
     return;
   }
@@ -449,16 +447,16 @@ function directory(b){
   b.box(0,.057,0,1.3,.111,.44,metal);
   b.box(0,1.15,0,1.27,2.23,.311,0xc0ce32);
   for(const a of [0,Math.PI])b.in(0,0,0,a,()=>{
-    words(b,0,2.048,.163,1.12,.154,'Minho Center',white,1);
+    words(b,0,2.048,.177,1.12,.154,'Minho Center',white,1);
     b.panel(0,1.09,.164,1.156,1.47,0xe7efdc,S.lamp);
     b.panel(0,1.557,.17,1.011,.353,red);
-    words(b,0,1.562,.175,.94,.13,'CONTINENTE',white,1);
+    words(b,0,1.562,.19,.94,.13,'CONTINENTE',white,1);
     for(let i=0;i<10;i++){
       const x=-.461+i*.102;
       for(const y of [.93,1.184])b.panel(x,y,.173,.086,.146,packs[i]);
     }
-    words(b,0,.704,.175,.993,.095,'Restauração',black,1);
-    words(b,0,.526,.175,.994,.102,'P   ·   Parque',black,1);
+    words(b,0,.704,.184,.993,.095,'Restauração',black,1);
+    words(b,0,.526,.184,.994,.102,'P   ·   Parque',black,1);
   });
 }
 function services(b,f){
@@ -595,8 +593,8 @@ function produce(b,rand){
     for(let j=0;j<12;j++)b.ell(x+(j%3-1)*.349,1.034+rand()*.052,z+((j/3|0)-1.5)*.303,.188,.161,.169,tint(c,.87+rand()*.21),5,3);
     b.in(x,1.142,z+l*.636,l>0?0:Math.PI,()=>{
       b.box(0,0,0,.453,.236,.028,white);
-      b.panel(0,.084,.017,.452,.053,red);
-      words(b,0,-.013,.018,.386,.092,rand()<.5?'1,49 €':'2,39 €',black,1);
+      b.panel(0,.084,.034,.452,.053,red);
+      words(b,0,-.013,.036,.386,.092,rand()<.5?'1,49 €':'2,39 €',black,1);
     });
   }
 }

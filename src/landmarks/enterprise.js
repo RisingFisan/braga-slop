@@ -161,7 +161,7 @@ function primavera(b,w){
 export function registerEnterprise(w,site,remove){
   remove(prima,shops);
   const tower=w.byId.get(prima);
-  tower.height=35.48;tower.style={color:0x47739d};tower.roof=false;
+  tower.height=35.402;tower.style={color:0x47739d};tower.roof=false;
   w.byId.get(shops).height=9.78;
   site(cx,cz,443,primavera);
   registerFactories(w,site,boschSign,solarRows);

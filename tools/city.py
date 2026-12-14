@@ -122,7 +122,15 @@ def insert_building(i,t,g):
     buildings.append([i,category,floors,round(h*10),rings(g)])
     building_refs.append(g)
     blocks.append(g)
+def indoor_pool(t):
+    """Indoor/covered pools are building interiors, not open water."""
+    if t.get('leisure')!='swimming_pool':return False
+    return (str(t.get('swimming_pool','')).lower() in ('indoor','roof','covered')
+        or str(t.get('location','')).lower() in ('indoor','inside','roof')
+        or str(t.get('indoor','')).lower() in ('yes','true','1')
+        or bool(t.get('building') and t.get('building')!='no'))
 def read():
+    pools=[]
     for line in (cache/'data.jsonl').open(encoding='utf8'):
         k,i,t,p=json.loads(line)
         if k=='n':
@@ -197,7 +205,7 @@ def read():
             lei=t.get('leisure')
             area=None
             if t.get('highway') in ('pedestrian','footway','steps','living_street','service') or t.get('place')=='square' or t.get('area:highway') in ('pedestrian','footway','sidewalk'):area=0
-            elif nat in ('water','bay') or t.get('waterway')=='riverbank' or lei=='swimming_pool':area=1
+            elif nat in ('water','bay') or t.get('waterway')=='riverbank' or (lei=='swimming_pool' and not indoor_pool(t)):area=1
             elif nat in ('wood','scrub','heath') or land=='forest':area=2
             elif land in ('grass','meadow','village_green','recreation_ground','cemetery','allotments') or lei in ('park','garden','dog_park','playground','nature_reserve') or nat=='grassland':area=3
             elif land in ('farmland','vineyard','orchard','farmyard','plant_nursery'):area=4
@@ -217,9 +225,25 @@ def read():
                             (373.3,1050.7),(377.8,1052.8),(379.7,1056.9),(378.3,1060.7),
                             (374.9,1062.5),(369.7,1061.7),(366.7,1059.7)])
                         g=g.difference(island)
+                    swim=lei=='swimming_pool' and area==1
+                    if swim:pools.append((g,len(bodies),len(areas),len(blocks)))
                     if area==1:bodies.append((i,t,g))
                     if area in (0,1,7,9):blocks.append(g)
                     areas.append([area,rings(g)])
+    if pools:
+        # Drop any pool whose polygon sits inside a mapped building footprint,
+        # even when the extract omits an explicit indoor tag.
+        tree=STRtree(building_refs);dropb=set();dropa=set();dropk=set()
+        for g,bi,ai,ki in pools:
+            pt=g.representative_point()
+            inside_any=any(building_refs[int(j)].contains(pt) for j in tree.query(pt))
+            if inside_any or g.area<.33:
+                dropb.add(bi);dropa.add(ai);dropk.add(ki)
+        if dropa:
+            bodies[:]=[v for n,v in enumerate(bodies) if n not in dropb]
+            areas[:]=[v for n,v in enumerate(areas) if n not in dropa]
+            for n in dropk:blocks[n]=Polygon()
+            print('Skipped',len(dropa),'covered or tiny pools',flush=True)
     print('OSM',len(buildings),'buildings,',len(ways),'ways,',len(points)//3,'nodes,',len(areas),'areas',flush=True)
 
 def components(g):

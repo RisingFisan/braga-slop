@@ -61,7 +61,7 @@ function shopBand(b,w,W,H,detail,style){
     if(style===1&&detail){
       const red=i!==n-1;
       b.box(u,floor+3.073,.228,unit-.227,.747,.236,red?0xa63738:0xd9d7d0);
-      words(b,u,floor+3.078,.364,unit-.446,red?.372:.283,red?'LarSonho':'Cabeleireiro',red?calc:0x4c5550,red?1:2,.794);
+      if(red)words(b,u,floor+3.078,.364,unit-.446,.372,'LarSonho',calc,1,.794);
       if(detail>1&&red){
         for(let j=0;j<12;j++){
           const x=u+(j%4-1.5)*unit/5;
@@ -305,9 +305,14 @@ function southBlocks(b,w,h,lod,low,compact){
     if(detail&&d>5)for(let s of sides)b.box(s*(d*.5-.161),H*.588,.091,.156,H-.177-base,.164,0xe9dfce);
     if(front){
       hipRoof(b,0,H,-7.029,d+.337,14.384,2.27,tall?0xc96749:0xc77b59);
-      if(tall&&detail)b.box(0,H+.604,-6.486,6.661,1.418,4.62,0x9b8270);
+      if(tall){
+        // The tall corner block has an L-shaped plan: a second hip roof
+        // covers the rear/left wing separately, abutting the front roof
+        // instead of overlapping it.
+        hipRoof(b,-12.35,H,-22.35,21.3,15.5,2.08,0xc96749);
+        if(detail)b.box(-4.6,H+.604,-9.6,6.661,1.418,4.62,0x9b8270);
+      }
     }
-    if(side)hipRoof(b,0,H,-5.796,d-.18,11.632,2.256,0xcd6d49);
   });
 }
 

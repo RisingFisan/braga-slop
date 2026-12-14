@@ -273,7 +273,7 @@ function partition(b,w,segment,id){
       if(type==='rail'||type==='portal'||type==='screen'){
         railWall(b,H,type,span,next);return;
       }
-      if(id===20){
+      if(id===21){
         // House 33 SW side-yard fence: pale cream horizontally-divided metal panels
         // framed by brushed grey steel posts, matching the 2024 street elevation.
         const pf=0xe7e1d1,st=0x767b7e,pH=1.34;

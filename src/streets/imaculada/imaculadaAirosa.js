@@ -38,23 +38,33 @@ function rock(b,d,base,top,detail,section){
 function enclosure(b,w){
   for(let i=1;i<AIROSA_WALL.length;i++){
     const [x,z]=AIROSA_WALL[i-1],[X,Z]=AIROSA_WALL[i];
-    const d=Math.hypot(X-x,Z-z),a=Math.atan2(Z-z,X-x);
-    const y=w.height((x+X)*.5,(z+Z)*.5);
-    const H=i===1?4.8:5.72;
-    b.in((x+X)*.5,y,(z+Z)*.5,a,()=>{
-      b.box(0,H*.5-1.718,0,d+.142,H+3.436,.603,0x867866,S.stone,2.139);
-      b.in(0,0,.298,0,()=>rock(b,d,-1.551,H,2,i));
-      if(i===1)return;
-      // The ground at the approach falls away towards the pavement.
-      for(let j=0;j<Math.ceil(d/4.7);j++){
-        const u=(j+.484)*4.7-d*.5;
-        if(Math.abs(u)>d*.486)continue;
-        const Z=2.173+.343*Math.sin(j*3.061);
-        const [X,,V]=b.xyz(u,0,Z);
-        if(w.paving.typeAt(X,V)!==-1)continue;
-        shrub(b,u,ground(b,w,u,Z)+.152,Z,.583,.339,j%2?0x637b3e:0x74814d,1);
-      }
-    });
+    const d=Math.hypot(X-x,Z-z),a=Math.atan2(Z-z,X-x),H=i===1?4.8:5.72;
+    // Split the run into short panels so each follows the sloping ground.
+    // The wall top tracks the higher end of each panel and the base skirt is
+    // carried below the lower end, so no panel floats or is buried at its top.
+    const n=Math.max(1,Math.ceil(d/6.5));
+    for(let k=0;k<n;k++){
+      const t0=k/n,t1=(k+1)/n;
+      const px=x+(X-x)*t0,pz=z+(Z-z)*t0,qx=x+(X-x)*t1,qz=z+(Z-z)*t1;
+      const sd=Math.hypot(qx-px,qz-pz),mx=(px+qx)*.5,mz=(pz+qz)*.5;
+      const y0=w.height(px,pz),y1=w.height(qx,qz);
+      const yMid=(y0+y1)*.5,delta=Math.abs(y1-y0)*.5;
+      const top=H+delta,bottom=Math.min(y0,y1)-yMid-2.8;
+      b.in(mx,yMid,mz,a,()=>{
+        b.box(0,(top+bottom)*.5,0,sd+.142,top-bottom,.603,0x867866,S.stone,2.139);
+        b.in(0,0,.298,0,()=>rock(b,sd,-1.551-delta,top,2,i));
+        if(i===1)return;
+        // The ground at the approach falls away towards the pavement.
+        for(let j=0;j<Math.ceil(sd/4.7);j++){
+          const u=(j+.484)*4.7-sd*.5;
+          if(Math.abs(u)>sd*.486)continue;
+          const wv=2.173+.343*Math.sin(j*3.061);
+          const [wx,,wz]=b.xyz(u,0,wv);
+          if(w.paving.typeAt(wx,wz)!==-1)continue;
+          shrub(b,u,ground(b,w,u,wv)+.152,wv,.583,.339,j%2?0x637b3e:0x74814d,1);
+        }
+      });
+    }
   }
 }
 
@@ -136,14 +146,27 @@ function chapelRoofs(b,w,h,H,detail){
     wing(18.113,-95.721,13.374,6.753,1.302,0xdc7a4c,.03,H+1.23);
     wing(-32.882,3.982,29.469,5.293,1.197,0xd97952,-.193,3.029);
     if(detail){
-      // The arrays on the southern slopes of the cloister roofs stop either
-      // side of the ridge. They sit flush with the tiled planes.
-      for(const [x,z] of [[-4.9,-31.334],[-2.685,-72.972]]){
-        for(let i=-1;i<=1;i++)for(let j=0;j<2;j++){
-          const u=x+i*5.027,v=z+j*1.697,y=H+2.581-j*.697;
-          b.face([u-2.257,y,v],[u+2.257,y,v],[u+2.257,y-.624,v+1.559],[u-2.257,y-.624,v+1.559],0x38445b);
-        }
-      }
+      // Solar arrays sit on the south slopes of the two long cloister wings,
+      // each panel parallel to its roof plane on four short standoffs.
+      const arrayWing=(cx,cz,w,d,rise,ang,px0,pz0)=>{
+        const th=Math.atan2(rise,d*.5),sn=Math.sin(th),cs=Math.cos(th);
+        b.in(cx,H,cz,ang,()=>{
+          for(let i=-1;i<=1;i++)for(let j=0;j<2;j++){
+            const px=px0+i*5.027,pz=pz0+j*1.70,py=rise*(1-pz/(d*.5))+.062;
+            const hw=2.235,hs=.79;
+            const A=[px-hw,py+hs*sn,pz-hs*cs],B=[px+hw,py+hs*sn,pz-hs*cs],
+                  C=[px+hw,py-hs*sn,pz+hs*cs],D=[px-hw,py-hs*sn,pz+hs*cs];
+            b.face(A,D,C,B,0x38445b);
+            b.beam(A,B,.055,.05,0x8f9699);b.beam(D,C,.055,.05,0x8f9699);
+            for(const [sx,sz] of [[-hw+.22,-hs+.16],[hw-.22,-hs+.16],[-hw+.22,hs-.16],[hw-.22,hs-.16]]){
+              const zz=pz+sz,yy=rise*(1-zz/(d*.5));
+              b.box(px+sx,yy+.036,zz,.095,.085,.095,0x2a3238);
+            }
+          }
+        });
+      };
+      arrayWing(-5.601,-32.427,38.349,12.271,2.764,.019,.75,1.15);
+      arrayWing(-4.352,-73.721,45.263,10.876,2.476,.021,1.68,.72);
       cross(b,5.546,H+6.486,-132.854,1.886,stone);
       for(let s of sides)b.box(5.675+s*6.107,H+3.471,-120.19,.603,1.753,.794,stone);
     }

@@ -38,9 +38,9 @@ const records=[
   ['idolo','Fonte do Ídolo','Archaeology',267,189,268,175,'A Roman rock sanctuary preserved inside a protective building near Rua do Raio.'],
   ['termas','Termas Romanas do Alto da Cividade','Archaeology',-378.8,437.8,-386.1,413.8,'The excavated Roman baths and nearby theatre recall Bracara Augusta.'],
   ['domus','Domus da Escola Velha da Sé','Archaeology',-300,159,-300,148,'A Roman house preserved within the old school site in the cathedral quarter.'],
-  ['balneario','Balneário Pré-Romano da Estação','Archaeology',-775,106,-769,125,'The remains of a pre-Roman bath are preserved at the railway station.'],
+  ['balneario','Balneário Pré-Romano da Estação','Archaeology',-775,106,-772.62,116.25,'The remains of a pre-Roman bath are preserved at the railway station.'],
   ['imaculada','Capela Imaculada Conceição','Heritage',884,-617,907,-636,'The chapel is part of the Seminário Menor complex at Espaço Vita.'],
-  ['arvore','Capela Árvore da Vida','Heritage',-99,209.6,-104,201,'This contemporary wooden chapel sits inside the Seminário Conciliar.'],
+  ['arvore','Capela Árvore da Vida','Heritage',-99,209.6,-100.4,199.4,'This contemporary wooden chapel sits inside the Seminário Conciliar.'],
   ['carmo','Igreja do Carmo','Heritage',-49,-412,-52,-444,'The Carmelite church marks the northern approach to the historic centre.'],
   ['sete','Sete Fontes','Heritage',1701,-2180,1711,-2186,'Stone water houses and underground channels form Braga’s historic water supply system.'],
   ['guadalupe','Capela de Guadalupe','Heritage',557,-368,572,-376,'A small chapel on a hill above the eastern end of the historic centre.'],
@@ -62,7 +62,7 @@ const records=[
   ['station','Estação de Braga','Transport',-728,97,-755.5,124,'Catch the train to Ferreiros here. The original station building stands beside the platforms.'],
   ['market','Mercado Municipal de Braga','Culture',-207.5,-424.5,-209.6,-437,'The covered market north of Campo da Vinha, also known as Praça.'],
   ['gnr','gnration','Culture',-132,-367,-117,-364,'A centre for music, technology and media arts at Praça Conde de Agrolongo.'],
-  ['forum','Forum Braga','Culture',296,919.77,252.2,933.1,'The blue FORUM sculpture marks the square in front of the timber-screened concert and exhibition halls.'],
+  ['forum','Forum Braga','Culture',311.4,914.7,253.8,931.4,'The blue FORUM sculpture marks the square in front of the timber-screened concert and exhibition halls.'],
   ['park','Parque da Ponte','Garden',447.6,983.4,419,987.7,'A green walk between the Este river and the old municipal stadium.'],
   ['bandstand','Coreto do Parque da Ponte','Garden',484.7,954.2,491.8,937.3,'The open bandstand and gardens belong to the older part of Parque da Ponte, near the São João chapel.'],
   ['island','Ilha do Lago · Parque da Ponte','Garden',375.22,1075.41,372.9,1057.2,'Two small footbridges with branch-shaped railings lead to this tree-covered island on the lake.'],
@@ -118,7 +118,7 @@ const pitches={
   muzeu:0.19,terceiros:0.276,blcs:0.168,cegid:0.315,bosch:0.121,ferreiros:-0.079,vinha:0.079,cividade:-0.147,
   
   inl:0.064,rodovia:0.018,radical:0.098,
-  minho:.161,bragashopping:.211,bandstand:.034,island:-.124,ecovia:-.049,via:.011,sademiranda:0.181,amarante:0.182,maria:0.183,sampaio:0.143,maximinos:0.063,domdiogo:0.087,joao:0.103,setejoao:0.185,conservatorio:0.247,nova:.079,picoto:-.006,central:.118,hortas:.045,prado:.022,beach:-.062,park:-.035,funicular:.159,station:.232,balneario:.071,market:.095,gnr:.12,forum:.098,bragaparque:.134,hospital:.224,library:.203,campus:.019,medicine:.212,imaculada:.06,convertidas:.178,nogueira:.178,diogo:.063,arvore:.13,imagem:.15,caranda:.058,termas:-.024,domus:.092,tibaes:.144,sete:.058,chica:.215,lamas:-.081,stadium:.06,primeiro:.027,vicente:.201,victor:.217,falperra:.134,carmo:.215,guadalupe:.161,populo:.222,misericordia:.305,ponte:.161,coimbras:.174,biscainhos:.113,rolao:.155,brasileira:.194,crivos:.305,garden:-.072,se:.176,bom:.177,sameiro:.162,stairs:.219,keep:.293,congregados:.184,raio:.157,arcada:.143,marcos:.168,santa:.142,municipio:.09,episcopal:.105,circo:.145,frutuoso:.095,santiago:.206};
+  minho:.161,bragashopping:.211,bandstand:.034,island:-.124,ecovia:-.049,via:.011,sademiranda:0.181,amarante:0.182,maria:0.183,sampaio:0.143,maximinos:0.063,domdiogo:0.087,joao:0.103,setejoao:0.185,conservatorio:0.247,nova:.079,picoto:-.006,central:.118,hortas:.045,prado:.022,beach:-.062,park:-.035,funicular:.159,station:.232,balneario:.005,market:.095,gnr:.12,forum:.05,bragaparque:.134,hospital:.224,library:.203,campus:.019,medicine:.212,imaculada:.06,convertidas:.178,nogueira:.178,diogo:.063,arvore:.13,imagem:.15,caranda:.058,termas:-.024,domus:.092,tibaes:.144,sete:.058,chica:.215,lamas:-.081,stadium:.06,primeiro:.027,vicente:.201,victor:.217,falperra:.134,carmo:.215,guadalupe:.161,populo:.222,misericordia:.305,ponte:.161,coimbras:.174,biscainhos:.113,rolao:.155,brasileira:.194,crivos:.305,garden:-.072,se:.176,bom:.177,sameiro:.162,stairs:.219,keep:.293,congregados:.184,raio:.157,arcada:.143,marcos:.168,santa:.142,municipio:.09,episcopal:.105,circo:.145,frutuoso:.095,santiago:.206};
 export function placesFor(world){
   return records.map(([id,name,category,x,z,tx,tz,info])=>{
     const point=world.openAt(x,z,.58);

@@ -74,10 +74,11 @@ function attach(index,w,s,h){
   // uninterrupted façades. A branch under flats only takes the shop bay.
   if((s.standalone??(singleStore||large))&&!h.block?.multiTenant&&!h.parts&&!h.centre&&h.type!==2&&s.width>7.93){
     const food=quickStand(s),ground=w.height(s.tx,s.tz);
-    const y=food?4.929:/^lidl|^aldi/i.test(s.name)?7.281:/mercadona/i.test(s.name)?8.246:6.374;
+    const fallback=food?4.929:/^lidl|^aldi/i.test(s.name)?7.281:/mercadona/i.test(s.name)?8.246:6.374;
+    const mapped=h.height>0?h.height:fallback;
     const min=Math.max(ground+4.864,h.ground+3.46);
     h.ground=ground;
-    h.height=Math.max(min-ground,y);
+    h.height=Math.max(min-ground,mapped);
     h.floors=1;h.roof=false;
     h.store=piece;
   }
