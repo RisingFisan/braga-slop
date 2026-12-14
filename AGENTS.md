@@ -2,6 +2,13 @@
 
 Never present the stylised reconstruction as suitable for navigation, cadastral use or survey measurement.
 
+## Building text
+
+Only add text to a building when its real-life counterpart has that text. Do not
+invent signs, lettering, numbers, or other text. When text is present, reproduce
+it as closely as possible to the real counterpart, including its wording,
+placement, style, and scale, using the available reference imagery.
+
 ## Reference imagery
 
 Street-level references are kept in `.cache/av-refs/` and are gitignored on
