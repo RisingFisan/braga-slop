@@ -16,6 +16,7 @@ import {minhoCollisions,nearMinho,minhoGrade,minhoFloor,id as minhoId,GARAGE} fr
 import {withMinhoTenants} from './sites/minhoRetail.js';
 import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
+import {fountainBounds} from './sites/republica.js';
 import {MUNICIPAL,MAIO,fieldXY,localField} from './sites/pitches.js';
 import {localHill,terraceHeight} from './sites/hills.js';
 import {fences,fenceHeight} from './sites/parque.js';
@@ -535,7 +536,7 @@ export class World{
     this.solid(-75,-152,4.2,4.2,0,3);
     this.solid(-112,-79,4.9,4.9,0,4);
     this.solid(-236,-122,6,6,0,4);
-    this.collider([Array.from({length:36},(_,i)=>[159.36+9.57*Math.cos(i*Math.PI/18),-154.94+9.57*Math.sin(i*Math.PI/18)]).flat()],.49);
+    fountainBounds(this);
   }
   keepInBounds(p,pad=1) {
     p.x=clamp(p.x,this.bounds[0]+pad,this.bounds[2]-pad);

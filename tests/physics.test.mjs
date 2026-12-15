@@ -119,6 +119,32 @@ test('penalties distinguish a save, a post, a miss and a goal independent of fra
   }
 });
 
+test('jump the Arcada rim, wade through the basin and step back out',()=>{
+  const d=pedestrian({x:170,z:-154.94,a:-Math.PI/2});
+  const cues=[];
+  d.events.cue=name=>cues.push(name);
+  for(let i=0;i<120;i++)d.foot(1/60,{forward:1,jump:i===22},-Math.PI/2);
+  assert.ok(d.wading&&!d.swimming&&!d.top);
+  assert.ok(Math.abs(w.hydro.surface(d.p.x,d.p.z)-d.p.y-.34)<.01);
+  assert.equal(cues.filter(c=>c==='splash').length,1);
+  for(let i=0;i<150;i++)d.foot(1/60,{forward:1},Math.PI/2);
+  assert.ok(d.p.x>169&&!d.wading&&!d.swimming);
+});
+test('ornamental pools stay shallow even at the centre',()=>{
+  for(const [x,z] of [[-174.6,-273.1],[-91.5,-276.9],[1075,179],[1088,205]]){
+    const d=pedestrian({x,z,a:0});
+    d.foot(0,{},0);
+    assert.ok(d.wading&&!d.swimming);
+    const depth=w.hydro.surface(x,z)-d.p.y;
+    assert.ok(depth>.15&&depth<.55);
+  }
+});
+test('Parque da Ponte gets deeper away from shore, including across tile cuts',()=>{
+  const depth=(x,z)=>w.hydro.depth(w.hydro.swimmable(x,z),x,z);
+  assert.ok(depth(439,987.7)<.3);
+  assert.ok(depth(438,987.7)>.4&&depth(438,987.7)<1);
+  for(const x of [383.9,384,384.1])assert.ok(depth(x,1033)>1.2);
+});
 test('walk into the Parque da Ponte lake, swim, and return to land',()=>{
   const start=place('park'),d=pedestrian(start);
   for(let i=0;i<258;i++)d.foot(1/60,{forward:1,sprint:1},start.a);

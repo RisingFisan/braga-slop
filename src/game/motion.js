@@ -7,32 +7,33 @@ import {TAU,clamp,smoothstep,rng,dist2,mix,angDamp} from '../core/math.js';
 export function spray(jets,{uniforms}){
   const r=rng(266023);
   const position=[],dest=[],phase=[];
-  for(const [a,b,h] of jets){
-    const count=Math.floor(18+h*25);
+  for(const [a,b,h,density=1] of jets){
+    const count=Math.floor((18+h*25)*density);
     for(let i=0;i<count;i++){
       const d=(.025+r()*.21);
       position.push(...a);
       dest.push(b[0]+(r()-.5)*d*2,h*(.926+r()*.157),b[2]+(r()-.5)*d*2);
-      phase.push(i/count,r()*.28+.85,r());
+      phase.push(i/count,r()*.28+.85,r(),Math.sqrt(density));
     }
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(position,3));
   geo.setAttribute('destination',new T.Float32BufferAttribute(dest,3));
-  geo.setAttribute('seed',new T.Float32BufferAttribute(phase,3));
+  geo.setAttribute('seed',new T.Float32BufferAttribute(phase,4));
   const mat=new T.ShaderMaterial({
     uniforms:{gameTime:uniforms.gameTime,daylight:uniforms.daylight,amber:uniforms.amber||{value:0}},
     depthWrite:false,transparent:true,toneMapped:true,
     vertexShader:[
-      'uniform float gameTime;attribute vec3 destination,seed;varying float alpha;',
+      'uniform float gameTime;attribute vec3 destination;attribute vec4 seed;varying float alpha;',
       'void main(){',
       'float t=fract(gameTime*seed.y*sqrt(1.226/destination.y)+seed.x);',
       'vec3 p=position;p.xz=mix(p.xz,destination.xz,t);',
       'p.y+=4.*destination.y*t*(1.-t);',
       'p.xz+=vec2(.055,-.044)*t*sin(gameTime*2.+t*7.+seed.z);',
       'vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;',
-      'gl_PointSize=clamp((16.+seed.z*28.)/max(-mv.z,.15),.85,8.5);',
-      'alpha=(.36+.34*seed.z)*smoothstep(0.,.18,t)*(1.-smoothstep(.82,1.,t))*(1.-smoothstep(42.,95.,-mv.z));',
+      'gl_PointSize=clamp((16.+seed.z*28.)*seed.w/max(-mv.z,.15),.85,8.5);',
+      'float fade=.18/(seed.w*seed.w);',
+      'alpha=(.36+.34*seed.z)*smoothstep(0.,fade,t)*(1.-smoothstep(1.-fade,1.,t))*(1.-smoothstep(42.,95.,-mv.z));',
       '}'
     ].join('\n'),
     fragmentShader:[

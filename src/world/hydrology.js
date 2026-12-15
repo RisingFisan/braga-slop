@@ -1,7 +1,14 @@
-import {inside,extents,mix,nearest,dist2,clamp} from '../core/math.js';
+import {inside,extents,mix,nearest,dist2,dSegment2,smoothstep} from '../core/math.js';
+import {beachSlope} from './sites/prado.js';
 
 const key=(x,z)=>x*16384+z;
 export const TANK=0,POOL=1,RIVER=2,RESERVOIR=3,CREEK=4;
+
+// A clipping seam between streamed tiles is not a bank.
+export function sharedEdge(x,z,X,Z){
+  return x===X&&Math.abs(x/96-Math.round(x/96))<.0000001||
+    z===Z&&Math.abs(z/96-Math.round(z/96))<.0000001;
+}
 
 export class Hydrology {
   constructor(w,data=[]){
@@ -30,6 +37,17 @@ export class Hydrology {
       list.push(a);
     }
     for(const list of this.patches.values())for(const item of list)if(item.lake)item.y=item.lake.y;
+    // Gameplay depths in metres. The packed water layer groups ornamental
+    // basins with lakes; set the profile on the whole lake, across tile cuts.
+    for(const [x,z,depth] of [
+      [-174.6,-273.1,.24],[-91.5,-276.9,.32], // Praça Conde de Agrolongo
+      [-27,-145,.32],[1310,-1238,.3], // Santa Bárbara and Chafariz do Bairro
+      [1075,179,.48],[1088,205,.48], // Lagos do Tribunal
+      [-409,-119,.25],[-386,-140,.25],[2150,925,.24],[-606,119,.3],[-634,279,.3]
+    ]){
+      const body=this.at(x,z);
+      if(body?.kind===POOL)body.lake.depth=depth;
+    }
   }
   cell(i,j){return this.patches.get(key(i,j))}
   at(x,z){
@@ -65,8 +83,33 @@ export class Hydrology {
   }
   swimmable(x,z){
     const body=this.at(x,z);
-    if(!body||body.kind===TANK||body.kind===POOL&&body.lake.area<70)return null;
+    if(!body||body.kind===TANK||body.kind===POOL&&body.lake.area<70&&!body.lake.depth)return null;
     return body;
+  }
+  // Estimate immersion from the nearest real shoreline, including islands
+  // and banks in adjacent tiles. Stop at swimming depth.
+  depth(body,x,z){
+    if(body.lake?.depth!==undefined)return body.lake.depth;
+    if(body.kind===RESERVOIR&&x>-3378&&x<-3254&&z<-4845){
+      return mix(.15,1.35,smoothstep(0,3.4,-beachSlope(x,z)));
+    }
+    const reach=body.kind===CREEK?1.6:body.kind===RIVER?.95:body.kind===RESERVOIR?3.4:2.8;
+    let best=reach*reach;
+    for(let i=Math.floor((x-reach)/96);i<=Math.floor((x+reach)/96);i++){
+      for(let j=Math.floor((z-reach)/96);j<=Math.floor((z+reach)/96);j++){
+        const patches=this.cell(i,j);
+        if(!patches)continue;
+        for(const a of patches){
+          if(a.kind!==body.kind||a.lake!==body.lake||a.y!==body.y||
+             x<a.minX-reach||x>a.maxX+reach||z<a.minZ-reach||z>a.maxZ+reach)continue;
+          for(const r of a.rings)for(let k=0,l=r.length-2;k<r.length;l=k,k+=2){
+            if(!sharedEdge(r[l],r[l+1],r[k],r[k+1]))
+              best=Math.min(best,dSegment2(x,z,r[l],r[l+1],r[k],r[k+1]));
+          }
+        }
+      }
+    }
+    return mix(.16,body.kind===CREEK?.58:1.35,smoothstep(0,reach,Math.sqrt(best)));
   }
   clearance(x,z){
     // Bridges and mapped fords remain on top of the water in the default

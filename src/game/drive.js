@@ -1,6 +1,5 @@
 import {flyCharacter,flyingBoom,setFlying} from './freeflight.js';
 import {carCockpit} from '../vehicles/cockpit/cockpit.js';
-import {beachSlope} from '../world/sites/prado.js';
 import {GARAGE,garageLevel,cameraLevel,carryOnWalk} from '../world/sites/minhocenter.js';
 import {GRAVITY,jumpVelocity,vehicleSides,stepOnVehicle} from '../vehicles/platforms.js';
 import {onSteps,stairHeading,HILL_ANGLE} from '../world/sites/hills.js';
@@ -327,7 +326,7 @@ export class Driver {
     }
     let speed=(input.sprint?6.98*(this.runSpeed||1)*(this.energy?1.15:1):2.73)*Math.min(1,Math.hypot(up,right));
     if(this.swimming)speed=Math.min(speed,input.sprint?3.29:1.955);
-    if(this.wading)speed=Math.min(speed,2.1);
+    if(this.wading)speed=Math.min(speed,mix(2.4,1.52,smoothstep(.15,1.1,this.immersion)));
     let a=angle+Math.atan2(right,up);
     const guided=Math.abs(right)<.28&&Math.abs(up)>.3?stairHeading(p,a):null;
     if(guided!==null){
@@ -356,6 +355,7 @@ export class Driver {
         this.vx*Math.sin(a)-this.vz*Math.cos(a));
       if(plan){this.startClimb(plan,a);return this.climbStep(0)}
       this.vy=jumpVelocity(this,a,speed);
+      if(this.wading&&w.hydro.at(p.x,p.z)?.rim)this.wading=false;
       const ride=this.support?this.support.speed||0:0;
       this.airVx=this.support?Math.sin(this.support.a)*ride:0;
       this.airVz=this.support?-Math.cos(this.support.a)*ride:0;
@@ -374,7 +374,9 @@ export class Driver {
     const high=Math.max(feet,previous);
     // Ignore the solid the feet are standing on or about to land on so the
     // body can cross its top edge without being pushed sideways.
-    const skipTop=this.top||(solidNext&&high>=solidNext.y-.03?solidNext.c:null);
+    // A wader can step up onto the coping from inside the basin.
+    const exitRim=this.wading?w.hydro.at(p.x,p.z)?.rim:null;
+    const skipTop=this.top||exitRim||(solidNext&&high>=solidNext.y-.03?solidNext.c:null);
     if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,.307,Math.max(0,feet-w.floor(next.x,next.z,layer?.level??null)+.002),false,true,skipTop);
     w.keepInBounds(next);
     const water=layer?.q?false:w.water(next.x,next.z),body=w.hydro.swimmable(next.x,next.z);
@@ -385,14 +387,17 @@ export class Driver {
     }
     if(enterWater){
       const y=w.hydro.level(body,p.x,p.z);
-      const shallow=body.kind===4||body.kind===3&&p.x>-3378&&p.x<-3254&&p.z<-4845&&beachSlope(p.x,p.z)>-2.37;
       if(feet<=y+.059&&this.vy<=0||this.swimming||this.wading||dt===0){
+        const depth=w.hydro.depth(body,p.x,p.z);
+        // Separate thresholds prevent pose flicker along the drop-off.
+        const shallow=depth<(this.swimming?1.04:1.14);
+        this.immersion=Math.min(1.244,depth);
         const fresh=!this.swimming&&!this.wading;
         if(fresh)this.events.cue?.('splash');
         this.swimming=!shallow;this.wading=shallow;
-        this.jump=0;this.vy=0;this.contact=this.support=null;
-        const target=y-(shallow?.372:1.244);
-        p.y=dt===0?target:damp(Math.max(target-.24,Math.min(p.y,y+.18)),target,14,dt);
+        this.jump=0;this.vy=0;this.contact=this.support=this.top=null;
+        const target=y-this.immersion;
+        p.y=dt===0?target:damp(Math.max(y-1.48,Math.min(p.y,y+.18)),target,14,dt);
         const moved=Math.hypot(p.x-beforeX,p.z-beforeZ);
         p.v=dt>0?moved/dt:0;
         this.walked+=moved;this.step+=moved;

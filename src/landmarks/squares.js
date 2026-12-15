@@ -8,6 +8,7 @@ import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
 
 import {pointInRing} from '../core/math.js';
+import {fountain as arcadaFountain} from '../world/sites/republica.js';
 const water=0x5ebbcf,foam=0xd4f3f4;
 const rose=0xe94376,violet=0x9c5ace,yellow=0xf6c244,azure=0x738dd8;
 
@@ -61,21 +62,48 @@ export function fountain(b,x,y,z,r,style){
   });
 }
 function jets(b,w){
-  const x=159.36,z=-154.94,h=w.height(x,z);
-  b.in(x,h,z,0,()=>{
-    basin(b,0,0,0,9.33,.183,64);
-    b.cyl(0,.382,0,1.317,1.507,.127,0x598086,24);
-    for(let i=0;i<38;i++)b.in(0,.334,0,i*TAU/38,()=>{
-      jet(b,0,0,7.44,0,4.472,1.34+.386*Math.cos(i*TAU/19),11);
-      b.cyl(0,.033,7.44,.076,.106,.133,dark,6);
-      b.ell(0,.028,4.478,.243,.049,.294,0xbbe8e6,6,3);
+  const {x,z,inner,outer,segments:n,rim,water}=arcadaFountain,rand=rng(159155);
+  b.in(x,w.height(x,z)+water,z,0,()=>{
+    // Leave the opening clear for the animated water surface.
+    const edge=outer-.02,lip=rim-water;
+    b.cyl(0,-.53,0,edge,edge,.94,0xcac1b2,n,0,0,1,false);
+    b.cyl(0,lip-.045,0,outer,outer,.09,0x393e40,n,0,0,1,false);
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n,c=(i+1)*TAU/n;
+      const point=(angle,r,y)=>[r*Math.cos(angle),y,r*Math.sin(angle)];
+      const p=point(a,inner,lip),q=point(c,inner,lip);
+      b.face(p,q,point(c,outer,lip),point(a,outer,lip),0x393e40);
+      b.face(p,point(a,inner,-.38),point(c,inner,-.38),q,0x393e40);
+      b.in(0,0,0,a,()=>b.box(0,-.26,edge,.014,.44,.012,0x756f68));
+    }
+
+    // The thin rising streams form one canopy. Let the moving droplets
+    // carry the broken crests and falling water instead of drawing solid ribs.
+    const spray=(from,to,height,density)=>{
+      (b.jets??=[]).push([b.xyz(0,.026,from),b.xyz(0,.026,to),height,density]);
+    };
+    const nozzle=0x343638;
+    for(let i=0;i<48;i++)b.in(0,0,0,i*TAU/48,()=>{
+      const radius=5.1,h=6.45+.32*rand(),landing=.45+rand()*.65;
+      b.cyl(0,.094,radius,.024,.052,.15,nozzle,6);
+      spray(radius,landing,h,3);
+      let p=[0,.16,radius];
+      for(let j=1;j<=4;j++){
+        const t=j*.05,q=[0,.026+4*h*t*(1-t),mix(radius,landing,t)];
+        b.beam(p,q,.014,.014,foam);
+        p=q;
+      }
+      if(i%4===0){
+        b.cyl(0,.035,5.75,.22,.23,.04,0x575958,10);
+        for(let k=-1;k<=1;k++)b.cyl(.116*k,.093,5.75,.023,.039,.096,nozzle,6);
+      }
     });
-    for(let i=0;i<17;i++)b.in(0,.486,0,i*TAU/17,()=>{
-      const h=1.575+Math.cos(i*TAU/17*5)*.443;
-      jet(b,0,0,.633,0,3.611,h,14);
-      b.cyl(0,h+.15,.283,.028,.147,h*2+.299,foam,6);
+    // Frothy central plume and the low collar of spray at its foot.
+    for(let i=0;i<24;i++)b.in(0,0,0,i*TAU/24,()=>{
+      spray(.13,.4+rand()*.86,4.8+rand()*1.25,3);
+      spray(1.45,3.45,.42+rand()*.32,3);
+      b.ell(0,.033,.85,.23,.065,.66,0xd1e7df,6,3);
     });
-    b.cyl(0,2.31,0,.138,.432,4.08,0xa0deee,8);
   });
 }
 function ferro(b,x,y,z,width,height,c=iron) {

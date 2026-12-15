@@ -1,10 +1,12 @@
 import * as T from 'three';
 import earcut from 'earcut';
-import {POOL,RESERVOIR,TANK,RIVER,CREEK} from '../world/hydrology.js';
+import {POOL,RESERVOIR,TANK,RIVER,CREEK,sharedEdge} from '../world/hydrology.js';
+import {fountain} from '../world/sites/republica.js';
 import {Batch,tint} from './geometry.js';
 import {S,SKY_COLOR_GLSL,PUDDLE_GLSL} from './surfaces.js';
 import {rng,hash,TAU,clamp,mix} from '../core/math.js';
 
+const wakeCount=8;
 const vertex=[
   'attribute float body;',
   'varying float vKind; varying vec3 vWorld; varying vec4 vReflect;',
@@ -20,7 +22,8 @@ const fragment=[
   'varying float vKind; varying vec3 vWorld; varying vec4 vReflect;',
   'uniform sampler2D reflectionMap;uniform sampler2D ripples;',
   'uniform float gameTime;uniform float daylight;uniform float amber;uniform float planeY;',
-  'uniform vec3 sunDirection;uniform vec3 fogCol;uniform vec4 wake;uniform vec4 weather;',
+  `uniform vec4 wakes[${wakeCount}];uniform vec3 fountain;`,
+  'uniform vec3 sunDirection;uniform vec3 fogCol;uniform vec4 weather;',
   SKY_COLOR_GLSL,
   PUDDLE_GLSL,
   'void main(){',
@@ -30,9 +33,29 @@ const fragment=[
   ' vec2 a=texture2D(ripples,p*.073+flow*t).xy-.5;',
   ' vec2 b=texture2D(ripples,(p.yx+vec2(.5,.2))*.171-vec2(.024,.018)*t).yx-.5;',
   ' vec2 c=texture2D(ripples,p*.317-flow.yx*t).xy-.5;',
-  ' vec2 w=p-wake.xy;float radius=length(w);',
-  ' float ring=sin(radius*15.-t*9.)*exp(-radius*.66)*wake.z;',
-  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.34:.52)+w/max(radius,.1)*ring*.19+rainRippleGrad(p,t,weather.z)*.45;',
+  ' vec2 slope=vec2(0.);float ring=0.;',
+  ' if(depth<55.){',
+  `  for(int i=0;i<${wakeCount};i++){`,
+  '   vec4 pulse=wakes[i];float age=t-pulse.z;',
+  '   if(age<0.||age>2.2)continue;',
+  '   vec2 offset=p-pulse.xy;float r=length(offset);',
+  '   float front=r-1.68*age+.09*(a.x+b.y);',
+  '   if(front>.32||front< -1.12)continue;',
+  '   float envelope=pulse.w*exp(-6.*(front+.25)*(front+.25))*(1.-smoothstep(.15,2.2,age))*(1.-smoothstep(.13,.32,front));',
+  '   float phase=front*16.-age*2.;',
+  '   slope+=offset/max(.08,r)*cos(phase)*envelope;',
+  '   ring+=max(0.,sin(phase))*envelope;',
+  '  }',
+  // Disturb the basin continuously where the inner sprays land.
+  '  vec2 radial=p-fountain.xy;float radius=length(radial);',
+  '  if(radius<fountain.z){',
+  '   float phase=radius*10.-t*6.+a.x*2.;',
+  '   float energy=.32*(1.-smoothstep(2.,fountain.z,radius));',
+  '   slope+=radial/max(.1,radius)*cos(phase)*energy;',
+  '   ring+=max(0.,sin(phase))*energy;',
+  '  }',
+  ' }',
+  ' vec2 d=(a*.48+b*.34+c*.18)*(water==0.?.34:.52)+slope*.23+rainRippleGrad(p,t,weather.z)*.45;',
   ' vec3 n=normalize(vec3(d.x,1.,d.y));vec3 ray=reflect(-eye,n);',
   ' float facing=clamp(dot(n,eye),0.,1.);',
   ' float gloss=.025+.975*pow(1.-facing,4.6);',
@@ -58,7 +81,8 @@ const fragment=[
   ' float caustic1=smoothstep(.34,.52,abs(a.x)+abs(b.y)*.72);',
   ' float caustic2=smoothstep(.38,.58,abs(b.x-c.y)+abs(c.x)*.65);',
   ' float caustic=(caustic1*.65+caustic2*.45)*(1.-smoothstep(8.,75.,depth));',
-  ' liquid+=vec3(.055,.105,.125)*(caustic*(water==0.?1.35:1.0)+max(0.,ring)*1.6)*daylight*(1.-weather.x*.6);',
+  ' liquid+=vec3(.055,.105,.125)*caustic*(water==0.?1.35:1.0)*daylight*(1.-weather.x*.6);',
+  ' liquid+=vec3(.13,.22,.24)*min(1.,ring)*mix(.13,1.,daylight);',
   ' liquid+=vec3(.018,.15,.13)*pow(max(0.,dot(-eye,sunN)),3.6)*(1.-facing)*daylight;',
   ' float foamCrest=smoothstep(.32,.56,abs(a.x+b.y))*(water==2.||water==4.?.085:.035)*daylight*(1.-smoothstep(10.,65.,depth));',
   ' liquid+=vec3(.20,.24,.26)*foamCrest;',
@@ -100,10 +124,6 @@ function rippleMap(){
   tex.needsUpdate=true;return tex;
 }
 
-function sharedEdge(x,z,X,Z){
-  return x===X&&Math.abs(x/96-Math.round(x/96))<.0000001||
-    z===Z&&Math.abs(z/96-Math.round(z/96))<.0000001;
-}
 function bank(w,b,area,x,z,X,Z,y,Y,detail){
   const u=X-x,v=Z-z,d=Math.hypot(u,v);
   if(d<.003||sharedEdge(x,z,X,Z))return;
@@ -149,7 +169,7 @@ export function aquaticTile(w,materials,group,tx,tz,lod){
         let ax=x,az=z,ay=w.hydro.level(area,x,z);
         for(let i=1;i<=steps;i++){
           const bx=mix(x,X,i/steps),bz=mix(z,Z,i/steps),by=w.hydro.level(area,bx,bz);
-          if(lod<3)bank(w,banks,area,ax,az,bx,bz,ay,by,lod===0);
+          if(lod<3&&!area.rim)bank(w,banks,area,ax,az,bx,bz,ay,by,lod===0);
           p.push(ax,ay,az);kind.push(area.kind);flat.push(ax,az);
           ax=bx;az=bz;ay=by;
         }
@@ -187,14 +207,28 @@ export class WaterView{
       gameTime:g.mat.uniforms.gameTime,daylight:g.mat.uniforms.daylight,
       amber:g.atmo.uniforms.amber||{value:0},sunDirection:g.atmo.uniforms.sunDirection,
       fogCol:{value:g.scene.fog.color},ripples:{value:rippleMap()},planeY:{value:-9000},
-      wake:{value:new T.Vector4(0,0,0,0)},weather:g.mat.uniforms.weather,reflection:{value:this.uv},reflectionMap:{value:null}
+      wakes:{value:Array.from({length:wakeCount},()=>new T.Vector4(0,0,-10,0))},
+      fountain:{value:new T.Vector3(fountain.x,fountain.z,fountain.inner)},
+      weather:g.mat.uniforms.weather,reflection:{value:this.uv},reflectionMap:{value:null}
     };
+    this.wakeIndex=0;
     g.mat.water=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,toneMapped:true});
   }
   update(){
     const game=this.game,{w,camera,renderer,scene,driver}=game;
     const viewer=camera.position,p=driver.position,u=this.uniforms;
-    u.wake.value.set(p.x,p.z,driver.swimming?Math.min(1,.18+p.v*.35):0,0);
+    // Keep each impulse at its point of contact after the player moves on.
+    const wet=driver.swimming||driver.wading,t=u.gameTime.value;
+    if(wet){
+      const last=u.wakes.value[this.wakeIndex];
+      const travel=Math.hypot(p.x-last.x,p.z-last.y);
+      const entry=!this.wet||travel>3;
+      if(entry||travel>.53&&t-last.z>.23){
+        this.wakeIndex=(this.wakeIndex+1)%wakeCount;
+        u.wakes.value[this.wakeIndex].set(p.x,p.z,t,entry?1.5:driver.swimming?.92:.67);
+      }
+    }
+    this.wet=wet;
     if(game.data.low||game.software){u.planeY.value=-9000;return}
     const x=Math.floor(viewer.x/96),z=Math.floor(viewer.z/96);
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
