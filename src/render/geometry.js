@@ -287,9 +287,9 @@ export class Batch {
       last=side;
     }
   }
-  build(){
+  build(index=this.index){
     const geo=new T.BufferGeometry();
-    geo.setIndex(this.index);
+    geo.setIndex(index);
     geo.setAttribute('position',new T.Float32BufferAttribute(this.p,3));
     geo.setAttribute('normal',new T.Int8BufferAttribute(this.n,3,true));
     geo.setAttribute('color',new T.Float32BufferAttribute(this.c,3));
@@ -298,8 +298,56 @@ export class Batch {
     geo.computeBoundingSphere();
     return geo;
   }
-  mesh(mat,cast=true,receive=true) {
-    const m=new T.Mesh(this.build(),mat);
+  mesh(mat,cast=true,receive=true,front=false) {
+    const sp=mat?._split;
+    let geo,material=mat;
+    if(sp&&this.index.length){
+      const pool=(front&&sp.front)||sp.mats,fn=sp.fn,tex=this.tex,idx=this.index;
+      // Merge identical target materials (e.g. far solid/rich) so single-shader
+      // batches avoid creating geometry groups or extra draw calls.
+      const uniq=[],slot=[0,0,0],counts=[0,0,0];
+      for(let b=0;b<3;b++){
+        let u=uniq.indexOf(pool[b]);
+        if(u<0){u=uniq.length;uniq.push(pool[b]);}
+        slot[b]=u;
+      }
+      const n=idx.length;
+      for(let i=0;i<n;i+=3){
+        const ta=tex[idx[i]],tb=tex[idx[i+1]],tc=tex[idx[i+2]];
+        counts[slot[ta===tb&&tb===tc?fn(ta):Math.max(fn(ta),fn(tb),fn(tc))]]+=3;
+      }
+      let active=0,only=0;
+      for(let u=0;u<uniq.length;u++)if(counts[u]){active++;only=u;}
+      if(active===1){
+        geo=this.build();
+        material=uniq[only];
+      }else{
+        const sorted=tex.length>65535?new Uint32Array(n):new Uint16Array(n);
+        const cursor=[0,0,0],used=[];
+        let off=0;
+        for(let u=0;u<uniq.length;u++){
+          if(!counts[u])continue;
+          cursor[u]=off;used.push(uniq[u]);off+=counts[u];
+        }
+        for(let i=0;i<n;i+=3){
+          const a=idx[i],b=idx[i+1],c=idx[i+2],ta=tex[a],tb=tex[b],tc=tex[c];
+          const u=slot[ta===tb&&tb===tc?fn(ta):Math.max(fn(ta),fn(tb),fn(tc))];
+          const p=cursor[u];
+          sorted[p]=a;sorted[p+1]=b;sorted[p+2]=c;
+          cursor[u]=p+3;
+        }
+        geo=this.build(new T.BufferAttribute(sorted,1));
+        off=0;
+        let mi=0;
+        for(let u=0;u<uniq.length;u++){
+          if(!counts[u])continue;
+          geo.addGroup(off,counts[u],mi++);
+          off+=counts[u];
+        }
+        material=used;
+      }
+    }else geo=this.build();
+    const m=new T.Mesh(geo,material);
     m.castShadow=cast;m.receiveShadow=receive;
     return m;
   }

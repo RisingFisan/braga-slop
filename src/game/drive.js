@@ -212,7 +212,6 @@ export class Driver {
     this.support=null;this.contact=null;this.swimming=this.wading=false;this.walker.shadow.visible=true;
     this.climb=null;this.camGrace=0;this.top=null;
     this.driving=true;this.walker.root.visible=!!this.car.spec.bike;
-    if(this.mode===3&&this.car.spec.kind)this.mode=0;
     this.car.rolling=this.car.ridden=this.car.occupied=true;
     if(this.car.spec.bike){this.car.pose(this.w,1);rideCycle(this.car,this.walker,0)}
     this.vx=0;this.vz=0;this.jump=0;this.vy=0;this.moveDelay=0;
@@ -249,7 +248,6 @@ export class Driver {
     this.driving=false;
     this.climb=null;this.camGrace=0;this.top=null;
     if(c.spec.bus&&c.driver)c.driver.visible=false;
-    if(this.mode===3)this.mode=0;
     dismountCycle(this.walker);
     c.speed=c.steer=c.slide=0;c.kx=c.kz=c.spin=0;c.occupied=c.ridden=c.pedalling=c.sprinting=false;
     c.pose(this.w,1);
@@ -311,9 +309,8 @@ export class Driver {
     this.moveDelay=2.4;
   }
   cycleCamera(){
-    const car=this.driving&&!this.car.spec.kind;
-    this.mode=(this.mode+1)%(car?4:3);
-    this.pitch=this.mode===3?-.034:this.mode===1?(this.driving&&(this.car.spec.bike||this.car.spec.bus)?-.235:0):this.driving?this.car.spec.flight?(this.mode===2?-.37:-.24):-.14:-.05;
+    this.mode=this.mode===1?0:1;
+    this.pitch=this.mode===1?(this.driving&&(this.car.spec.bike||this.car.spec.bus)?-.235:0):this.driving?this.car.spec.flight?-.24:-.14:-.05;
     this.collisionD=1;
     this.updateCamera(0,{},true);
   }
@@ -549,7 +546,7 @@ export class Driver {
   updateCamera(dt,input,snap=false){
     const {camera,w}=this,p=this.position,driving=this.driving;
     if(this.camGrace>0)this.camGrace=Math.max(0,this.camGrace-dt);
-    const first=this.mode===1||driving&&this.mode===3,far=this.mode===2;
+    const first=this.mode===1;
     const speed=Math.abs(p.speed||0);
     const motion=clamp(speed/43,0,1);
     const bike=driving&&p.spec.bike,flight=driving&&p.spec.flight;
@@ -566,7 +563,7 @@ export class Driver {
       this.walker.root.visible=false;
       if(this.moveDelay<0&&(speed>.41||Math.abs(p.steer)>.02)){
         this.yaw=angDamp(this.yaw,p.a,first?15:6.16,dt);
-        this.pitch=damp(this.pitch,first?-.035:far?-.37:-.24,2.946,dt);
+        this.pitch=damp(this.pitch,first?-.035:-.24,2.946,dt);
       }
       flightCamera(w,p,camera,this.yaw,this.pitch,this.mode,this.zoom,dt,snap);
       return;
@@ -574,7 +571,7 @@ export class Driver {
     if(driving&&this.moveDelay<0&&speed>.23){
       this.yaw=angDamp(this.yaw,p.a,first?16:6.8+motion*1.6,dt);
       const view=this.mode===1&&!p.spec.kind?0:
-        (cockpit||bus&&first?-.235:first?-.026:far?-.235:bus?-.185:bike?-.133:-.146)+p.root.rotation.x*.74;
+        (cockpit||bus&&first?-.235:first?-.026:bus?-.185:bike?-.133:-.146)+p.root.rotation.x*.74;
       this.pitch=damp(this.pitch,view,3.5,dt);
     }
     if(!this.car.spec.kind&&carCockpit(this.car,driving&&this.mode===1,camera,this.yaw,this.pitch,dt,snap,w,this.external)){
@@ -600,20 +597,22 @@ export class Driver {
       const a=driving?p.a:aim;
       camera.position.set(p.x+m*Math.sin(a),p.y+(driving?p.spec.hood+.49:1.693+this.jump-drop),p.z-m*Math.cos(a));
     }else{
-      let d=(bus?(far?13.12:9.32)+motion*1.1:bike?(far?8.21:4.29)+motion*1.29:driving?(far?10.45:7.02)+motion*1.54:far?7.53:5.09)*this.zoom;
-      const up=bus?(far?5.837:4.12):bike?(far?3.51:2.26)+motion*.538:driving?(far?4.29:2.97)+motion*.41:(far?2.95:2.17+this.jump*.65)-drop;
+      let d=(bus?9.32+motion*1.1:bike?4.29+motion*1.29:driving?7.02+motion*1.54:4.3)*this.zoom;
+      const up=bus?4.12:bike?2.26+motion*.538:2.97+motion*.41;
+      // Orbit the walker's chest in both zoom modes, including when the boom folds.
+      const slope=Math.tan(this.pitch);
       const orbit=Math.cos(this.pitch);
       d*=orbit;
       // A climb lifts the eye point above the low wall and lands just beyond
       // it. Hold the boom at its pre-climb length briefly instead of folding
       // it in, without pushing the camera through a wall behind the player.
-      const boom=this.flying?flyingBoom(this,d,p.x-si*d,p.z+co*d,p.y+up-Math.sin(this.pitch)*d):
+      const boom=this.flying?flyingBoom(this,d,p.x-si*d,p.z+co*d,y-slope*d):
         w.infra.camera(p,p.x-si*d,p.z+co*d,driving?1.37:1.15);
       const free=this.climb||this.camGrace>0?this.collisionD:boom;
       this.collisionD=free<this.collisionD||snap?free:damp(this.collisionD,free,7.35,dt);
       const D=Math.max(.31,this.collisionD*d);
       const x=p.x-si*D,z=p.z+co*D;
-      const want=mix(y,p.y+up-Math.sin(this.pitch-(driving?-.146:far?-.05:.009))*d,this.collisionD);
+      const want=driving?mix(y,p.y+up-Math.sin(this.pitch+.146)*d,this.collisionD):y-slope*D;
       const road=Number.isInteger(p.level)&&w.infra.pick(x,z,p.level,.45,true);
       const level=w.minho?cameraLevel(p,x,z):p.level;
       const ground=road?road.y:this.swimming?w.hydro.surface(x,z,w.floor(x,z,null)):w.floor(x,z,level===GARAGE?GARAGE:null);
@@ -632,7 +631,7 @@ export class Driver {
       if((!driving||bike)&&D<.78)this.walker.root.visible=false;
     }
     let pitch=this.pitch;
-    if(!first)pitch-=Math.max(0,camera.position.y-p.y-1.6)*(1-this.collisionD)*.16;
+    if(driving&&!first)pitch-=Math.max(0,camera.position.y-p.y-1.6)*(1-this.collisionD)*.16;
     camera.rotation.order='YXZ';
     camera.rotation.set(pitch,-aim,bike?p.roll*(first?.38:.067):driving?-.012*p.steer*motion:0);
   }

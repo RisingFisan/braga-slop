@@ -2,7 +2,7 @@
 // architect's plans of the individual clubs. Local forward is negative Z.
 import * as T from 'three';
 import {Batch,disposeObject,tint} from '../render/geometry.js';
-import {Walker} from '../game/actors.js';
+import {Walker,solveTwoLink} from '../game/actors.js';
 import {Fittings,potPlant} from './interiorObjects.js';
 import {InteriorSpace} from './interiorLayout.js';
 import {S} from '../render/surfaces.js';
@@ -28,25 +28,9 @@ function style(s){
 }
 
 // Round tubes and cams can point along an arbitrary machine axis.
-function rod(b,a,d,r,col,n=9,r2=r){
-  const axis=new T.Vector3().fromArray(d).sub(new T.Vector3().fromArray(a));
-  if(axis.lengthSq()<1e-10)return;
-  axis.normalize();
-  const u=new T.Vector3(Math.abs(axis.y)>.85?1:0,Math.abs(axis.y)>.85?0:1,0).cross(axis).normalize();
-  const v=new T.Vector3().crossVectors(axis,u);
-  let p,q;
-  for(let i=0;i<=n;i++){
-    const t=i*TAU/n;
-    const h=new T.Vector3().addScaledVector(u,Math.cos(t)).addScaledVector(v,Math.sin(t));
-    const point=(src,width)=>[src[0]+width*h.x,src[1]+width*h.y,src[2]+width*h.z];
-    const x=point(a,r),y=point(d,r2);
-    if(i){
-      b.face(p,x,y,q,col);
-      b.tri(a,x,p,col);b.tri(d,q,y,col);
-    }
-    p=x;q=y;
-  }
-}
+const rod=(b,a,d,r,col,n=9,r2=r)=>{
+  if((a[0]-d[0])**2+(a[1]-d[1])**2+(a[2]-d[2])**2>=1e-10)b.tube([a,d],[r,r2],col,n);
+};
 function axle(b,x,y,z,width,r,col,n=16){
   rod(b,[x-width*.5,y,z],[x+width*.5,y,z],r,col,n);
 }
@@ -429,26 +413,9 @@ function animate(m,angle,effort){
   equipment[m.id][1](m,p,angle,p.effort);
 }
 
-// Analytic two-link chains. Solving in the joint's scaled parent preserves
-// the wardrobe's shoulder width, hips, sleeve length and hand placement.
-const down=new T.Vector3(0,-1,0),hand=new T.Vector3(0,-.333,-.014);
-const fingers=hand.clone().normalize(),line=new T.Vector3(),bend=new T.Vector3();
-const rootInv=new T.Matrix4(),torsoInv=new T.Matrix4(),target=new T.Vector3(),direction=new T.Vector3();
-const q1=new T.Quaternion(),ankle=new T.Quaternion(),hips=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
-function solve(upper,lower,tip,dx,dy,dz){
-  const a=-lower.position.y,b=tip?-tip.position.y:hand.length();
-  line.subVectors(target,upper.position);
-  const d=clamp(line.length(),Math.abs(a-b)+.0001,a+b-.000001);
-  line.normalize();
-  bend.set(dx,dy,dz);
-  bend.addScaledVector(line,-line.dot(bend)).normalize();
-  const along=(a*a+d*d-b*b)/(2*d);
-  direction.copy(line).multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-along*along)));
-  q1.setFromUnitVectors(tip?down:fingers,line.multiplyScalar(d).sub(direction).normalize());
-  upper.quaternion.setFromUnitVectors(down,direction.normalize());
-  lower.quaternion.copy(upper.quaternion).invert().multiply(q1);
-  if(tip)tip.quaternion.copy(q1).invert().multiply(ankle);
-}
+const rootInv=new T.Matrix4(),torsoInv=new T.Matrix4(),target=new T.Vector3();
+const ankle=new T.Quaternion(),hips=new T.Quaternion(),xAxis=new T.Vector3(1,0,0);
+const solve=(upper,lower,tip,dx,dy,dz)=>solveTwoLink(upper,lower,target,dx,dy,dz,tip,ankle);
 function train(m,actor,dt){
   const p=m.pose,run=m.id==='treadmill',rowing=m.id==='rower',press=m.id==='press';
   const {pelvis,chest,head}=actor;
@@ -1052,8 +1019,8 @@ export class Gym{
   }
   camera(camera,player,yaw,pitch,mode=0,zoom=1,dt=0,snap=false){
     if(!this.active)return InteriorSpace.prototype.camera.call(this,camera,player,yaw,pitch,mode,zoom,dt,snap);
-    const m=this.active,first=mode===1,far=mode===2;
-    const fov=clamp((first?69:far?65:57)+Math.max(0,1-camera.aspect)*29,53,84);
+    const m=this.active,first=mode===1;
+    const fov=clamp((first?69:57)+Math.max(0,1-camera.aspect)*29,53,84);
     if(Math.abs(camera.fov-fov)>.01||camera.near!==.045){
       camera.fov=fov;camera.near=.045;camera.updateProjectionMatrix();
     }
@@ -1063,7 +1030,7 @@ export class Gym{
       camera.rotation.set(pitch,-yaw,0,'YXZ');
       return false;
     }
-    const distance=(far?3.918:2.908)*zoom*Math.max(1,.803/Math.max(.487,camera.aspect));
+    const distance=2.908*zoom*Math.max(1,.803/Math.max(.487,camera.aspect));
     const y=m.id==='rower'?.746:m.id==='press'?1.017:m.id==='bike'?.944:1.074;
     const dx=-Math.sin(yaw)*Math.cos(pitch)*distance,dz=Math.cos(yaw)*Math.cos(pitch)*distance;
     const X=this.sizeX-.423,Z=this.sizeZ-.423;

@@ -13,20 +13,27 @@ export {id,X,Z,A,xy,entries,lamps,shelters};
 // directly onto the roundabout. It is an area, not a road passage ID.
 export const GARAGE=-1,deckY=12.4,drop=4.5;
 export const ramp={u:9.3,half:3.55,top:59,end:91};
-export const walks=[-9.2,126.66],walkWidth=4,walkTop=-15,walkSpeed=.625;
+// Both banks run along the façade. The high ends face the entrance halls;
+// at P−1 a right-angle lobby opens onto the parking aisle.
+export const walkLength=22,walkWidth=4,walkSpeed=.625;
+export const walks=entries.map(([u,,hand])=>{
+  const top=u+hand*8,base=top+hand*walkLength;
+  return {top,base,hand,v:-3.3,mid:(top+base)/2,door:base+hand*3.2,end:base+hand*7.6};
+});
+export const lobbyWalls=[[-23,walks[0].door-3],[walks[0].door+3,walks[1].door-3],[walks[1].door+3,140]];
 const c=Math.cos(A),s=Math.sin(A);
 export const local=(x,z)=>[(x-X)*c+(z-Z)*s,(z-Z)*c-(x-X)*s];
 export const nearMinho=(x,z)=>x>1810&&x<2200&&z>858&&z<1182;
 const stairs=(u,v)=>u>=-35&&u<=-23&&Math.abs(v-12.5)<2.12;
-const belt=(u,v)=>v>=walkTop&&v<=0&&walks.some(x=>Math.abs(u-x)<=walkWidth/2);
-// Local -v points uphill. Standing passengers travel on the right, with
-// the opposite lane running downhill. Carry them just past the landing.
+export const belt=(u,v)=>walks.find(w=>Math.abs(u-w.mid)<=walkLength/2&&Math.abs(v-w.v)<=walkWidth/2);
+const lobby=(u,v)=>walks.some(w=>Math.abs(u-w.door)<=3.2&&v>=w.v-walkWidth/2&&v<=1.3);
+// The right-hand lane rises towards the nearest door.
 export function carryOnWalk(p,next,dt){
   const [u,v]=local(p.x,p.z);
-  if(v<walkTop||v>0)return;
-  for(const x of walks)if(Math.abs(u-x)<walkWidth/2){
-    const d=Math.sign(u-x)*walkSpeed*dt;
-    next.x+=d*s;next.z-=d*c;
+  const walk=belt(u,v);
+  if(walk){
+    const d=Math.sign(v-walk.v)*walkSpeed*dt;
+    next.x+=d*c;next.z+=d*s;
   }
 }
 export const onRamp=(u,v)=>Math.abs(u-ramp.u)<=ramp.half&&v>=ramp.top&&v<=ramp.end;
@@ -46,7 +53,7 @@ export function minhoGrade(x,z,y){
 }
 export function minhoCut(x,z,y){
   const [u,v]=local(x,z);
-  if(u>=-23&&u<=143&&v>=-3&&v<=120||walks.some(a=>Math.abs(u-a)<5&&v>-18&&v<1))
+  if(u>=-23&&u<=143&&v>=-3&&v<=120||walks.some(w=>Math.abs(u-w.mid)<21&&v>-10&&v<1))
     return deckY-drop-.55;
   return y;
 }
@@ -64,7 +71,8 @@ export function minhoFloor(w,x,z,level){
   if(level!=null&&level!==GARAGE)return;
   const [u,v]=local(x,z);
   if(onRamp(u,v))return deckY-drop*(v-ramp.top)/(ramp.end-ramp.top);
-  if(belt(u,v))return deckY-drop*(1-v/walkTop);
+  const walk=belt(u,v);
+  if(walk)return deckY-drop*Math.abs(u-walk.top)/walkLength;
   // The wheelbase straddles the crest for the first/last part of the turn.
   if(level===GARAGE&&Math.abs(u-ramp.u)<ramp.half&&v>56.2&&v<ramp.top)return deckY;
   if(level===GARAGE)return deckY-drop;
@@ -74,14 +82,15 @@ export function minhoFloor(w,x,z,level){
 export function garageLevel(x,z,level){
   const [u,v]=local(x,z);
   if(onRamp(u,v)||belt(u,v)||u>=portalStart&&u< -23&&portals(v))return GARAGE;
-  if(level===GARAGE&&u>=portalStart&&u<=141&&v>=0&&v<=119)return GARAGE;
+  if(level===GARAGE&&(u>=portalStart&&u<=141&&v>=0&&v<=119||lobby(u,v)))return GARAGE;
   return null;
 }
 export function garageMove(p,x,z){
   const [u,v]=local(x,z);
   const [prevU,prevV]=local(p.x,p.z);
   if(p.level===GARAGE){
-    if(u<portalStart||onRamp(prevU,prevV)&&v<ramp.top||belt(prevU,prevV)&&v<walkTop)return null;
+    const walk=belt(prevU,prevV);
+    if(u<portalStart||onRamp(prevU,prevV)&&v<ramp.top||walk&&(u-walk.top)*walk.hand<0)return null;
     if(u< -23&&!portals(v))return null;
     return GARAGE;
   }
@@ -97,7 +106,8 @@ export function cameraLevel(p,x,z){
   if(!nearMinho(p.x,p.z))return p.level;
   const [u,v]=local(p.x,p.z),[a,b]=local(x,z);
   if(p.level===GARAGE){
-    if(onRamp(u,v)&&b<ramp.top||belt(u,v)&&b<walkTop||a<portalStart)return null;
+    const walk=belt(u,v);
+    if(onRamp(u,v)&&b<ramp.top||walk&&(a-walk.top)*walk.hand<0||a<portalStart)return null;
   }else if(p.level==null&&u< -23&&portals(v)&&a>=portalStart)return GARAGE;
   return p.level;
 }
@@ -106,7 +116,7 @@ export function minhoCeiling(w,x,z,level){
   if(u> -31&&u< -23&&portals(v))return deckY-drop+2.32;
   if(level===GARAGE){
     if(onRamp(u,v)&&v<ramp.end-2)return Infinity;
-    if(belt(u,v)&&v< -1.6)return deckY+4.05;
+    if(belt(u,v))return deckY+4.05;
     return deckY-(u< -20||v<2?2.16:1.58);
   }
   if(entries.some(([a,b])=>Math.abs(u-a)<5&&Math.abs(v-b)<1.6))return deckY+2.86;
@@ -163,17 +173,23 @@ function garageBounds(w,solid){
   for(const [a,b] of [[1,15],[23.4,24.2],[33,118]])lower(-23,(a+b)/2,.48,b-a);
   lower(140,59.5,.55,117.5);
   lower(58.5,118,163,.55);
-  for(const [a,b] of [[-23,walks[0]-2],[walks[0]+2,walks[1]-2],[walks[1]+2,140]])
+  for(const [a,b] of lobbyWalls)
     lower((a+b)/2,1,b-a,.52);
-  for(const u of walks){
+  for(const {top,mid,base,door,v,hand,end} of walks){
+    const back=v-walkWidth/2;
+    lower(door,back,6.6,.24);
+    lower(door+hand*3.2,(back+1)/2,.38,1-back);
+    lower(base,(v+walkWidth/2+1)/2,.22,1-v-walkWidth/2);
+    solid((top+end)/2,v+2.7,Math.abs(end-top),.16,5.1);
+    solid(end,v,.16,5.5,5.1);
     for(const k of both){
-      lower(u+k*2,-7,.22,16.3).vaultY=deckY+1.11;
-      fence(u+k*2,-7.7,.22,14.7,1.11);
+      lower(mid,v+k*walkWidth/2,walkLength+.22,.22).vaultY=deckY+1.11;
+      fence(mid,v+k*walkWidth/2,walkLength+.12,.22,1.11);
     }
-    solid(u,-.53,4,.2,3);
-    const divider=lower(u,-7,.13,16);
+    solid(base+hand*.12,v,.2,walkWidth,3);
+    const divider=lower(mid,v,walkLength,.13);
     divider.rail=true;divider.height=.95;
-    fence(u,walkTop,.13,.24,.95);
+    fence(top,v,.24,.13,.95);
   }
   for(const k of both){
     lower(ramp.u+k*ramp.half,74,.32,35).vaultY=deckY+1.168;

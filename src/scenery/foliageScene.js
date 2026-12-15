@@ -57,25 +57,58 @@ export function treeInstance(fn){
   geo.boundingBox.union(detail.boundingBox);
   return {geo,instances:[],mesh:null,detail:{geo:detail,instances:[],mesh:null}};
 }
-export function uploadInstances(scene,t,material,fine=false){
-  const n=t.instances.length;
-  let m=t.mesh;
+function syncMesh(scene,mesh,geo,mat,list,castShadow,fine){
+  const n=list.length;
   if(!n){
-    if(m){m.visible=false;m.count=0}
+    if(mesh){mesh.visible=false;mesh.count=0;}
+    return mesh;
+  }
+  if(!mesh||mesh.instanceMatrix.count<n){
+    if(mesh){scene.remove(mesh);mesh.dispose();}
+    mesh=new T.InstancedMesh(geo,mat,Math.max(4,n*2));
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.receiveShadow=true;
+    mesh.renderOrder=fine?1:0;
+    mesh.matrixAutoUpdate=false;
+    mesh.matrixWorldAutoUpdate=false;
+    scene.add(mesh);
+  }
+  mesh.castShadow=castShadow;
+  mesh.count=n;mesh.visible=true;
+  for(let i=0;i<n;i++)mesh.setMatrixAt(i,list[i]);
+  mesh.instanceMatrix.needsUpdate=true;
+  mesh.computeBoundingSphere();
+  return mesh;
+}
+function hideMesh(mesh){if(mesh){mesh.visible=false;mesh.count=0;}}
+// Partition shadow-casting instances around the streaming centre so giant
+// 300–550 m bounding spheres do not pull every distant tree or lamp into the
+// 34 m near shadow cascade. Keeps `t.instances` intact for lights and flight.
+export function uploadInstances(scene,t,material,fine=false,opts=null){
+  const mat=material?._instanced||material;
+  const cast=opts?.castShadow??!fine;
+  const center=cast&&opts?.center;
+  const nearR=opts?.nearR||0,farR=opts?.farR||0;
+  if(!center||!nearR){
+    t.mesh=syncMesh(scene,t.mesh,t.geo,mat,t.instances,cast,fine);
+    hideMesh(t.farMesh);
+    if(t.quadMeshes)for(const q of t.quadMeshes)hideMesh(q);
     return;
   }
-  if(!m||m.instanceMatrix.count<n){
-    if(m){scene.remove(m);m.dispose()}
-    t.mesh=m=new T.InstancedMesh(t.geo,material?._instanced||material,Math.max(4,n*2));
-    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    // The core casts the silhouette. Fine sprays receive shade but never
-    // cast the rectangular boundaries of their masks onto the pavement.
-    m.castShadow=!fine;m.receiveShadow=true;
-    m.renderOrder=fine?1:0;
-    scene.add(m);
+  const {x:cx,z:cz}=center,near2=nearR*nearR,far2=farR>nearR?farR*farR:near2;
+  const near=[],far=[],quads=farR>nearR?[[],[],[],[]]:null;
+  for(const matrix of t.instances){
+    const e=matrix.elements,dx=e[12]-cx,dz=e[14]-cz,d2=dx*dx+dz*dz;
+    if(d2<=near2)near.push(matrix);
+    else if(quads&&d2<=far2)quads[(dx>=0?1:0)|(dz>=0?2:0)].push(matrix);
+    else far.push(matrix);
   }
-  m.count=n;m.visible=true;
-  for(let i=0;i<n;i++)m.setMatrixAt(i,t.instances[i]);
-  m.instanceMatrix.needsUpdate=true;
-  m.computeBoundingSphere();
+  t.mesh=syncMesh(scene,t.mesh,t.geo,mat,near,true,fine);
+  t.farMesh=syncMesh(scene,t.farMesh,t.geo,mat,far,false,fine);
+  if(quads){
+    const qm=t.quadMeshes??=[null,null,null,null];
+    for(let i=0;i<4;i++)qm[i]=syncMesh(scene,qm[i],t.geo,mat,quads[i],true,fine);
+  }else if(t.quadMeshes){
+    for(const q of t.quadMeshes)hideMesh(q);
+  }
 }

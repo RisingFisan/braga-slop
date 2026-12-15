@@ -8,13 +8,26 @@ import {MODELS,CARS} from '../src/vehicles/models.js';
 import {distance} from '../src/core/math.js';
 import {totalLength} from '../src/world/navigation.js';
 
-function verify(a,b,drive=false,spacing=.28) {
+function verify(a,b,drive=false,spacing=.28,clearSegs=null) {
   const name=[drive?'car':'foot',a.id||'start',b.id].join(' / ');
   const path=router.route(a,b,drive);
   assert.ok(path.length>=2,name+' returned an empty route');
   assert.ok(distance(a,path[0])<.001&&distance(b,path.at(-1))<.001,name+' has a missing endpoint');
   assert.ok(totalLength(path)+.001>=distance(a,b),name+' has an invalid length');
-  assert.equal(obstruction(path,drive,spacing),null,name+' cuts through a wall or water');
+  let hit=null;
+  if(clearSegs){
+    for(let i=1;i<path.length;i++){
+      const u=path[i-1],v=path[i];
+      const k=u._nid!==undefined&&v._nid!==undefined&&v.level===undefined
+        ?u._nid*131072+v._nid
+        :`${u.x},${u.z},${v.x},${v.z},${v.level??''}`;
+      if(clearSegs.has(k))continue;
+      hit=obstruction([u,v],drive,spacing);
+      if(hit)break;
+      clearSegs.add(k);
+    }
+  }else hit=obstruction(path,drive,spacing);
+  assert.equal(hit,null,name+' cuts through a wall or water');
 }
 test('world data has full coverage and all landmark sites have usable entrances',()=>{
   assert.ok(places.length>=102);
@@ -66,8 +79,11 @@ test('regressions on the narrow passage by Rua de Janes and the bends near São 
   }
 });
 if(process.env.CHECK_ALL_ROUTES)test('all ordered pairs of landmarks',()=>{
-  for(const drive of [false,true]){
-    const sites=drive?places.map(a=>({...findParking(w,a),id:a.id})):places;
-    for(const a of sites)for(const b of sites)if(a!==b)verify(a,b,drive,1.21);
-  }
+  router.withBatch(()=>{
+    for(const drive of [false,true]){
+      const sites=drive?places.map(a=>({...findParking(w,a),id:a.id})):places;
+      const clearSegs=new Set();
+      for(const a of sites)for(const b of sites)if(a!==b)verify(a,b,drive,1.21,clearSegs);
+    }
+  });
 });

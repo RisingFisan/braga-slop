@@ -212,8 +212,8 @@ export class InteriorSpace {
     return {x,z};
   }
   camera(camera,player,yaw,pitch,mode=0,zoom=1,dt=0,snap=false){
-    const first=mode===1,far=mode===2;
-    const fov=clamp((first?67:far?68:63)+Math.max(0,1-camera.aspect)*26,56,85);
+    const first=mode===1;
+    const fov=clamp((first?67:63)+Math.max(0,1-camera.aspect)*26,56,85);
     if(Math.abs(camera.fov-fov)>.01||camera.near!==.065){
       camera.near=.065;
       camera.fov=fov;camera.updateProjectionMatrix();
@@ -226,7 +226,7 @@ export class InteriorSpace {
       this.boom=null;
       return false;
     }
-    const distance=(far?4.439:3.268)*zoom;
+    const distance=3.268*zoom;
     const d=distance*Math.cos(pitch),shoulder=(this.side||1)*.651*Math.min(1,camera.aspect);
     const dx=-s*d+c*shoulder,dz=c*d+s*shoulder;
     const X=this.sizeX-.347,Z=this.sizeZ-.347;

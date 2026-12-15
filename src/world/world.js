@@ -22,7 +22,7 @@ import {fountainBounds} from './sites/republica.js';
 import {MUNICIPAL,MAIO,fieldXY,localField} from './sites/pitches.js';
 import {localHill,terraceHeight} from './sites/hills.js';
 import {fences,fenceHeight} from './sites/parque.js';
-import {TILE,Spatial,keyFor,inCentre,cityLevel} from './spatial.js';
+import {TILE,Spatial,cellKey,keyFor,inCentre,cityLevel} from './spatial.js';
 import {canonicalProp,propKey,makeProp,worldPropRecords} from './objects.js';
 import {frame,hash,mix,clamp,smoothstep,rng,dist2,inside,extents,dSegment2,nearest,rect,heading} from '../core/math.js';
 
@@ -95,13 +95,18 @@ export class World{
       this.streetSigns.add({x,z,kind,ref,dir,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     }
     this.flatSpots=[];
+    this.flatGrid=new Spatial();
     this.hospitalDeck=this.rawHeight(2092.6,-2057.1)+16.25;
     for(const [x,z,r,fade] of [
       [-361,-26,14,24],[-198,9,23,38],[146,-156,39,66],[-236,-122,37,43],
       [-76,-155,34,32],[114,88,41,46],[185,179,19,29],[306,-135,23,35],
       [-396,-135,24,28],[-322,-214,19,28],[4608,910,60,74],[-4506,-585,65,57],[-4547,-627,41,38],[-270,-4306,29,25],[-386,414,31,34],[-555,5181,10,19],[-762,138,33,45],[-220.13,-470.92,61,24],[266,-220,18,18],[263.3,-270,38,19],[-184,410,19,30],[2069,-2014,36,37],[2114,-1933,45,65],[2082,-1856,45,50],[-1543,-4112,68,39],
       [3108,3111,35,38],[-1152,-1152,28,43],[367,1237,122,55],[-437,10,26,32],[245,-175,22,25],[408,1009,65,41],[491.8,937.3,9,15],[328,1082,16,13],[386.6,1085.9,6.5,8],[2346.9,-1126.4,29,39],[2233.5,-989.1,13,22],[1973,-1516,56,89],[1514.9,-803.3,18,40],[-436,-3226,15,32],[-489,-3141,58,56],
-    ])this.flatSpots.push([x,z,r,fade,this.rawHeight(x,z)]);
+    ]){
+      const spot=[x,z,r,fade,this.rawHeight(x,z)],outer=r+fade;
+      this.flatSpots.push(spot);
+      this.flatGrid.add(spot,x-outer,z-outer,x+outer,z+outer);
+    }
     for(let [id,type,floors,h,p,base] of data.buildings){
       const rings=p.map(unpackRing);
       const b=extents(rings[0]);
@@ -330,8 +335,9 @@ export class World{
   }
   height(x,z){
     let y=this.rawHeight(x,z);
-    for(let k=0;k<this.flatSpots.length;k++){
-      const a=this.flatSpots[k],u=x-a[0],v=z-a[1],r=a[2]+a[3];
+    const spots=this.flatGrid?.cells.get(cellKey(Math.floor(x/TILE),Math.floor(z/TILE)));
+    if(spots)for(let k=0;k<spots.length;k++){
+      const a=spots[k],u=x-a[0],v=z-a[1],r=a[2]+a[3];
       if(u*u+v*v>r*r)continue;
       y=mix(a[4],y,smoothstep(a[2],r,Math.sqrt(u*u+v*v)));
     }

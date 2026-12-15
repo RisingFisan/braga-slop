@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Batch,tint} from '../render/geometry.js';
+import {Batch,tint,pivot as joint} from '../render/geometry.js';
 import {shadowBlob} from '../game/actors.js';
 import {S} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
@@ -72,33 +72,10 @@ export function cycleTop(spec,z){
 const tyre=0x1d2126,tread=0x343941,black=0x17212b,ink=0x0d151e;
 const dark=0x35424f,alloy=0xc4d0d5,steel=0x808d97,white=0xf7f0de;
 const brass=0xe6a13d,amber=0xff9527,red=0xfc311f,glass=0x254556;
-const up=new T.Vector3(0,1,0),right=new T.Vector3(1,0,0);
-const sides=[-1,1];
-function joint(parent,x,y,z){
-  const g=new T.Group();
-  g.position.set(x,y,z);parent.add(g);return g;
-}
-
+const right=new T.Vector3(1,0,0),sides=[-1,1];
 // Round tubes and cables can point along an arbitrary 3D vector.
-function tube(b,p,q,r,c,n=7,end=r,cap=false){
-  const axis=new T.Vector3(...q).sub(new T.Vector3(...p)).normalize();
-  const u=new T.Vector3().crossVectors(axis,Math.abs(axis.y)>.96?right:up).normalize();
-  const v=new T.Vector3().crossVectors(axis,u);
-  let A,B;
-  for(let i=0;i<=n;i++){
-    const a=TAU*i/n,x=Math.cos(a),y=Math.sin(a);
-    const dx=u.x*x+v.x*y,dy=u.y*x+v.y*y,dz=u.z*x+v.z*y;
-    const C=[p[0]+r*dx,p[1]+r*dy,p[2]+r*dz],D=[q[0]+end*dx,q[1]+end*dy,q[2]+end*dz];
-    if(i){
-      b.face(A,C,D,B,c);
-      if(cap){b.tri(p,C,A,c);b.tri(q,B,D,c)}
-    }
-    A=C;B=D;
-  }
-}
-function cable(b,points,width=.003,color=ink){
-  for(let i=1;i<points.length;i++)tube(b,points[i-1],points[i],width,color,4);
-}
+const tube=(b,p,q,r,c,n=7,end=r,cap=false)=>b.tube([p,q],[r,end],c,n,null,1,cap);
+const cable=(b,points,width=.003,color=ink)=>b.tube(points,width,color,4,null,1,false);
 const radial=(x,r,t)=>[x,r*Math.cos(t),r*Math.sin(t)];
 function rim(b,profile,n=20){
   for(let i=1;i<profile.length;i++){

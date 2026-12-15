@@ -88,11 +88,16 @@ export class City {
     }
     site.used=this.cycle;
     site.lights=b.lights;
+    if(b.indoorLights){
+      site.indoorLights=b.indoorLights;
+      this.materials.indoor.setFixtures(this.sites.flatMap(s=>s.indoorLights||[]));
+    }
     if(b.jets?.length){
       site.spray=spray(b.jets,this.materials);
       this.scene.add(site.spray);
     }
     site.mesh=pack(b.mesh(site.indoor?this.materials.indoor:this.materials.main));
+    site.mesh.matrixAutoUpdate=false;site.mesh.matrixWorldAutoUpdate=false;
     if(b.benches)site.mesh.userData.benches=b.benches;
     if(b.props)site.mesh.userData.props=b.props;
     if(b.props)this.registerProps(site.mesh,false);

@@ -28,7 +28,7 @@ import {Campus} from './city/campus.js';
 import {TecMaia} from './world/tecmaia.js';
 import {campusPlaces,inbound} from './world/sites/tecmaia.js';
 import {minhoStop,nearShuttle,outbound} from './world/sites/shuttle.js';
-import {sheltered} from './world/sites/minhocenter.js';
+import {sheltered,inCentre,deckY} from './world/sites/minhocenter.js';
 import {parkShuttle} from './vehicles/shuttle.js';
 import {Driver,HOME,HOME_CAR,disposeVehicle} from './game/drive.js';
 import {findParking,fits} from './vehicles/placement.js';
@@ -175,6 +175,7 @@ class Game{
     status.textContent=this.data.language==='pt'?(this.data.location?`A regressar a ${area}…`:'A chegar à Porta Nova…'):(this.data.location?`Returning to ${area}…`:'Arriving at Porta Nova…');await nextFrame();
     const here=this.driver.position;
     this.city.update(here.x,here.z,true,here.agl||0);
+    await this.warmupShaders();
     addEventListener('resize',()=>this.resize());
     addEventListener('pagehide',()=>{this.input.controller.stopRumble();this.save()});
     document.addEventListener('visibilitychange',()=>{
@@ -192,6 +193,75 @@ class Game{
     this.loop=this.loop.bind(this);
     this.loop(this.start);
     if(this.test)window.debugGame=this;
+  }
+  async warmupShaders(phaseOnly=false){
+    const r=this.renderer,blend=this.city?.blend;
+    if(!r.compileAsync)return;
+    const dummy=new T.BufferGeometry();
+    dummy.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+    dummy.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
+    dummy.setAttribute('color',new T.Uint8BufferAttribute([255,255,255,255,255,255,255,255,255],3,true));
+    dummy.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1],2));
+    dummy.setAttribute('surface',new T.Uint8BufferAttribute([0,0,0],1));
+    dummy.setIndex([0,1,2]);
+    const extra=new T.Group();
+    const add=(mat,recv=true)=>{const m=new T.Mesh(dummy,mat);m.receiveShadow=recv;extra.add(m);};
+    if(blend?.allowed){
+      for(const base of blend.allowed){
+        if(phaseOnly&&base._hasPhase)continue;
+        const isFar=base===blend.far||base===blend.front;
+        const mat=phaseOnly?blend.stepMaterial(base,1):base;
+        if(!isFar||base===blend.front)add(mat,true);
+        if(isFar)add(mat,false);
+      }
+    }
+    if(!phaseOnly&&this.mat.vehicle)add(this.mat.vehicle,true);
+    const prevRT=r.getRenderTarget();
+    const waits=[];
+    const sz=new T.Vector2();
+    try{
+      this.camera.updateMatrixWorld(true);
+      if(!phaseOnly)this.lamps?.update(this);
+      // Issue every compile() synchronously before awaiting so ANGLE compiles
+      // all shader programs concurrently instead of stalling serially on first use.
+      const usePost=!!(this.post?.enabled&&this.post.supported);
+      if(usePost){
+        r.getDrawingBufferSize(sz);
+        if(sz.x>0&&sz.y>0){
+          this.post.ensureTargets(sz.x|0,sz.y|0);
+          r.setRenderTarget(this.post.sceneTarget);
+        }
+        if(!phaseOnly)waits.push(r.compileAsync(this.scene,this.camera,this.scene));
+        if(extra.children.length)waits.push(r.compileAsync(extra,this.camera,this.scene));
+        if(!phaseOnly&&this.post._mats?.length&&this.post.ldrTarget){
+          const postGrp=new T.Group();
+          for(const m of this.post._mats)if(m!==this.post.fxaaMat)postGrp.add(new T.Mesh(this.post._geo,m));
+          r.setRenderTarget(this.post.ldrTarget);
+          waits.push(r.compileAsync(postGrp,this.post._cam,postGrp));
+          if(this.post.fxaaMat){
+            const fxaa=new T.Mesh(this.post._geo,this.post.fxaaMat);
+            r.setRenderTarget(null);
+            waits.push(r.compileAsync(fxaa,this.post._cam,fxaa));
+          }
+        }
+      }else{
+        r.setRenderTarget(null);
+        if(!phaseOnly)waits.push(r.compileAsync(this.scene,this.camera,this.scene));
+        if(extra.children.length)waits.push(r.compileAsync(extra,this.camera,this.scene));
+        if(this.envProbe?.enabled&&this.envProbe.ensureResources()){
+          r.setRenderTarget(this.envProbe.target,0,0);
+          if(!phaseOnly)waits.push(r.compileAsync(this.scene,this.camera,this.scene));
+          if(extra.children.length)waits.push(r.compileAsync(extra,this.camera,this.scene));
+        }
+      }
+    }finally{
+      r.setRenderTarget(prevRT);
+    }
+    try{
+      await Promise.all(waits);
+    }finally{
+      dummy.dispose();
+    }
   }
   switchRegion(id){
     if(id===this.w.region)return;
@@ -635,6 +705,12 @@ class Game{
   }
   renderView(scene,camera){
     const outdoor=!this.visits?.active;
+    const lightWalker=body=>{
+      const {x,y,z}=body.root.position;
+      body.roomLighting(this.mat.indoor,outdoor&&y<deckY+10.9&&inCentre(this.w,x,z));
+    };
+    lightWalker(this.driver.walker);
+    if(outdoor)for(const {body,root} of this.traffic.people)if(root.visible)lightWalker(body);
     this.mat.uniforms.outdoor.value=outdoor?1:0;
     if(this.post?.enabled){
       const sun=this.atmo.sun;
@@ -830,14 +906,19 @@ class Game{
         this.mat.uniforms.followTarget.value.w=0;
         this.waterView.update();
         const d=this.driver,p=d.position;
-        const radius=d.mode===1||d.mode===3?0:p.spec?.bus?2.16:p.spec&&!p.spec.bike?1.435:1.074;
+        const radius=d.mode===1?0:p.spec?.bus?2.16:p.spec&&!p.spec.bike?1.435:1.074;
         this.mat.uniforms.followTarget.value.set(p.x,p.y+(p.spec?.bus?1.63:d.driving?1.09:1.02+d.jump),p.z,radius);
       }
       this.envProbe?.update(this);
       this.renderView(this.visits.room?.scene||this.scene,this.camera);
       this.hud.draw(this.t,dt);
       this.frames++;
-      if(this.frames===1)document.getElementById('loading').hidden=true;
+      if(this.frames===1){
+        document.getElementById('loading').hidden=true;
+        // Pre-compile dither-handover variants off the boot path so the first
+        // LOD fade while moving does not hitch.
+        setTimeout(()=>this.warmupShaders(true),0);
+      }
     }
     requestAnimationFrame(this.loop);
   }

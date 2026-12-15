@@ -6,10 +6,7 @@ import {words} from '../../render/lettering.js';
 const dark=0x171d24,seal=0x0b1118,frame=0x303743,alloy=0x9da8ad,
   silver=0xd0d5d2,white=0xf2eee3,smoke=0x505963;
 
-function disc(b,x,y,z,r,c,n=22){
-  const at=i=>[x+Math.cos(i*TAU/n)*r,y+Math.sin(i*TAU/n)*r,z];
-  for(let i=0;i<n;i++)b.tri([x,y,z],at(i),at(i+1),c);
-}
+const disc=(b,x,y,z,r,c,n=22)=>b.disc(x,y,z,r,c,n);
 function dial(b,x,y,z,r,c,a=.84){
   disc(b,x,y,z,r*1.14,seal);
   b.arc(x,y,z+.004,r*.866,r*.177,.009,alloy,24,r*.866,0,TAU);

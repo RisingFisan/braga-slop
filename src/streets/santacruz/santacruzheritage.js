@@ -13,10 +13,7 @@ const pink=0xd8907d,cream=0xe6e1d3,marble=0xc9c5b7,iron=0x272d32,
   windowBlue=0x395064,redTile=0xb4553b,churchStone=0xa79e8d;
 export const factoryWall=pink;
 
-function fanlight(b,x,y,z,w,h,col,n=10){
-  const pt=i=>[x+Math.cos(i*Math.PI/n)*w,y+Math.sin(i*Math.PI/n)*h,z];
-  for(let i=0;i<n;i++)b.tri([x,y,z],pt(i),pt(i+1),col);
-}
+const fanlight=(b,x,y,z,w,h,col,n=10)=>b.disc(x,y,z,w,col,n,h,0,Math.PI);
 
 // Slightly segmental heads above the factory windows. The lower openings
 // have a finer iron grille, while the upper panes are divided four across.

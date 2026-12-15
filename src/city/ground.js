@@ -4,7 +4,7 @@ import {MUNICIPAL,MAIO} from '../world/sites/pitches.js';
 import {minhoCut,nearMinho} from '../world/sites/minhocenter.js';
 import * as T from 'three';
 import {TILE,cellKey,inCentre} from '../world/spatial.js';
-import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
+import {atmoUniforms,patchAtmosphere} from '../render/surfaces.js';
 import {clamp,dist2,TAU,dSegment2,mix,rng,hash} from '../core/math.js';
 
 const surfaces=[
@@ -305,34 +305,53 @@ export const landscapeVertexIndex=(i,j)=>j*(LANDSCAPE_N+1)+i;
 
 // Lightweight terrain beyond the high-resolution street cells.
 export function landscape(w,software=false,materials=null){
-  const n=LANDSCAPE_N,geom=new T.PlaneGeometry(n*LANDSCAPE_STEP,n*LANDSCAPE_STEP,n,n);
-  geom.rotateX(-Math.PI*.5);
-  const pos=geom.attributes.position,arr=pos.array,count=pos.count;
+  const n=LANDSCAPE_N,stride=n+1,count=stride*stride,step=LANDSCAPE_STEP,half=n*step*.5,invN=1/n;
+  const arr=new Float32Array(count*3),uvArr=new Float32Array(count*2),normArr=new Float32Array(count*3);
   const color=new Uint8Array(count*3);
   const cHi=new T.Color(0xe1e7e4),cLo=new T.Color(0xf9f7f3);
   const hiR=cHi.r*255,hiG=cHi.g*255,hiB=cHi.b*255;
   const loR=cLo.r*255,loG=cLo.g*255,loB=cLo.b*255;
   let r=rng(182);
-  for(let i=0,p3=0;i<count;i++,p3+=3){
-    const x=arr[p3],z=arr[p3+2],h=w.height(x,z);
-    const bodies=w.hydro.cell(Math.floor(x/96),Math.floor(z/96));
-    let floor=h-(byTracks(x,z,38)?21.6:2.85);
-    if(bodies)for(const a of bodies)if(a.y!==undefined&&x>=a.minX-38&&x<=a.maxX+38&&z>=a.minZ-38&&z<=a.maxZ+38)floor=Math.min(floor,a.y-3.5);
-    arr[p3+1]=floor;
-    const s=.77+r()*.33;
-    if(h>145){
-      color[p3]=Math.min(255,(hiR*s+.5)|0);
-      color[p3+1]=Math.min(255,(hiG*s+.5)|0);
-      color[p3+2]=Math.min(255,(hiB*s+.5)|0);
-    }else{
-      color[p3]=Math.min(255,(loR*s+.5)|0);
-      color[p3+1]=Math.min(255,(loG*s+.5)|0);
-      color[p3+2]=Math.min(255,(loB*s+.5)|0);
+  for(let j=0,p2=0,p3=0;j<=n;j++){
+    const z=j*step-half,v=1-j*invN,cj=Math.floor(z/96);
+    for(let i=0;i<=n;i++,p2+=2,p3+=3){
+      const x=i*step-half,h=w.height(x,z);
+      const bodies=w.hydro.cell(Math.floor(x/96),cj);
+      let floor=h-(byTracks(x,z,38)?21.6:2.85);
+      if(bodies)for(const a of bodies)if(a.y!==undefined&&x>=a.minX-38&&x<=a.maxX+38&&z>=a.minZ-38&&z<=a.maxZ+38)floor=Math.min(floor,a.y-3.5);
+      arr[p3]=x;arr[p3+1]=floor;arr[p3+2]=z;
+      uvArr[p2]=i*invN;uvArr[p2+1]=v;
+      const s=.77+r()*.33;
+      if(h>145){
+        color[p3]=Math.min(255,(hiR*s+.5)|0);
+        color[p3+1]=Math.min(255,(hiG*s+.5)|0);
+        color[p3+2]=Math.min(255,(hiB*s+.5)|0);
+      }else{
+        color[p3]=Math.min(255,(loR*s+.5)|0);
+        color[p3+1]=Math.min(255,(loG*s+.5)|0);
+        color[p3+2]=Math.min(255,(loB*s+.5)|0);
+      }
     }
   }
-  w.infra.lowerBackdrop(pos,n,24);
-  geom.setAttribute('color',new T.Uint8BufferAttribute(color,3,true));
-  geom.computeVertexNormals();
+  const posAttr=new T.BufferAttribute(arr,3);
+  w.infra.lowerBackdrop(posAttr,n,step);
+  // Central-difference normals directly from the height grid (avoids building
+  // a discarded 3.5M-index PlaneGeometry and calling computeVertexNormals).
+  for(let j=0,p3=0;j<=n;j++){
+    const j0=(j>0?j-1:0)*stride,j1=j*stride,j2=(j<n?j+1:n)*stride;
+    const invDz=1/((j>0&&j<n?2:1)*step);
+    for(let i=0;i<=n;i++,p3+=3){
+      const i0=i>0?i-1:0,i2=i<n?i+1:n;
+      const invDx=1/((i>0&&i<n?2:1)*step);
+      const nx=(arr[(j1+i0)*3+1]-arr[(j1+i2)*3+1])*invDx;
+      const nz=(arr[(j0+i)*3+1]-arr[(j2+i)*3+1])*invDz;
+      const invL=1/Math.sqrt(nx*nx+1+nz*nz);
+      normArr[p3]=nx*invL;normArr[p3+1]=invL;normArr[p3+2]=nz*invL;
+    }
+  }
+  const normAttr=new T.BufferAttribute(normArr,3);
+  const colAttr=new T.Uint8BufferAttribute(color,3,true);
+  const uvAttr=new T.BufferAttribute(uvArr,2);
   // Draw just the surrounding part of the DEM, not all 1.18 million triangles.
   let grid=LANDSCAPE_GRID;
   const group=new T.Group();
@@ -342,30 +361,18 @@ export function landscape(w,software=false,materials=null){
   // The valley mesh is a distant backdrop. It must not form a second
   // ceiling through the ramps underneath the detailed street geometry.
   const u=materials?.uniforms;
+  material.customProgramCacheKey=()=>'landscape-v1';
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{
-      sunDirection:u?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
-      daylight:u?.daylight||{value:1},
-      amber:u?.amber||{value:0},
-      gameTime:u?.gameTime||{value:0},
-      outdoor:u?.outdoor||{value:1},
-    });
+    Object.assign(shader.uniforms,atmoUniforms(u));
     const shared='varying vec3 vWorldPos; varying vec3 vWorldNormal;\n';
-    shader.vertexShader=shared+shader.vertexShader.replace('#include <begin_vertex>',[
-      '#include <begin_vertex>',
-      'vWorldPos = transformed;',
-      'vWorldNormal = normal;'
-    ].join('\n'));
-    shader.fragmentShader=shared+'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor; uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+[
-        'float mHash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}',
-        'float mNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mHash(i),mHash(i+vec2(1,0)),f.x),mix(mHash(i+vec2(0,1)),mHash(i+vec2(1,1)),f.x),f.y);}\n',
-      ].join('\n')+shader.fragmentShader
+    shader.vertexShader=shared+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvWorldPos = transformed;\nvWorldNormal = normal;');
+    shader.fragmentShader=patchAtmosphere(shader.fragmentShader
       .replace('#include <clipping_planes_fragment>',
         '#include <clipping_planes_fragment>\nif(dot(vViewPosition,vViewPosition)<11664.)discard;')
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
-        'float n0=mNoise(vWorldPos.xz*.15), n1=mNoise(vWorldPos.xz*.048), n2=mNoise(vWorldPos.xz*.015), n3=mNoise(vWorldPos.xz*.004);',
+        'float n0=csNoise(vWorldPos.xz*.15), n1=csNoise(vWorldPos.xz*.048), n2=csNoise(vWorldPos.xz*.015), n3=csNoise(vWorldPos.xz*.004);',
         'float canopy=n0*.18+n1*.42+n2*.28+n3*.12;',
         'float slope=clamp((1.-vWorldNormal.y)*5.2,0.,1.);',
         'vec3 rock=mix(vec3(.46,.43,.38),vec3(.72,.66,.57),n0*.25+n1*.50+n2*.25);',
@@ -375,21 +382,8 @@ export function landscape(w,software=false,materials=null){
         'diffuseColor.rgb*=mix(vec3(1.),forestTint*crownShade,isGreen);',
         'float ridgeRock=smoothstep(.16,.72,slope+(n2-.45)*.28+(n0-.5)*.10);',
         'diffuseColor.rgb=mix(diffuseColor.rgb,rock,ridgeRock*isGreen*.58);',
-      ].join('\n'))
-      .replace('#include <lights_fragment_end>',[
-        '#include <lights_fragment_end>',
-        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
-      ].join('\n'))
-      .replace('#include <tonemapping_fragment>',[
-        '#if defined(USE_FOG) && defined(FOG_EXP2)',
-        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
-        '#endif',
-        '#include <tonemapping_fragment>',
-      ].join('\n'))
-      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
+      ].join('\n')),shared);
   };
-  const posAttr=geom.getAttribute('position'),normAttr=geom.getAttribute('normal'),colAttr=geom.getAttribute('color'),uvAttr=geom.getAttribute('uv');
-  const stride=n+1;
   for(let iz=0;iz<n;iz+=grid)for(let ix=0;ix<n;ix+=grid){
     const idx=new Uint32Array(grid*grid*6);
     let ptr=0;

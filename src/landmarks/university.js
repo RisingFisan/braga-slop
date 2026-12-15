@@ -16,26 +16,19 @@ const whiteRender=0xe9e5da,bandGrey=0x8f8b82,redBrown=0x8a3325;
 // Hand-modelled heights are the collider heights too, so climbing and
 // vehicles meet the walls that are drawn. Suppressed footprints are OSM
 // site outlines or fragments already covered by a neighbouring part.
-function claimHeight(w,id,height){
-  const records=typeof id==='number'?w.allBuildings.filter(h=>h.id===id):[id];
-  for(const h of records){
-    if(!h)continue;
-    h.special=true;h.height=height;
-    const sections=new Set([h.rings,...(h.parts||[])]);
-    const hw=Math.max(h.maxX-h.x,h.x-h.minX)+1,hd=Math.max(h.maxZ-h.z,h.z-h.minZ)+1;
-    for(const c of w.colliders.query(h.x,h.z,hw,hd))if(sections.has(c.rings))c.height=height;
-  }
-}
-function suppress(w,id){
-  const records=typeof id==='number'?w.allBuildings.filter(h=>h.id===id):[id];
-  for(const h of records){
+function claimHeight(w,id,height=null){
+  for(const h of typeof id==='number'?w.allBuildings.filter(h=>h.id===id):[id]){
     if(!h)continue;
     h.special=true;
+    if(height!==null)h.height=height;
     const sections=new Set([h.rings,...(h.parts||[])]);
     const hw=Math.max(h.maxX-h.x,h.x-h.minX)+1,hd=Math.max(h.maxZ-h.z,h.z-h.minZ)+1;
-    for(const c of w.colliders.query(h.x,h.z,hw,hd))if(sections.has(c.rings))c.active=false;
+    for(const c of w.colliders.query(h.x,h.z,hw,hd))if(sections.has(c.rings)){
+      if(height!==null)c.height=height; else c.active=false;
+    }
   }
 }
+const suppress=(w,id)=>claimHeight(w,id,null);
 const installed=new WeakSet();
 const ringAngle=h=>{const r=h.rings[0];return Math.atan2(r[3]-r[1],r[2]-r[0]);};
 

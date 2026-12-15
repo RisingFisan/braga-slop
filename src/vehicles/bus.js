@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Batch,tint} from '../render/geometry.js';
-import {S} from '../render/surfaces.js';
+import {S,glazingMaterial} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Walker,shadowBlob} from '../game/actors.js';
@@ -55,36 +55,7 @@ function lit(){
 // stronger sky/environment reflection at grazing angles, like real automotive
 // safety glass. The three meshes share one material so opening the doors
 // doesn't require a second shader.
-function glassMaterial(baseMat){
-  const u=baseMat?._uniforms;
-  const m=new T.MeshPhongMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,
-    opacity:.11,depthWrite:false,shininess:180,specular:0xdcf0ff});
-  m.onBeforeCompile=shader=>{
-    const hasEnv=!!u?.envCube;
-    if(hasEnv)Object.assign(shader.uniforms,{
-      envCube:u.envCube,envStrength:u.envStrength,daylight:u.daylight,amber:u.amber,
-    });
-    shader.fragmentShader=(hasEnv?'uniform samplerCube envCube;uniform float envStrength;uniform float daylight;uniform float amber;\n':'')+
-      shader.fragmentShader.replace('#include <opaque_fragment>',[
-        'vec3 toward=normalize(vViewPosition);',
-        'vec3 glassN=gl_FrontFacing?normal:-normal;',
-        'vec3 horizon=inverseTransformDirection(reflect(-toward,glassN),viewMatrix);',
-        'float rim=pow(1.-clamp(dot(toward,glassN),0.,1.),3.8);',
-        'float sky=smoothstep(-.05,.42,horizon.y);',
-        ...(hasEnv?[
-          'vec3 envCol=mix(vec3(.02,.03,.05),mix(vec3(.34,.56,.78),vec3(.92,.48,.22),amber*.75),daylight)*sky;',
-          'if(envStrength>.01)envCol=mix(envCol,textureLod(envCube,horizon,.35).rgb,envStrength*.88);',
-          'outgoingLight+=envCol*(.08+.92*rim);',
-        ]:[
-          'outgoingLight+=vec3(.16,.28,.40)*sky*(.10+.90*rim);',
-        ]),
-        'float specLum=dot(reflectedLight.directSpecular,vec3(.333));',
-        'diffuseColor.a=clamp(diffuseColor.a+.40*rim+min(.38,specLum*.45),0.,.76);',
-        '#include <opaque_fragment>'
-      ].join('\n'));
-  };
-  return m;
-}
+const glassMaterial=baseMat=>glazingMaterial(baseMat,{vertexColors:true,opacity:.11,shininess:180,specular:0xdcf0ff});
 
 export function buildBus(v,mat,detail=true){
   v.busDoors=[];v.doorProgress=0;v.doorsOpen=false;v.busCompact=!detail;
@@ -162,12 +133,7 @@ function destinationBoards(line,destination){
   return b;
 }
 
-function disc(b,x,y,z,r,c,n=12){
-  for(let i=0;i<n;i++){
-    const a=TAU*i/n,k=TAU*(i+1)/n;
-    b.tri([x,y,z],[x+r*Math.cos(a),y+r*Math.sin(a),z],[x+r*Math.cos(k),y+r*Math.sin(k),z],c);
-  }
-}
+const disc=(b,x,y,z,r,c,n=12)=>b.disc(x,y,z,r,c,n);
 function chain(b,path,thickness,color){
   for(let i=1;i<path.length;i++)b.beam(path[i-1],path[i],thickness,thickness,color);
 }

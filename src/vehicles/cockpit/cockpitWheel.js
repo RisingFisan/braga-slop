@@ -6,12 +6,7 @@ import {outfit} from '../../game/looks.js';
 const leather=0x1d2128,black=0x0d1117,metal=0xa9b3b8,chrome=0xe1e5df;
 const front=new T.Vector3(0,0,1);
 
-function disc(b,x,y,z,r,c,n=26){
-  for(let i=0;i<n;i++){
-    const p=a=>[x+Math.cos(a)*r,y+Math.sin(a)*r,z];
-    b.tri([x,y,z],p(i*TAU/n),p((i+1)*TAU/n),c);
-  }
-}
+const disc=(b,x,y,z,r,c,n=26)=>b.disc(x,y,z,r,c,n);
 function boss(b,k){
   const sports=k.gt||k.rs;
   const P=[[-.087,.041],[-.061,.062],[.059,.062],[.086,.041],[.064,-.037],

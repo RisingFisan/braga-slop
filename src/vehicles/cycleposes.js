@@ -2,30 +2,11 @@ import * as T from 'three';
 import {Batch,tint} from '../render/geometry.js';
 import {S} from '../render/surfaces.js';
 import {clamp,mix,smoothstep,TAU} from '../core/math.js';
+import {solveTwoLink} from '../game/actors.js';
 
-const down=new T.Vector3(0,-1,0),palm=new T.Vector3(0,-.333,-.014);
-const palmLength=palm.length();palm.normalize();
-const axis=new T.Vector3(),joint=new T.Vector3(),hinge=new T.Vector3();
-const target=new T.Vector3(),sole=new T.Vector3(),rot=new T.Quaternion(),footRot=new T.Quaternion();
+const target=new T.Vector3(),sole=new T.Vector3(),footRot=new T.Quaternion();
 const angles=new T.Euler(),pelvisInverse=new T.Matrix4(),chestInverse=new T.Matrix4();
-
-// The arm and leg meshes have their origins at the actual joint centres.
-// Solve two links analytically in the parent mesh's coordinates, preserving
-// the player's non-uniform torso and hip scale.
-function reach(upper,lower,x,y,z,foot){
-  const first=-lower.position.y,second=foot?-foot.position.y:palmLength;
-  axis.subVectors(target,upper.position);
-  const length=clamp(axis.length(),Math.abs(first-second)+.0001,first+second-.00001);
-  axis.normalize();
-  hinge.set(x,y,z);
-  hinge.addScaledVector(axis,-hinge.dot(axis)).normalize();
-  const along=(length*length+first*first-second*second)/(2*length);
-  joint.copy(axis).multiplyScalar(along).addScaledVector(hinge,Math.sqrt(Math.max(0,first*first-along*along)));
-  rot.setFromUnitVectors(foot?down:palm,axis.multiplyScalar(length).sub(joint).normalize());
-  upper.quaternion.setFromUnitVectors(down,joint.normalize());
-  lower.quaternion.copy(upper.quaternion).invert().multiply(rot);
-  if(foot)foot.quaternion.copy(rot).invert().multiply(footRot);
-}
+const reach=(upper,lower,x,y,z,foot)=>solveTwoLink(upper,lower,target,x,y,z,foot,footRot);
 
 // The helmet is an accessory on the existing head joint. Wardrobe changes,
 // parcel animations, first-person view and holding a postcard still work.

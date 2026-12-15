@@ -3,7 +3,7 @@
 // signs and shopfronts fade at matching distances instead of popping between
 // neighbouring plots.
 export const FEATURE_LOD=Object.freeze({
-  balcony:2,
+  balcony:1,
   balconyFull:0,
   shopSign:1,
   shopDoor:2,

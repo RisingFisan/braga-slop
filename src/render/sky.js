@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {TAU,clamp,smoothstep,mix} from '../core/math.js';
-import {SKY_COLOR_GLSL} from './surfaces.js';
+import {SKY_COLOR_GLSL,noiseGLSL} from './surfaces.js';
 
 const skyVertex = [
   'varying vec3 dir;',
@@ -16,15 +16,9 @@ const skyFrag=software=>[
   'uniform float daylight; uniform float gameTime; uniform float amber;',
   'uniform vec3 sunDirection; uniform vec4 weather;',
   SKY_COLOR_GLSL,
-  'float hash(vec2 p){',
-  ' vec3 p3=fract(vec3(p.xyx)*.1031);',
-  ' p3+=dot(p3,p3.yzx+33.33);',
-  ' return fract((p3.x+p3.y)*p3.z);',
-  '}',
-  'float noise(vec2 p){',
-  ' vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);',
-  ' return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);',
-  '}',
+  noiseGLSL('s'),
+  'float hash(vec2 p){ return sHash(p); }',
+  'float noise(vec2 p){ return sNoise(p); }',
   'float fbm2(vec2 p){',
   ' mat2 rot=mat2(1.63,1.19,-1.19,1.63);',
   ' return .67*noise(p)+.33*noise(rot*p);',

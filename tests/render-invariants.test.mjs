@@ -10,6 +10,7 @@ import {Vehicle} from '../src/vehicles/vehicles.js';
 import {CARS,MODELS,BUS,HELICOPTER} from '../src/vehicles/models.js';
 import {disposeVehicle} from '../src/game/drive.js';
 import {Handover} from '../src/city/streamBlend.js';
+import {S,surfaceBucket} from '../src/render/surfaces.js';
 
 function withMockCanvas(t){
   const prev=globalThis.document;
@@ -290,25 +291,46 @@ test('EnvProbe hides pedestrians, pigeons and fine tree sprays during outdoor ca
   assert.equal(renderer.shadowMap.autoUpdate,true);
 });
 
-test('Handover phaseMaterial preserves main shader key while farMaterial isolates distant shaders',()=>{
+test('Handover isolates cellPhase discard from steady-state materials and handles split arrays',()=>{
   const main=new T.MeshLambertMaterial({vertexColors:true});
   main.customProgramCacheKey=()=>'surface-v9';
+  main._hasPhase=true;
+  const solid=new T.MeshLambertMaterial({vertexColors:true});
+  solid.customProgramCacheKey=()=>'solid-v9';
   const farBase=new T.MeshLambertMaterial({vertexColors:true});
   farBase.customProgramCacheKey=()=>'far-v9';
   main._far=farBase;
+  main._split={fn:surfaceBucket,mats:[solid,solid,main]};
   const scene=new T.Scene();
   const blend=new Handover(scene,main);
   assert.equal(blend.far.customProgramCacheKey(),'far-v9-distant');
   assert.equal(blend.front.customProgramCacheKey(),'far-v9-distant');
   assert.equal(blend.front.side,T.FrontSide);
-  const mMain=new T.Mesh(new T.BoxGeometry(),main);
+  const farShader={uniforms:{},fragmentShader:'#include <clipping_planes_fragment>\n#include <color_fragment>'};
+  blend.far.onBeforeCompile(farShader);
+  assert.equal(farShader.fragmentShader.includes('discard'),false,'steady-state far must omit discard for Early-Z');
+  const b=new Batch();
+  b.box(0,0,0,1,1,1,0xffffff,S.stucco);
+  b.panel(0,0,1,1,1,0xffffff,S.leaves);
+  const splitMesh=b.mesh(main);
+  assert.ok(Array.isArray(splitMesh.material)&&splitMesh.material.length===2);
+  assert.deepEqual(splitMesh.material,[solid,main]);
+  assert.equal(splitMesh.geometry.groups.length,2);
+  const singleBatch=new Batch();
+  singleBatch.box(0,0,0,1,1,1,0xffffff,S.asphalt);
+  const singleMesh=singleBatch.mesh(main);
+  assert.equal(singleMesh.material,solid,'pure opaque batch stays a single draw call');
+  assert.equal(singleMesh.geometry.groups.length,0);
   const mFar=new T.Mesh(new T.BoxGeometry(),blend.far);
-  blend.paint(mMain,{out:false,material:main,time:.5});
+  blend.paint(singleMesh,{out:false,material:solid,time:.5});
+  blend.paint(splitMesh,{out:false,material:splitMesh.material,time:.5});
   blend.paint(mFar,{out:false,material:blend.far,time:.5});
-  assert.equal(mMain.material.customProgramCacheKey(),'surface-v9');
-  assert.equal(mFar.material.customProgramCacheKey(),'far-v9-distant');
-  assert.notEqual(mMain.material,mFar.material);
+  assert.equal(singleMesh.material.customProgramCacheKey(),'solid-v9-phase');
+  assert.deepEqual(splitMesh.material.map(m=>m.customProgramCacheKey()),['solid-v9-phase','surface-v9']);
+  assert.equal(mFar.material.customProgramCacheKey(),'far-v9-distant-phase');
   assert.equal(main.clone()._far,undefined,'cloning main must not copy internal specialization refs');
-  mMain.geometry.dispose();mFar.geometry.dispose();
-  main.dispose();farBase.dispose();
+  assert.equal(main.clone()._split,undefined,'cloning main must not copy _split');
+  assert.equal(main.clone()._hasPhase,undefined,'cloning main must not copy _hasPhase');
+  splitMesh.geometry.dispose();singleMesh.geometry.dispose();mFar.geometry.dispose();
+  main.dispose();solid.dispose();farBase.dispose();
 });

@@ -4,7 +4,7 @@ import {shadowBlob} from '../game/actors.js';
 import {words} from '../render/lettering.js';
 import {outfit} from '../game/looks.js';
 import {clamp,mix,smoothstep,TAU} from '../core/math.js';
-import {S} from '../render/surfaces.js';
+import {S,glazingMaterial} from '../render/surfaces.js';
 
 const soot=0x18212a,seal=0x101a22,slate=0x3e4a55,silver=0xbecacb,white=0xf5f2e6;
 const amber=0xffbb33,navy=0x142f41;
@@ -12,36 +12,11 @@ const sides=[-1,1];
 const stripe=paint=>paint===0xf0ede1?0x1e5266:white;
 
 function glassMesh(b,baseMat){
-  const u=baseMat?._uniforms;
-  const material=new T.MeshPhongMaterial({
-    color:0x9ec8d8,specular:0xf2faff,shininess:190,transparent:true,
-    opacity:.12,depthWrite:false,side:T.FrontSide
+  const material=glazingMaterial(baseMat,{
+    twoSided:false,color:0x9ec8d8,specular:0xf2faff,shininess:190,opacity:.12,
+    rimExp:3.6,skyLo:-.06,skyHi:.38,dayCol:'.38,.62,.86',amberCol:'.96,.52,.24',
+    fallbackCol:'.20,.34,.50',envMin:.09,envMul:.95,fbMin:.12,fbMul:.95,rimAlpha:.42,maxAlpha:.78,
   });
-  // Clear head-on canopy glass with realistic Fresnel sky/environment
-  // reflection around the curved bubble edges.
-  material.onBeforeCompile=shader=>{
-    const hasEnv=!!u?.envCube;
-    if(hasEnv)Object.assign(shader.uniforms,{
-      envCube:u.envCube,envStrength:u.envStrength,daylight:u.daylight,amber:u.amber,
-    });
-    shader.fragmentShader=(hasEnv?'uniform samplerCube envCube;uniform float envStrength;uniform float daylight;uniform float amber;\n':'')+
-      shader.fragmentShader.replace('#include <opaque_fragment>',[
-        'vec3 eyeDir=normalize(vViewPosition);',
-        'vec3 refl=inverseTransformDirection(reflect(-eyeDir,normal),viewMatrix);',
-        'float f=pow(1.-clamp(dot(eyeDir,normal),0.,1.),3.6);',
-        'float sky=smoothstep(-.06,.38,refl.y);',
-        ...(hasEnv?[
-          'vec3 envCol=mix(vec3(.02,.03,.05),mix(vec3(.38,.62,.86),vec3(.96,.52,.24),amber*.75),daylight)*sky;',
-          'if(envStrength>.01)envCol=mix(envCol,textureLod(envCube,refl,.35).rgb,envStrength*.88);',
-          'outgoingLight+=envCol*(.09+.95*f);',
-        ]:[
-          'outgoingLight+=vec3(.20,.34,.50)*sky*(.12+.95*f);',
-        ]),
-        'float specLum=dot(reflectedLight.directSpecular,vec3(.333));',
-        'diffuseColor.a=clamp(diffuseColor.a+f*.42+min(.38,specLum*.45),0.,.78);',
-        '#include <opaque_fragment>'
-      ].join('\n'));
-  };
   const m=b.mesh(material,false,false);
   m.userData.ownMat=true;
   m.renderOrder=3;
@@ -396,6 +371,7 @@ function rotorWash(){
     transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide
   });
   const time={value:0},wet={value:0};
+  mat.customProgramCacheKey=()=>'H4-rotor-wash';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.washTime=time;shader.uniforms.wet=wet;
     shader.vertexShader='varying vec2 washPos;\n'+shader.vertexShader.replace(

@@ -1,6 +1,6 @@
 import {drawGlyph,glyphColor,placeGlyph,vehicleGlyph,targetGlyph} from './mapicons.js';
 import {dist2,clamp,distance,metres,TAU,mix,mod,inside} from '../core/math.js';
-import {GARAGE,inCentre,X,Z,A,walks,ramp,id as minhoId,columns,bays,walkTop} from '../world/sites/minhocenter.js';
+import {GARAGE,inCentre,X,Z,A,walks,ramp,id as minhoId,columns,bays,walkWidth,walkLength} from '../world/sites/minhocenter.js';
 import {fixtures,units,counters} from '../world/sites/minhoRetail.js';
 
 const gold='#ffc84b',green='#88e2c6',ink='#101a21';
@@ -36,11 +36,18 @@ function minhoPlan(g,lower){
       g.fillStyle='#52727a';g.fillRect(-q.w/2+.24,-q.d+.24,q.w-.48,q.d-.5);g.restore();
     }
     g.fillStyle='#334753';
-    for(const f of fixtures)if(f.v< -51||f.kind==='planter')g.fillRect(f.u-f.w/2,f.v-f.d/2,f.w,f.d);
+    for(const f of fixtures)if(f.v< -51||f.kind==='palm'||f.kind==='lounge')g.fillRect(f.u-f.w/2,f.v-f.d/2,f.w,f.d);
     for(const q of counters)circle(g,q.u,q.v,1.4,gold);
   }
-  g.fillStyle=green;
-  for(const u of walks)g.fillRect(u-1.9,walkTop,3.8,1-walkTop);
+  for(const {mid,door,v,top,hand} of walks){
+    if(lower){g.fillStyle='#283641';g.fillRect(door-3.2,v-walkWidth/2,6.4,1-v+walkWidth/2)}
+    g.fillStyle=green;
+    for(const k of [-1,1]){
+      const y=v+k*walkWidth/4;
+      g.fillRect(mid-walkLength/2,y-.86,walkLength,1.72);
+    }
+    stroke(g,[top+hand*2,v-1.5,top,v,top+hand*2,v+1.5],ink,.52);
+  }
   g.fillStyle='#4296b8';g.fillRect(ramp.u-ramp.half,ramp.top,ramp.half*2,ramp.end-ramp.top);
   g.restore();
 }

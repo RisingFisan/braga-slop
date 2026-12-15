@@ -1,7 +1,7 @@
 import {S} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
 import {horizontal} from '../scenery/modernkit.js';
-import {X,Z,A,deckY,drop,ramp,walks,walkTop,walkSpeed,columns,bays} from '../world/sites/minhocenter.js';
+import {X,Z,A,deckY,drop,ramp,walks,walkLength,walkWidth,walkSpeed,lobbyWalls,columns,bays} from '../world/sites/minhocenter.js';
 
 const steel=0x5b6366,cement=0xa79e90,white=0xf5f3e7,yellow=0xf1ba39,red=0xc33532,
   blue=0x176194,anthracite=0x383538,light=0xfff8d7,orange=0xd56433;
@@ -124,11 +124,25 @@ export function parkingDeck(b){
   portal(b);
 }
 
-function lobby(b,x){
-  const length=-walkTop;
+function lobby(b,{base,door,v,hand}){
+  const length=walkLength,back=v-walkWidth/2,front=v+walkWidth/2;
+  b.box(door,-.149,back/2,6.4,.29,-back,0x787777,S.slabs);
+  b.box(door,2.1,back,6.6,4.2,.24,cement);
+  b.box(door+hand*3.2,2.1,(back+1)/2,.38,4.2,1-back,cement);
+  b.box(base,2.1,(front+1)/2,.22,4.2,1-front,cement);
+  b.box(door,4.11,back/2,6.4,.18,-back,cement);
+  b.box(door,3.96,v,3.36,.09,.24,light,S.lamp);
+  (b.indoorLights??=[]).push([...b.xyz(door,3.9,v),6]);
+  sign(b,door,2.769,1.38,0,5.3,'↑  Minho Center',orange,.37);
+  for(const k of both)b.box(door+k*2.35,3.55,1.38,.04,.94,.04,steel);
+  for(const k of both){
+    b.box(door+k*3,1.25,1.275,.68,2.5,.09,orange);
+    b.box(door+k*3,1.29,1.34,.523,2.21,.06,light,S.lamp);
+  }
+  for(let j=0;j<9;j++)paint(b,door,3+j*1.25,3.47,.5,white);
   // Paired inclined trolley walks, with a split handrail. All coordinates
   // here are relative to the lower floor.
-  b.in(x,0,0,0,()=>{
+  b.in(base,0,v,-hand*half,()=>{
     const at=(u,t,y=0)=>[u,t*drop+y,-length*t];
     for(const k of both){
       // Signed texture coordinate in seconds keeps the tread joints in
@@ -136,9 +150,9 @@ function lobby(b,x){
       const duration=k*length/walkSpeed;
       b.face(at(k*.05,0),at(k*1.94,0),at(k*1.94,1),at(k*.05,1),0x787c7e,S.ribbed,[0,0,1.5,0,1.5,duration,0,duration]);
       for(let j=0;j<2;j++)b.beam(at(k*(.15+j*1.67),0,.017),at(k*(.15+j*1.67),1,.017),.053,.02,yellow);
-      b.box(k*2,drop/2,-7,.16,drop,16,0xe3dbce);
-      for(const h of [.26,.63,1])b.box(k*2,drop+h,-7.77,.099,.063,14.56,steel);
-      for(let j=0;j<=7;j++)b.box(k*2,drop+.54,walkTop+2.04*j,.098,1.14,.109,steel);
+      b.box(k*walkWidth/2,drop/2,-length/2,.16,drop,length,0xe3dbce);
+      for(const h of [.26,.63,1])b.box(k*2,drop+h,-length/2,.099,.063,length,steel);
+      for(let j=0;j<=11;j++)b.box(k*2,drop+.54,-length*j/11,.098,1.14,.109,steel);
     }
     for(const k of both){
       const t=k>0?0:1;
@@ -153,16 +167,11 @@ function lobby(b,x){
       b.beam(at(u,0,.094),at(u,1,.094),.16,.144,steel);
       b.beam(at(u,0,.774),at(u,1,.774),.148,.033,light,S.lamp);
     }
-    b.box(0,drop-.21,-.48,4,.41,.19,cement);
-    sign(b,0,2.769,1.38,0,5.3,'↑  Minho Center',orange,.37);
-    sign(b,0,drop+2.94,walkTop-.43,Math.PI,4.8,'P  ↓  Parque coberto',blue,.266);
-    words(b,0,drop+2.94,walkTop-.36,4.45,.298,'Minho Center',white,1);
-    for(const k of both){
-      b.box(k*2.03,drop+3.917,walkTop-.44,.035,1.724,.035,steel);
-      b.box(k*2.42,1.25,1.275,.68,2.5,.09,orange);
-      b.box(k*2.42,1.29,1.34,.523,2.21,.06,light,S.lamp);
-    }
-    for(let j=0;j<9;j++)paint(b,0,3+j*1.25,3.47,.5,white);
+    b.box(0,drop-.21,.1,4,.41,.19,cement);
+    b.in(0,drop,0,0,()=>fence(b,0,.1,0,4));
+    sign(b,0,drop+2.94,-length-.43,Math.PI,4.8,'P  ↓  Parque coberto',blue,.266);
+    words(b,0,drop+2.94,-length-.36,4.45,.298,'Minho Center',white,1);
+    for(const k of both)b.box(k*2.03,drop+3.917,-length-.44,.035,1.724,.035,steel);
   });
 }
 function structure(b){
@@ -172,7 +181,7 @@ function structure(b){
     drop-.48,0x605e58);
   b.box(140,2,59.5,.55,4,117.5,cement);
   b.box(58.5,2,118,163,4,.55,cement);
-  for(const [l,r] of [[-23,walks[0]-2],[walks[0]+2,walks[1]-2],[walks[1]+2,140]]){
+  for(const [l,r] of lobbyWalls){
     b.box((l+r)/2,2,1,r-l,4,.52,cement);
     b.box((l+r)/2,1.33,1.29,r-l,.221,.07,orange);
   }
@@ -209,6 +218,7 @@ function structure(b){
       if(u===7.5&&z>56&&z<94)continue;
       b.box(u,3.299,z,.32,.113,2.23,steel);
       b.box(u,3.225,z,.233,.056,2.164,light,S.lamp);
+      (b.indoorLights??=[]).push([...b.xyz(u,3.18,z),6]);
     }
   }
   for(const {u,v,hand} of bays){
@@ -229,7 +239,7 @@ function structure(b){
   }
   for(let i=0;i<7;i++)paint(b,-16,16+i,3.9,.45,white);
   arrow(b,-19,28,half);arrow(b,-20,19,-half);
-  for(const x of walks)lobby(b,x);
+  for(const walk of walks)lobby(b,walk);
 }
 export function coveredParking(b){
   b.in(X,deckY-drop,Z,A,()=>structure(b));

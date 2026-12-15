@@ -25,6 +25,10 @@ const action=(a,s,ic,primary=false)=>'<button class="action'+(primary?' strong':
 const padKeys={E:'X',F:'Y',Space:'A',Q:'B',Y:'↑',C:'R3',P:'←',M:'View',J:'↓',O:'→',
   'W / S':'LS','A / D':'LS','Q / E':'LB / RB'};
 const cash=n=>money(n);
+const LANDMARK_ZONES=[
+  [-361,-26,27,'Arco da Porta Nova'],[159,-155,24,'Praça da República'],[-75,-152,29,'Jardim de Santa Bárbara'],
+  [367,1237,100,'Estádio 1.º de Maio'],[-406,-1388,99,'Estádio Municipal'],[3984,-522,80,'Bom Jesus do Monte'],
+];
 
 
 export class HUD{
@@ -121,80 +125,54 @@ export class HUD{
       }
       return '<button class="hint" data-action="'+cmd+'"><kbd>'+key+'</kbd>'+tag+'</button>';
     };
+    const hold=(key,label)=>'<button data-hold="'+key+'">'+label+'</button>';
+    const act=(cmd,label)=>'<button data-action="'+cmd+'">'+label+'</button>';
+    const cam='<button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
+    const cameraHint=labelled('C','Camera','camera');
+    const apply=(hints,touch,dial,name)=>{
+      c.hints.innerHTML=hints;c.touchBtns.innerHTML=touch;
+      this.lang.apply(c.hints,c.touchBtns);
+      if(dial!==undefined)c.dial.hidden=!dial;
+      if(name!==undefined)fill(c.vehicleName,name);
+    };
     this.wasDriving=v;this.wasFlying=d.flying;
     c.touchBtns.classList.toggle('pilot',d.flying||v&&!!d.car.spec.flight);
     c.dial.classList.toggle('flight',d.flying||v&&!!d.car.spec.flight);
-    if(d.ride){
-      c.dial.hidden=true;
-      c.hints.innerHTML=labelled('E','Skip ride','use')+(d.ride.rail?labelled('C','Camera','camera'):'')+labelled('P','Postcard','postcard');
-      c.touchBtns.innerHTML=(d.ride.rail?'<button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>':'');
-      this.lang.apply(c.hints,c.touchBtns);
-      return;
-    }
+    if(d.ride)return apply(
+      labelled('E','Skip ride','use')+(d.ride.rail?labelled('C','Camera','camera'):'')+labelled('P','Postcard','postcard'),
+      d.ride.rail?cam:'',false);
     if(d.flying){
-      c.dial.hidden=false;c.fuelBar.hidden=true;
-      fill(c.vehicleName,this.lang.text('Above ground'));
-      c.hints.innerHTML=labelled('WASD','Fly','help')+labelled('Space','Climb','help')+
-        labelled('Q','Descend','help')+labelled('Shift','Boost','help')+labelled('Y','Land','toggleFlight');
-      c.touchBtns.innerHTML='<button data-hold="Space">Up</button><button data-hold="KeyQ">Down</button>'+
-        '<button data-hold="ShiftLeft">Boost</button><button data-action="toggleFlight">Land</button>'+
-        '<button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-      this.lang.apply(c.hints,c.touchBtns);
-      return;
+      c.fuelBar.hidden=true;
+      return apply(
+        labelled('WASD','Fly','help')+labelled('Space','Climb','help')+labelled('Q','Descend','help')+labelled('Shift','Boost','help')+cameraHint+labelled('Y','Land','toggleFlight'),
+        hold('Space','Up')+hold('KeyQ','Down')+hold('ShiftLeft','Boost')+act('toggleFlight','Land')+cam,true,this.lang.text('Above ground'));
     }
     const workout=this.game.visits.activities.work;
-    if(workout){
-      c.dial.hidden=true;
-      c.hints.innerHTML=(workout.reps?labelled('Space','Repeat','use'):labelled('W / S','Change pace','help'))+
-        labelled('F','Step away','vehicle')+labelled('C','Camera','camera');
-      c.touchBtns.innerHTML='<button data-hold="Space">'+(workout.reps?'Repeat':'Faster')+'</button>'+
-        '<button data-action="vehicle">Step away</button><button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-      this.lang.apply(c.hints,c.touchBtns);return;
-    }
-    if(this.game.visits.active){
-      c.hints.innerHTML=labelled('WASD','Move','help')+labelled('E','Interact','use')+labelled('F','Exit to street','vehicle')+labelled('C','Camera','camera');
-      c.touchBtns.innerHTML='<button data-action="vehicle">Leave</button><button data-action="jump">Jump</button><button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-      this.lang.apply(c.hints,c.touchBtns);
-      c.dial.hidden=true;return;
-    }
-    if(this.game.football.active){
-      c.hints.innerHTML=labelled('A / D','Aim','help')+labelled('E','Shoot','use')+labelled('F','Step away','cancelKick');
-      c.touchBtns.innerHTML='<button data-action="use">Shoot</button><button data-action="cancelKick">Leave</button>';
-      this.lang.apply(c.hints,c.touchBtns);
-      return;
-    }
-    if(v&&d.car.spec.bus){
-      c.hints.innerHTML=[labelled('WASD','Drive','help'),labelled('Space','Brake','help'),
-        labelled('O','Doors','doors'),labelled('F','Exit','vehicle'),labelled('M','Map','map')].join('');
-      c.touchBtns.innerHTML='<button data-hold="Space">Brake</button><button data-action="doors">Doors</button>'+
-        '<button data-action="vehicle">Exit</button><button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-      this.lang.apply(c.hints,c.touchBtns);
-      c.dial.hidden=false;fill(c.vehicleName,d.car.spec.name);return;
-    }
+    if(workout)return apply(
+      (workout.reps?labelled('Space','Repeat','use'):labelled('W / S','Change pace','help'))+labelled('F','Step away','vehicle')+labelled('C','Camera','camera'),
+      hold('Space',workout.reps?'Repeat':'Faster')+act('vehicle','Step away')+cam,false);
+    if(this.game.visits.active)return apply(
+      labelled('WASD','Move','help')+labelled('E','Interact','use')+labelled('F','Exit to street','vehicle')+labelled('C','Camera','camera'),
+      act('vehicle','Leave')+act('jump','Jump')+cam,false);
+    if(this.game.football.active)return apply(
+      labelled('A / D','Aim','help')+labelled('E','Shoot','use')+labelled('F','Step away','cancelKick'),
+      act('use','Shoot')+act('cancelKick','Leave'));
+    if(v&&d.car.spec.bus)return apply(
+      labelled('WASD','Drive','help')+labelled('Space','Brake','help')+labelled('O','Doors','doors')+labelled('F','Exit','vehicle')+cameraHint+labelled('M','Map','map'),
+      hold('Space','Brake')+act('doors','Doors')+act('vehicle','Exit')+cam,true,d.car.spec.name);
     if(v&&(d.car.spec.flight||d.car.spec.bike)){
       const flight=d.car.spec.flight,cycle=d.car.spec.kind==='bicycle';
-      c.hints.innerHTML=flight?[
-        labelled('WASD','Fly','help'),labelled('Q / E','Strafe','help'),labelled('Shift','Climb','help'),
-        labelled('Space','Descend','help'),labelled('F','Exit','vehicle'),labelled('M','Map','map')
-      ].join(''):[
-        labelled('WASD','Ride','help'),cycle?labelled('Shift','Sprint','help'):'',
-        labelled('Space','Brake','help'),labelled('F','Dismount','vehicle'),labelled('M','Map','map'),labelled('J','Jobs','jobs')
-      ].join('');
-      const hold=(key,label)=>'<button data-hold="'+key+'">'+label+'</button>';
-      c.touchBtns.innerHTML=(flight?hold('KeyQ','←')+hold('ShiftLeft','Up')+hold('KeyE','→')+hold('Space','Down'):
-        (cycle?hold('ShiftLeft','Sprint'):'')+hold('Space','Brake'))+
-        '<button data-action="vehicle">Exit</button><button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-      this.lang.apply(c.hints,c.touchBtns);
-      c.dial.hidden=false;fill(c.vehicleName,d.car.spec.name);return;
+      return apply(
+        flight?labelled('WASD','Fly','help')+labelled('Q / E','Strafe','help')+labelled('Shift','Climb','help')+labelled('Space','Descend','help')+labelled('F','Exit','vehicle')+cameraHint+labelled('M','Map','map')
+          :labelled('WASD','Ride','help')+(cycle?labelled('Shift','Sprint','help'):'')+labelled('Space','Brake','help')+labelled('F','Dismount','vehicle')+cameraHint+labelled('M','Map','map')+labelled('J','Jobs','jobs'),
+        (flight?hold('KeyQ','←')+hold('ShiftLeft','Up')+hold('KeyE','→')+hold('Space','Down'):(cycle?hold('ShiftLeft','Sprint'):'')+hold('Space','Brake'))+act('vehicle','Exit')+cam,
+        true,d.car.spec.name);
     }
-    c.hints.innerHTML=v?[
-      labelled('WASD','Drive','help'),labelled('Space','Handbrake','help'),labelled('F','Exit','vehicle'),labelled('M','Map','map'),labelled('J','Jobs','jobs')
-    ].join(''):[
-      labelled('WASD','Move','help'),labelled('Shift','Sprint','help'),labelled('M','Map','map'),labelled('J','Jobs','jobs'),labelled('?','Controls','help')
-    ].join('');
-    c.touchBtns.innerHTML=(v?'<button data-hold="Space">Brake</button><button data-action="vehicle">Exit</button>':'<button data-hold="ShiftLeft">Run</button><button data-action="jump">Jump</button>')+'<button aria-label="Jobs" data-action="jobs">'+icon('jobs')+'</button><button aria-label="Change camera" data-action="camera">'+icon('camera')+'</button>';
-    this.lang.apply(c.hints,c.touchBtns);
-    c.dial.hidden=!v;fill(c.vehicleName,d.car.spec.name);
+    apply(
+      v?labelled('WASD','Drive','help')+labelled('Space','Handbrake','help')+labelled('F','Exit','vehicle')+cameraHint+labelled('M','Map','map')+labelled('J','Jobs','jobs')
+        :labelled('WASD','Move','help')+labelled('Shift','Sprint','help')+cameraHint+labelled('M','Map','map')+labelled('J','Jobs','jobs')+labelled('?','Controls','help'),
+      (v?hold('Space','Brake')+act('vehicle','Exit'):hold('ShiftLeft','Run')+act('jump','Jump'))+'<button aria-label="Jobs" data-action="jobs">'+icon('jobs')+'</button>'+cam,
+      v,d.car.spec.name);
   }
   refresh(){
     const {jobs,data,driver}=this.game,{assignment}=this.el;
@@ -336,12 +314,7 @@ export class HUD{
       this.lastRoad=t+.42;
       let s=w.nearestRoad(p.x,p.z,{named:true,limit:55});
       let loc=driver.ride?.rail?'Linha de Braga':driver.ride?'Elevador do Bom Jesus':s&&s.dist<39?s.road.name:w.region==='tecmaia'?'TecMaia':'Braga';
-      if(distance(p,{x:-361,z:-26})<27)loc='Arco da Porta Nova';
-      if(distance(p,{x:159,z:-155})<24)loc='Praça da República';
-      if(distance(p,{x:-75,z:-152})<29)loc='Jardim de Santa Bárbara';
-      if(distance(p,{x:367,z:1237})<100)loc='Estádio 1.º de Maio';
-      if(distance(p,{x:-406,z:-1388})<99)loc='Estádio Municipal';
-      if(distance(p,{x:3984,z:-522})<80)loc='Bom Jesus do Monte';
+      for(const [x,z,r,name] of LANDMARK_ZONES)if(distance(p,{x,z})<r)loc=name;
       loc=w.infra.routes[p.level]?.name||loc;
       if(p.level===GARAGE)loc='Minho Center · P -1';
       else if(w.minho&&!driver.flying&&!p.spec?.flight&&p.level==null&&nearMinho(p.x,p.z)){
@@ -381,24 +354,18 @@ export class HUD{
     if(t>this.discoveryEnd&&!c.discovery.hidden)c.discovery.hidden=true;
     if(t>this.finishEnd&&!c.finish.hidden)c.finish.hidden=true;
   }
+  banner(node,html,endKey,sec){
+    node.innerHTML=html;this.lang.apply(node);node.hidden=false;this[endKey]=this.game.t+sec;
+  }
   toast(ic,title,detail){
-    const node=this.el.toast;
-    node.innerHTML='<span>'+icon(ic,21)+'</span><div><b>'+esc(title)+'</b><small>'+esc(detail)+'</small></div>';
-    this.lang.apply(node);
-    node.hidden=false;this.noticeEnd=this.game.t+3.46;
+    this.banner(this.el.toast,'<span>'+icon(ic,21)+'</span><div><b>'+esc(title)+'</b><small>'+esc(detail)+'</small></div>','noticeEnd',3.46);
   }
   discover(l,n,m){
-    const node=this.el.discovery;
-    node.innerHTML='<span>'+glyphSVG(placeGlyph(l),20)+'</span><div><small>Location found · '+n+' / '+this.game.places.length+'</small><b>'+esc(l.name)+'</b></div><strong>+'+cash(m)+'</strong>';
-    this.lang.apply(node);
-    node.hidden=false;this.discoveryEnd=this.game.t+3.15;
+    this.banner(this.el.discovery,'<span>'+glyphSVG(placeGlyph(l),20)+'</span><div><small>Location found · '+n+' / '+this.game.places.length+'</small><b>'+esc(l.name)+'</b></div><strong>+'+cash(m)+'</strong>','discoveryEnd',3.15);
   }
   finish(job,pay,time,bonus){
-    const node=this.el.finish;
-    node.innerHTML='<div class="eyebrow">'+icon('check')+' Job complete</div><strong>'+esc(job.name)+'</strong>'+
-      '<p>'+esc(job.finish)+'</p><div class="finishStats">+'+cash(pay)+(job.par?' · '+asTime(time)+(bonus?' · Time bonus included':''):'')+'</div>'+action('jobs','Choose another job','jobs',true);
-    this.lang.apply(node);
-    node.hidden=false;this.finishEnd=this.game.t+7.5;
+    this.banner(this.el.finish,'<div class="eyebrow">'+icon('check')+' Job complete</div><strong>'+esc(job.name)+'</strong>'+
+      '<p>'+esc(job.finish)+'</p><div class="finishStats">+'+cash(pay)+(job.par?' · '+asTime(time)+(bonus?' · Time bonus included':''):'')+'</div>'+action('jobs','Choose another job','jobs',true),'finishEnd',7.5);
   }
   peek(card){
     const button=this.el.newCard;
@@ -549,15 +516,12 @@ export class HUD{
     const select=(key,name,options)=>'<label class="setting"><span>'+name+'</span><span class="selectWrap">'+
       '<select data-setting="'+key+'">'+options.map(([value,label,on])=>'<option value="'+value+'"'+(on?' selected':'')+'>'+label+'</option>').join('')+'</select>'+
       icon('chevron',13)+'</span></label>';
-    const preset=graphicsPreset(data);
-    const presets=PRESET_ORDER.map(id=>'<button class="action preset'+(preset===id?' strong':'')+'" data-action="preset'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(preset===id)+'">'+PRESET_LABELS[id]+'</button>').join('');
-    const weather=data.weather||'clear';
-    const weatherPills=WEATHER_ORDER.map(id=>'<button class="action preset'+(weather===id?' strong':'')+'" data-action="weather'+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+(weather===id)+'">'+WEATHER_LABELS[id]+'</button>').join('');
-    const time=normaliseTime(data.clock),timeActive=timePresetAt(time);
-    const timePills=TIME_PRESETS.map(p=>{
-      const on=timeActive?.id===p.id;
-      return '<button class="action preset'+(on?' strong':'')+'" data-action="time'+p.id[0].toUpperCase()+p.id.slice(1)+'" aria-pressed="'+on+'" title="'+clockText(p.time)+'">'+p.label+'</button>';
-    }).join('')+'<button class="action preset customTime'+(timeActive?'':' strong')+'" data-action="clock" aria-pressed="'+!timeActive+'">'+icon('clock',14)+'<span>Custom</span>'+(timeActive?'':'<b>'+clockText(time)+'</b>')+'</button>';
+    const pill=(prefix,id,label,on,extra='')=>'<button class="action preset'+(on?' strong':'')+'" data-action="'+prefix+id[0].toUpperCase()+id.slice(1)+'" aria-pressed="'+on+'"'+extra+'>'+label+'</button>';
+    const preset=graphicsPreset(data),weather=data.weather||'clear',time=normaliseTime(data.clock),timeActive=timePresetAt(time);
+    const presets=PRESET_ORDER.map(id=>pill('preset',id,PRESET_LABELS[id],preset===id)).join('');
+    const weatherPills=WEATHER_ORDER.map(id=>pill('weather',id,WEATHER_LABELS[id],weather===id)).join('');
+    const timePills=TIME_PRESETS.map(p=>pill('time',p.id,p.label,timeActive?.id===p.id,' title="'+clockText(p.time)+'"')).join('')+
+      '<button class="action preset customTime'+(timeActive?'':' strong')+'" data-action="clock" aria-pressed="'+!timeActive+'">'+icon('clock',14)+'<span>Custom</span>'+(timeActive?'':'<b>'+clockText(time)+'</b>')+'</button>';
     const software=!!this.game.software,postSupported=!!this.game.post?.supported;
     const note=software?'Software rendering keeps shadows and lighting effects off.':postSupported?'':'Lighting effects are unavailable on this device.';
     const saveNote=!this.game.store||this.game.saved===false?'Browser storage is unavailable. Progress lasts until you close this game.':'Your location, job progress, money and cars save in this browser.';

@@ -4,6 +4,7 @@
 import {S} from '../../render/surfaces.js';
 import {words} from '../../render/lettering.js';
 import {tint} from '../../render/geometry.js';
+export {localFloor as ground} from '../../scenery/modernkit.js';
 
 export const ink=0x303a41,calc=0xf5f0e2,granite=0xaaa597,slate=0x40464b;
 export const sides=[-1,1];
@@ -37,10 +38,6 @@ export function sidesOf(b,h,draw){
       b.in(x,h.ground,z,Math.atan2(V,U),()=>draw(d,i,x,z,inner));
     }
   }
-}
-
-export function ground(b,w,x,z=0){
-  return w.floor(b.oX+x*b.cs-z*b.sn,b.oZ+x*b.sn+z*b.cs,null)-b.oY;
 }
 
 // Thin rails and window lights use two-sided panels. Keep the thicker top

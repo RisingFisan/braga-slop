@@ -1,55 +1,54 @@
 import * as T from 'three';
 import { PUDDLE_GLSL } from './surfaces.js';
 
-const fullVert = [
-  'varying vec2 vUv;',
-  'void main(){',
-  '  vUv = uv;',
-  '  gl_Position = vec4(position.xy, 0.0, 1.0);',
-  '}',
+const fullVert = 'varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const IGN_GLSL = 'float ignNoise(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
+const LINZ_GLSL = 'float fastLinZ(float d){ float zn = d * 2.0 - 1.0; return -(invProj[2][2] * zn + invProj[3][2]) / (invProj[2][3] * zn + invProj[3][3]); }';
+const VIEW_POS_GLSL = 'vec3 viewPosFromDepth(vec2 uv, float d){ vec4 v = invProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }';
+const depthNormalGLSL = (sample, miss) => [
+  `  float dR = ${sample('vUv + vec2(depthTexel.x, 0.0)')};`,
+  `  float dL = ${sample('vUv - vec2(depthTexel.x, 0.0)')};`,
+  `  float dU = ${sample('vUv + vec2(0.0, depthTexel.y)')};`,
+  `  float dD = ${sample('vUv - vec2(0.0, depthTexel.y)')};`,
+  '  vec3 dx = abs(dR - d) < abs(dL - d) ? viewPosFromDepth(vUv + vec2(depthTexel.x, 0.0), dR) - p : p - viewPosFromDepth(vUv - vec2(depthTexel.x, 0.0), dL);',
+  '  vec3 dy = abs(dU - d) < abs(dD - d) ? viewPosFromDepth(vUv + vec2(0.0, depthTexel.y), dU) - p : p - viewPosFromDepth(vUv - vec2(0.0, depthTexel.y), dD);',
+  '  vec3 cN = cross(dx, dy);',
+  '  float cL2 = dot(cN, cN);',
+  `  if(cL2 <= 1e-12){ gl_FragColor = vec4(${miss}); return; }`,
+  '  vec3 n = cN * inversesqrt(cL2);',
+  '  if(dot(n, -p) < 0.0) n = -n;',
+].join('\n');
+const contactMarch = (steps, off, maxLen, thick, minDiff) => [
+  `    vec3 rayPos = p + n * (${off});`,
+  `    float stepLen = (${maxLen}) / ${steps}.0, jitter = fract(ign + 0.381966), thickness = ${thick}, cShadow = 0.0;`,
+  `    for(int i = 0; i < ${steps}; i++){`,
+  '      vec3 sPos = rayPos + sunViewDir * ((float(i) + jitter) * stepLen);',
+  '      vec4 sc = proj * vec4(sPos, 1.0);',
+  '      vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
+  '      if(suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998){',
+  '        float sd = textureLod(tDepth, suv, 0.0).r;',
+  '        if(sd < 0.99995){',
+  '          float depthDiff = (-sPos.z) - fastLinZ(sd);',
+  `          if(depthDiff > ${minDiff} && depthDiff < thickness){`,
+  '            float edgeFade = smoothstep(0.0, 0.04, min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)));',
+  '            cShadow = max(cShadow, edgeFade * smoothstep(thickness, thickness * 0.25, depthDiff));',
+  '          }',
+  '        }',
+  '      }',
+  '    }',
 ].join('\n');
 
 const aoFrag = [
-  'uniform sampler2D tDepth;',
-  'uniform mat4 invProj;',
-  'uniform mat4 proj;',
-  'uniform vec3 sunViewDir;',
-  'uniform vec2 depthTexel;',
-  'uniform float outdoor;',
-  'uniform float sunPower;',
+  'uniform sampler2D tDepth; uniform mat4 invProj; uniform mat4 proj;',
+  'uniform vec3 sunViewDir; uniform vec2 depthTexel; uniform float outdoor; uniform float sunPower;',
   'varying vec2 vUv;',
-  'float ignNoise(vec2 p){',
-  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
-  '}',
-  'float fastLinZ(float d){',
-  '  float zn = d * 2.0 - 1.0;',
-  '  return -(invProj[2][2] * zn + invProj[3][2]) / (invProj[2][3] * zn + invProj[3][3]);',
-  '}',
-  'vec3 viewPosFromDepth(vec2 uv, float d){',
-  '  vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
-  '  vec4 v = invProj * clip;',
-  '  return v.xyz / v.w;',
-  '}',
+  IGN_GLSL, LINZ_GLSL, VIEW_POS_GLSL,
   'void main(){',
   '  float d = texture2D(tDepth, vUv).r;',
   '  if(d >= 0.99995){ gl_FragColor = vec4(1.0); return; }',
   '  vec3 p = viewPosFromDepth(vUv, d);',
   '  float dist = -p.z;',
-  '  float dR = texture2D(tDepth, vUv + vec2(depthTexel.x, 0.0)).r;',
-  '  float dL = texture2D(tDepth, vUv - vec2(depthTexel.x, 0.0)).r;',
-  '  float dU = texture2D(tDepth, vUv + vec2(0.0, depthTexel.y)).r;',
-  '  float dD = texture2D(tDepth, vUv - vec2(0.0, depthTexel.y)).r;',
-  '  vec3 dx = abs(dR - d) < abs(dL - d)',
-  '    ? viewPosFromDepth(vUv + vec2(depthTexel.x, 0.0), dR) - p',
-  '    : p - viewPosFromDepth(vUv - vec2(depthTexel.x, 0.0), dL);',
-  '  vec3 dy = abs(dU - d) < abs(dD - d)',
-  '    ? viewPosFromDepth(vUv + vec2(0.0, depthTexel.y), dU) - p',
-  '    : p - viewPosFromDepth(vUv - vec2(0.0, depthTexel.y), dD);',
-  '  vec3 cN = cross(dx, dy);',
-  '  float cL2 = dot(cN, cN);',
-  '  if(cL2 <= 1e-12){ gl_FragColor = vec4(1.0); return; }',
-  '  vec3 n = cN * inversesqrt(cL2);',
-  '  if(dot(n, -p) < 0.0) n = -n;',
+  depthNormalGLSL(uv => `texture2D(tDepth, ${uv}).r`, '1.0'),
   '  float ign = ignNoise(gl_FragCoord.xy);',
   '  float phi = ign * 6.2831853;',
   '  float ao = 1.0;',
@@ -85,50 +84,10 @@ const aoFrag = [
   '  float contact = 1.0;',
   '  float sunAlign = dot(n, sunViewDir);',
   '  if(outdoor > 0.5 && sunPower > 0.05 && dist < 88.0 && sunAlign > -0.02){',
-  '    vec3 rayPos = p + n * (0.016 + dist * 0.0016);',
-  '    float maxLen = clamp(dist * 0.015, 0.14, 0.90);',
-  '    float stepLen = maxLen / 8.0;',
-  '    float jitter = fract(ign + 0.381966);',
-  '    float thickness = max(0.16, dist * 0.014);',
-  '    float cShadow = 0.0;',
-  '    for(int i = 0; i < 8; i++){',
-  '      vec3 sPos = rayPos + sunViewDir * ((float(i) + jitter) * stepLen);',
-  '      vec4 sc = proj * vec4(sPos, 1.0);',
-  '      vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
-  '      if(suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998){',
-  '        float sd = textureLod(tDepth, suv, 0.0).r;',
-  '        if(sd < 0.99995){',
-  '          float depthDiff = (-sPos.z) - fastLinZ(sd);',
-  '          if(depthDiff > 0.012 && depthDiff < thickness){',
-  '            float edgeFade = smoothstep(0.0, 0.04, min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)));',
-  '            cShadow = max(cShadow, edgeFade * smoothstep(thickness, thickness * 0.25, depthDiff));',
-  '          }',
-  '        }',
-  '      }',
-  '    }',
+  contactMarch(8, '0.016 + dist * 0.0016', 'clamp(dist * 0.015, 0.14, 0.90)', 'max(0.16, dist * 0.014)', '0.012'),
   '    contact = 1.0 - cShadow * (1.0 - smoothstep(55.0, 88.0, dist)) * sunPower * smoothstep(-0.02, 0.16, sunAlign);',
   '  }else if(outdoor <= 0.5 && dist < 24.0 && sunAlign > -0.05){',
-  '    vec3 rayPos = p + n * (0.012 + dist * 0.0015);',
-  '    float maxLen = clamp(dist * 0.025, 0.12, 0.42);',
-  '    float stepLen = maxLen / 5.0;',
-  '    float jitter = fract(ign + 0.381966);',
-  '    float thickness = max(0.14, dist * 0.022);',
-  '    float cShadow = 0.0;',
-  '    for(int i = 0; i < 5; i++){',
-  '      vec3 sPos = rayPos + sunViewDir * ((float(i) + jitter) * stepLen);',
-  '      vec4 sc = proj * vec4(sPos, 1.0);',
-  '      vec2 suv = (sc.xy / sc.w) * 0.5 + 0.5;',
-  '      if(suv.x > 0.002 && suv.x < 0.998 && suv.y > 0.002 && suv.y < 0.998){',
-  '        float sd = textureLod(tDepth, suv, 0.0).r;',
-  '        if(sd < 0.99995){',
-  '          float depthDiff = (-sPos.z) - fastLinZ(sd);',
-  '          if(depthDiff > 0.010 && depthDiff < thickness){',
-  '            float edgeFade = smoothstep(0.0, 0.04, min(min(suv.x, 1.0 - suv.x), min(suv.y, 1.0 - suv.y)));',
-  '            cShadow = max(cShadow, edgeFade * smoothstep(thickness, thickness * 0.25, depthDiff));',
-  '          }',
-  '        }',
-  '      }',
-  '    }',
+  contactMarch(5, '0.012 + dist * 0.0015', 'clamp(dist * 0.025, 0.12, 0.42)', 'max(0.14, dist * 0.022)', '0.010'),
   '    contact = 1.0 - cShadow * 0.48 * (1.0 - smoothstep(14.0, 24.0, dist)) * smoothstep(-0.05, 0.25, sunAlign);',
   '  }',
   '  gl_FragColor = vec4(ao, contact, 0.0, 1.0);',
@@ -136,15 +95,9 @@ const aoFrag = [
 ].join('\n');
 
 const blurFrag = [
-  'uniform sampler2D tInput;',
-  'uniform sampler2D tDepth;',
-  'uniform vec2 stepUV;',
-  'uniform mat4 invProj;',
+  'uniform sampler2D tInput; uniform sampler2D tDepth; uniform vec2 stepUV; uniform mat4 invProj;',
   'varying vec2 vUv;',
-  'float fastLinZ(float d){',
-  '  float zn = d * 2.0 - 1.0;',
-  '  return -(invProj[2][2] * zn + invProj[3][2]) / (invProj[2][3] * zn + invProj[3][3]);',
-  '}',
+  LINZ_GLSL,
   'void main(){',
   '  float d0 = texture2D(tDepth, vUv).r;',
   '  vec2 c0 = texture2D(tInput, vUv).rg;',
@@ -244,15 +197,9 @@ const bloomUpFrag = [
 ].join('\n');
 
 const shaftFrag = [
-  'uniform sampler2D tDepth;',
-  'uniform vec4 sunScreen;',
-  'uniform float aspect;',
-  'uniform float daylight;',
-  'uniform float amber;',
+  'uniform sampler2D tDepth; uniform vec4 sunScreen; uniform float aspect; uniform float daylight; uniform float amber;',
   'varying vec2 vUv;',
-  'float ignNoise(vec2 p){',
-  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
-  '}',
+  IGN_GLSL,
   'void main(){',
   '  vec2 sunUV = sunScreen.xy;',
   '  vec2 deltaUV = sunUV - vUv;',
@@ -278,52 +225,18 @@ const shaftFrag = [
 ].join('\n');
 
 const ssrFrag = [
-  'uniform sampler2D tScene;',
-  'uniform sampler2D tDepth;',
-  'uniform mat4 invProj;',
-  'uniform mat4 proj;',
-  'uniform mat4 invView;',
-  'uniform mat4 viewMat;',
-  'uniform vec2 depthTexel;',
-  'uniform float outdoor;',
-  'uniform float wetness;',
-  'uniform float rain;',
-  'uniform float gameTime;',
+  'uniform sampler2D tScene; uniform sampler2D tDepth; uniform mat4 invProj; uniform mat4 proj;',
+  'uniform mat4 invView; uniform mat4 viewMat; uniform vec2 depthTexel;',
+  'uniform float outdoor; uniform float wetness; uniform float rain; uniform float gameTime;',
   'varying vec2 vUv;',
-  PUDDLE_GLSL,
-  'float ignNoise(vec2 p){',
-  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
-  '}',
-  'float fastLinZ(float d){',
-  '  float zn = d * 2.0 - 1.0;',
-  '  return -(invProj[2][2] * zn + invProj[3][2]) / (invProj[2][3] * zn + invProj[3][3]);',
-  '}',
-  'vec3 viewPosFromDepth(vec2 uv, float d){',
-  '  vec4 clip = vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);',
-  '  vec4 v = invProj * clip;',
-  '  return v.xyz / v.w;',
-  '}',
+  PUDDLE_GLSL, IGN_GLSL, LINZ_GLSL, VIEW_POS_GLSL,
   'void main(){',
   '  float d = textureLod(tDepth, vUv, 0.0).r;',
   '  if(d >= 0.99995){ gl_FragColor = vec4(0.0); return; }',
   '  vec3 p = viewPosFromDepth(vUv, d);',
   '  float dist = -p.z;',
   '  if(dist > (outdoor > 0.5 ? 85.0 : 24.0)){ gl_FragColor = vec4(0.0); return; }',
-  '  float dR = textureLod(tDepth, vUv + vec2(depthTexel.x, 0.0), 0.0).r;',
-  '  float dL = textureLod(tDepth, vUv - vec2(depthTexel.x, 0.0), 0.0).r;',
-  '  float dU = textureLod(tDepth, vUv + vec2(0.0, depthTexel.y), 0.0).r;',
-  '  float dD = textureLod(tDepth, vUv - vec2(0.0, depthTexel.y), 0.0).r;',
-  '  vec3 dx = abs(dR - d) < abs(dL - d)',
-  '    ? viewPosFromDepth(vUv + vec2(depthTexel.x, 0.0), dR) - p',
-  '    : p - viewPosFromDepth(vUv - vec2(depthTexel.x, 0.0), dL);',
-  '  vec3 dy = abs(dU - d) < abs(dD - d)',
-  '    ? viewPosFromDepth(vUv + vec2(0.0, depthTexel.y), dU) - p',
-  '    : p - viewPosFromDepth(vUv - vec2(0.0, depthTexel.y), dD);',
-  '  vec3 cN = cross(dx, dy);',
-  '  float cL2 = dot(cN, cN);',
-  '  if(cL2 <= 1e-12){ gl_FragColor = vec4(0.0); return; }',
-  '  vec3 n = cN * inversesqrt(cL2);',
-  '  if(dot(n, -p) < 0.0) n = -n;',
+  depthNormalGLSL(uv => `textureLod(tDepth, ${uv}, 0.0).r`, '0.0'),
   '  vec3 worldPos = (invView * vec4(p, 1.0)).xyz;',
   '  vec3 worldN = normalize(mat3(invView) * n);',
   '  float reflWeight = 0.0;',
@@ -406,30 +319,11 @@ const ssrFrag = [
 ].join('\n');
 
 const compositeFrag = [
-  'uniform sampler2D tScene;',
-  'uniform sampler2D tAO;',
-  'uniform sampler2D tBloom;',
-  'uniform sampler2D tShaft;',
-  'uniform sampler2D tSSR;',
-  'uniform sampler2D tDepth;',
-  'uniform mat4 invProj;',
-  'uniform vec2 sceneTexel;',
-  'uniform vec2 shaftTexel;',
-  'uniform vec2 ssrTexel;',
-  'uniform vec4 sunScreen;',
-  'uniform float aspect;',
-  'uniform float outdoor;',
-  'uniform float daylight;',
-  'uniform float amber;',
-  'uniform float sunPower;',
-  'uniform float shaftPower;',
-  'uniform float ssrPower;',
-  'uniform float exposure;',
+  'uniform sampler2D tScene; uniform sampler2D tAO; uniform sampler2D tBloom; uniform sampler2D tShaft; uniform sampler2D tSSR; uniform sampler2D tDepth;',
+  'uniform mat4 invProj; uniform vec2 sceneTexel; uniform vec2 shaftTexel; uniform vec2 ssrTexel; uniform vec4 sunScreen;',
+  'uniform float aspect; uniform float outdoor; uniform float daylight; uniform float amber; uniform float sunPower; uniform float shaftPower; uniform float ssrPower; uniform float exposure;',
   'varying vec2 vUv;',
-  'float fastLinZ(float d){',
-  '  float zn = d * 2.0 - 1.0;',
-  '  return -(invProj[2][2] * zn + invProj[3][2]) / (invProj[2][3] * zn + invProj[3][3]);',
-  '}',
+  LINZ_GLSL,
   'vec3 neutralToneMap(vec3 color, float expScale){',
   '  const float StartCompression = 0.76;',
   '  const float Desaturation = 0.15;',
@@ -570,12 +464,9 @@ const compositeFrag = [
 ].join('\n');
 
 const fxaaFrag = [
-  'uniform sampler2D tDiffuse;',
-  'uniform vec2 texelSize;',
+  'uniform sampler2D tDiffuse; uniform vec2 texelSize;',
   'varying vec2 vUv;',
-  'float ignNoise(vec2 p){',
-  '  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));',
-  '}',
+  IGN_GLSL,
   'void main(){',
   '  vec4 cM = texture2D(tDiffuse, vUv);',
   '  vec3 rgbM = cM.rgb;',
@@ -678,6 +569,21 @@ function makeFullscreenGeo() {
   return g;
 }
 
+function passMat(fragmentShader, uniforms, extra) {
+  return new T.ShaderMaterial({
+    uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])),
+    vertexShader: fullVert, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, ...extra,
+  });
+}
+
+const TARGET_KEYS = ['sceneTarget', 'aoTargetA', 'aoTargetB', 'shaftTarget', 'ssrTarget', 'ldrTarget'];
+const RT_BASE = {
+  minFilter: T.LinearFilter, magFilter: T.LinearFilter,
+  wrapS: T.ClampToEdgeWrapping, wrapT: T.ClampToEdgeWrapping,
+  depthBuffer: false, stencilBuffer: false,
+};
+const makeRT = (w, h, type, extra) => new T.WebGLRenderTarget(w, h, { ...RT_BASE, type, ...extra });
+
 export class PostFX {
   constructor(renderer, mat) {
     this.renderer = renderer;
@@ -687,175 +593,43 @@ export class PostFX {
       renderer.capabilities?.isWebGL2 &&
       (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))
     );
-    this.maxSamples = Math.min(4, renderer.capabilities?.maxSamples || 0);
-    this.enabled = false;
-    this.w = 0;
-    this.h = 0;
-    this.sceneTarget = null;
-    this.aoTargetA = null;
-    this.aoTargetB = null;
-    this.shaftTarget = null;
-    this.ssrTarget = null;
-    this.ldrTarget = null;
+    // Full-res FXAA 3.11 runs after tonemapping; avoid stacking 4x MSAA HDR
+    // and multisampled 32-bit float depth resolve on top of it.
+    this.maxSamples = 0;
+    this.enabled = false; this.w = 0; this.h = 0;
+    for (const k of TARGET_KEYS) this[k] = null;
     this.bloomTargets = [];
 
     this._size = new T.Vector2();
-    this._invProj = new T.Matrix4();
-    this._invView = new T.Matrix4();
-    this._viewMat = new T.Matrix4();
-    this._sunViewDir = new T.Vector3();
-    this._sunWorldPos = new T.Vector3();
+    this._invProj = new T.Matrix4(); this._invView = new T.Matrix4(); this._viewMat = new T.Matrix4();
+    this._sunViewDir = new T.Vector3(); this._sunWorldPos = new T.Vector3();
 
     this._cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this._scene = new T.Scene();
     this._geo = makeFullscreenGeo();
 
-    this.aoMat = new T.ShaderMaterial({
-      uniforms: {
-        tDepth: { value: null },
-        invProj: { value: this._invProj },
-        proj: { value: new T.Matrix4() },
-        sunViewDir: { value: this._sunViewDir },
-        depthTexel: { value: new T.Vector2() },
-        outdoor: { value: 1 },
-        sunPower: { value: 1 },
-      },
-      vertexShader: fullVert,
-      fragmentShader: aoFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
+    this.aoMat = passMat(aoFrag, {
+      tDepth: null, invProj: this._invProj, proj: new T.Matrix4(),
+      sunViewDir: this._sunViewDir, depthTexel: new T.Vector2(), outdoor: 1, sunPower: 1,
     });
-
-    this.blurMat = new T.ShaderMaterial({
-      uniforms: {
-        tInput: { value: null },
-        tDepth: { value: null },
-        stepUV: { value: new T.Vector2() },
-        invProj: { value: this._invProj },
-      },
-      vertexShader: fullVert,
-      fragmentShader: blurFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
+    this.blurMat = passMat(blurFrag, { tInput: null, tDepth: null, stepUV: new T.Vector2(), invProj: this._invProj });
+    this.bloomPrefilterMat = passMat(bloomPrefilterFrag, { tDiffuse: null, texelSize: new T.Vector2(), threshold: 1.05 });
+    this.bloomDownMat = passMat(bloomDownFrag, { tDiffuse: null, texelSize: new T.Vector2() });
+    this.bloomUpMat = passMat(bloomUpFrag, { tDiffuse: null, texelSize: new T.Vector2() }, { transparent: true, blending: T.AdditiveBlending });
+    this.shaftMat = passMat(shaftFrag, { tDepth: null, sunScreen: new T.Vector4(), aspect: 1.6, daylight: 1, amber: 0 });
+    this.ssrMat = passMat(ssrFrag, {
+      tScene: null, tDepth: null, invProj: this._invProj, proj: new T.Matrix4(),
+      invView: this._invView, viewMat: this._viewMat, depthTexel: new T.Vector2(),
+      outdoor: 1, wetness: 0, rain: 0, gameTime: 0,
     });
-
-    this.bloomPrefilterMat = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        texelSize: { value: new T.Vector2() },
-        threshold: { value: 1.05 },
-      },
-      vertexShader: fullVert,
-      fragmentShader: bloomPrefilterFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
+    this.compositeMat = passMat(compositeFrag, {
+      tScene: null, tAO: null, tBloom: null, tShaft: null, tSSR: null, tDepth: null,
+      invProj: this._invProj, sceneTexel: new T.Vector2(), shaftTexel: new T.Vector2(), ssrTexel: new T.Vector2(),
+      sunScreen: new T.Vector4(), aspect: 1.6, outdoor: 1, daylight: 1, amber: 0,
+      sunPower: 1, shaftPower: 0, ssrPower: 0, exposure: 1.02,
     });
-
-    this.bloomDownMat = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        texelSize: { value: new T.Vector2() },
-      },
-      vertexShader: fullVert,
-      fragmentShader: bloomDownFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    this.bloomUpMat = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        texelSize: { value: new T.Vector2() },
-      },
-      vertexShader: fullVert,
-      fragmentShader: bloomUpFrag,
-      transparent: true,
-      blending: T.AdditiveBlending,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    this.shaftMat = new T.ShaderMaterial({
-      uniforms: {
-        tDepth: { value: null },
-        sunScreen: { value: new T.Vector4() },
-        aspect: { value: 1.6 },
-        daylight: { value: 1 },
-        amber: { value: 0 },
-      },
-      vertexShader: fullVert,
-      fragmentShader: shaftFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    this.ssrMat = new T.ShaderMaterial({
-      uniforms: {
-        tScene: { value: null },
-        tDepth: { value: null },
-        invProj: { value: this._invProj },
-        proj: { value: new T.Matrix4() },
-        invView: { value: this._invView },
-        viewMat: { value: this._viewMat },
-        depthTexel: { value: new T.Vector2() },
-        outdoor: { value: 1 },
-        wetness: { value: 0 },
-        rain: { value: 0 },
-        gameTime: { value: 0 },
-      },
-      vertexShader: fullVert,
-      fragmentShader: ssrFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    this.compositeMat = new T.ShaderMaterial({
-      uniforms: {
-        tScene: { value: null },
-        tAO: { value: null },
-        tBloom: { value: null },
-        tShaft: { value: null },
-        tSSR: { value: null },
-        tDepth: { value: null },
-        invProj: { value: this._invProj },
-        sceneTexel: { value: new T.Vector2() },
-        shaftTexel: { value: new T.Vector2() },
-        ssrTexel: { value: new T.Vector2() },
-        sunScreen: { value: new T.Vector4() },
-        aspect: { value: 1.6 },
-        outdoor: { value: 1 },
-        daylight: { value: 1 },
-        amber: { value: 0 },
-        sunPower: { value: 1 },
-        shaftPower: { value: 0 },
-        ssrPower: { value: 0 },
-        exposure: { value: 1.02 },
-      },
-      vertexShader: fullVert,
-      fragmentShader: compositeFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
-
-    this.fxaaMat = new T.ShaderMaterial({
-      uniforms: {
-        tDiffuse: { value: null },
-        texelSize: { value: new T.Vector2() },
-      },
-      vertexShader: fullVert,
-      fragmentShader: fxaaFrag,
-      depthTest: false,
-      depthWrite: false,
-      toneMapped: false,
-    });
+    this.fxaaMat = passMat(fxaaFrag, { tDiffuse: null, texelSize: new T.Vector2() });
+    this._mats = [this.aoMat, this.blurMat, this.bloomPrefilterMat, this.bloomDownMat, this.bloomUpMat, this.shaftMat, this.ssrMat, this.compositeMat, this.fxaaMat];
 
     this._quad = new T.Mesh(this._geo, this.compositeMat);
     this._quad.frustumCulled = false;
@@ -867,35 +641,11 @@ export class PostFX {
   }
 
   disposeTargets() {
-    if (this.sceneTarget) {
-      this.sceneTarget.depthTexture?.dispose();
-      this.sceneTarget.dispose();
-      this.sceneTarget = null;
-    }
-    if (this.aoTargetA) {
-      this.aoTargetA.dispose();
-      this.aoTargetA = null;
-    }
-    if (this.aoTargetB) {
-      this.aoTargetB.dispose();
-      this.aoTargetB = null;
-    }
-    if (this.shaftTarget) {
-      this.shaftTarget.dispose();
-      this.shaftTarget = null;
-    }
-    if (this.ssrTarget) {
-      this.ssrTarget.dispose();
-      this.ssrTarget = null;
-    }
-    if (this.ldrTarget) {
-      this.ldrTarget.dispose();
-      this.ldrTarget = null;
-    }
+    this.sceneTarget?.depthTexture?.dispose();
+    for (const k of TARGET_KEYS) { this[k]?.dispose(); this[k] = null; }
     for (const rt of this.bloomTargets) rt.dispose();
     this.bloomTargets.length = 0;
-    this.w = 0;
-    this.h = 0;
+    this.w = 0; this.h = 0;
   }
 
   reset() {
@@ -905,82 +655,26 @@ export class PostFX {
   ensureTargets(w, h) {
     if (w === this.w && h === this.h && this.sceneTarget) return;
     this.disposeTargets();
-    this.w = w;
-    this.h = h;
+    this.w = w; this.h = h;
 
-    const depthTex = new T.DepthTexture(w, h, T.FloatType);
     this.sceneTarget = new T.WebGLRenderTarget(w, h, {
-      type: T.HalfFloatType,
-      samples: this.maxSamples,
-      depthBuffer: true,
-      stencilBuffer: false,
-      depthTexture: depthTex,
-      resolveDepthBuffer: true,
-      storeMultisampledDepthBuffer: true,
-      minFilter: T.LinearFilter,
-      magFilter: T.LinearFilter,
+      type: T.HalfFloatType, samples: this.maxSamples, depthBuffer: true, stencilBuffer: false,
+      depthTexture: new T.DepthTexture(w, h, T.FloatType),
+      ...(this.maxSamples > 0 ? { resolveDepthBuffer: true, storeMultisampledDepthBuffer: true } : {}),
+      minFilter: T.LinearFilter, magFilter: T.LinearFilter,
     });
 
-    const aoW = Math.max(1, w >> 1);
-    const aoH = Math.max(1, h >> 1);
-    const aoOpts = {
-      type: T.UnsignedByteType,
-      format: T.RGBAFormat,
-      minFilter: T.LinearFilter,
-      magFilter: T.LinearFilter,
-      wrapS: T.ClampToEdgeWrapping,
-      wrapT: T.ClampToEdgeWrapping,
-      depthBuffer: false,
-      stencilBuffer: false,
-    };
-    this.aoTargetA = new T.WebGLRenderTarget(aoW, aoH, aoOpts);
-    this.aoTargetB = new T.WebGLRenderTarget(aoW, aoH, aoOpts);
+    const aoW = Math.max(1, w >> 1), aoH = Math.max(1, h >> 1);
+    const rgba = { format: T.RGBAFormat };
+    this.aoTargetA = makeRT(aoW, aoH, T.UnsignedByteType, rgba);
+    this.aoTargetB = makeRT(aoW, aoH, T.UnsignedByteType, rgba);
+    this.shaftTarget = makeRT(Math.max(1, w >> 2), Math.max(1, h >> 2), T.HalfFloatType);
+    this.ssrTarget = makeRT(aoW, aoH, T.HalfFloatType);
+    this.ldrTarget = makeRT(w, h, T.UnsignedByteType, rgba);
 
-    this.shaftTarget = new T.WebGLRenderTarget(Math.max(1, w >> 2), Math.max(1, h >> 2), {
-      type: T.HalfFloatType,
-      minFilter: T.LinearFilter,
-      magFilter: T.LinearFilter,
-      wrapS: T.ClampToEdgeWrapping,
-      wrapT: T.ClampToEdgeWrapping,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
-
-    this.ssrTarget = new T.WebGLRenderTarget(aoW, aoH, {
-      type: T.HalfFloatType,
-      minFilter: T.LinearFilter,
-      magFilter: T.LinearFilter,
-      wrapS: T.ClampToEdgeWrapping,
-      wrapT: T.ClampToEdgeWrapping,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
-
-    this.ldrTarget = new T.WebGLRenderTarget(w, h, {
-      type: T.UnsignedByteType,
-      format: T.RGBAFormat,
-      minFilter: T.LinearFilter,
-      magFilter: T.LinearFilter,
-      wrapS: T.ClampToEdgeWrapping,
-      wrapT: T.ClampToEdgeWrapping,
-      depthBuffer: false,
-      stencilBuffer: false,
-    });
-
-    let bw = w;
-    let bh = h;
-    for (let i = 0; i < 5; i++) {
-      bw = Math.max(1, bw >> 1);
-      bh = Math.max(1, bh >> 1);
-      this.bloomTargets.push(new T.WebGLRenderTarget(bw, bh, {
-        type: T.HalfFloatType,
-        minFilter: T.LinearFilter,
-        magFilter: T.LinearFilter,
-        wrapS: T.ClampToEdgeWrapping,
-        wrapT: T.ClampToEdgeWrapping,
-        depthBuffer: false,
-        stencilBuffer: false,
-      }));
+    for (let i = 0, bw = w, bh = h; i < 5; i++) {
+      bw = Math.max(1, bw >> 1); bh = Math.max(1, bh >> 1);
+      this.bloomTargets.push(makeRT(bw, bh, T.HalfFloatType));
     }
   }
 
@@ -1036,14 +730,17 @@ export class PostFX {
 
     const prevAutoReset = r.info.autoReset;
     const prevAutoClear = r.autoClear;
+    const prevShadow = r.shadowMap.enabled;
     r.info.autoReset = false;
     r.info.reset();
 
     try {
-      // 1. Main linear HDR scene render (with 4x MSAA + 32-bit float depth resolve)
+      // 1. Main linear HDR scene render (32-bit float depth texture for SSAO/SSR)
       r.autoClear = true;
       r.setRenderTarget(this.sceneTarget);
       r.render(scene, camera);
+      // Skip shadow-map entry across the fullscreen post-processing quad passes.
+      r.shadowMap.enabled = false;
 
       // 2. Half-res SSAO + screen-space sun contact shadows
       const aoU = this.aoMat.uniforms;
@@ -1166,6 +863,7 @@ export class PostFX {
       fxU.texelSize.value.set(1 / w, 1 / h);
       this.pass(this.fxaaMat, null, true);
     } finally {
+      r.shadowMap.enabled = prevShadow;
       r.autoClear = prevAutoClear;
       r.info.autoReset = prevAutoReset;
     }
@@ -1173,15 +871,7 @@ export class PostFX {
 
   dispose() {
     this.disposeTargets();
-    this.aoMat.dispose();
-    this.blurMat.dispose();
-    this.bloomPrefilterMat.dispose();
-    this.bloomDownMat.dispose();
-    this.bloomUpMat.dispose();
-    this.shaftMat.dispose();
-    this.ssrMat.dispose();
-    this.compositeMat.dispose();
-    this.fxaaMat.dispose();
+    for (const m of this._mats) m.dispose();
     this._geo.dispose();
   }
 }

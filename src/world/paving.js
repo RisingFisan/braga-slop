@@ -146,59 +146,69 @@ export function surfaceHeight(type,ground,x,z,ramps) {
 }
 export class Paving {
   constructor(w,data){
-    this.world=w;this.packed=new Map();this.cache=new Map();this.lastKey=null;
+    this.world=w;this.packed=new Map();this.cache=new Map();this.lastKey=null;this.limit=176;
     for(const [i,j,bin] of data||[])this.packed.set(key(i,j),bin);
   }
-  cell(i,j){
+  trim(){
+    while(this.cache.size>this.limit)this.cache.delete(this.cache.keys().next().value);
+  }
+  fillRamps(tile,i,j){
+    const ramps=[];
+    let surveyed;
+    const cx=(i+.5)*TILE,cz=(j+.5)*TILE;
+    for(const pt of this.world.points.query(cx,cz,TILE*.5+14)){
+      if(pt.kind!==3)continue;
+      const q=this.world.nearestRoad(pt.x,pt.z,{maxKind:4,limit:10});
+      if(!q||q.dist>Math.max(.63,q.road.width*.162)||q.road.flags&6&&!q.road.underDeck)continue;
+      const span=measured.get(rampKey(pt.x,pt.z));
+      const {road}=q,{x,z}=span||q;
+      const dir=span?.dir??q.segment.dir,half=span?.half??road.width*.5;
+      if(ramps.some(p=>(p.x-x)**2+(p.z-z)**2<3.12**2))continue;
+      const cycle=this.world.nearestRoad(pt.x,pt.z,{minKind:7,maxKind:7,limit:.49});
+      const bike=cycle&&Math.abs(Math.sin(cycle.segment.dir-dir))>.61?cycle.segment:null;
+      ramps.push({x,z,half,dir,bike,rx:Math.cos(dir),rz:Math.sin(dir),range:half+3.45,road});
+      if(span){
+        const ramp=ramps[ramps.length-1];
+        if(span.length)ramp.length=span.length;
+        (surveyed??=[]).push(ramp);
+      }
+    }
+    tile.ramps=ramps;tile.surveyed=surveyed;
+  }
+  cell(i,j,needRamps=true){
     const id=key(i,j);
-    if(id===this.lastKey)return this.last;
+    if(id===this.lastKey&&(!needRamps||this.last.ramps!==null))return this.last;
     let tile=this.cache.get(id);
     if(!tile){
       const encoded=this.packed.get(id);
       if(!encoded)tile=empty;
       else{
-        const parts=decode(encoded,i,j),ramps=[];
+        const parts=decode(encoded,i,j);
         if(i===-8&&j===6)for(const ring of cairesMouths)
           parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
         if(i===-8&&(j===4||j===5)){
           const ring=cairesThroat[j-4];
           parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
         }
-        let surveyed;
-        const cx=(i+.5)*TILE,cz=(j+.5)*TILE;
-        for(const pt of this.world.points.query(cx,cz,TILE*.5+14)){
-          if(pt.kind!==3)continue;
-          const q=this.world.nearestRoad(pt.x,pt.z,{maxKind:4,limit:10});
-          if(!q||q.dist>Math.max(.63,q.road.width*.162)||q.road.flags&6&&!q.road.underDeck)continue;
-          const span=measured.get(rampKey(pt.x,pt.z));
-          const {road}=q,{x,z}=span||q;
-          const dir=span?.dir??q.segment.dir,half=span?.half??road.width*.5;
-          if(ramps.some(p=>(p.x-x)**2+(p.z-z)**2<3.12**2))continue;
-          const cycle=this.world.nearestRoad(pt.x,pt.z,{minKind:7,maxKind:7,limit:.49});
-          const bike=cycle&&Math.abs(Math.sin(cycle.segment.dir-dir))>.61?cycle.segment:null;
-          ramps.push({x,z,half,dir,bike,rx:Math.cos(dir),rz:Math.sin(dir),range:half+3.45,road});
-          if(span){
-            const ramp=ramps[ramps.length-1];
-            if(span.length)ramp.length=span.length;
-            (surveyed??=[]).push(ramp);
-          }
-        }
-        tile={parts,ramps,surveyed};
-        if(this.cache.size>=176)this.cache.delete(this.cache.keys().next().value);
+        tile={parts,ramps:null,surveyed:undefined};
+        if(this.cache.size>=this.limit)this.cache.delete(this.cache.keys().next().value);
         this.cache.set(id,tile);
       }
     }
+    if(needRamps&&tile.ramps===null)this.fillRamps(tile,i,j);
     this.lastKey=id;this.last=tile;
     return tile;
   }
-  typeAt(x,z,cell=this.cell(Math.floor(x/TILE),Math.floor(z/TILE))){
+  typeAt(x,z,cell=this.cell(Math.floor(x/TILE),Math.floor(z/TILE),false)){
     for(const p of cell.parts)if(p.mouth&&within(p,x,z))return p.type;
     for(let p of cell.parts)if(within(p,x,z))return p.type;
     return -1;
   }
   height(x,z,h){
-    const tile=this.cell(Math.floor(x/TILE),Math.floor(z/TILE));
+    const i=Math.floor(x/TILE),j=Math.floor(z/TILE);
+    const tile=this.cell(i,j,false);
     const k=this.typeAt(x,z,tile);
+    if((k===KERB||k===PAVEMENT)&&tile.ramps===null)this.fillRamps(tile,i,j);
     return surfaceHeight(k,h,x,z,tile.ramps);
   }
 }

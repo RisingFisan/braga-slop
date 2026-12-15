@@ -15,10 +15,7 @@ const frame=(b,x,y,z,width,height,thickness,color)=>{
     b.panel(x,y+sign*(height-thickness)*.5,z,width,thickness,color);
   }
 };
-export function disc(b,x,y,z,radius,color,n=16,rotation=0){
-  const pt=i=>[x+radius*Math.sin(i*TAU/n+rotation),y+radius*Math.cos(i*TAU/n+rotation),z];
-  for(let i=0;i<n;i++)b.tri([x,y,z],pt(i+1),pt(i),color);
-}
+export const disc=(b,x,y,z,radius,color,n=16,rotation=0)=>b.disc(x,y,z,radius,color,n,radius,Math.PI*.5-rotation,Math.PI*.5-rotation+TAU);
 function wallPlaque(b,p,detailed){
   const title=p.ref.name.replace(/Doutor(a?)\b/g,'Dr.$1').replace('General','Gen.').replace('Dom ','D. ');
   const [type,...parts]=title.split(' '),name=parts.join(' ');

@@ -50,17 +50,23 @@ test('both canopies open into the same gallery, with a continuous floor in eithe
 });
 
 test('each inclined walkway joins P −1 to the shops and can be walked both ways',()=>{
-  for(const x of walks)for(const side of [-.94,.94]){
-    const u=x+side,up=walk(u,5,GARAGE,0,222),down=walk(u,-18,null,Math.PI,222);
-    assert.ok(local(up.x,up.z)[1]<-16&&local(down.x,down.z)[1]>2);
+  for(const [i,{base,top,mid,door,v,hand}] of walks.entries())for(const side of [-.94,.94]){
+    const lane=v+side,heading=-hand*Math.PI/2;
+    const up=walk(base+hand*2,lane,GARAGE,heading,249);
+    const down=walk(top-hand*2,lane,null,-heading,249);
+    assert.ok(Math.abs(local(up.x,up.z)[0]-entries[i][0])<8);
+    assert.ok((local(down.x,down.z)[0]-base)*hand>0);
     assert.equal(up.level,null);
     assert.equal(up.y,deckY);
     assert.equal(down.level,GARAGE);
     assert.equal(down.y,deckY-drop);
     assert.equal(w.infra.spawn(down.x,down.z,down.level),GARAGE);
     assert.equal(w.infra.spawn(down.x,down.z,null),null);
-    const standing=walk(u,-7,GARAGE,0,120,0);
-    assert.ok(Math.abs(local(standing.x,standing.z)[1]+7+Math.sign(side)*2*walkSpeed)<.001);
+    const standing=walk(mid,lane,GARAGE,heading,120,0);
+    assert.ok(Math.abs(local(standing.x,standing.z)[0]-mid-Math.sign(side)*2*walkSpeed)<.001);
+    assert.equal(w.infra.spawn(...xy(door,lane),GARAGE),GARAGE);
+    assert.equal(w.floor(...xy(door,lane)),deckY);
+    assert.ok(router.lineClear(point(door,5,GARAGE),point(door,lane,GARAGE),.31,Infinity));
   }
 });
 
@@ -110,9 +116,12 @@ test('guide reaches every counter from either door and from the far ends of Cont
     const bay=findParking(w,shop);
     assert.ok(!inCentre(w,bay.x,bay.z)&&bay.level===null);
   }
-  for(const start of [point(-9,27,GARAGE),point(126,104,GARAGE)]){
-    const path=router.route(start,stops[1]);
-    assert.ok(path.some(p=>p.level===GARAGE&&local(p.x,p.z)[1]<-14));
+  for(const [i,start] of [point(-9,27,GARAGE),point(126,104,GARAGE)].entries())for(const up of [true,false]){
+    const {top,v,hand}=walks[i];
+    const path=up?router.route(start,stops[1]):router.route(stops[1],start);
+    const landing=path.find(p=>p.level===GARAGE&&Math.abs(local(p.x,p.z)[0]-top)<.01);
+    assert.ok(landing);
+    assert.equal(Math.sign(local(landing.x,landing.z)[1]-v),up?-hand:hand);
     for(let i=1;i<path.length;i++)assert.ok(router.lineClear(path[i-1],path[i],.31,Infinity));
   }
 });

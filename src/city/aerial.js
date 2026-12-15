@@ -5,7 +5,7 @@ import {cellKey,TILE,inCentre} from '../world/spatial.js';
 import {house} from '../scenery/houses.js';
 import {warehouse} from '../scenery/shops.js';
 import {MUNICIPAL,MAIO} from '../world/sites/pitches.js';
-import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
+import {patchAtmosphere} from '../render/surfaces.js';
 import {hash,inside,rng,smoothstep,TAU} from '../core/math.js';
 
 const SPAN=TILE*4;
@@ -91,6 +91,7 @@ function treeModel(far=false){
 
 function treeMaterial(uniforms){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  mat.customProgramCacheKey=()=>'aerial-tree-v1';
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     const shared='varying vec3 vWorldPos;\n';
@@ -102,19 +103,7 @@ function treeMaterial(uniforms){
         'transformed*=visibility*airBlend;',
         'vWorldPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;'
       ].join('\n'));
-    shader.fragmentShader=shared+'uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
-      .replace('#include <lights_fragment_end>',[
-        '#include <lights_fragment_end>',
-        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
-      ].join('\n'))
-      .replace('#include <tonemapping_fragment>',[
-        '#if defined(USE_FOG) && defined(FOG_EXP2)',
-        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
-        '#endif',
-        '#include <tonemapping_fragment>',
-      ].join('\n'))
-      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
+    shader.fragmentShader=patchAtmosphere(shader.fragmentShader,shared);
   };
   return mat;
 }
@@ -267,6 +256,7 @@ function relief(w,x,z,far){
 
 function aerialMaterial(tex,uniforms){
   const mat=new T.MeshLambertMaterial({map:tex,vertexColors:true});
+  mat.customProgramCacheKey=()=>'aerial-ground-v1';
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     const shared='varying vec2 worldXZ;varying float districtMix;varying vec3 vWorldPos;\n';
@@ -278,8 +268,7 @@ function aerialMaterial(tex,uniforms){
         'transformed.y-=2.689*(1.-districtMix);',
         'vWorldPos=transformed;'
       ].join('\n'));
-    shader.fragmentShader=coverageGLSL+shared+'uniform sampler2D streetCover;uniform sampler2D valley;uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
+    shader.fragmentShader=patchAtmosphere(shader.fragmentShader
       .replace('#include <map_fragment>',[
         'vec2 tile=coverageUV(worldXZ);',
         'if(texture2D(streetCover,tile).r>.8||districtMix<.016)discard;',
@@ -287,18 +276,7 @@ function aerialMaterial(tex,uniforms){
         'if(diffuseColor.a<.51)discard;',
         'vec3 remote=texture2D(valley,vec2(.5)+worldXZ*vec2(1.,-1.)/18432.).rgb;',
         'diffuseColor.rgb=mix(remote,diffuseColor.rgb,districtMix);'
-      ].join('\n'))
-      .replace('#include <lights_fragment_end>',[
-        '#include <lights_fragment_end>',
-        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
-      ].join('\n'))
-      .replace('#include <tonemapping_fragment>',[
-        '#if defined(USE_FOG) && defined(FOG_EXP2)',
-        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
-        '#endif',
-        '#include <tonemapping_fragment>',
-      ].join('\n'))
-      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
+      ].join('\n')),coverageGLSL+shared+'uniform sampler2D streetCover;uniform sampler2D valley;\n');
   };
   return mat;
 }
@@ -403,6 +381,7 @@ function compactWindows(mesh,tiles,compact){
 function facadeMaterial(uniforms){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
     polygonOffset:true,polygonOffsetFactor:-.31,polygonOffsetUnits:-1});
+  mat.customProgramCacheKey=()=>'aerial-facade-v1';
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     const varyings='varying vec3 vHouse;varying vec2 vMetric;varying vec3 vWorldPos;\n';
@@ -416,8 +395,7 @@ function facadeMaterial(uniforms){
         'vWorldPos=transformed;',
         'if(cover<.1||(cover>.65&&uv.x>=0.)||(cover>.40&&facade<.5))transformed.y-=1000.;'
       ].join('\n'));
-    shader.fragmentShader=varyings+'uniform float daylight;uniform float amber;uniform float gameTime;uniform float outdoor;uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
+    shader.fragmentShader=patchAtmosphere(shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
         'if(vHouse.x>.5){',
@@ -450,18 +428,7 @@ function facadeMaterial(uniforms){
           'float tileRipple=sin(vWorldPos.x*6.4+vWorldPos.z*6.4)*.5+.5;',
           'diffuseColor.rgb*=vec3(.499,.453,.464)*(1.+.05*(tileRipple-.5)*tileFade);',
         '}'
-      ].join('\n'))
-      .replace('#include <lights_fragment_end>',[
-        '#include <lights_fragment_end>',
-        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
-      ].join('\n'))
-      .replace('#include <tonemapping_fragment>',[
-        '#if defined(USE_FOG) && defined(FOG_EXP2)',
-        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
-        '#endif',
-        '#include <tonemapping_fragment>',
-      ].join('\n'))
-      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
+      ].join('\n')),varyings);
   };
   return mat;
 }

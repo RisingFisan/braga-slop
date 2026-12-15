@@ -3,7 +3,7 @@
 // Polo de Negócios de Braga (Av. Dom João II) and neighbouring blocks.
 import {S} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
-import {building,curtain,roofServices,sapling} from '../scenery/modernkit.js';
+import {building,curtain,roofServices,sapling,modernLamp as drawModernLamp} from '../scenery/modernkit.js';
 import {installBlock,apartment,shopBay,snow,ivory,concrete,quartz,anthracite,aluminium,dark} from '../scenery/blocks.js';
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {PAVEMENT,PRECINCT} from '../world/paving.js';
@@ -229,13 +229,12 @@ export function irmaosSouthRoofCrown(b,w,h,d){
   });
 }
 
+const onPavement=(w,x,z,r)=>{const t=w.paving.typeAt(x,z);return (t===PAVEMENT||t===PRECINCT)&&!w.blocked(x,z,r)};
 // Municipal grey rounded-top ecoponto recycling cluster seen along Rua
 // Francisco Mendes, Rua Dr. Egídio Guimarães and Rua Eng. Villalobos.
 function ecoponto(b,w,x,z,a){
-  const t=w.paving.typeAt(x,z);
-  if(t!==PAVEMENT&&t!==PRECINCT||w.blocked(x,z,.95))return;
-  const y=w.floor(x,z,null);
-  b.in(x,y,z,a,()=>{
+  if(!onPavement(w,x,z,.95))return;
+  b.in(x,w.floor(x,z,null),z,a,()=>{
     const accents=[0x2e8555,0x2e6496,0xdfb034];
     for(let i=-1;i<=1;i++){
       const u=i*1.22,cl=accents[i+1];
@@ -254,23 +253,11 @@ function ecoponto(b,w,x,z,a){
 }
 
 function modernLamp(b,w,x,z,a){
-  const t=w.paving.typeAt(x,z);
-  if(t!==PAVEMENT&&t!==PRECINCT||w.blocked(x,z,.25))return;
-  const y=w.floor(x,z,null);
-  b.in(x,y,z,a,()=>{
-    b.cyl(0,3.35,0,.065,.115,6.8,0x4f5a60,8);
-    b.cyl(0,.3,0,.135,.175,.65,0x4e565c,8);
-    b.beam([0,5.7,0],[0,6.85,.78],.082,.085,0x454e56);
-    b.box(0,6.88,.76,.105,.12,1.52,0x3f474c);
-    b.box(0,6.86,1.46,.33,.15,.82,0x3e464a);
-    b.box(0,6.76,1.46,.22,.06,.64,0xffe6b8,S.lamp);
-    (b.lights??=[]).push(b.xyz(0,6.76,1.46));
-  });
+  if(onPavement(w,x,z,.25))drawModernLamp(b,w,x,z,a);
 }
 
 function streetTree(b,w,x,z,seed){
-  const t=w.paving.typeAt(x,z);
-  if(t!==PAVEMENT&&t!==PRECINCT||w.blocked(x,z,.65))return;
+  if(!onPavement(w,x,z,.65))return;
   const y=w.floor(x,z,null);
   // Granite tree pit kerb around sidewalk street trees.
   b.box(x,y+.035,z,1.34,.09,1.34,0x8e8b82,S.granite);

@@ -55,21 +55,15 @@ function historicPavers(x,z,type){
 // Wider twentieth-century avenues use a granite kerb course and a darker
 // calçada band rather than the same four-metre slab texture everywhere.
 const avenueWalk=[0xd8d0c1,S.calçada,2.18],avenueBand=[0x8e8a80,S.graniteFloor,1.74];
-function avenuePavers(x,z,type){
+const bandedPavers=(cx,cz,period,halfW,box)=>(x,z,type)=>{
   if(type!==PAVEMENT&&type!==PRECINCT)return null;
-  const band=Math.abs(((x+z*.37)%7.4+7.4)%7.4-3.7)<.46;
-  return band?avenueBand:avenueWalk;
-}
-function centralPavers(x,z,type){
-  if(type!==PAVEMENT&&type!==PRECINCT)return null;
-  if(!(x>145&&x<460&&z>-225&&z<-105))return null;
-  return Math.abs(((x-z*.41)%8.6+8.6)%8.6-4.3)<.62?avenueBand:avenueWalk;
-}
-function soutoPavers(x,z,type){
-  if(type!==PRECINCT&&type!==PAVEMENT)return null;
-  if(!(x>-155&&x<90&&z>-155&&z<-15))return null;
-  return Math.abs(((x*1.7+z)%6.2+6.2)%6.2-3.1)<.52?avenueBand:avenueWalk;
-}
+  if(box&&!(x>box[0]&&x<box[1]&&z>box[2]&&z<box[3]))return null;
+  const v=cx*x+cz*z;
+  return Math.abs((v%period+period)%period-period*.5)<halfW?avenueBand:avenueWalk;
+};
+const avenuePavers=bandedPavers(1,.37,7.4,.46);
+const centralPavers=bandedPavers(1,-.41,8.6,.62,[145,460,-225,-105]);
+const soutoPavers=bandedPavers(1.7,1,6.2,.52,[-155,90,-155,-15]);
 function localPaving(x,z){
   if(x>=-1632&&x< -1248&&z>=2304&&z<2784)return solPavers;
   if(x>1410&&x<2250&&z>-1000&&z< -520)return santaPavers;
@@ -174,7 +168,7 @@ export class PavedTile {
     const kerb=type===KERB;
     const repeat=kerb?2.85:1.652,vHi=kerb?.19:.413,vLo=kerb?.02:0;
     const cTop=kerb?0xbdb6a8:c,cBot=kerb?0x767168:tint(c,.72);
-    const n=Math.max(1,Math.ceil(length/(this.lod<1?.851:1.923)));
+    const n=Math.max(1,Math.ceil(length/(this.lod<1?1.7:3.2)));
     let A=[x,this.top(x,z,type),z],B=[x,this.y(x,z)-.135,z];
     const alongStart=(x*(u-x)+z*(v-z))/length;
     for(let i=1;i<=n;i++){
@@ -226,7 +220,7 @@ export class PavedTile {
       const [mx0,mz0]=miter[prev],[mx1,mz1]=miter[k];
       const {x,z,u,v,len,ox,oz}=e;
       const flip=(v-z)*ox-(u-x)*oz<0;
-      const n=Math.max(1,Math.ceil(len/.851));
+      const n=Math.max(1,Math.ceil(len/1.4));
       const alongStart=(x*(u-x)+z*(v-z))/len;
       const pt=t=>{
         const X=mix(x,u,t),Z=mix(z,v,t),H=this.y(X,Z),top=this.top(X,Z,KERB);
@@ -310,7 +304,7 @@ export class PavedTile {
     const fn=type===STEPS?stair:raised.has(type)&&this.lod<2&&this.cell.ramps.length?p=>{
       const a=p[0],margin=this.step*1.52;
       if(this.cell.ramps.some(q=>Math.abs(a[0]-q.x)<q.range+margin&&Math.abs(a[1]-q.z)<q.range+margin))
-        gridCut(p,0,this.lod===0?.5:1,emit);
+        gridCut(p,0,this.lod===0?1:1.5,emit);
       else emit(p);
     }:emit;
     let limit=b.tex.length+3072;
@@ -344,6 +338,7 @@ export function* pavingSteps(w,materials,group,tx,tz,lod,floor){
     if(!batch.tex.length)continue;
     const mesh=batch.mesh(material,false,true);
     mesh.name=name+' · '+tx+' '+tz;
+    mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
     group.add(mesh);
   }
 }

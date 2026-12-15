@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Batch,tint} from '../render/geometry.js';
+import {Batch,tint,pivot} from '../render/geometry.js';
 import {rng,mix,clamp,smoothstep,TAU,mod,damp} from '../core/math.js';
 import {outfit,randomAppearance} from './looks.js';
 
@@ -44,12 +44,6 @@ function smoothPart({p,n},start=0){
 
 const dark=0x202731,sole=0xede7dc,zip=0xbeb394,cream=0xffefe3,thread=0xe8c89a,metal=0xd8d2c0;
 const sides=[-1,1];
-function pivot(parent,x,y,z) {
-  const g=new T.Group();
-  g.position.set(x,y,z);
-  parent.add(g);
-  return g;
-}
 function part(parent,material,build,cast=true,light=false){
   let b=new Batch();build(light?sketch(b):b);
   smoothPart(b);
@@ -585,6 +579,26 @@ function skirt(actor,material,colour){
   actor.pelvis.add(mesh);
 }
 
+const ikDown=new T.Vector3(0,-1,0),ikHand=new T.Vector3(0,-.333,-.014);
+const ikHandLen=ikHand.length(),ikPalm=ikHand.clone().normalize();
+const ikLine=new T.Vector3(),ikBend=new T.Vector3(),ikDir=new T.Vector3(),ikRot=new T.Quaternion();
+// Analytic two-link limb solver in the joint's parent space, preserving
+// non-uniform torso/hip wardrobe scale.
+export function solveTwoLink(upper,lower,target,dx,dy,dz,tip,tipRot){
+  const a=-lower.position.y,b=tip?-tip.position.y:ikHandLen;
+  ikLine.subVectors(target,upper.position);
+  const d=clamp(ikLine.length(),Math.abs(a-b)+.0001,a+b-.00001);
+  ikLine.normalize();
+  ikBend.set(dx,dy,dz);
+  ikBend.addScaledVector(ikLine,-ikLine.dot(ikBend)).normalize();
+  const along=(a*a+d*d-b*b)/(2*d);
+  ikDir.copy(ikLine).multiplyScalar(along).addScaledVector(ikBend,Math.sqrt(Math.max(0,a*a-along*along)));
+  ikRot.setFromUnitVectors(tip?ikDown:ikPalm,ikLine.multiplyScalar(d).sub(ikDir).normalize());
+  upper.quaternion.setFromUnitVectors(ikDown,ikDir.normalize());
+  lower.quaternion.copy(upper.quaternion).invert().multiply(ikRot);
+  if(tip&&tipRot)tip.quaternion.copy(ikRot).invert().multiply(tipRot);
+}
+
 export class Walker{
   constructor(material,hero=false,seed=8,appearance=null) {
     this.root=new T.Group();this.pivot=pivot(this.root,0,0,0);
@@ -741,6 +755,9 @@ export class Walker{
     let scale=hero?1:.86+r()*.18;
     this.root.scale.setScalar(scale);
     this.phase=r();this.time=r()*5;this.blend=0;
+    // Capture the original split materials before mission props are attached.
+    this.bodyParts=[];
+    this.pivot.traverse(m=>{if(m.isMesh)this.bodyParts.push([m,m.material])});
     this.pose(0,0,false,0);
   }
   pose(dt,speed,jump=false,jumpHeight=0){
@@ -895,6 +912,11 @@ export class Walker{
       arm.rotation.set(mix(1.46+.33*Math.sin(a),a+1.91,run>.56?1:0),0,s*(run>.56?.46+.22*Math.cos(a):1.03+.383*Math.sin(a)));
       elbow.rotation.set(.584+.231*Math.cos(a),0,0);
     }
+  }
+  roomLighting(material,inside){
+    if(!!this.inRoom===inside)return;
+    this.inRoom=inside;
+    for(const [mesh,street] of this.bodyParts)mesh.material=inside?material:street;
   }
   place(x,y,z,a){
     this.root.position.set(x,y,z);

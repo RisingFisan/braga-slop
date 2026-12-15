@@ -45,11 +45,7 @@ export class EnvProbe{
         this.lastRoom.floorMesh.material.envMap=this.materials.dummyCube;
         this.lastRoom.floorMesh.material.reflectivity=0;
       }
-      this.hasCaptured=false;
-      this.sweepFace=-1;
-      this.lastPos.set(1e9,1e9,1e9);
-      this.lastRoom=null;
-      this.lastClock=-1e9;
+      this.reset();
       this.target?.dispose();
       this.target=null;
       this.cubeCam=null;
@@ -80,48 +76,28 @@ export class EnvProbe{
     const prevStrength=u.envStrength?.value??0;
     const prevFollowW=u.followTarget?.value?.w??0;
     const prevOutdoor=u.outdoor.value;
-    const prevMarked=game.markers?.group?.visible;
-    const prevGuide=game.guide?.mesh?.visible;
-    const prevRain=game.weather?.rainMesh?.visible;
-    const prevPigeonB=game.pigeons?.bodies?.visible;
-    const prevPigeonW=game.pigeons?.wings?.visible;
     const hidden=[];
+    const hide=o=>{if(o?.visible){o.visible=false;hidden.push(o)}};
+    for(const o of [game.markers?.group,game.guide?.mesh,game.weather?.rainMesh,game.pigeons?.bodies,game.pigeons?.wings])hide(o);
     if(!room){
-      const people=game.traffic?.people;
-      if(people)for(let i=0;i<people.length;i++){
-        const root=people[i]?.root;
-        if(root?.visible){root.visible=false;hidden.push(root)}
-      }
-      const crowd=game.traffic?.crowd?.group;
-      if(crowd?.visible){crowd.visible=false;hidden.push(crowd)}
+      for(const p of game.traffic?.people||[])hide(p?.root);
+      hide(game.traffic?.crowd?.group);
       const types=game.city?.scenery?.types;
-      if(types)for(const k in types){
-        const dm=types[k]?.detail?.mesh;
-        if(dm?.visible){dm.visible=false;hidden.push(dm)}
-      }
+      if(types)for(const k in types)hide(types[k]?.detail?.mesh);
     }
     const floor=room?.floorMesh?.material;
-    const prevFloorEnv=floor?.envMap;
-    const prevFloorRefl=floor?.reflectivity;
+    const prevFloorEnv=floor?.envMap,prevFloorRefl=floor?.reflectivity;
 
     r.xr.enabled=false;
     r.shadowMap.autoUpdate=false;
     if(sun)sun.needsUpdate=false;
     if(sunFar)sunFar.needsUpdate=false;
     if(sky)sky.position.copy(pos);
-    if(game.markers?.group)game.markers.group.visible=false;
-    if(game.guide?.mesh)game.guide.mesh.visible=false;
-    if(game.weather?.rainMesh)game.weather.rainMesh.visible=false;
-    if(game.pigeons?.bodies)game.pigeons.bodies.visible=false;
-    if(game.pigeons?.wings)game.pigeons.wings.visible=false;
     if(u.envCube&&this.materials.dummyCube)u.envCube.value=this.materials.dummyCube;
     if(u.envStrength)u.envStrength.value=0;
     if(u.followTarget?.value)u.followTarget.value.w=0;
     u.outdoor.value=room?0:1;
-    if(floor&&this.materials.dummyCube){
-      floor.envMap=this.materials.dummyCube;
-      floor.reflectivity=0;
-    }
+    if(floor&&this.materials.dummyCube){floor.envMap=this.materials.dummyCube;floor.reflectivity=0;}
 
     const tex=this.target.texture;
     const prevMipAuto=tex.mipmapsAutoUpdate;
@@ -139,10 +115,7 @@ export class EnvProbe{
         tex.mipmapsAutoUpdate=(faces===5)&&prevMipAuto;
         r.setRenderTarget(this.target,faces,0);
         r.render(scene,this.cubeCam.children[faces]);
-        if(faces===5){
-          tex.needsPMREMUpdate=true;
-          this.hasCaptured=true;
-        }
+        if(faces===5){tex.needsPMREMUpdate=true;this.hasCaptured=true;}
       }
     }finally{
       tex.mipmapsAutoUpdate=prevMipAuto;
@@ -152,11 +125,6 @@ export class EnvProbe{
       if(sun)sun.needsUpdate=prevSunNeed;
       if(sunFar)sunFar.needsUpdate=prevFarNeed;
       if(sky)sky.position.copy(this.tmpSkyPos);
-      if(game.markers?.group)game.markers.group.visible=prevMarked;
-      if(game.guide?.mesh)game.guide.mesh.visible=prevGuide;
-      if(game.weather?.rainMesh)game.weather.rainMesh.visible=prevRain;
-      if(game.pigeons?.bodies)game.pigeons.bodies.visible=prevPigeonB;
-      if(game.pigeons?.wings)game.pigeons.wings.visible=prevPigeonW;
       for(let i=0;i<hidden.length;i++)hidden[i].visible=true;
       u.outdoor.value=prevOutdoor;
       if(floor){

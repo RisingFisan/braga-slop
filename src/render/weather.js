@@ -104,29 +104,20 @@ function makeRainMesh(uniforms,low){
   return mesh;
 }
 
+const WEATHER_KEYS=['cloudCover','wetness','rain','fogBoost','storm'];
 function autoSample(t){
   const u=((t%420)+420)%420/420;
   // Smooth cycle across clear -> overcast -> rain -> after-rain wet -> clear.
   const keys=[
-    [0,PROFILES.clear],
-    [.22,PROFILES.clear],
-    [.36,PROFILES.overcast],
-    [.54,PROFILES.rain],
-    [.72,PROFILES.wet],
-    [.90,PROFILES.clear],
-    [1,PROFILES.clear],
+    [0,PROFILES.clear],[.22,PROFILES.clear],[.36,PROFILES.overcast],
+    [.54,PROFILES.rain],[.72,PROFILES.wet],[.90,PROFILES.clear],[1,PROFILES.clear],
   ];
   for(let i=0;i<keys.length-1;i++){
     const [t0,a]=keys[i],[t1,b]=keys[i+1];
     if(u<=t1){
-      const s=smoothstep(t0,t1,u);
-      return {
-        cloudCover:a.cloudCover+(b.cloudCover-a.cloudCover)*s,
-        wetness:a.wetness+(b.wetness-a.wetness)*s,
-        rain:a.rain+(b.rain-a.rain)*s,
-        fogBoost:a.fogBoost+(b.fogBoost-a.fogBoost)*s,
-        storm:a.storm+(b.storm-a.storm)*s,
-      };
+      const s=smoothstep(t0,t1,u),out={};
+      for(const k of WEATHER_KEYS)out[k]=a[k]+(b[k]-a[k])*s;
+      return out;
     }
   }
   return PROFILES.clear;
@@ -134,16 +125,9 @@ function autoSample(t){
 
 export class Weather{
   constructor(scene,materials,software,low){
-    this.materials=materials;
-    this.software=!!software;
-    this.low=!!low;
-    this.mode='clear';
-    this.cloudCover=0;
-    this.wetness=0;
-    this.rain=0;
-    this.fogBoost=0;
-    this.storm=0;
-    this.lightning=0;
+    this.materials=materials;this.software=!!software;this.low=!!low;
+    this.mode='clear';this.lightning=0;
+    for(const k of WEATHER_KEYS)this[k]=0;
     this.rainMesh=software?null:makeRainMesh(materials.uniforms,low);
     if(this.rainMesh)scene.add(this.rainMesh);
   }
@@ -151,11 +135,7 @@ export class Weather{
     this.mode=WEATHER_ORDER.includes(mode)?mode:'clear';
     if(instant){
       const p=this.mode==='auto'?autoSample(t):PROFILES[this.mode];
-      this.cloudCover=p.cloudCover;
-      this.wetness=p.wetness;
-      this.rain=p.rain;
-      this.fogBoost=p.fogBoost;
-      this.storm=p.storm;
+      for(const k of WEATHER_KEYS)this[k]=p[k];
       this.lightning=0;
       this.sync(false);
     }
@@ -172,12 +152,7 @@ export class Weather{
   update(game,dt){
     const t=game.t||0;
     const target=this.mode==='auto'?autoSample(t):PROFILES[this.mode];
-    const rate=1.6;
-    this.cloudCover=damp(this.cloudCover,target.cloudCover,rate,dt);
-    this.wetness=damp(this.wetness,target.wetness,rate,dt);
-    this.rain=damp(this.rain,target.rain,rate,dt);
-    this.fogBoost=damp(this.fogBoost,target.fogBoost,rate,dt);
-    this.storm=damp(this.storm,target.storm,rate,dt);
+    for(const k of WEATHER_KEYS)this[k]=damp(this[k],target[k],1.6,dt);
     if(this.storm>.4&&t>=1){
       const cycle=t%12.7;
       const x1=(cycle-3.1)/.085,x2=(cycle-3.32)/.11;

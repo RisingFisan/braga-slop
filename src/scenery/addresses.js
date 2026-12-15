@@ -390,25 +390,11 @@ function onRoute(routes,x,z,r,q){
   }
   return false;
 }
-function supportRadius(q){
-  switch(q.kind){
-    case 'lamp':return .121;
-    case 'classic':return .287;
-    case 'wallLamp':return .16;
-    case 'bench':return .62;
-    case 'bin':return .19;
-    case 'recycling':return .62;
-    case 'postBox':return .25;
-    case 'charger':return .31;
-    case 'atm':return .27;
-    case 'bollard':return .14;
-    case 'tree':return .714; // the pavement grille surrounding the trunk
-    case 0:case 1:return .321;
-    case 2:return inCentre(q.x,q.z)?.287:.121;
-    case 8:return 1.71;
-    default:return .15;
-  }
-}
+const SUPPORT_RADIUS={
+  lamp:.121,classic:.287,wallLamp:.16,bench:.62,bin:.19,recycling:.62,
+  postBox:.25,charger:.31,atm:.27,bollard:.14,tree:.714,0:.321,1:.321,8:1.71,
+};
+const supportRadius=q=>q.kind===2?(inCentre(q.x,q.z)?.287:.121):(SUPPORT_RADIUS[q.kind]??.15);
 // Local coordinates match wayfinding.js. A direction board is drawn in the
 // road's frame, a bus flag in the shelter's. Neither anchor is a support.
 function fitsStreet(w,routes,q,x,z,moving=false){
@@ -459,18 +445,8 @@ function fitsStreet(w,routes,q,x,z,moving=false){
   return true;
 }
 
-function gap(q){
-  const k=q.kind;
-  if(k==='bus')return q.shelter?2.283:.582;
-  if(k==='bench')return 1.14;
-  if(k==='recycling')return 1.32;
-  if(k==='charger'||k==='postBox'||k==='atm')return .56;
-  if(k==='bollard')return .24;
-  if(k==='wallLamp'||k==='bin')return .46;
-  if(k==='tree'||k===0||k===1||k===7)return 1.029;
-  if(k==='route'||k===8)return 1.79;
-  return .426;
-}
+const GAPS={bench:1.14,recycling:1.32,charger:.56,postBox:.56,atm:.56,bollard:.24,wallLamp:.46,bin:.46,tree:1.029,0:1.029,1:1.029,7:1.029,route:1.79,8:1.79};
+const gap=q=>q.kind==='bus'?(q.shelter?2.283:.582):(GAPS[q.kind]??.426);
 function available(w,placed,q,x,z){
   const d=gap(q);
   for(const p of placed.query(x,z,d+2.35)){
@@ -569,6 +545,9 @@ function mappedStreetFurniture(w){
 }
 export function addresses(w){
   if(w.furniture)return;
+  const pv=w.paving,prevLimit=pv?.limit;
+  if(pv&&prevLimit!==undefined)pv.limit=16384;
+  try{
   w.furniture=new Spatial();w.addresses=new Spatial();
   if(w.transit?.ways)w.loadingZones=line43(w).stops;
   centralTrees(w);
@@ -608,5 +587,8 @@ export function addresses(w){
   }
   clearFurniture(w);
   w.buildObjects?.();
+  }finally{
+    if(pv&&prevLimit!==undefined){pv.limit=prevLimit;pv.trim();}
+  }
 }
 

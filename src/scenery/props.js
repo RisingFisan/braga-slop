@@ -241,6 +241,13 @@ function stoneFountain(b){
   b.cyl(0,.538,0,1.43,1.43,.04,0x80b1bb,12,S.water);
   b.lathe(0,.42,0,[[0,.44],[.65,.18],[.79,.65],[.887,.75],[1.14,.112],[1.48,.117],[1.61,.039]],0xd0c1a8,9);
 }
+const TREE_EXCLUSIONS=[
+  [349,383,1047,1078],[410,441,927,967],[479,505,926,956],[903,923,-127,-105],[1271,1301,-281,-263],
+  [948,957,795,813],[2320,2368,-1142,-1109],[2120,2153,-1071,-1030],[2223,2244,-1007,-985],
+];
+const FURNITURE_KINDS=new Set(['wallLamp','bench','bin','recycling','postBox','charger','atm','bollard']);
+const NO_SHADOW_PROPS=new Set(['wallLamp','bollard','bin','postBox','charger','atm']);
+
 export class Scenery {
   constructor(scene,world,mat){
     this.world=world;this.types={};this.scene=scene;this.mat=mat;this.last=null;
@@ -253,18 +260,11 @@ export class Scenery {
       this.types['treeStreet'+i]=treeInstance((b,d)=>broadleaf(b,i,true,d));
     }
     this.types.pine=treeInstance(conifer);
-    this.template('lamp',lamp);
-    this.template('classic',classicLamp);
-    this.template('wallLamp',wallLantern);
-
-    this.template('bench',b=>bench(b,0,0,0));
-    this.template('bin',bin);
-    this.template('recycling',recycling);
-    this.template('postBox',postBox);
-    this.template('charger',charger);
-    this.template('atm',atm);
-    this.template('bollard',b=>bollard(b,0,0,0));
-    this.template('fountain',stoneFountain);
+    for(const [name,fn] of [
+      ['lamp',lamp],['classic',classicLamp],['wallLamp',wallLantern],['bench',b=>bench(b,0,0,0)],
+      ['bin',bin],['recycling',recycling],['postBox',postBox],['charger',charger],
+      ['atm',atm],['bollard',b=>bollard(b,0,0,0)],['fountain',stoneFountain],
+    ])this.template(name,fn);
   }
   template(name,fn){
     let b=new Batch();fn(b);
@@ -284,15 +284,7 @@ export class Scenery {
           if(e.road.kind===11&&dSegment2(x,z,e.ax,e.az,e.bx,e.bz)<clearance**2)return;
         }
       }
-      if(x>349&&x<383&&z>1047&&z<1078)return;
-      if(x>410&&x<441&&z>927&&z<967)return;
-      if(x>479&&x<505&&z>926&&z<956)return;
-      if(x>903&&x<923&&z>-127&&z<-105)return;
-      if(x>1271&&x<1301&&z>-281&&z<-263)return;
-      if(x>948&&x<957&&z>795&&z<813)return;
-      if(x>2320&&x<2368&&z<-1109&&z>-1142)return;
-      if(x>2120&&x<2153&&z<-1030&&z>-1071)return;
-      if(x>2223&&x<2244&&z<-985&&z>-1007)return;
+      for(const [x0,x1,z0,z1] of TREE_EXCLUSIONS)if(x>x0&&x<x1&&z>z0&&z<z1)return;
       if(this.world.onHospitalDeck(x,z))return;
     }
     if(this.world.hydro.at(x,z)||this.world.infra?.openCut(x,z))return;
@@ -309,10 +301,18 @@ export class Scenery {
     (group.keys??=[]).push(key);
     if(group.detail&&dist2(x,z,this.last.x,this.last.z)<this.nearSquared)group.detail.instances.push(matrix);
   }
+  uploadType(name,t){
+    const isTree=!!t.detail;
+    const opts=isTree
+      ?{castShadow:true,center:this.last,nearR:64,farR:this.low?64:185}
+      :{castShadow:!NO_SHADOW_PROPS.has(name),center:this.last,nearR:64,farR:0};
+    uploadInstances(this.scene,t,isTree?this.foliage.core:this.mat.main,false,opts);
+    if(isTree)uploadInstances(this.scene,t.detail,this.foliage.detail,true);
+  }
   destroy(key){
     if(!key)return;
     let changed=false;
-    for(const t of Object.values(this.types)){
+    for(const [name,t] of Object.entries(this.types)){
       const keys=t.keys;
       if(!keys?.length||!keys.includes(key))continue;
       let n=0;
@@ -321,7 +321,7 @@ export class Scenery {
         t.instances[n]=t.instances[i];keys[n]=keys[i];n++;
       }
       t.instances.length=n;keys.length=n;changed=true;
-      uploadInstances(this.scene,t,t.detail?this.foliage.core:this.mat.main);
+      this.uploadType(name,t);
     }
     this.benches=this.benches.filter(b=>b.key!==key);
     return changed;
@@ -374,8 +374,7 @@ export class Scenery {
       }else if(o.kind==='lamp'||o.kind==='classic'){
         if(d>280**2)continue;
         this.add(o.kind,o.x,o.z,o.ref?.id==='circular'?1.215:1,o.a);
-      }else if(o.kind==='wallLamp'||o.kind==='bench'||o.kind==='bin'||o.kind==='recycling'
-        ||o.kind==='postBox'||o.kind==='charger'||o.kind==='atm'||o.kind==='bollard'){
+      }else if(FURNITURE_KINDS.has(o.kind)){
         if(d>280**2)continue;
         this.add(o.kind,o.x,o.z,1,o.a);
       }
@@ -408,10 +407,7 @@ export class Scenery {
         if(allowed)this.add('tree'+Math.floor(r()*4),u,v,.98+r()*.85,r()*TAU);
       }
     }
-    for(const t of Object.values(this.types)){
-      uploadInstances(this.scene,t,t.detail?this.foliage.core:this.mat.main);
-      if(t.detail)uploadInstances(this.scene,t.detail,this.foliage.detail,true);
-    }
+    for(const [name,t] of Object.entries(this.types))this.uploadType(name,t);
   }
 }
 

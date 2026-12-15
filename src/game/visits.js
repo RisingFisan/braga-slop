@@ -235,8 +235,9 @@ export class Visits{
         else g.say(this.stop.group,this.stop.name,this.orderHint);
         break;
       case 'camera':
-        if(this.activities.work)this.activities.view((d.mode+1)%3);
-        else{d.mode=(d.mode+1)%3;d.pitch=d.mode===1?0:-.121}
+        const mode=d.mode===1?0:1;
+        if(this.activities.work)this.activities.view(mode);
+        else{d.mode=mode;d.pitch=mode===1?0:-.121}
         this.update(0,{},true);break;
       case 'lookback':d.yaw+=Math.PI;break;
       case 'recover':

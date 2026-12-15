@@ -25,10 +25,11 @@ export function pack(mesh){
   return mesh;
 }
 
-function assemble(b,w,materials,tx,tz,level){
+function assemble(b,w,materials,tx,tz,level,mat=materials.main,front=false){
   if(!b.tex.length)return null;
   w.infra.clipBases(b.p,tx,tz);
-  const mesh=pack(b.mesh(materials.main,level<2,level<2));
+  const mesh=pack(b.mesh(mat,level<2,level<2,front));
+  mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   if(b.benches)mesh.userData.benches=b.benches;
   if(b.props)mesh.userData.props=b.props;
   return mesh;
@@ -101,9 +102,11 @@ export function* buildSteps(city,job){
   const {tx,tz,lod,next:n}=job;
   const group=job.group=new T.Group();
   group.name='Braga '+tx+' '+tz+' · '+lod;
+  group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false;
   group.userData=n;
   if(!n.surface){
     const surface=n.surface=new T.Group();
+    surface.matrixAutoUpdate=false;surface.matrixWorldAutoUpdate=false;
     group.add(surface);
     const level=n.surfaceLevel;
     if(level<3){
@@ -134,15 +137,13 @@ export function* buildSteps(city,job){
         yield;
       }
     }
-    const opaque=(city.software||level>=1)&&p.items.every(h=>!h.exteriorModel&&!h.store);
-    if(opaque)closeShell(b);
-    p.mesh=assemble(b,w,materials,tx,tz,level);
+    const ordinary=p.items.every(h=>!h.exteriorModel&&!h.store);
+    const useFar=(city.software||level>=1)&&ordinary||level>=2;
+    if(ordinary)closeShell(b);
+    const mat=useFar?(ordinary?city.blend.front:city.blend.far):materials.main;
+    p.mesh=assemble(b,w,materials,tx,tz,level,mat,ordinary&&!useFar);
     delete p.items;
-    if(p.mesh){
-      if(opaque)p.mesh.material=city.blend.front;
-      else if(level>=2)p.mesh.material=city.blend.far;
-      group.add(p.mesh);
-    }
+    if(p.mesh)group.add(p.mesh);
     yield;
   }
   if(n.street===undefined){

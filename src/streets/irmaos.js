@@ -4,7 +4,7 @@ import {S} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
 import {tint} from '../render/geometry.js';
 import {frame,hash,mix,clamp} from '../core/math.js';
-import {building,curtain,slidingDoors,roofServices,railing,streetLight} from '../scenery/modernkit.js';
+import {building,curtain,slidingDoors,roofServices,railing,streetLight,modernLamp as lamppost} from '../scenery/modernkit.js';
 import {installBlock,photoWindow,shopBay,apartmentDoor,snow,ivory,brick,concrete,quartz,anthracite,aluminium,dark,rail,sand} from '../scenery/blocks.js';
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {trace,stencil,parallelLines,roadPoint} from '../scenery/roadpaint.js';
@@ -301,18 +301,6 @@ function schoolSite(w,sites){
 
 // Flush street furniture at the school and the shop terraces. Keep the
 // kerbside spaces open, including the shared corner at Rua Egídio Guimarães.
-function lamppost(b,w,x,z,a){
-  const y=w.floor(x,z,null);
-  b.in(x,y,z,a,()=>{
-    b.cyl(0,3.376,0,.068,.121,6.879,0x535f66,8);
-    b.cyl(0,.307,0,.143,.184,.692,0x535b60,8);
-    b.beam([0,5.747,0],[0,6.917,.775],.089,.091,0x49525b);
-    b.box(0,6.946,.763,.112,.129,1.581,0x41494d);
-    b.box(0,6.919,1.503,.349,.161,.869,0x40484c);
-    b.box(0,6.813,1.502,.231,.067,.669,0xffe6b8,S.lamp);
-    (b.lights??=[]).push(b.xyz(0,6.813,1.502));
-  });
-}
 function crossingSign(b,w,x,z,a,school=false){
   const y=w.floor(x,z,null);
   b.in(x,y,z,a,()=>{

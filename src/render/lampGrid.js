@@ -4,23 +4,25 @@ import * as T from 'three';
 // reaches 15 m, so a surface needs only its own list. Distant cells can
 // share a slot: the shader still checks the exact world-space distance.
 const span=16,size=32,slots=size*size;
-export const LAMP_GRID_GLSL=`
+export const lampGridGLSL=(cellSize=span)=>`
 uniform highp sampler2D lampGrid;
 ivec2 lampsNear(vec2 world){
-  ivec2 cell=ivec2(floor(world/${span}.0)) & ${size-1};
+  ivec2 cell=ivec2(floor(world/${cellSize}.0)) & ${size-1};
   return ivec2(texelFetch(lampGrid,cell,0).xy);
 }
-vec3 lampAt(int i){
-  return texelFetch(lampGrid,ivec2(i%${size},i/${size}),0).xyz;
+vec4 lampData(int i){
+  return texelFetch(lampGrid,ivec2(i%${size},i/${size}),0);
 }
+vec3 lampAt(int i){return lampData(i).xyz;}
 `;
+export const LAMP_GRID_GLSL=lampGridGLSL();
 
 // One texture holds the cell ranges, one position per halo, then the
 // contiguous position lists for shading the street, buildings and vehicles.
-export function updateLampGrid(grid,lights){
+export function updateLampGrid(grid,lights,cellSize=span){
   const cells=new Array(slots);
   for(const light of lights){
-    const x=Math.floor(light[0]/span),z=Math.floor(light[2]/span);
+    const x=Math.floor(light[0]/cellSize),z=Math.floor(light[2]/cellSize);
     for(let i=x-1;i<=x+1;i++)for(let j=z-1;j<=z+1;j++){
       const key=(i&(size-1))+(j&(size-1))*size;
       (cells[key]??=[]).push(light);
@@ -50,6 +52,7 @@ export function lampHalos(grid,texture){
   const geo=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(4.55,4.55));
   geo.instanceCount=0;
   const mat=new T.MeshBasicMaterial({map:texture,color:0xffce86,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
+  mat.customProgramCacheKey=()=>'lamp-halos-v1';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.lampGrid=grid;
     shader.vertexShader=LAMP_GRID_GLSL+shader.vertexShader.replace('#include <project_vertex>',`

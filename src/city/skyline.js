@@ -2,7 +2,7 @@ import * as T from 'three';
 import {Batch} from '../render/geometry.js';
 import {TILE} from '../world/spatial.js';
 import {Aerial,coverageTexture,coverageIndex,coverageGLSL} from './aerial.js';
-import {AERIAL_FOG_GLSL,CLOUD_SHADOW_GLSL} from '../render/surfaces.js';
+import {atmoUniforms,patchAtmosphere} from '../render/surfaces.js';
 import {appearance} from '../scenery/houses.js';
 import {dist2,clamp,smoothstep} from '../core/math.js';
 
@@ -59,15 +59,10 @@ const extra=[
 // near cut leaves gaps at tile corners and while moving faster than the queue.
 function skylineMaterial(coverage,uniforms,lights){
   const mat=new T.MeshLambertMaterial({vertexColors:true});
+  mat.customProgramCacheKey=()=>'skyline-v1';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.streetCover={value:coverage};
-    Object.assign(shader.uniforms,uniforms,{
-      sunDirection:lights?.sunDirection||{value:new T.Vector3(-0.6,0.64,0.4)},
-      daylight:lights?.daylight||{value:1},
-      amber:lights?.amber||{value:0},
-      gameTime:lights?.gameTime||{value:0},
-      outdoor:lights?.outdoor||{value:1},
-    });
+    Object.assign(shader.uniforms,uniforms,atmoUniforms(lights));
     const varyings='varying vec4 vFace; varying vec2 vBlock; varying vec3 vWorldPos; varying float vRoof; varying float vRoofShade; varying vec3 vRoofCol;\n';
     shader.vertexShader=coverageGLSL+varyings+'attribute float owner;attribute float roof;attribute float roofShade;attribute vec3 roofCol;uniform sampler2D streetCover;uniform float skylineReach;\n'+
       shader.vertexShader.replace('#include <begin_vertex>',[
@@ -89,8 +84,7 @@ function skylineMaterial(coverage,uniforms,lights){
         'if(street>.003||farScale<.001)transformed.y-=1000.;',
         'vWorldPos=(instanceMatrix*vec4(transformed,1.)).xyz;'
       ].join('\n'));
-    shader.fragmentShader=varyings+'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor; uniform vec3 sunDirection;\n'+
-      AERIAL_FOG_GLSL+CLOUD_SHADOW_GLSL+shader.fragmentShader
+    shader.fragmentShader=patchAtmosphere(shader.fragmentShader
       .replace('#include <color_fragment>',[
         '#include <color_fragment>',
         'if(vRoof>.5)diffuseColor.rgb=vRoofCol*vRoofShade;',
@@ -125,18 +119,7 @@ function skylineMaterial(coverage,uniforms,lights){
           'float tileRipple=sin(vWorldPos.x*6.2+vWorldPos.z*6.2)*.5+.5;',
           'diffuseColor.rgb*=(.872+.219*vBlock.x)*(1.+.045*(tileRipple-.5)*tileFade);',
         '}'
-      ].join('\n'))
-      .replace('#include <lights_fragment_end>',[
-        '#include <lights_fragment_end>',
-        'if(outdoor>.5)reflectedLight.directDiffuse*=cloudShadow(vWorldPos,normalize(sunDirection),gameTime,daylight);',
-      ].join('\n'))
-      .replace('#include <tonemapping_fragment>',[
-        '#if defined(USE_FOG) && defined(FOG_EXP2)',
-        'if(outdoor>.5)gl_FragColor.rgb=applyAerialFog(gl_FragColor.rgb,vWorldPos,cameraPosition,normalize(sunDirection),daylight,amber,fogDensity);',
-        '#endif',
-        '#include <tonemapping_fragment>',
-      ].join('\n'))
-      .replace('#include <fog_fragment>','if(outdoor<=.5){\n#include <fog_fragment>\n}');
+      ].join('\n')),varyings);
   };
   return mat;
 }

@@ -438,7 +438,7 @@ export function moveHelicopter(w,car,input,nearby,dt,events){
 // Cab view uses the actual pilot's eye position. The orbit camera traces its
 // own 3D sightline, so a roof doesn't hide an aircraft already above it.
 export function flightCamera(w,c,camera,yaw,pitch,mode,zoom,dt,snap=false){
-  const first=mode===1,far=mode===2;
+  const first=mode===1;
   const speed=clamp(Math.abs(c.speed)/c.spec.top,0,1);
   const fov=(first?76:60)+speed*6.2+Math.max(0,1-camera.aspect)*(first?14:23);
   if(Math.abs(camera.fov-fov)>.019){camera.fov=fov;camera.updateProjectionMatrix()}
@@ -453,10 +453,10 @@ export function flightCamera(w,c,camera,yaw,pitch,mode,zoom,dt,snap=false){
     camera.rotation.set(pitch+(c.pitch||0)*.62,-yaw,roll);
     return;
   }
-  const want=Math.max(8.15,((far?23.36:15.36)+speed*2.34)*zoom);
+  const want=Math.max(8.15,(15.36+speed*2.34)*zoom);
   const sn=Math.sin(yaw),cs=Math.cos(yaw);
   const horizontal=Math.cos(pitch),vertical=-Math.sin(pitch);
-  const focus=c.y+(far?4.623:3.37);
+  const focus=c.y+3.37;
   let d=want;
   if(c.agl<want+90){
     const cache=obstacles(w,c.x,c.z);

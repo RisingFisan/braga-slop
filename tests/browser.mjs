@@ -573,20 +573,23 @@ async function minho(){
     g.command('vehicle');
     g.save();
     return [d.driving,d.p.level,d.car.level,d.nearby===d.car];
-  },{x,z,a:A+Math.PI/2,distance:41+walks[0]+.94});
+  },{x,z,a:A+Math.PI/2,distance:41+walks[0].door});
   assert.deepEqual(parked,[false,GARAGE,GARAGE,true]);
   await p.reload();await ready(p);
-  const trip=await p.evaluate(({a,lower})=>{
+  const trip=await p.evaluate(({a,lower,turn})=>{
     const g=debugGame,d=g.driver,scene=g.scene;
     const start=[d.p.level,d.car.level,d.p.y];
-    d.yaw=a;
-    for(let i=0;i<440;i++){
+    let turned=false;
+    for(let i=0;i<650;i++){
+      const dx=turn[0]-d.p.x,dz=turn[1]-d.p.z;
+      if(Math.hypot(dx,dz)<.38)turned=true;
+      d.yaw=turned?a-Math.PI/2:Math.atan2(dx,-dz);
       d.update(1/60,{forward:1,sprint:true});
       if(g.visits.active||scene!==g.scene||!Number.isFinite(g.camera.position.y))throw Error('interrupted ascent');
       if(d.p.level!==lower)break;
     }
     return [...start,d.p.level,d.p.y,d.car.level];
-  },{a:A,lower:GARAGE});
+  },{a:A,lower:GARAGE,turn:xy(walks[0].door,walks[0].v-.94)});
   assert.deepEqual(trip,[GARAGE,GARAGE,deckY-drop,null,deckY,GARAGE]);
   // Keep the same player and car while crossing the building from the
   // lower landing via the food court to the opposite exterior doorway.
@@ -604,8 +607,30 @@ async function minho(){
     }
     g.city.update(d.p.x,d.p.z,true);g.visits.updateDoor(true);
   },points.map(([x,z])=>xy(x,z)));
-  await walk([[walks[0]+.94,-17],[u-3,-17],[u-3,v-4.5]]);
+  await walk([[0,walks[0].v-.94],[0,-17],[u-3,-17],[u-3,v-4.5]]);
   await ready(p);
+  // Sample the same patch of polished gallery floor with the sun high,
+  // at midnight, and with the local fittings disconnected.
+  const [day,night,unlit]=await p.evaluate(([x,z,y])=>{
+    const g=debugGame,cam=g.camera.clone(),gl=g.renderer.getContext();
+    cam.position.set(x,y+1.6,z);cam.rotation.set(-Math.PI/2,0,0);
+    const fixtures=g.city.sites.flatMap(s=>s.indoorLights||[]);
+    const sample=hour=>{
+      g.atmo.update(cam,g.driver.position,hour*60,0);
+      g.renderer.render(g.scene,cam);
+      const pixels=new Uint8Array(16*16*4);
+      gl.readPixels((gl.drawingBufferWidth>>1)-8,(gl.drawingBufferHeight>>1)-8,16,16,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      let sum=0;
+      for(let i=1;i<pixels.length;i+=4)sum+=pixels[i];
+      return sum/256;
+    };
+    const day=sample(12),night=sample(0);
+    try{
+      g.mat.indoor.setFixtures([]);
+      return [day,night,sample(0)];
+    }finally{g.mat.indoor.setFixtures(fixtures)}
+  },[...xy(82,-17.4),deckY]);
+  assert.ok(Math.abs(day-night)<3&&night>unlit+10,`gallery illumination: ${day}, ${night}, ${unlit}`);
   assert.ok(await p.evaluate(()=>{
     const g=debugGame;
     g.command('use');

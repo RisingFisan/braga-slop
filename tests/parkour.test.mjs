@@ -121,9 +121,10 @@ test('Minho rails allow a vault both ways, a drop to street level and entry to t
   const ramp=vault(...xy(4.8,75),A+Math.PI/2);
   assert.equal(ramp.p.level,GARAGE);
   assert.ok(ramp.p.y<deckY-2);
-  const belt=vault(...xy(walks[0]-.9,-7),A+Math.PI/2,GARAGE);
+  const {mid,v}=walks[0];
+  const belt=vault(...xy(mid,v-.9),A+Math.PI,GARAGE);
   assert.equal(belt.p.level,GARAGE);
-  assert.ok(local(belt.p.x,belt.p.z)[0]>walks[0]);
+  assert.ok(local(belt.p.x,belt.p.z)[1]>v);
 });
 test('low rails clear into swimmable water, and passage rails release the bridge level',()=>{
   const river=vault(...pradoXY(0,3.7),PRADO.a+Math.PI);

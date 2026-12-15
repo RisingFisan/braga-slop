@@ -1,5 +1,5 @@
 import {FrontSide} from 'three';
-import {S} from '../render/surfaces.js';
+import {S,CELL_PHASE_GLSL} from '../render/surfaces.js';
 import {disposeObject} from '../render/geometry.js';
 import {clamp} from '../core/math.js';
 
@@ -36,45 +36,28 @@ export function closeShell(b){
 export const HANDOVER_STEPS=12;
 export const handoverPoolKey=(k,mode)=>k+mode*HANDOVER_STEPS*4;
 const steps=HANDOVER_STEPS;
-// Near shadow-receiving meshes share the exact compiled `main` program and
-// only vary `cellPhase`, avoiding any mid-walk shader compilation hitch.
-function phaseMaterial(main,phase){
-  const mat=main.clone();
-  mat.customProgramCacheKey=()=>main.customProgramCacheKey();
-  mat.onBeforeCompile=(shader,renderer)=>{
-    main.onBeforeCompile(shader,renderer);
-    shader.uniforms.cellPhase={value:phase/steps};
-    if(!shader.fragmentShader.includes('uniform float cellPhase;')){
-      shader.fragmentShader='uniform float cellPhase;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',[
-        '#include <clipping_planes_fragment>',
-        'if(cellPhase!=0.){',
-        '  float p=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));',
-        '  if(cellPhase>0.?p>=cellPhase:p< -cellPhase)discard;',
-        '}'
-      ].join('\n'));
-    }
-  };
+function patchPhase(shader,phase){
+  shader.uniforms.cellPhase={value:phase/steps};
+  if(!shader.fragmentShader.includes('uniform float cellPhase;')){
+    shader.fragmentShader='uniform float cellPhase;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',CELL_PHASE_GLSL);
+  }
+}
+// Keep steady-state opaque materials free of `discard` (preserving hardware
+// Early-Z/Hi-Z). Only clones used during an active handover inject `cellPhase`.
+function phaseMaterial(base,phase){
+  const mat=base.clone();
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+(base._hasPhase?'':'-phase');
+  mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchPhase(shader,phase);};
   return mat;
 }
-// Static distant walls compile the handoff shader during the first view.
-// A moving car never needs to synchronously compile it on a detail change.
 function farMaterial(main,phase=0,front=false){
   const base=main?._far||main;
   const mat=base.clone();
   if(front){mat.side=FrontSide;mat.shadowSide=FrontSide;}
-  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-distant';
+  mat.customProgramCacheKey=()=>base.customProgramCacheKey()+(phase?'-distant-phase':'-distant');
   mat.onBeforeCompile=(shader,renderer)=>{
     base.onBeforeCompile(shader,renderer);
-    shader.uniforms.cellPhase={value:phase/steps};
-    if(!shader.fragmentShader.includes('uniform float cellPhase;')){
-      shader.fragmentShader='uniform float cellPhase;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',[
-        '#include <clipping_planes_fragment>',
-        'if(cellPhase!=0.){',
-        '  float p=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));',
-        '  if(cellPhase>0.?p>=cellPhase:p< -cellPhase)discard;',
-        '}'
-      ].join('\n'));
-    }
+    if(phase)patchPhase(shader,phase);
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',[
       '#include <color_fragment>',
       'if(vLayer.z==0. && vLayer.y>500.){',
@@ -113,8 +96,32 @@ export class Handover{
   constructor(scene,material){
     this.scene=scene;this.main=material;this.far=farMaterial(material);
     this.front=farMaterial(material,0,true);
+    this.allowed=new Set([this.main,this.far,this.front]);
+    const sp=material?._split;
+    if(sp){
+      for(const m of sp.mats)this.allowed.add(m);
+      if(sp.front)for(const m of sp.front)this.allowed.add(m);
+      this.far._split={fn:sp.fn,mats:[this.far,this.far,this.main]};
+      this.front._split={fn:sp.fn,mats:[this.front,this.front,this.main]};
+    }
     this.pool=new Map();
+    this.arrayPool=new WeakMap();
     this.items=new Map();this.cost=0;
+  }
+  stepMaterial(base,k){
+    let byStep=this.pool.get(base);
+    if(!byStep){byStep=new Map();this.pool.set(base,byStep);}
+    let mat=byStep.get(k);
+    if(!mat){
+      mat=base===this.far||base===this.front?farMaterial(this.main,k,base===this.front):phaseMaterial(base,k);
+      byStep.set(k,mat);
+    }
+    return mat;
+  }
+  warmupMaterials(){
+    const out=[];
+    for(const m of this.allowed)out.push(m,this.stepMaterial(m,1));
+    return out;
   }
   finish(m){
     const t=this.items.get(m);
@@ -127,12 +134,14 @@ export class Handover{
   }
   paint(m,t){
     const k=clamp(Math.round(t.time*steps),1,steps-1)*(t.out?-1:1);
-    const mode=t.material===this.main?0:t.material===this.front?2:1;
-    const key=handoverPoolKey(k,mode);
-    if(!this.pool.has(key)){
-      this.pool.set(key,mode===0?phaseMaterial(this.main,k):farMaterial(this.main,k,mode===2));
-    }
-    m.material=this.pool.get(key);
+    const src=t.material;
+    if(Array.isArray(src)){
+      let byStep=this.arrayPool.get(src);
+      if(!byStep){byStep=new Map();this.arrayPool.set(src,byStep);}
+      let arr=byStep.get(k);
+      if(!arr){arr=src.map(x=>this.stepMaterial(x,k));byStep.set(k,arr);}
+      m.material=arr;
+    }else m.material=this.stepMaterial(src,k);
   }
   tick(view,dt,snap,compact){
     this.view=view;
@@ -154,7 +163,8 @@ export class Handover{
     const moving=before.concat(after);
     let cost=0,seen=false;
     for(const m of moving){
-      if(this.items.has(m)||m.material!==this.main&&m.material!==this.far&&m.material!==this.front)return false;
+      const ok=mat=>Array.isArray(mat)?mat.every(x=>this.allowed.has(x)):this.allowed.has(mat);
+      if(this.items.has(m)||!ok(m.material))return false;
       const {center,radius}=m.geometry.boundingSphere;
       if(this.view.sees(center.x,center.y,center.z,radius))seen=true;
       cost+=m.geometry.index.count/3;
