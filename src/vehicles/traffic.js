@@ -1,4 +1,4 @@
-import {startBus,busGoal,driveBus} from './citybus.js';
+import {startBus,busGoal,driveBus,rejoinBus} from './citybus.js';
 import {AIRFIELD,HELIPAD} from './flight.js';
 import {cycleStands} from '../scenery/stands.js';
 import {streetSignals,signalState} from '../scenery/roadpaint.js';
@@ -7,10 +7,11 @@ import {Walker} from '../game/actors.js';
 import {Crowd} from '../game/crowd.js';
 import {activityFactor} from '../settings/activity.js';
 import {Vehicle} from './vehicles.js';
-import {fits,collideVehicles,strikeProps,vehicleMass} from './placement.js';
+import {gentleRide} from './models.js';
+import {fits,collideVehicles,constrainVehicle,impacts,strikeProps,vehicleMass} from './placement.js';
 import {disposeVehicle} from '../game/drive.js';
 import {oriented,otherEnd} from '../world/navigation.js';
-import {mix,clamp,smoothstep,rng,dist2,distance,angDif,angDamp,damp,approach,heading,choose,hash} from '../core/math.js';
+import {mix,clamp,smoothstep,rng,dist2,distance,dSegment2,angDif,angDamp,damp,approach,heading,choose,hash} from '../core/math.js';
 import {onSteps} from '../world/sites/hills.js';
 import {A,xy,nearMinho,local} from '../world/sites/minhocenter.js';
 import {counters,diners,passages} from '../world/sites/minhoRetail.js';
@@ -60,6 +61,23 @@ function nextLeg(obj,edge,from,walker){
   const a=oriented(edge,from);
   const offset=lane(edge.road,walker,obj.bias);
   obj.target={x:obj.to.x+Math.cos(a)*offset,z:obj.to.z+Math.sin(a)*offset};
+}
+function rejoinRoad(w,v){
+  if(!w.segments)return;
+  let best=null,bestScore=Infinity;
+  for(const s of w.segments.query(v.x,v.z,24)){
+    const road=s.road;
+    if(!carRoad(road))continue;
+    if(v.level===null?road.underground:road.passage!==v.level)continue;
+    const dist=Math.sqrt(dSegment2(v.x,v.z,s.ax,s.az,s.bx,s.bz));
+    const ends=(road.flags&1)?[s.a]:[s.a,s.b];
+    for(const from of ends){
+      const ang=Math.abs(angDif(v.a,oriented(s,from)));
+      const score=dist+ang*2.4;
+      if(score<bestScore){bestScore=score;best={s,from}}
+    }
+  }
+  if(best)nextLeg(v,best.s,best.from,false);
 }
 function nearAny(list,x,z,d,omit=null){
   return list.some(v=>v!==omit&&v.root.visible&&dist2(x,z,v.x,v.z)<d*d&&(!omit||Math.abs(omit.y-v.y)<2.57));
@@ -165,7 +183,7 @@ export class Traffic{
     // The old car stays where it was parked, including its paint and model.
     let index=this.cars.indexOf(v);
     if(index<0)return;
-    old.r=v.r;old.parked=true;old.traffic=true;old.wait=0;old.stuck=0;
+    old.r=v.r;old.parked=true;old.traffic=true;old.wait=0;old.stuck=0;old.knocked=0;old.needsRejoin=false;
     this.cars[index]=old;
     disposeVehicle(v);
   }
@@ -200,7 +218,7 @@ export class Traffic{
     if(v.spec.bike&&v.spec.kind!=='motorcycle'){
       const at=this.cycleBay(v,p,initial);
       if(at){
-        v.set(at.x,at.z,at.a,w);v.root.visible=true;v.stuck=0;v.wait=0;v.passive=0;
+        v.set(at.x,at.z,at.a,w);v.root.visible=true;v.stuck=0;v.wait=0;v.passive=0;v.knocked=0;v.needsRejoin=false;
         return;
       }
     }
@@ -208,7 +226,7 @@ export class Traffic{
       const space=parkingBay(w,p,v,[this.driver.car,...this.cars]);
       if(space&&(initial||distance(p,space)>41.5)){
         v.set(space.x,space.z,space.a,w,space.level);v.root.visible=true;
-        v.stuck=0;v.wait=0;v.passive=0;v.speed=0;
+        v.stuck=0;v.wait=0;v.passive=0;v.speed=0;v.knocked=0;v.needsRejoin=false;
         return;
       }
     }
@@ -228,7 +246,7 @@ export class Traffic{
         if(w.blocked(q.x+Math.sin(q.a)*3.558,q.z-Math.cos(q.a)*3.558,.985))continue;
       }
       v.set(q.x,q.z,q.a,w,layer?road.passage:undefined);v.root.visible=true;
-      v.stuck=0;v.wait=0;v.passive=0;
+      v.stuck=0;v.wait=0;v.passive=0;v.knocked=0;v.needsRejoin=false;
       v.cruise=.75+r()*.347;
       v.speed=v.parked?0:driveSpeed[road.kind]*v.cruise*.667;
       nextLeg(v,s,from,false);
@@ -300,12 +318,32 @@ export class Traffic{
       this.spawnPerson(v,initial&&j<10&&closeWalk.length?closeWalk:walking,p,initial);
     }
   }
-  drive(v,p,dt){
+  drive(v,p,dt,pose=true){
     const w=this.w;
     const bus=v.spec.bus&&v.service;
     if(v.parked&&!bus){
-      if(v.speed||v.kx||v.kz||v.spin)this.coast(v,dt);
+      if(v.speed||v.kx||v.kz||v.spin)this.coast(v,dt,pose);
+      else v.braking=false;
       return;
+    }
+    if(v.knocked>0)v.knocked=Math.max(0,v.knocked-dt);
+    const skidding=v.knocked>0||Math.hypot(v.kx||0,v.kz||0)>.22||Math.abs(v.spin||0)>.12||v.speed<-.1;
+    if(skidding){
+      if(bus){
+        v.doorsOpen=false;
+        if(v.service.stopTime>0){
+          v.service.stopTime=Math.max(0,v.service.stopTime-dt);
+          if(v.service.stopTime===0)v.service.to++;
+        }
+      }
+      this.coast(v,dt,pose);
+      v.needsRejoin=true;
+      return;
+    }
+    if(v.needsRejoin){
+      v.needsRejoin=false;
+      if(bus)rejoinBus(v);
+      else rejoinRoad(w,v);
     }
     let desired,d,bend,road,target,follow=true;
     if(bus){
@@ -345,7 +383,8 @@ export class Traffic{
       target=Math.min(target,Math.max(0,(away-v.spec.len*.5-.871)*1.871));
     }
     if(bus){
-      driveBus(v,w,dt,target,signalWait);
+      driveBus(v,w,dt,target,signalWait,pose);
+      v._dirty=true;
       const struck=strikeProps(w,v,Math.abs(v.speed));
       if(struck.loss<1)v.speed*=struck.loss;
       if(v.stuck>8.5&&distance(p,v)>73)v.root.visible=false;
@@ -354,16 +393,17 @@ export class Traffic{
     if(!follow||v.wait>0||bend>2.79)target=0;
     let braking=target<v.speed-.45;
     v.speed=approach(v.speed,target,(braking?12.4:3.214)*dt);
-    let a=angDamp(v.a,desired,6.248,dt)+(v.spin||0)*dt;
-    v.spin=damp(v.spin||0,0,2.7,dt);
+    const turnRate=6.248*clamp(Math.abs(v.speed)/1.8,0,1);
+    let a=angDamp(v.a,desired,turnRate,dt)+(v.spin||0)*dt;
+    v.spin=approach(damp(v.spin||0,0,3.2,dt),0,2.4*dt);
     let step=Math.min(d,v.speed*dt);
-    let x=v.x+Math.sin(desired)*step+(v.kx||0)*dt,z=v.z-Math.cos(desired)*step+(v.kz||0)*dt;
+    let x=v.x+Math.sin(a)*step+(v.kx||0)*dt,z=v.z-Math.cos(a)*step+(v.kz||0)*dt;
     const layer=w.infra.move(v,x,z,v.spec.w*.49,a);
     x=layer.x;z=layer.z;
     const struck=strikeProps(w,v,Math.hypot(v.speed,v.kx||0,v.kz||0),x,z,a);
     if(struck.loss<1)v.speed*=struck.loss;
-    const contact=sameFloor&&dist2(x,z,this.driver.car.x,this.driver.car.z)<4.782**2||nearPlayer&&dist2(x,z,p.x,p.z)<2.956**2;
-    if(contact||nearAny(this.cars,x,z,3.91,v)||avoidSite(x,z,true)||
+    const walkerAhead=nearPlayer&&dist2(x,z,p.x,p.z)<2.956**2&&((p.x-v.x)*dx+(p.z-v.z)*dz>-.2);
+    if(walkerAhead||avoidSite(x,z,true)||
        !(Math.abs(layer.delta)>1.05)&&(w.blocked(x,z,v.spec.w*.48,0,true,layer.level)||
          w.blocked(x+Math.sin(a)*1.488,z-Math.cos(a)*1.488,.947,0,true,layer.level)||w.water(x,z))){
       v.speed=0;braking=true;v.kx=v.kz=0;
@@ -371,41 +411,97 @@ export class Traffic{
       v.steer=clamp(angDif(v.a,a)*3,-1,1);
       v.x=x;v.z=z;v.a=a;v.level=layer.level;
     }
-    const grip=Math.exp(-2.7*dt);
-    v.kx=(v.kx||0)*grip;v.kz=(v.kz||0)*grip;
-    v.pose(w,dt,braking);
+    const km=Math.hypot(v.kx||0,v.kz||0);
+    if(km>0){
+      const nextK=approach(km*Math.exp(-2.4*dt),0,8*dt);
+      const s=nextK/km;
+      v.kx*=s;v.kz*=s;
+    }
+    v.braking=braking;v._dirty=true;
+    if(pose)v.pose(w,dt,braking);
     v.stuck=v.speed<.14&&!signalWait?v.stuck+dt:0;
     if(v.stuck>4.239&&distance(v,p)>36.31)v.root.visible=false;
   }
-  // A parked or abandoned car can still be pushed by an impact. It slides on
-  // its tyres and settles without rejoining the AI route.
-  coast(v,dt){
-    const w=this.w,speed=v.speed||0,kx=v.kx||0,kz=v.kz||0;
-    let a=v.a+(v.spin||0)*dt;
-    let x=v.x+(Math.sin(a)*speed+kx)*dt,z=v.z+(-Math.cos(a)*speed+kz)*dt;
-    const layer=w.infra.move(v,x,z,v.spec.w*.49,a);
-    x=layer.x;z=layer.z;
-    const struck=strikeProps(w,v,Math.hypot(speed,kx,kz),x,z,a);
-    if(struck.loss<1)v.speed*=struck.loss;
-    if(w.blocked(x,z,v.spec.w*.48,0,true,layer.level)||w.water(x,z)){
-      v.speed=0;v.kx=v.kz=0;
-    }else{
-      v.x=x;v.z=z;v.a=a;v.level=layer.level;
+  // A parked, abandoned, or recently struck vehicle slides and rotates under
+  // its true world-space momentum, slowed by tyre scrub in its own wheel frame.
+  coast(v,dt,pose=true){
+    const w=this.w;
+    const fx0=Math.sin(v.a),fz0=-Math.cos(v.a);
+    let vx=fx0*(v.speed||0)+(v.kx||0);
+    let vz=fz0*(v.speed||0)+(v.kz||0);
+    let spin=v.spin||0;
+    const prevX=v.x,prevZ=v.z,prevA=v.a;
+    let a=prevA+spin*dt;
+    const nx=prevX+vx*dt,nz=prevZ+vz*dt;
+    const totalSpeed=Math.hypot(vx,vz);
+    if(v.level===undefined)v.level=w.infra.spawn(prevX,prevZ);
+    const layer=w.infra.move(v,nx,nz,v.spec.w*.49,gentleRide(v.spec)?undefined:a);
+    const sx=layer.x,sz=layer.z;
+    const struck=strikeProps(w,v,totalSpeed,sx,sz,a);
+    if(struck.loss<1){vx*=struck.loss;vz*=struck.loss;spin*=struck.loss}
+    let res=impacts(w,v,sx,sz,a,[],false,layer);
+    if(layer.wall){
+      const wx=sx-nx,wz=sz-nz,wl=Math.hypot(wx,wz);
+      if(wl>1e-5){
+        const ux=wx/wl,uz=wz/wl,into=vx*ux+vz*uz;
+        if(into<0){vx-=1.15*into*ux;vz-=1.15*into*uz;spin*=.5}
+      }
     }
-    const grip=Math.exp(-3.2*dt);
-    v.kx=(v.kx||0)*grip;v.kz=(v.kz||0)*grip;v.spin*=Math.exp(-2.6*dt);
-    v.speed=approach(v.speed,0,dt*6.4);
-    v.pose(w,dt,true);
+    if(res.hit){
+      const wx=res.x-sx,wz=res.z-sz,wl=Math.hypot(wx,wz);
+      if(wl>1e-5){
+        const ux=wx/wl,uz=wz/wl,into=vx*ux+vz*uz;
+        if(into<0){
+          const tx=-uz,tz=ux,along=vx*tx+vz*tz;
+          vx=tx*along*.78-ux*into*.15;
+          vz=tz*along*.78-uz*into*.15;
+          spin*=.45;
+        }
+      }
+      if(res.depth>.43||impacts(w,v,res.x,res.z,a,[],true,layer)){
+        res=impacts(w,v,sx,sz,prevA,[],false,layer);
+        a=prevA;spin=0;
+        if(res.depth>.36||impacts(w,v,res.x,res.z,a,[],true,layer)){
+          res={x:prevX,z:prevZ};vx=0;vz=0;spin=0;
+        }
+      }
+    }
+    if(layer.level===null&&(w.water(res.x,res.z)||onSteps(res.x,res.z,1.3))){
+      res={x:prevX,z:prevZ};vx=0;vz=0;spin=0;a=prevA;
+    }
+    w.keepInBounds(res,2.5);
+    v.x=res.x;v.z=res.z;v.a=a;v.level=layer.level;
+    const fx=Math.sin(a),fz=-Math.cos(a),rx=Math.cos(a),rz=Math.sin(a);
+    let vFwd=vx*fx+vz*fz,vLat=vx*rx+vz*rz;
+    const heavy=v.spec.bus,bike=v.spec.bike;
+    const fwdDrag=bike?5.8:v.parked?(heavy?5.6:5.2):(heavy?4.8:4.4);
+    const latDrag=bike?8.2:heavy?9.2:10.2;
+    vFwd=approach(vFwd,0,fwdDrag*dt);
+    vLat=approach(vLat,0,latDrag*dt);
+    spin=approach(spin*Math.exp(-1.6*dt),0,2.4*dt);
+    if(Math.abs(vFwd)<.02&&Math.abs(vLat)<.02&&Math.abs(spin)<.02){
+      vFwd=0;vLat=0;spin=0;
+    }
+    v.speed=vFwd;v.kx=vLat*rx;v.kz=vLat*rz;v.spin=spin;
+    if(v.spec.flight&&!v.airborne)v.y=v.groundY=w.floor(v.x,v.z,null);
+    v.braking=true;v._dirty=true;
+    if(pose)v.pose(w,dt,true);
   }
   // The player's car and the ambient cars share one mass-aware contact solver.
-  // Two traffic cars involved in the same frame are resolved before the AI
-  // moves again, so a heavy bus cannot teleport through a queue of light cars.
-  resolveContacts(dt){
+  // Multiple iterations propagate chains (such as parking rows or wall-pinned
+  // cars) and clamp displaced bodies against solid architecture.
+  resolveContacts(dt,pose=true){
     const w=this.w,car=this.driver.car,events=this.driver.events||{};
     const active=this.cars.filter(v=>v.root.visible);
+    const touched=new Set();
+    let anyHit=false;
     const settle=(a,b)=>{
+      const prevAx=a.x,prevAz=a.z,prevBx=b.x,prevBz=b.z;
       const hit=collideVehicles(a,b);
       if(!hit)return;
+      anyHit=true;
+      constrainVehicle(w,a,prevAx,prevAz);
+      constrainVehicle(w,b,prevBx,prevBz);
       const light=Math.min(vehicleMass(a),vehicleMass(b));
       const strength=clamp(hit.impact*light/900+2,0,28);
       const here=this.driver.position;
@@ -414,20 +510,57 @@ export class Traffic{
         events.bump?.(strength);
         if(hit.impact>5.5)events.cue?.('crash');
       }
-      for(const v of [a,b])if(v!==car){
-        v.wait=Math.max(v.wait||0,.55);
-        v.pose(w,dt,true);
+      const dur=hit.impact>.35?clamp(.55+hit.impact*.14,.55,2.4):.45;
+      for(const v of [a,b]){
+        touched.add(v);
+        v._dirty=true;
+        if(v!==car){
+          v.wait=Math.max(v.wait||0,.55);
+          if(!v.parked||(v.spec.bus&&v.service)){
+            v.knocked=Math.max(v.knocked||0,dur);
+          }
+        }
       }
     };
-    for(const v of active)settle(car,v);
-    for(let i=0;i<active.length;i++){
-      const a=active[i];
-      for(let j=i+1;j<active.length;j++){
-        const b=active[j];
-        const reach=(a.spec.len+b.spec.len)*.5+2.5;
-        if(dist2(a.x,a.z,b.x,b.z)>reach*reach)continue;
-        settle(a,b);
+    for(let iter=0;iter<4;iter++){
+      anyHit=false;
+      for(const v of active)settle(car,v);
+      for(let i=0;i<active.length;i++){
+        const a=active[i];
+        for(let j=i+1;j<active.length;j++){
+          const b=active[j];
+          const reach=(a.spec.len+b.spec.len)*.5+2.5;
+          if(dist2(a.x,a.z,b.x,b.z)>reach*reach)continue;
+          settle(a,b);
+        }
       }
+      if(!anyHit)break;
+    }
+    if(pose){
+      for(const v of touched)if(v!==car)v.pose?.(w,dt,true);
+    }
+  }
+  stepVehicles(p,dt){
+    this.impactCooldown-=dt;
+    if(!this.driver.driving&&this.driver.car){
+      const c=this.driver.car;
+      if(c.root?.visible&&(c.speed||c.kx||c.kz||c.spin))this.coast(c,dt,false);
+    }
+    for(let a of this.cars)if(a.root.visible){
+      if(dist2(p.x,p.z,a.x,a.z)>199*199)a.root.visible=false;
+      else this.drive(a,p,dt,false);
+    }
+    this.resolveContacts(dt,false);
+  }
+  poseVehicles(dt){
+    const w=this.w;
+    for(let a of this.cars)if(a.root.visible&&a._dirty){
+      a._dirty=false;
+      a.pose(w,dt,!!a.braking);
+    }
+    if(!this.driver.driving&&this.driver.car?._dirty){
+      this.driver.car._dirty=false;
+      this.driver.car.pose(w,dt,true);
     }
   }
   setFar(v,far){
@@ -489,14 +622,14 @@ export class Traffic{
       }
     }
   }
-  update(p,dt,t){
+  update(p,dt,t,stepped=false){
     if(!this.activity)return;
-    this.cooldown-=dt;this.impactCooldown-=dt;
-    for(let a of this.cars)if(a.root.visible){
-      if(dist2(p.x,p.z,a.x,a.z)>199*199)a.root.visible=false;
-      else this.drive(a,p,dt);
+    this.cooldown-=dt;
+    if(!stepped){
+      const n=Math.max(1,Math.ceil(dt*60));
+      for(let i=0;i<n;i++)this.stepVehicles(p,dt/n);
+      this.poseVehicles(dt);
     }
-    this.resolveContacts(dt);
     const cam=this.game.camera.position;
     for(let a of this.people)if(a.root.visible){
       const d=dist2(cam.x,cam.z,a.x,a.z);

@@ -60,7 +60,7 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
   let {a,speed}=state;
   if(car.reserve)speed=clamp(speed,-3.48,Math.min(7.5,spec.top*.54));
   a+=(car.spin||0)*dt;
-  car.spin=damp(car.spin||0,0,2.7,dt);
+  car.spin=approach(damp(car.spin||0,0,3.2,dt),0,2.8*dt);
   const knockX=car.kx||0,knockZ=car.kz||0;
   let dx=Math.sin(a-car.slide),dz=-Math.cos(a-car.slide);
   let vx=dx*speed+knockX,vz=dz*speed+knockZ;
@@ -70,7 +70,7 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
   if(car.level===undefined)car.level=w.infra.spawn(car.x,car.z);
   const roadLayer=w.infra.move(car,x,z,spec.w*.49,gentleRide(spec)?undefined:a);
   const sx=roadLayer.x,sz=roadLayer.z;
-  let res=impacts(w,car,sx,sz,a,nearby,false,roadLayer);
+  let res=impacts(w,car,sx,sz,a,[],false,roadLayer);
   if(roadLayer.wall){
     const pressure=clamp(Math.hypot(sx-x,sz-z)/Math.max(.06,travel),0,1);
     speed*=1-pressure*.218;
@@ -83,13 +83,13 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
     if(movingIntoWall){
       if(Math.abs(speed)*impact>2.65)callbacks.bump?.(Math.abs(speed)*impact);
       speed*=1-.96*impact;
-      if(impact>.75&&travel>.14)speed=-Math.sign(vx||1)*1.44;
+      if(impact>.75&&travel>.14)speed=-Math.sign(speed||1)*1.44;
       car.kx=knockX*(1-impact);car.kz=knockZ*(1-impact);
     }
-    if(res.depth>.43||impacts(w,car,res.x,res.z,a,nearby,true,roadLayer)){
-      res=impacts(w,car,sx,sz,car.a,nearby,false,roadLayer);
+    if(res.depth>.43||impacts(w,car,res.x,res.z,a,[],true,roadLayer)){
+      res=impacts(w,car,sx,sz,car.a,[],false,roadLayer);
       a=car.a;
-      if(res.depth>.36||impacts(w,car,res.x,res.z,a,nearby,true,roadLayer)){
+      if(res.depth>.36||impacts(w,car,res.x,res.z,a,[],true,roadLayer)){
         res={x:car.x,z:car.z};speed=0;car.kx=car.kz=0;
       }
     }
@@ -99,8 +99,12 @@ export function moveCar(w,car,input,nearby,dt,callbacks={}){
     speed=-Math.sign(speed)*.54;
   }
   w.keepInBounds(res,2.5);
-  const grip=Math.exp(-2.6*dt);
-  car.kx=(car.kx||0)*grip;car.kz=(car.kz||0)*grip;
+  const km=Math.hypot(car.kx||0,car.kz||0);
+  if(km>0){
+    const nextK=approach(km*Math.exp(-1.8*dt),0,7.5*dt);
+    const s=nextK/km;
+    car.kx*=s;car.kz*=s;
+  }
   car.mileage+=Math.hypot(car.x-res.x,car.z-res.z);
   car.x=res.x;car.z=res.z;car.a=a;car.speed=speed;car.braking=state.braking;
   car.level=roadLayer.level;
@@ -509,7 +513,7 @@ export class Driver {
       if(!c.drop)this.events.land?.();
     }
   }
-  update(dt,input) {
+  update(dt,input,traffic=null) {
     this.moveDelay-=dt;
     if(!this.driving&&input.pan)this.look(input.pan*dt*2.35,0);
     if(this.driving&&input.pan)this.look(input.pan*dt*2.15,0);
@@ -520,8 +524,14 @@ export class Driver {
       const {car}=this,start=car.mileage;
       if(car.spec.flight)moveHelicopter(this.w,car,input,this.external,dt,this.events);
       else{
-        const n=Math.max(1,Math.ceil(dt*90));
-        for(let i=0;i<n;i++)moveCar(this.w,car,input,this.external,dt/n,this.events);
+        const speed=Math.abs(car.speed||0)+Math.hypot(car.kx||0,car.kz||0);
+        const n=clamp(Math.ceil(dt*Math.max(90,speed*4.5)),1,12);
+        const stepDt=dt/n;
+        for(let i=0;i<n;i++){
+          moveCar(this.w,car,input,this.external,stepDt,this.events);
+          if(traffic?.activity)traffic.stepVehicles(car,stepDt);
+        }
+        if(traffic?.activity)traffic.poseVehicles(dt);
       }
       this.driven+=car.mileage-start;
       car.pose(this.w,dt,car.braking);

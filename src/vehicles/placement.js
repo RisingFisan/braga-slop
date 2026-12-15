@@ -52,33 +52,104 @@ export function strikeProps(w,car,speed,x=car.x,z=car.z,a=car.a){
   }
   return destroyed;
 }
-function segmentContact(ax,az,bx,bz,cx,cz,dx,dz){
-  const ux=bx-ax,uz=bz-az,vx=dx-cx,vz=dz-cz,wx=ax-cx,wz=az-cz;
-  const A=ux*ux+uz*uz,B=ux*vx+uz*vz,C=vx*vx+vz*vz,D=ux*wx+uz*wz,E=vx*wx+vz*wz;
-  const den=A*C-B*B;
-  const best=[];
-  if(den>1e-9){
-    const s=clamp((B*E-C*D)/den,0,1),t=clamp((A*E-B*D)/den,0,1);
-    best.push({x:ax+ux*s,z:az+uz*s,X:cx+vx*t,Z:cz+vz*t});
-  }
-  const project=(x,z,px,pz,qx,qz)=>{
-    const rx=qx-px,rz=qz-pz;
-    const t=clamp(((x-px)*rx+(z-pz)*rz)/(rx*rx+rz*rz||1),0,1);
-    return {x:px+rx*t,z:pz+rz*t};
+function obbOf(car,x=car.x,z=car.z,a=car.a){
+  const ca=Math.cos(a),sa=Math.sin(a);
+  return {
+    x,z,
+    rx:ca,rz:sa,
+    fx:sa,fz:-ca,
+    hw:car.spec.w*.49,
+    hl:car.spec.len*.5,
   };
-  let q=project(ax,az,cx,cz,dx,dz);best.push({x:ax,z:az,X:q.x,Z:q.z});
-  q=project(bx,bz,cx,cz,dx,dz);best.push({x:bx,z:bz,X:q.x,Z:q.z});
-  q=project(cx,cz,ax,az,bx,bz);best.push({x:q.x,z:q.z,X:cx,Z:cz});
-  q=project(dx,dz,ax,az,bx,bz);best.push({x:q.x,z:q.z,X:dx,Z:dz});
-  let out=best[0],dist=Infinity;
-  for(const p of best){
-    const d=(p.X-p.x)**2+(p.Z-p.z)**2;
-    if(d<dist){dist=d;out=p}
+}
+function supportEdge(box,dx,dz){
+  const dr=box.rx*dx+box.rz*dz,df=box.fx*dx+box.fz*dz;
+  if(Math.abs(dr)>=Math.abs(df)){
+    const s=dr>=0?1:-1;
+    const cx=box.x+box.rx*box.hw*s,cz=box.z+box.rz*box.hw*s;
+    return [
+      {x:cx-box.fx*box.hl,z:cz-box.fz*box.hl},
+      {x:cx+box.fx*box.hl,z:cz+box.fz*box.hl},
+    ];
   }
-  return out;
+  const s=df>=0?1:-1;
+  const cx=box.x+box.fx*box.hl*s,cz=box.z+box.fz*box.hl*s;
+  return [
+    {x:cx-box.rx*box.hw,z:cz-box.rz*box.hw},
+    {x:cx+box.rx*box.hw,z:cz+box.rz*box.hw},
+  ];
+}
+function clipSegment(p0,p1,originX,originZ,tx,tz,limit){
+  const s0=(p0.x-originX)*tx+(p0.z-originZ)*tz;
+  const s1=(p1.x-originX)*tx+(p1.z-originZ)*tz;
+  const clip=(a,b,sa,sb,bound,keepHigh)=>{
+    const inA=keepHigh?sa>=bound:sa<=bound;
+    const inB=keepHigh?sb>=bound:sb<=bound;
+    if(inA&&inB)return [a,b,sa,sb];
+    if(!inA&&!inB)return null;
+    const t=(bound-sa)/(sb-sa||1);
+    const hit={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
+    return inA?[a,hit,sa,bound]:[hit,b,bound,sb];
+  };
+  let seg=clip(p0,p1,s0,s1,0,true);
+  if(!seg)return null;
+  seg=clip(seg[0],seg[1],seg[2],seg[3],limit,false);
+  return seg?[seg[0],seg[1]]:null;
+}
+function obbContact(A,B,va,vb){
+  const dx=B.x-A.x,dz=B.z-A.z;
+  const rvx=va.x-vb.x,rvz=va.z-vb.z;
+  const axes=[
+    [A.rx,A.rz,0],[A.fx,A.fz,1],
+    [B.rx,B.rz,2],[B.fx,B.fz,3],
+  ];
+  let best=null,bestClosing=null;
+  for(const [ux,uz,id] of axes){
+    const extA=A.hw*Math.abs(A.rx*ux+A.rz*uz)+A.hl*Math.abs(A.fx*ux+A.fz*uz);
+    const extB=B.hw*Math.abs(B.rx*ux+B.rz*uz)+B.hl*Math.abs(B.fx*ux+B.fz*uz);
+    const dist=dx*ux+dz*uz;
+    const depth=extA+extB-Math.abs(dist);
+    if(depth<=0)return null;
+    let nx=ux,nz=uz;
+    if(dist<0||(Math.abs(dist)<1e-9&&(rvx*ux+rvz*uz)<0)){nx=-ux;nz=-uz}
+    const closing=rvx*nx+rvz*nz;
+    const cand={nx,nz,depth,closing,id};
+    if(!best||depth<best.depth)best=cand;
+    if(closing>.01&&(!bestClosing||depth<bestClosing.depth))bestClosing=cand;
+  }
+  // When two vehicles are deeply interpenetrated (for instance a fast step or a
+  // synthetic overlap test), prefer an axis along which they are actually closing.
+  const win=(best.closing<=.01&&best.depth>=Math.min(A.hw,B.hw)&&bestClosing)?bestClosing:best;
+  const refIsA=win.id<2;
+  const ref=refIsA?A:B,inc=refIsA?B:A;
+  const refNx=refIsA?win.nx:-win.nx,refNz=refIsA?win.nz:-win.nz;
+  const [r0,r1]=supportEdge(ref,refNx,refNz);
+  const [i0,i1]=supportEdge(inc,-refNx,-refNz);
+  const rLen=Math.hypot(r1.x-r0.x,r1.z-r0.z)||1;
+  const tx=(r1.x-r0.x)/rLen,tz=(r1.z-r0.z)/rLen;
+  const clipped=clipSegment(i0,i1,r0.x,r0.z,tx,tz,rLen);
+  let cx=(A.x+B.x)*.5,cz=(A.z+B.z)*.5;
+  if(clipped){
+    const d0=(clipped[0].x-r0.x)*refNx+(clipped[0].z-r0.z)*refNz;
+    const d1=(clipped[1].x-r0.x)*refNx+(clipped[1].z-r0.z)*refNz;
+    const keep0=d0<=1e-4,keep1=d1<=1e-4;
+    if(keep0&&keep1){cx=(clipped[0].x+clipped[1].x)*.5;cz=(clipped[0].z+clipped[1].z)*.5}
+    else if(keep0){cx=clipped[0].x;cz=clipped[0].z}
+    else if(keep1){cx=clipped[1].x;cz=clipped[1].z}
+    else if(d0<=d1){cx=clipped[0].x;cz=clipped[0].z}
+    else{cx=clipped[1].x;cz=clipped[1].z}
+  }
+  return {nx:win.nx,nz:win.nz,overlap:win.depth,cx,cz,incIsB:refIsA};
 }
 function velocity(v){
   return {x:Math.sin(v.a)*(v.speed||0)+(v.kx||0),z:-Math.cos(v.a)*(v.speed||0)+(v.kz||0)};
+}
+function setWorldVelocity(v,vx,vz){
+  const fx=Math.sin(v.a),fz=-Math.cos(v.a);
+  const along=vx*fx+vz*fz;
+  v.speed=along;
+  v.kx=vx-along*fx;
+  v.kz=vz-along*fz;
 }
 function impulse(v,ix,iz){
   const fx=Math.sin(v.a),fz=-Math.cos(v.a);
@@ -87,92 +158,86 @@ function impulse(v,ix,iz){
   v.kx=(v.kx||0)+(ix-along*fx);
   v.kz=(v.kz||0)+(iz-along*fz);
 }
-// When two capsule axes actually cross, the closest-point distance is zero and
-// there is no unique contact normal. Search candidate separating axes for the
-// smallest translation that clears the capsules. Prefer an axis along which the
-// bodies are actually closing, so a head-on shunt keeps its axial impulse even
-// when the bodies have already interpenetrated.
-function minimumShift(a,b,rSum,shareA,shareB,va,vb){
-  const cx=b.x-a.x,cz=b.z-a.z;
-  const rvx=va.x-vb.x,rvz=va.z-vb.z;
-  const axes=[[Math.cos(a.a),Math.sin(a.a)],[Math.cos(b.a),Math.sin(b.a)],
-    [Math.sin(a.a),-Math.cos(a.a)],[Math.sin(b.a),-Math.cos(b.a)],[cx,cz],[rvx,rvz]];
-  const gap=(nx,nz,t)=>{
-    const A=carOutline(a,a.x-nx*t*shareA,a.z-nz*t*shareA);
-    const B=carOutline(b,b.x+nx*t*shareB,b.z+nz*t*shareB);
-    const q=segmentContact(A.x,A.z,A.X,A.Z,B.x,B.z,B.X,B.Z);
-    return Math.hypot(q.X-q.x,q.Z-q.z);
-  };
-  let best=null;
-  for(let [nx,nz] of axes){
-    const len=Math.hypot(nx,nz);
-    if(len<1e-9)continue;
-    nx/=len;nz/=len;
-    const facing=cx*nx+cz*nz||rvx*nx+rvz*nz;
-    if(facing<0){nx=-nx;nz=-nz}
-    let hi=Math.max(1,(a.spec.len+b.spec.len)*.5+rSum+2),guard=0;
-    while(gap(nx,nz,hi)<rSum&&guard++<6)hi*=2;
-    if(gap(nx,nz,hi)<rSum)continue;
-    let lo=0;
-    for(let k=0;k<26;k++){
-      const mid=(lo+hi)*.5;
-      if(gap(nx,nz,mid)<rSum-1e-7)lo=mid;
-      else hi=mid;
+// Keep a vehicle displaced by a contact solver outside buildings, kerbs, water
+// and stairs, stripping only the velocity component pointing into the barrier.
+export function constrainVehicle(w,v,prevX,prevZ){
+  if(!w||!w.pushOut||!w.infra)return false;
+  const x=v.x,z=v.z;
+  if(v.level===undefined)v.level=w.infra.spawn(prevX,prevZ);
+  const layer=w.infra.move({x:prevX,z:prevZ,level:v.level},x,z,v.spec.w*.49,gentleRide(v.spec)?undefined:v.a);
+  const res=impacts(w,v,layer.x,layer.z,v.a,[],false,layer);
+  if(layer.level===null&&(w.water?.(res.x,res.z)||onSteps(res.x,res.z,1.3))){
+    const dx=x-prevX,dz=z-prevZ,dl=Math.hypot(dx,dz);
+    v.x=prevX;v.z=prevZ;
+    if(dl>1e-5){
+      const ux=dx/dl,uz=dz/dl,vel=velocity(v);
+      const into=vel.x*ux+vel.z*uz;
+      if(into>0)setWorldVelocity(v,vel.x-into*ux,vel.z-into*uz);
     }
-    const closing=rvx*nx+rvz*nz;
-    const candidate={nx,nz,depth:hi,closing};
-    if(!best)best=candidate;
-    else{
-      const wasClosing=best.closing>.01,isClosing=closing>.01;
-      if(isClosing&&!wasClosing)best=candidate;
-      else if(isClosing===wasClosing&&candidate.depth<best.depth)best=candidate;
+    return true;
+  }
+  const hit=!!(layer.wall||res.hit);
+  v.x=res.x;v.z=res.z;v.level=layer.level;
+  w.keepInBounds?.(v,2.5);
+  if(hit){
+    const wx=v.x-x,wz=v.z-z,wl=Math.hypot(wx,wz);
+    if(wl>1e-5){
+      const ux=wx/wl,uz=wz/wl,vel=velocity(v);
+      const into=vel.x*ux+vel.z*uz;
+      if(into<0)setWorldVelocity(v,vel.x-1.08*into*ux,vel.z-1.08*into*uz);
     }
   }
-  if(best)return best;
-  const len=Math.hypot(cx,cz)||1;
-  return {nx:cx/len,nz:cz/len,depth:rSum,closing:0};
+  return hit;
 }
-// Resolve overlapping car capsules once for both bodies. The split of the
-// positional correction and impulse follows the inverse of each mass, so a bus
-// shoulders a hatchback aside while barely changing its own course.
+// Resolve overlapping vehicle OBBs once for both bodies. Positional separation
+// and rigid-body impulses follow inverse mass and rotational inertia, so a bus
+// shoulders a hatchback aside and off-centre hits spin both vehicles naturally.
 export function collideVehicles(a,b){
   if(!a||!b||a===b)return null;
   if(a.root?.visible===false||b.root?.visible===false)return null;
+  if((a.spec.flight&&a.airborne)||(b.spec.flight&&b.airborne))return null;
   if(Math.abs((a.y||0)-(b.y||0))>2.58)return null;
   const reach=a.spec.len*.5+b.spec.len*.5+2;
   if(dist2(a.x,a.z,b.x,b.z)>reach*reach)return null;
-  const A=carOutline(a),B=carOutline(b);
-  const q=segmentContact(A.x,A.z,A.X,A.Z,B.x,B.z,B.X,B.Z);
-  let nx=q.X-q.x,nz=q.Z-q.z,d=Math.hypot(nx,nz),overlap=A.r+B.r-d;
-  if(overlap<=0)return null;
+  const va=velocity(a),vb=velocity(b);
+  const contact=obbContact(obbOf(a),obbOf(b),va,vb);
+  if(!contact)return null;
+  const {nx,nz,overlap,incIsB}=contact;
   const ma=vehicleMass(a),mb=vehicleMass(b),sum=ma+mb;
   const shareA=mb/sum,shareB=ma/sum;
-  const va=velocity(a),vb=velocity(b);
-  let contactX=(q.x+q.X)*.5,contactZ=(q.z+q.Z)*.5;
-  if(d<1e-6){
-    const shift=minimumShift(a,b,A.r+B.r,shareA,shareB,va,vb);
-    nx=shift.nx;nz=shift.nz;overlap=shift.depth;
-    contactX=(a.x+b.x)*.5;contactZ=(a.z+b.z)*.5;
-  }else{nx/=d;nz/=d}
-  a.x-=nx*overlap*shareA;a.z-=nz*overlap*shareA;
-  b.x+=nx*overlap*shareB;b.z+=nz*overlap*shareB;
-  const closing=(va.x-vb.x)*nx+(va.z-vb.z)*nz;
+  const push=overlap+1e-6;
+  a.x-=nx*push*shareA;a.z-=nz*push*shareA;
+  b.x+=nx*push*shareB;b.z+=nz*push*shareB;
+  const shift=incIsB?push*shareB:-push*shareA;
+  const contactX=contact.cx+nx*shift,contactZ=contact.cz+nz*shift;
+  const rxA=contactX-a.x,rzA=contactZ-a.z;
+  const rxB=contactX-b.x,rzB=contactZ-b.z;
+  const wA=a.spin||0,wB=b.spin||0;
+  // Heading `a` increases clockwise from north (-Z), so a point at (rx, rz)
+  // rotates with velocity (-spin * rz, +spin * rx).
+  const rvx=(va.x-wA*rzA)-(vb.x-wB*rzB);
+  const rvz=(va.z+wA*rxA)-(vb.z+wB*rxB);
+  const closing=rvx*nx+rvz*nz;
   let impact=0;
   if(closing>0){
     impact=closing;
-    const j=(1.12)*closing/(1/ma+1/mb);
-    impulse(a,-j/ma*nx,-j/ma*nz);
-    impulse(b,j/mb*nx,j/mb*nz);
-    // Off-centre contact adds a small yaw kick. The moment of inertia follows
-    // the usual rectangular body approximation.
-    const spin=(body,sign)=>{
-      const len=body.spec.len,width=body.spec.w;
-      const inertia=vehicleMass(body)*(len*len+width*width)/12;
-      const rx=contactX-body.x,rz=contactZ-body.z;
-      const torque=sign*(rz*j*nx-rx*j*nz)/inertia;
-      body.spin=clamp((body.spin||0)+torque,-1.6,1.6);
-    };
-    spin(a,-1);spin(b,1);
+    const iA=ma*(a.spec.len*a.spec.len+a.spec.w*a.spec.w)/12;
+    const iB=mb*(b.spec.len*b.spec.len+b.spec.w*b.spec.w)/12;
+    const invMass=1/ma+1/mb;
+    const rnA=rxA*nz-rzA*nx,rnB=rxB*nz-rzB*nx;
+    const denomN=invMass+(rnA*rnA)/iA+(rnB*rnB)/iB;
+    const restitution=closing<.8?0:.14;
+    const j=(1+restitution)*closing/denomN;
+    const tx=-nz,tz=nx;
+    const rtA=rxA*tz-rzA*tx,rtB=rxB*tz-rzB*tx;
+    const denomT=invMass+(rtA*rtA)/iA+(rtB*rtB)/iB;
+    const vt=rvx*tx+rvz*tz;
+    const jt=clamp(vt/denomT,-.16*j,.16*j);
+    const jx=j*nx+jt*tx,jz=j*nz+jt*tz;
+    impulse(a,-jx/ma,-jz/ma);
+    impulse(b,jx/mb,jz/mb);
+    a.spin=clamp(wA-(rxA*jz-rzA*jx)/iA,-4.5,4.5);
+    b.spin=clamp(wB+(rxB*jz-rzB*jx)/iB,-4.5,4.5);
   }
   return {impact,overlap,nx,nz,x:contactX,z:contactZ};
 }
@@ -187,7 +252,9 @@ export function impacts(w,car,x,z,a,obstacles,check=false,layer=null) {
       hit=w;
     }
     for(let v of obstacles){
-      if(v===car||!v.root?.visible||dist2(v.x,v.z,p.x,p.z)>24||Math.abs((layer?.y??car.y)-v.y)>2.58)continue;
+      if(v===car||!v.root?.visible||Math.abs((layer?.y??car.y)-v.y)>2.58)continue;
+      const limit=v.spec.len*.5+r+v.spec.w*.5+.5;
+      if(dist2(v.x,v.z,p.x,p.z)>limit*limit)continue;
       let c=carOutline(v);
       let q=nearest(p.x,p.z,c.x,c.z,c.X,c.Z);
       let dx=p.x-q.x,dz=p.z-q.z;

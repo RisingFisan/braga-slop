@@ -1,5 +1,6 @@
 import {line43} from '../jobs/transit.js';
-import {distance,mix,clamp,angDif,approach} from '../core/math.js';
+import {impacts} from './placement.js';
+import {distance,mix,clamp,angDif,approach,heading} from '../core/math.js';
 
 // The ordinary city bus and the playable shift use the same surveyed
 // alignments, including the surface lane beside the Caires underpass.
@@ -34,7 +35,7 @@ export function startBus(w,v,p,initial,free){
   const q=path[i],to=dock<0?stops.findIndex(s=>s.s>=q.s):dock;
   if(to<0)return;
   v.service={route,to,i,at:q.s,stopTime:0};
-  v.occupied=v.ridden=true;v.wait=v.stuck=0;v.busLoad=to;
+  v.occupied=v.ridden=true;v.wait=v.stuck=0;v.knocked=0;v.needsRejoin=false;v.busLoad=to;
   v.doorsOpen=false;v.doorProgress=0;
   v.set(q.x,q.z,q.a,w,q.level);
   v.root.visible=true;
@@ -57,26 +58,72 @@ export function busGoal(v,dt){
     const ahead=path[Math.min(run.i+6,path.length-1)];
     const bend=Math.abs(angDif(q.a,ahead.a));
     const cruise=q.road.kind<=1?13.16:10.91;
-    target=Math.min(cruise/(1+bend*1.85),Math.sqrt(4.69*Math.max(0,end.s-run.at)));
+    const rem=run.rejoining?Math.max(end.s-run.at,distance(v,end)):Math.max(0,end.s-run.at);
+    target=Math.min(cruise/(1+bend*1.85),Math.sqrt(4.69*rem));
   }
   return {target,road:q.road};
 }
 
-export function driveBus(v,w,dt,target,signalWait){
+export function rejoinBus(v){
+  const run=v.service;
+  if(!run)return;
+  const {path,stops}=run.route,stop=stops[run.to];
+  if(!stop)return;
+  const lo=Math.max(0,run.i-40),hi=Math.min(stop.index,run.i+40);
+  let best=run.i,bestD=Infinity;
+  for(let k=lo;k<=hi;k++){
+    const d=distance(v,path[k]);
+    if(d<bestD){bestD=d;best=k}
+  }
+  run.i=best;run.at=path[best].s;
+  run.rejoining=bestD>.18||Math.abs(angDif(v.a,path[best].a))>.1;
+}
+
+export function driveBus(v,w,dt,target,signalWait,pose=true){
   const run=v.service,{path,stops}=run.route,stop=stops[run.to];
   const braking=target<v.speed-.062;
+  v.braking=braking;
   v.speed=approach(v.speed,target,(braking?6.01:2.33)*dt);
   if(v.speed&&stop){
-    run.at=Math.min(stop.s,run.at+dt*v.speed);
-    while(run.i<stop.index&&path[run.i+1].s<=run.at)run.i++;
-    const a=path[run.i],b=path[run.i+1]||a;
-    const t=(run.at-a.s)/Math.max(.0001,b.s-a.s);
-    v.x=mix(a.x,b.x,t);v.z=mix(a.z,b.z,t);
-    v.a=a.a+angDif(a.a,b.a)*t;v.level=t<.5?a.level:b.level;
-    v.steer=clamp(angDif(a.a,b.a)*3.1,-1,1);
-    if(run.at>=stop.s-.002)arrive(v);
+    if(run.rejoining){
+      const look=Math.min(stop.s,run.at+clamp(5+Math.abs(v.speed)*.6,5,16));
+      let j=run.i;
+      while(j<stop.index&&path[j+1].s<look)j++;
+      const goal=path[j];
+      const desired=heading(goal.x-v.x,goal.z-v.z);
+      const diff=angDif(v.a,desired);
+      const rate=clamp(diff*2.2,-1.15,1.15)*clamp(Math.abs(v.speed)/2.2,0,1);
+      const a=v.a+rate*dt;
+      const step=v.speed*dt;
+      const nx=v.x+Math.sin(a)*step,nz=v.z-Math.cos(a)*step;
+      const layer=w.infra.move(v,nx,nz,v.spec.w*.49,a);
+      const res=impacts(w,v,layer.x,layer.z,a,[],false,layer);
+      v.steer=clamp(diff*2.4,-1,1);
+      v.x=res.x;v.z=res.z;v.a=a;v.level=layer.level;
+      if(res.hit)v.speed*=.5;
+      const lo=Math.max(0,run.i-12),hi=Math.min(stop.index,run.i+24);
+      let best=run.i,bestD=Infinity;
+      for(let k=lo;k<=hi;k++){
+        const d=distance(v,path[k]);
+        if(d<bestD){bestD=d;best=k}
+      }
+      run.i=best;run.at=path[best].s;
+      if(bestD<.25&&Math.abs(angDif(v.a,path[best].a))<.12)run.rejoining=false;
+      if(distance(v,stop)<1.2&&run.i>=stop.index-2){
+        run.rejoining=false;run.i=stop.index;run.at=stop.s;arrive(v);
+      }
+    }else{
+      run.at=Math.min(stop.s,run.at+dt*v.speed);
+      while(run.i<stop.index&&path[run.i+1].s<=run.at)run.i++;
+      const a=path[run.i],b=path[run.i+1]||a;
+      const t=(run.at-a.s)/Math.max(.0001,b.s-a.s);
+      v.x=mix(a.x,b.x,t);v.z=mix(a.z,b.z,t);
+      v.a=a.a+angDif(a.a,b.a)*t;v.level=t<.5?a.level:b.level;
+      v.steer=clamp(angDif(a.a,b.a)*3.1,-1,1);
+      if(run.at>=stop.s-.002)arrive(v);
+    }
   }
-  v.pose(w,dt,braking);
+  if(pose)v.pose(w,dt,braking);
   v.stuck=v.speed<.14&&!signalWait&&run.stopTime<=0?v.stuck+dt:0;
 }
 

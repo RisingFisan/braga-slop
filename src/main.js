@@ -767,6 +767,7 @@ class Game{
     this.driver.energy=this.data.energy>0;
     if(this.driver.energy)this.data.energy=Math.max(0,this.data.energy-dt);
     const setPiece=this.football.active;
+    let steppedVehicles=false;
     if(setPiece)this.football.update(dt,input);
     else if(this.driver.ride)(this.driver.ride.rail?this.train:this.lift).step(this,dt);
     else if(this.jobs.racing&&this.jobs.lap.countdown>0)this.driver.updateCamera(dt,{},true);
@@ -775,7 +776,8 @@ class Game{
       const braking=this.driver.driving&&!car.spec.flight&&car.speed>6&&(input.brake||input.back>.65);
       if(braking&&!this.hardBraking)this.input.rumble(90,.2,.3);
       this.hardBraking=braking;
-      this.driver.update(dt,input);
+      steppedVehicles=this.driver.driving&&!car.spec.flight&&!!this.traffic?.activity;
+      this.driver.update(dt,input,steppedVehicles?this.traffic:null);
     }
     const p=this.driver.position;
     this.fuel.tick();
@@ -784,7 +786,7 @@ class Game{
         this.cityTime==null?dt:Math.min(.25,this.t-this.cityTime));
       this.cityTime=this.t;
     }
-    this.traffic?.update(p,dt,this.t);
+    this.traffic?.update(p,dt,this.t,steppedVehicles);
     if(this.driver.support)carryRider(this.driver);
     this.pigeons.update(this,dt);
     this.jobs.update(dt,this.driver);

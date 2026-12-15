@@ -171,6 +171,44 @@ async function collisions(existing=null){
     'equal and opposite weighted impulses');
   if(mass.before.carMass<mass.before.otherMass)assert.ok(mass.dvCar>mass.dvOther,'the lighter car changes more speed');
   else if(mass.before.otherMass<mass.before.carMass)assert.ok(mass.dvOther>mass.dvCar,'the lighter car changes more speed');
+
+  // Drive live frames into both a moving traffic car and an off-centre parked car
+  // on the open airfield apron to verify multi-frame response and visual pose sync.
+  const live=await get(()=>{
+    const g=debugGame,d=g.driver,w=g.w;
+    const moving=g.traffic.cars.find(v=>!v.parked&&!v.spec.flight&&!v.spec.bus);
+    const parked=g.traffic.cars.find(v=>v.parked&&!v.spec.flight&&!v.spec.bus&&!v.spec.bike);
+    if(!moving||!parked)return {error:'missing traffic cars'};
+    const ax=-1555,az=-4095,ay=w.floor(ax,az);
+    const road={kind:2,width:8};
+    // 1. Rear-end a moving traffic car
+    d.spawn(0,0xe83225,{x:ax,z:az,a:0,level:null,y:ay},true);
+    for(const v of g.traffic.cars)v.root.visible=false;
+    d.car.speed=16;d.car.kx=d.car.kz=d.car.spin=0;
+    moving.set(ax,az-5.2,0,w,null);moving.root.visible=true;
+    moving.speed=5;moving.cruise=1;moving.wait=0;moving.stuck=0;moving.knocked=0;moving.needsRejoin=false;
+    moving.segment={road,ax,az,bx:ax,bz:az-200,len:200,dir:0};
+    moving.to={x:ax,z:az-200,edges:[]};moving.target={x:ax,z:az-200};
+    const mStartZ=moving.z;
+    for(let i=0;i<45;i++)g.tick(1/60,{forward:0,back:0,turn:0,brake:0},false);
+    const movingDelta=mStartZ-moving.z;
+    const movingPoseErr=Math.hypot(moving.root.position.x-moving.x,moving.root.position.z-moving.z);
+    // 2. T-bone the front-left corner of a stationary parked car
+    d.spawn(0,0xe83225,{x:ax-3.4,z:az-1.2,a:Math.PI/2,level:null,y:ay},true);
+    for(const v of g.traffic.cars)v.root.visible=false;
+    d.car.speed=15;d.car.kx=d.car.kz=d.car.spin=0;
+    parked.set(ax,az,0,w,null);parked.root.visible=true;
+    parked.speed=0;parked.kx=parked.kz=parked.spin=0;
+    for(let i=0;i<45;i++)g.tick(1/60,{forward:0,back:0,turn:0,brake:0},false);
+    const parkedDx=parked.x-ax,parkedAngle=parked.a;
+    const playerPoseErr=Math.hypot(d.car.root.position.x-d.car.x,d.car.root.position.z-d.car.z);
+    return {movingDelta,movingSpeed:moving.speed,movingPoseErr,parkedDx,parkedAngle,playerPoseErr};
+  });
+  assert.ok(!live.error,live.error);
+  assert.ok(live.movingDelta>6&&live.movingSpeed>6,'moving traffic car surged forward on rear-end hit: '+JSON.stringify(live));
+  assert.ok(live.parkedDx>2.5,'parked car slid eastward on T-bone: '+JSON.stringify(live));
+  assert.ok(live.parkedAngle>.4,'front-left T-bone spun parked car clockwise: '+JSON.stringify(live));
+  assert.ok(live.movingPoseErr<.05&&live.playerPoseErr<.05,'rendered transforms stay synced with physics');
   if(close)await p.close();
   console.log('Collision, destruction and weighted-vehicle browser checks passed.');
 }

@@ -39,7 +39,7 @@ export function cycleDynamics(v,input,dt){
   }else{
     const coast=spec.coast+spec.drag*speed*speed;
     const hill=7.85*Math.sin(pitch)*smoothstep(.15,1.92,speed);
-    speed=clamp(approach(speed-dt*hill,0,coast*dt),-2.2,spec.top);
+    speed=clamp(approach(speed-dt*hill,0,coast*dt),Math.min(-2.2,speed),spec.top);
   }
   if(v.offroad&&moto&&speed>18.6)speed=approach(speed,18.6,dt*15.3);
   const rate=steer*Math.sign(speed)*yawAt(spec,speed);
