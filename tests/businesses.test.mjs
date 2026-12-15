@@ -108,6 +108,25 @@ test('every façade stays on its own exposed, non-overlapping wall span',()=>{
   assert.ok(count>=750);
 });
 
+test('SAGA faces Lanchonete across the praceta and can be approached up the steps',()=>{
+  const saga=byId.get('shop-saga'),opposite=byId.get('n2639911103');
+  for(const [s,t] of [[saga,opposite],[opposite,saga]]){
+    assert.equal(w.byId.get(s.building).modelledDoor,s);
+    assert.ok((t.tz-s.tz)*Math.cos(s.a)-(t.tx-s.tx)*Math.sin(s.a)>10);
+  }
+  const at=frame(saga.tx,saga.tz,saga.a);
+  let y=w.floor(saga.x,saga.z);
+  const base=y;
+  for(let d=2.7;d>.34;d-=.05){
+    const [x,z]=at(0,d),next=w.floor(x,z);
+    assert.ok(!w.blocked(x,z,.31)&&next>=y-.005&&next-y<.24);
+    y=next;
+  }
+  assert.ok(y-base>.6);
+  const passage=[{x:-5.9,z:-147.7},{x:17.1,z:-150.1},{x:33.8,z:-152.5},{x:48.7,z:-154.5}];
+  assert.equal(obstruction(passage,false,.25),null);
+});
+
 test('indoor tenants share a reachable door and the two Arcada cafés stay distinct',()=>{
   for(const [hub,count] of Object.entries({nova:14,bragaparque:29,minho:5,market:9})){
     const tenants=directory.filter(q=>q.hub===hub);
@@ -143,7 +162,7 @@ test('both covered Minho Center approaches remain open between their supports',(
 test('food stops are reachable on foot and by car from Porta Nova',()=>{
   const regression=new Set(['n2320644181','n2808100904','n2808100905','n10254125616',
     'n6777140085','n1461824701','n1675021487','n8322874081','w170673462',
-    'w670686268','w108153355','shop-pingo-braga-shopping','shop-sao-joao']);
+    'w670686268','w108153355','shop-pingo-braga-shopping','shop-sao-joao','shop-saga']);
   for(const q of entrances.values()){
     if(!process.env.CHECK_ALL_BUSINESSES&&!q.hub&&!q.standalone&&!regression.has(q.id))continue;
     const car=findParking(w,q,MODELS[0]);

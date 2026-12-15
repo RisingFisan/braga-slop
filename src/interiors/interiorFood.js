@@ -11,6 +11,7 @@ export const menu={
   salada:['Salada de frango','Salada verde','Fruta da época','Sumos naturais'],
   sandes:['Sandes da casa','Tosta mista','Salada','Sumos'],
   café:['Café expresso','Meia de leite','Torrada','Pastel de nata'],
+  cookie:['Chocolate Chip','Double Choc','Red Velvet','Cinnamon Rolls'],
   tíbias:['Tíbias de creme','Tíbias de chocolate','Pudim Abade de Priscos','Café expresso'],
   frigideira:['Frigideiras','Toucinho do céu','Café expresso','Vinho verde'],
   gelado:['Baunilha','Chocolate','Morango','Pistácio'],
@@ -59,7 +60,14 @@ export function wine(b,x,y,z){
 }
 
 function pastry(g,type){
-  if(type==='tíbias'||type==='chocolate'){
+  if(type==='cookie'||type==='double'||type==='velvet'){
+    const dough=type==='velvet'?0xac3130:type==='double'?0x653422:0xd08b41;
+    g.lathe(0,0,0,[[0,.044],[.012,.052],[.023,.047],[.029,.035]],dough,11);
+    for(let i=0;i<8;i++){
+      const r=.013+.026*(i%3)*.5;
+      g.cyl(r*Math.cos(i*2.4),.028,r*Math.sin(i*2.4),.004,.008,.01,type==='velvet'?ivory:0x402216,5);
+    }
+  }else if(type==='tíbias'||type==='chocolate'){
     // Long split choux pastry dusted with sugar, filled from end to end.
     g.ell(0,.026,0,.091,.026,.032,0xb76427,9,5);
     g.ell(0,.049,0,.082,.021,.036,cream,10,5);
@@ -140,7 +148,7 @@ function mainDish(g,dish){
     return;
   }
   g.lathe(0,0,0,[[.001,.115],[.018,.16],[.029,.163],[.034,.159]],ivory,16);
-  if(menu[dish]&&['tíbias','frigideira','nata','gelado','café'].includes(dish)){
+  if(menu[dish]&&['tíbias','frigideira','nata','gelado','café','cookie'].includes(dish)){
     g.in(0,.034,0,0,()=>pastry(g,dish==='café'?'nata':dish));
   }else if(dish==='massa'||dish==='sopa'||dish==='salada'){
     g.lathe(0,.034,0,[[0,.071],[.061,.132],[.092,.137]],dish==='massa'?0x323d44:ivory,14);
@@ -234,7 +242,7 @@ export function chalk(b,x,y,z,w,h,q){
   b.box(x,y,z,w,h,.043,border);
   b.panel(x,y,z+.024,w-.084,h-.084,0x243330);
   for(const s of [-1,1])b.box(x,y+s*(h*.5-.088),z+.033,w-.166,.009,.008,0xe2c37f);
-  words(b,x,y+h*.289,z+.037,w*.85,h*.104,q.pastry||q.bakery?'Pastelaria':q.cafe?'Cafetaria':'Ementa',ivory,2);
+  words(b,x,y+h*.289,z+.037,w*.85,h*.104,q.saga?'COOKIES':q.pastry||q.bakery?'Pastelaria':q.cafe?'Cafetaria':'Ementa',ivory,2);
   b.box(x,y+h*.181,z+.034,w*.441,.016,.008,gold);
   const items=q.brasileira?['Café de saco','Mazagran de café','Pastel de nata','Meia de leite']:menu[q.dish];
   for(let i=0;i<4;i++)words(b,x,y+h*(.081-.124*i),z+.038,w*.833,h*.065,items[i],ivory,q.heritage?2:0);

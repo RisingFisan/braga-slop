@@ -6,7 +6,7 @@ import {menu,plate,espresso,placeSetting,tray,chalk,soda} from './interiorFood.j
 import {coffeeRoaster,colours} from './interiorHeritage.js';
 
 function chair(b,x,z,a,q){
-  const c=q.bira?colours[Math.abs(Math.round(b.oZ*13+x*31+z*2))%4]:q.white?0xf9f3de:q.wood;
+  const c=q.saga?q.base:q.bira?colours[Math.abs(Math.round(b.oZ*13+x*31+z*2))%4]:q.white?0xf9f3de:q.wood;
   b.copy('chair'+c,x,0,z,a,g=>{
     for(const i of [-1,1])for(const j of [-1,1]){
       g.beam([i*.186,.015,j*.198],[i*.168,.433,j*.16],.038,.041,c);
@@ -26,8 +26,9 @@ function chair(b,x,z,a,q){
 }
 
 export function diningTable(b,p,q){
-  const w=p.seats===1?.812:1.415,c=q.white||q.heritage?ivory:q.fast?0xdfb57b:tint(q.wood,1.203);
-  const surface=q.white||q.heritage?S.marble:0;
+  const marble=q.white||q.heritage||q.saga;
+  const w=p.seats===1?.812:1.415,c=marble?ivory:q.fast?0xdfb57b:tint(q.wood,1.203);
+  const surface=marble?S.marble:0;
   if(p.round){
     b.cyl(0,.735,0,.46,.452,.056,c,20,surface);
     b.cyl(0,.704,0,.452,.439,.017,q.trim,20);
@@ -135,18 +136,19 @@ function pastryCase(b,x,w,q,index){
       }
       return;
     }
-    const recipes=[q.dish==='café'?'nata':q.dish,'fruit','nata','rose','bun',q.dish==='tíbias'?'chocolate':'pistachio'];
+    const recipes=q.saga?['cookie','double','velvet']:
+      [q.dish==='café'?'nata':q.dish,'fruit','nata','rose','bun',q.dish==='tíbias'?'chocolate':'pistachio'];
     for(let j=0;j<3;j++){
       const y=.637+.214*j;
       const front=.31-j*.07;
       b.box(0,y-.012,front-.207,w,.021,.432,q.white?ivory:0xd9d3be);
       b.box(0,y-.015,front+.011,w,.024,.019,c);
       for(let i=0;i<count;i++){
-        const X=((i+.5)/count-.5)*w,type=recipes[(j*2+i+index)%6];
+        const X=((i+.5)/count-.5)*w,type=recipes[(j*2+i+index)%recipes.length];
         tray(b,X,y,front-.183,type);
         b.box(X+.052,y+.029,front+.028,.123,.059,.012,0x3c3028);
         words(b,X+.052,y+.03,front+.036,.106,.022,
-          ({fruit:'Fruta',bun:'Bolo',pistachio:'Pistácio',rose:'Rosa',nata:'Nata',frigideira:'Frigideira',chocolate:'Cacau',tíbias:'Tíbias'})[type],ivory);
+          ({cookie:'Chocolate Chip',double:'Double Choc',velvet:'Red Velvet',fruit:'Fruta',bun:'Bolo',pistachio:'Pistácio',rose:'Rosa',nata:'Nata',frigideira:'Frigideira',chocolate:'Cacau',tíbias:'Tíbias'})[type],ivory);
       }
     }
   });
@@ -256,8 +258,10 @@ function coffeeBar(b,p,q,H){
   b.box(0,H-.317,-.484,w,.616,1.432,base);
   b.box(0,H-.604,.228,w,.068,.073,q.trim);
   b.box(0,H-.634,.098,w-.146,.031,.089,0xffe5b7,S.lamp);
-  b.panel(0,H-.326,.235,w-.184,.421,q.base);
-  words(b,0,H-.323,.244,w-.738,.229,q.name,q.ink,q.font,2.16);
+  if(!q.saga){
+    b.panel(0,H-.326,.235,w-.184,.421,q.base);
+    words(b,0,H-.323,.244,w-.738,.229,q.name,q.ink,q.font,2.16);
+  }
   if(!q.cafe){
     b.box(r,.561,1.219,1.366,.497,.054,q.base);
     frame(b,r,.561,1.25,1.318,.447,q.accent,.014,.017);

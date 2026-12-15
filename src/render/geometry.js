@@ -266,6 +266,15 @@ export class Batch {
       this.face(front[i],back[i],back[j],front[j],col,tex);
     }
   }
+  // Planar fan in local X/Y, facing +Z (full disc or elliptical arc/fanlight).
+  disc(x,y,z,rx,col,n=16,ry=rx,a0=0,a1=TAU,tex=0){
+    const step=(a1-a0)/n;
+    for(let i=0;i<n;i++){
+      const a=a0+i*step,p=a+step,ca=Math.cos(a),sa=Math.sin(a),cp=Math.cos(p),sp=Math.sin(p);
+      this.tri([x,y,z],[x+rx*ca,y+ry*sa,z],[x+rx*cp,y+ry*sp,z],col,tex,
+        tex?[.5,.5,.5+.49*ca,.5+.49*sa,.5+.49*cp,.5+.49*sp]:defaultUV);
+    }
+  }
   // Semicircular trim, with optional elliptical radius and start/end angles.
   arc(x,y,z,r,w,d,col,n=18,ry=r,a0=0,a1=Math.PI) {
     let last;
@@ -294,6 +303,10 @@ export class Batch {
     m.castShadow=cast;m.receiveShadow=receive;
     return m;
   }
+}
+export function pivot(parent,x,y,z){
+  const g=new T.Group();
+  g.position.set(x,y,z);parent.add(g);return g;
 }
 export function disposeObject(obj) {
   obj.removeFromParent();

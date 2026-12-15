@@ -15,6 +15,7 @@ export const PROP_KINDS={
   stoneStepSeat:{w:3.53,d:.67,h:.512,stand:.512,mass:1100,strength:Infinity,material:'stone'},
   stoneLowSeat:{w:3.59,d:.8,h:.25,stand:.25,mass:800,strength:Infinity,material:'stone'},
   picnicTable:{w:2.3,d:1.8,h:.8,stand:.8,mass:90,strength:1500,material:'metal'},
+  cafeTable:{w:.76,d:1.74,h:.86,stand:.77,mass:18,strength:450,material:'wood'},
   binoculars:{w:.7,d:.7,h:1.9,stand:1.9,mass:70,strength:Infinity,material:'metal'},
   playFrame:{w:2.6,d:2.6,h:2.9,mass:250,strength:Infinity,material:'wood'},
   fitnessFrame:{w:8.3,d:2.0,h:2.6,mass:600,strength:Infinity,material:'metal'},

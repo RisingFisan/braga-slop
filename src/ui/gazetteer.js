@@ -44,6 +44,7 @@ const aliases={
   pio:'Pius XII museum',imagem:'Image photography museum',traje:'costume museum textile',
   cordofones:'Tebosa string instruments museum',dume:'Dume museum São Martinho de Dume',priscos:'pudding pudim Abade de Priscos',
   central:'Central Avenue gardens',liberdade:'Liberty Avenue flowers',brasileira:'Brasileira coffee shop Rua do Souto',
+  brickstore:'Brickstore LEGO brinquedos Rua Doutor Justino Cruz 31 Centro Comercial Santa Bárbara DeGema',
   hortas:'Campo das Hortas fountain jardim chafariz',station:'Braga railway station train comboios caminho de ferro CP Maximinos',
   market:'Municipal Market Praça Mercado da Praça',gnr:'GNR culture music',forum:'Altice Forum Braga exhibition centre concert venue',
   bandstand:'Parque da Ponte gardens bandstand São João do Souto',island:'Parque da Ponte lake bridges island parque infantil estufa ludoteca anfiteatro',

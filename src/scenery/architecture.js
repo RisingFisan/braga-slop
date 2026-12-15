@@ -34,20 +34,11 @@ function cap(b,x,y,z,w,d,c=stone) {
   b.box(x,y+.15,z,w+.21,.13,d+.13,tint(c,1.08));
   b.box(x,y+.245,z,w+.1,.071,d+.061,tint(c,.87));
 }
-function circle(b,x,y,z,r,c,n=18,t=0) {
-  for(let i=0;i<n;i++){
-    let a=i*TAU/n,p=a+TAU/n;
-    b.tri([x,y,z],[x+r*Math.cos(a),y+r*Math.sin(a),z],[x+r*Math.cos(p),y+r*Math.sin(p),z],c,t,
-      [.5,.5,.5+.49*Math.cos(a),.5+.49*Math.sin(a),.5+.49*Math.cos(p),.5+.49*Math.sin(p)]);
-  }
-}
+const circle=(b,x,y,z,r,c,n=18,t=0)=>b.disc(x,y,z,r,c,n,r,0,TAU,t);
 function opening(b,x,y,z,w,h,col=0x302a28){
   const r=w*.5,base=h-r;
   b.panel(x,y+base*.5,z,w,base+.01,col);
-  for(let i=0;i<14;i++){
-    let a=i*Math.PI/14,u=a+Math.PI/14;
-    b.tri([x,y+base,z],[x+r*Math.cos(a),y+base+r*Math.sin(a),z],[x+r*Math.cos(u),y+base+r*Math.sin(u),z],col);
-  }
+  b.disc(x,y+base,z,r,col,14,r,0,Math.PI);
 }
 function windowArch(b,x,y,z,w,h,col=light,trim=.185,bar=true){
   opening(b,x,y,z,w,h,0x35312d);

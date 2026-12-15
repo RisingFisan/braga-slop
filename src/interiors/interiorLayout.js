@@ -12,18 +12,20 @@ export function design(s){
   for(const char of s.name+(s.source||s.id||''))seed=hash(seed,char.charCodeAt(0));
   const tag=s.name+' '+(s.cuisine||'');
   const gelato=s.kind==='ice_cream'||/gelat|geladaria/i.test(tag);
-  const pastry=q.sweet||gelato||/tíbias|pastelaria|frigideiras|bakery|pastry|confeitaria/i.test(tag);
+  const saga=s.name==='SAGA Cookies';
+  const pastry=saga||q.sweet||gelato||/tíbias|pastelaria|frigideiras|bakery|pastry|confeitaria/i.test(tag);
   const brasileira=/^a brasileira$/i.test(s.name),vianna=/café vianna/i.test(tag);
   const cantinho=/frigideiras do cantinho/i.test(tag),bira=/bira dos namorados/i.test(tag);
   const heritage=brasileira||vianna;
   const bakery=s.kind==='bakery'||/padaria|pão quente/i.test(tag);
   const ikea=/restaurante ikea/i.test(tag);
   if(ikea)Object.assign(q,{base:0x175998,accent:0xffda23,ink:0xffffff,font:1});
+  if(saga)Object.assign(q,{base:0xad272a,accent:0xffe6ca,ink:0xfff8ec});
   const belga=/taberna belga/i.test(tag);
   const asian=/sushi|ramen|asian|japanese|chinese|thai|wok|japonês/i.test(tag);
   const big=s.kind==='supermarket'&&(!s.compact||q.brand);
   const produce=s.kind==='greengrocer';
-  const dish=ikea?'almôndegas':gelato?'gelado':/t[íi]bias/i.test(tag)?'tíbias':/frigideira/i.test(tag)?'frigideira':pastry||bakery?'nata':
+  const dish=saga?'cookie':ikea?'almôndegas':gelato?'gelado':/t[íi]bias/i.test(tag)?'tíbias':/frigideira/i.test(tag)?'frigideira':pastry||bakery?'nata':
     /pizza|italian/i.test(tag)?'pizza':/ramen|wok|chinese|thai/i.test(tag)?'massa':asian?'sushi':/taco|mexican|tex-mex/i.test(tag)?'taco':
     /francesinha|taberna belga|camada|lado b/i.test(tag)?'francesinha':
     /burger|mcdonald|degema|bira dos namorados/i.test(tag)?'burger':
@@ -31,11 +33,11 @@ export function design(s){
     /kebab|sandes|sandwich|brunch/i.test(tag)?'sandes':
     /kfc|chicken|frango|churrasq/i.test(tag)?'frango':q.cafe?'café':q.fast?'burger':seed%2?'bacalhau':'bife';
   const white=dish==='tíbias'||gelato,modern=q.market||q.fast||white||cantinho||ikea;
-  return {...q,seed,white,gelato,pastry,bakery,heritage,brasileira,vianna,cantinho,bira,ikea,belga,asian,big,produce,modern,dish,
-    wood:white?0xede4d3:vianna?0xf9eedb:cantinho?0x9f6133:heritage?0x683824:belga?0x8e532e:modern?0xc38d56:asian?0x925439:[0x945335,0x985e37,0x70422b,0xb47c49][seed%4],
+  return {...q,seed,white,gelato,pastry,bakery,heritage,brasileira,vianna,cantinho,bira,ikea,belga,asian,big,produce,modern,dish,saga,
+    wood:saga?0xbe814b:white?0xede4d3:vianna?0xf9eedb:cantinho?0x9f6133:heritage?0x683824:belga?0x8e532e:modern?0xc38d56:asian?0x925439:[0x945335,0x985e37,0x70422b,0xb47c49][seed%4],
     trim:white?0xc9a467:heritage?0xe1b664:modern?0x343b3c:asian?0x382a26:0x522f24,
     wall:white||vianna?0xfff9e9:heritage?0xf9dfaf:modern?0xf6f2e7:asian?0xeed6aa:[0xf8e3c2,0xf7edd5,0xffe6c6][seed%3],
-    tile:heritage||!modern&&!bira&&!belga&&!asian&&seed%3!==1};
+    tile:heritage||!modern&&!bira&&!belga&&!asian&&!saga&&seed%3!==1};
 }
 
 // Parametric segment versus a padded rectangular footprint, for a camera
@@ -60,8 +62,8 @@ export class InteriorSpace {
     this.s=s;
     const q=this.style=design(s),r=rng(q.seed);
     const {market,big,cafe,belga,heritage,fast}=q;
-    this.height=big?5.1:heritage?4.12:fast?3.79:market?3.53:3.26+r()*.37;
-    this.width=big?17.7+2.6*r():market?9.3+1.6*r():belga?9.6:fast?11.2+1.6*r():
+    this.height=q.saga?3.59:big?5.1:heritage?4.12:fast?3.79:market?3.53:3.26+r()*.37;
+    this.width=q.saga?6.05:big?17.7+2.6*r():market?9.3+1.6*r():belga?9.6:fast?11.2+1.6*r():
       cafe?6.85+r()*1.59+(heritage||q.cantinho?1.12:0):8.35+r()*2.2;
     this.depth=big?19.9+3.6*r():market?13.25+r()*1.8:belga?16.8:fast?12.3+r()*1.91:
       cafe?10.3+2*r()+(heritage||q.cantinho?2:0):11.85+r()*2.85;
@@ -101,7 +103,7 @@ export class InteriorSpace {
   dining(r){
     const q=this.style,{sizeX:W,sizeZ:L}=this,edge=W-.12;
     const side=q.cafe||q.belga||!q.fast&&!q.ikea&&q.seed%3===0;
-    const barSide=q.white||q.belga||q.heritage||q.cantinho||q.seed%2===0?-1:1;
+    const barSide=q.saga||q.white||q.belga||q.heritage||q.cantinho||q.seed%2===0?-1:1;
     let back;
     if(side){
       const l=this.depth-2.2;
@@ -125,14 +127,14 @@ export class InteriorSpace {
       if(side&&sign===barSide)continue;
       const front=L-(q.fast?3.43:q.brasileira?2.176:1.04),length=front-back;
       const rows=Math.max(2,Math.floor(length/(q.belga?2.36:2.41)));
-      const booth=q.fast||q.vianna||q.seed%3===2&&!q.heritage&&!q.white&&!q.bira&&!q.cantinho;
+      const booth=q.fast||q.vianna||q.seed%3===2&&!q.heritage&&!q.white&&!q.bira&&!q.cantinho&&!q.saga;
       const seats=q.cafe&&!q.heritage?1:2;
       const x=sign*(W-(q.belga?1.566:seats===1?1.16:1.46));
       for(let j=0;j<rows;j++){
         const z=back+(j+.5)*length/rows;
         const guests=(seated===0&&j===0||seated<3&&r()<.32)?(q.cafe?1:2):0;
         this.add('table',x,z,seats===1?.92:1.59,1.94,guests?1.38:booth?1.094:.99,0,
-          {booth,seats,guests,sign,decor:r(),round:!booth&&seats===1&&!q.white&&q.seed%2===0});
+          {booth,seats,guests,sign,decor:r(),round:q.saga||!booth&&seats===1&&!q.white&&q.seed%2===0});
         if(guests){
           for(let k=0;k<guests;k++)this.people.push({type:'guest',x:x+(seats===1?0:sign*.31),z:z+(k===0?-.64:.64),a:k===0?halfTurn:0});
           seated++;

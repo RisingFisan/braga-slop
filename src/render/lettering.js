@@ -3,7 +3,7 @@
 import {brandMasks} from './brandLogos.js';
 const chars=Array.from(new Set(Array.from(
   " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-.,'’/·:&!?$%()ºª+€|–—#ᵃ@×=\"“”«»²;*"
-  +"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿœŒāńłŠšČčŽžŞşğİıá→←↑↓"
+  +"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕÖØÙÚÛÜÝßàáâãäåæçèéêëìíîïñòóôõöøùúûüýÿœŒāńłŠšČčŽžŞşğİıá→←↑↓_"
 )));
 const fonts=['800 47px "Barlow Condensed",Arial','800 44px Manrope,Arial','bold 45px Georgia,serif','400 44px Arial','600 46px "Hind",Arial','600 46px "Hind",Arial'];
 // Cap heights of those faces in atlas pixels. Only font 0 and the humanist

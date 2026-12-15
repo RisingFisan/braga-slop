@@ -330,7 +330,7 @@ export function storefrontTile(b,w,tx,tz,lod,low=false,levels=null){
   if(!w.stores)return;
   for(let form of w.stores.at(tx,tz)){
     const {s,h,style}=form;
-    if(h?.modelledDoor===s)continue;
+    if(h?.modelledDoor===s||s.extra&&h?.modelledOutlet===s.name)continue;
     // Use the owning building pack's level when available; kiosks and other
     // proxies fall back to the tile LOD.
     const d=h&&levels?.has(h)?levels.get(h):lod;

@@ -108,8 +108,10 @@ const records=[
   ['circuit','Circuito Vasco Sameiro','Sport',-1527.31,-4232.42,-1549.5,-4225.3,'Braga’s motor racing circuit runs counterclockwise around the runway at Palmeira. Start a flying lap from the Jobs menu.'],
   ['prado','Ponte do Prado','Viewpoint',-3060,-5034,-3158,-5073,'A stone bridge over the Cávado between Braga and Vila de Prado.'],
   ['beach','Praia Fluvial de Merelim','Garden',-3331,-4864,-3343,-4892,'A riverside beach on the Cávado, north of Merelim.'],
+  ['brickstore','Brick Store','Business',-16.2,-152.8,-11.2,-159.04,'Look for the navy awning beside the fountain at Centro Comercial Santa Bárbara, shop 31.'],
 ];
 const pitches={
+  brickstore:.137,
   ipca:.231,fujacal:.094,andresoares:.073,
   aptiv:0.157,
   

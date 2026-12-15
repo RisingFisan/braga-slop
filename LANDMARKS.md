@@ -2,7 +2,7 @@
 
 Press M and type a few letters of a place name. Accents are optional. The map shows a public approach or a good viewpoint. Some sites share a destination, including museum collections in historic buildings. This list uses the English game text. Switch to Português in Settings for the local guide.
 
-## 105 destinations in Braga
+## 106 destinations in Braga
 
 | Name | Category | What to look for |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Termas Romanas do Alto da Cividade | Archaeology | The excavated Roman baths and nearby theatre recall Bracara Augusta. |
 | Aptiv · Braga | Business | The long industrial building sits behind the solar canopies at the Rua Cidade do Porto roundabout. |
 | Bosch Car Multimedia · Braga | Business | Follow the covered walkway to the electronics plant at Rua Max Grundig 35 in Ferreiros. Bosch also has an office by the roundabout. |
+| Brick Store | Business | Look for the navy awning beside the fountain at Centro Comercial Santa Bárbara, shop 31. |
 | Cegid · Edifício Primavera | Business | The curved glass office tower rises above the commercial podium at Rua Dr. Egídio Guimarães, in the Minho Center area. |
 | Hospital de Braga | City | Braga’s public hospital is at Sete Fontes, São Victor. This is the main entrance to the Ágora, between the outpatient and technical wings. |
 | Biblioteca Lúcio Craveiro da Silva | Culture | At Rua de São Paulo, the library preserves the Arco Judaico and archaeological remains within the building. |

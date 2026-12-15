@@ -14,6 +14,7 @@ import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
 import {minhoCollisions,nearMinho,minhoGrade,minhoFloor,id as minhoId,GARAGE} from './sites/minhocenter.js';
 import {withMinhoTenants} from './sites/minhoRetail.js';
+import {santaBarbara,pracetaFloor} from './sites/santaBarbara.js';
 import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
 import {fountainBounds} from './sites/republica.js';
@@ -206,6 +207,7 @@ export class World{
     this.hydro=new Hydrology(this,data.water);
     this.infra=new Structures(this);
     this.paving=new Paving(this,data.paving);
+    this.praceta=santaBarbara(this);
     for(let s of this.businesses){
       if(!s.compact||!s.depth)continue;
       this.solid(s.tx+Math.sin(s.a)*s.depth*.5,s.tz-Math.cos(s.a)*s.depth*.5,s.width,s.depth,s.a,3.4);
@@ -388,6 +390,7 @@ export class World{
     }
     const base=this.height(x,z);
     const surface=this.paving?this.paving.height(x,z,base):base;
+    if(x>12&&x<35&&z>=-162&&z<-133&&this.praceta)return pracetaFloor(this.praceta,x,z,surface);
     if(x< -1287&&x> -1476&&z>2049&&z<2195)return platformFloor(x,z,base,surface);
     if(x>-328&&x<-275&&z>495&&z<558)return radicalDeck(x,z,surface);
     if(x>1596&&x<1644&&z>-187&&z<-122)return rodoviaDeck(x,z,surface);

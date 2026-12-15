@@ -9,7 +9,7 @@ import {clump,LEAF_PALETTE} from './foliage.js';
 export const glass=0x456880,metal=0xa7acaa,black=0x252c34,umber=0x965837,concrete=0xdfddd5;
 
 // In the current façade frame, including nested frames for a side wing.
-export function localFloor(b,w,u,v){
+export function localFloor(b,w,u,v=0){
   const [x,y,z]=b.xyz(u,0,v);
   return w.floor(x,z,null)-y;
 }
@@ -143,6 +143,18 @@ export function slidingDoors(b,x,y,z,width=4.3,h=2.85,frame=metal,light=true){
     b.box(0,h-.057,.327,.321,.082,.08,iron);
     if(light)b.box(0,h-.147,.341,.13,.025,.02,0xaeec90,S.lamp);
     b.box(0,.01,.216,width+.1,.061,.55,tint(frame,.85));
+  });
+}
+
+export function modernLamp(b,w,x,z,a){
+  b.in(x,w.floor(x,z,null),z,a,()=>{
+    b.cyl(0,3.376,0,.068,.121,6.879,0x535f66,8);
+    b.cyl(0,.307,0,.143,.184,.692,0x535b60,8);
+    b.beam([0,5.747,0],[0,6.917,.775],.089,.091,0x49525b);
+    b.box(0,6.946,.763,.112,.129,1.581,0x41494d);
+    b.box(0,6.919,1.503,.349,.161,.869,0x40484c);
+    b.box(0,6.813,1.502,.231,.067,.669,0xffe6b8,S.lamp);
+    (b.lights??=[]).push(b.xyz(0,6.813,1.502));
   });
 }
 

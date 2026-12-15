@@ -122,6 +122,7 @@ test('first-person and orbit views stay inside the room and clear of high shelvi
 
 test('landmark cafés, local specialties, chains and independent branches retain their character',()=>{
   assert.equal(get('Tíbias de Braga').style.dish,'tíbias');
+  assert.equal(get('SAGA Cookies').style.dish,'cookie');
   assert.equal(get('Taberna Belga').style.dish,'francesinha');
   assert.equal(get('Café Vianna').style.vianna,true);
   assert.ok(get('A Brasileira').parts.some(p=>p.kind==='roaster'));
@@ -142,7 +143,7 @@ test('landmark cafés, local specialties, chains and independent branches retain
 });
 
 test('representative shop fittings and instanced geometry build finite, valid triangles',()=>{
-  const names=['Tíbias de Braga','A Brasileira','Taberna Belga','Frigideiras do Cantinho',
+  const names=['Tíbias de Braga','SAGA Cookies','A Brasileira','Taberna Belga','Frigideiras do Cantinho',
     'Café Vianna','Bira dos Namorados Braga','Mercadona',"McDonald's",'KFC','Pomar Fresco'];
   for(const name of names){
     const room=get(name),b=new Fittings();

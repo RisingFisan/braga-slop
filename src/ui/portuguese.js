@@ -82,6 +82,7 @@ export const siteNotes={
   central:'Um longo passeio ajardinado liga a Praça da República à Senhora-a-Branca.',
   liberdade:'Segue os canteiros floridos até ao Theatro Circo. Depois do túnel e da Avenida João XXI, a avenida prolonga-se até ao rio Este.',
   brasileira:'Um ponto de encontro no cimo da Rua do Souto.',
+  brickstore:'Procura o toldo azul-escuro junto à fonte no Centro Comercial Santa Bárbara, loja 31.',
   hortas:'O jardim e o chafariz ficam entre a estação de comboios e a antiga porta ocidental.',
   station:'Apanha aqui o comboio para Ferreiros. O edifício da antiga estação mantém-se junto às plataformas.',
   market:'O mercado coberto a norte do Campo da Vinha, também conhecido por Praça.',

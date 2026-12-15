@@ -76,13 +76,13 @@ Open **Esc → Settings → Cheats**. Changes apply to the current local game.
 - Check in at a hotel reception and choose one of three rooms. Walk to its numbered door, then press E by the bed to set the time. At a gym, walk up to the treadmill, bike, rowing machine or press. Use E to start. Change pace with W and S, tap E for reps, or hold Space for continuous effort. F steps away.
 - Board the train between Braga and Ferreiros, take the Bom Jesus funicular in either direction, swim at Parque da Ponte, explore the river beach at Prado, or take a postcard with P. The last twelve postcard previews are in Settings.
 - Try **The university bus** for eight stops along TUB line 43. Stop on the correct side facing the direction of travel and press E or O. Wait for boarding before accelerating. **Along the Este** follows the cycle route. **Braga from the air** ends at the hospital helipad. **Two grounds, two goals** uses A and D to aim and E to shoot.
-- The [landmark and job guide](LANDMARKS.md) lists all 105 destinations and 18 jobs in Braga, plus the TecMaia stops. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
+- The [landmark and job guide](LANDMARKS.md) lists all 106 destinations and 18 jobs in Braga, plus the TecMaia stops. Timed runs and passenger trips restrict fast travel while underway. Select Free roam in Jobs to leave an active route.
 
 ## Saves and scope
 
 The game saves to this browser’s local storage, including money, purchases, job state, appearance, settings, position and flight altitude. Keep using the same browser profile and file location. Private windows, clearing browser data or moving the file may prevent the previous save from loading. If file storage is unavailable, the game still works for the session.
 
-The world covers about 157 km² around Braga. It uses mapped roads, building outlines, paths, waterways and elevations. Its 2,660 searchable streets, 870 food and grocery entries and 126 service locations refer to the included snapshot. The service directory has 57 filling stations, 34 gyms and 35 lodging venues. Addresses, tenants and street works can change. Some businesses share an entrance.
+The world covers about 157 km² around Braga. It uses mapped roads, building outlines, paths, waterways and elevations. Its 2,660 searchable streets, 871 food and grocery entries and 126 service locations refer to the included snapshot. The service directory has 57 filling stations, 34 gyms and 35 lodging venues. Addresses, tenants and street works can change. Some businesses share an entrance.
 
 Landmarks and the five featured streets have additional hand-authored models and street details. Much of the surrounding city is procedural. Building heights, window arrangements, tunnel profiles, lane widths, vegetation, transit times, room layouts, prices and access are approximations for play. Some museum collections share the marker for their building. This is a stylised reconstruction and should not be used for real-world navigation.
 
