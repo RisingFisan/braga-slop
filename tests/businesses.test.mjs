@@ -78,7 +78,7 @@ test('every façade stays on its own exposed, non-overlapping wall span',()=>{
       const sites=new Map([['w108153355',108153355],['w162695731',162695731],
         ['shop-pingo-braga-shopping',121590171],
         ['n2328318478',184824979],['n2328326962',184824979],['n12529388703',1353955404],
-        ['n2328339850',737049058]]);
+        ['n2328339850',737049058],['w55604460',55604460]]);
       assert.equal(sites.get(q.id),b.id,who);
       if(q.standalone)assert.equal(b.modelledDoor,q,who);
     }
