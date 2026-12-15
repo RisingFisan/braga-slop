@@ -1,4 +1,5 @@
 import {fitPortals} from './portalclearance.js';
+import {smithGrade,smithSpans} from '../sites/robertSmith.js';
 import {clamp,mix,smoothstep,distance,heading,angDif} from '../../core/math.js';
 
 export const coordinate=(x,z)=>Math.round(x*10)*200000+Math.round(z*10);
@@ -145,7 +146,8 @@ export class Passage{
     // At Santos da Cunha both cuttings occupy the central two-way road
     // almost up to the split with the surface carriageways on either side.
     const santos=osm===95453435;
-    const approach=tunnel?(this.walk?17:this.via?61:santos?83:54):this.elevated?54:0;
+    const smith=smithSpans.has(osm);
+    const approach=tunnel?(this.walk?17:this.via?61:santos?83:54):this.elevated&&!smith?54:0;
     // At Largo de Maximinos the two directional ways already include
     // their long open northern ramps. Extending those ways upstream would
     // divert the surface lanes and Caires bus stop into the underpass.
@@ -187,7 +189,9 @@ export class Passage{
         p.half=sum/total;
       }
     }
-    if(tunnel){
+    if(smith){
+      for(const q of pts)q.h=smithGrade(q.x)+.04+(this.walk?.108:0);
+    }else if(tunnel){
       for(const q of pts){
         const left=firstRamp===null?1:(q.s-this.start)/Math.max(.051,firstRamp-this.start);
         const right=endRamp===null?1:(this.end-q.s)/Math.max(.051,this.end-endRamp);

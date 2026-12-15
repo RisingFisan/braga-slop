@@ -5,6 +5,7 @@ import {label,circle} from './architecture.js';
 import {words} from '../render/lettering.js';
 import {TAU,clamp,mix} from '../core/math.js';
 import {liberdadeBridge} from '../streets/liberdadeBridge.js';
+import {smithSpans} from '../world/sites/robertSmith.js';
 
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
 const point=(p,u=0,y=0)=>[p.x+p.rx*u,p.h+y+u*(p.bank??0),p.z+p.rz*u];
@@ -117,14 +118,49 @@ function rustic(b,s){
     b.beam(P(.59,.98,.061),to,.096,.088,wood);
   }
 }
+// Robert Smith has one concrete fascia below each pavement, with pale
+// framed infill above it. The road and footway share the same structure.
+function smithStreet(b,s,detail){
+  const {a,b:c,route}=s;
+  const cream=0xe6dfc9;
+  if(route.walk){
+    const side=route.osm===1467468538?1:-1;
+    const {u,v,from,to}=s.rails[side];
+    wall(b,a,c,u,v,0,0,-1.13,-1.13,0x948f82,S.stone);
+    wall(b,a,c,u,v,.12,.12,-.22,-.22,0xc0b8a4);
+    b.beam(from,to,.088,.087,cream);
+    b.beam(point(a,u,.165),point(c,v,.165),.074,.082,cream);
+    b.beam(point(a,u,.08),from,.105,.1,cream);
+    if(detail){
+      for(let j=1;j<24;j++){
+        const p=along(s,j/24),off=mix(u,v,j/24);
+        b.beam(point(p,off,.18),point(p,off,1.05),.036,.026,cream);
+      }
+    }
+    return;
+  }
+  // Low steel median, with the outside kerb opening onto the pavement.
+  const {u,v}=s.rails[-1];
+  for(const h of [.46,.73])b.beam(point(a,u,h),point(c,v,h),.085,.08,rail);
+  b.beam(point(a,u,.09),point(a,u,.76),.09,.09,rail);
+  for(const x of [1767,1801]){
+    const t=(x-a.x)/(c.x-a.x);
+    if(t<0||t>=1)continue;
+    const p=along(s,t);
+    b.beam(point(p,-4.42,-.95),point(p,5.25,-.95),1.1,.56,0x938f86);
+    for(const off of [-3,0,3])b.beam(point(p,off,-.95),point(p,off,-6.5),.88,.94,0x908d84);
+  }
+}
 function bridge(b,w,s,detail){
   const {a,b:c,route}=s;
   const walk=route.walk,narrow=walk&&a.road.kind!==7,porto=route.osm===371203787;
-  const depth=walk?.21:.745;
+  const smith=smithSpans.has(route.osm);
+  const depth=smith&&walk?.85:walk?.21:.745;
   const sideColor=walk?0x7d817d:0x9f9e94;
   const clearance=Math.max(a.delta,c.delta);
   const roadBelow=w.nearestRoad(s.x,s.z,{limit:8});
   b.face(point(a,-a.half,-depth),point(c,-c.half,-depth),point(c,c.half,-depth),point(a,a.half,-depth),0x6d706e);
+  if(smith)return smithStreet(b,s,detail);
   for(const sign of [-1,1]){
     const u=a.half*sign,U=c.half*sign;
     wall(b,a,c,u,U,.122,.122,-depth,-depth,sideColor,S.stone);

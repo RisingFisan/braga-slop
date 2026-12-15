@@ -9,6 +9,7 @@ import {rodoviaDeck} from './sites/rodovia.js';
 import {Paving,attributes} from './paving.js';
 import {Structures} from './infrastructure/structures.js';
 import {liberdadeDeck} from './sites/liberdadeBridge.js';
+import {smithGround,smithTrees} from './sites/robertSmith.js';
 import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
@@ -186,9 +187,13 @@ export class World{
       }
       this.points.add(pt,x,z);
     }
+    for(const [kind,x,z] of smithTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     for(let [kind,width,style,flags,n,p] of data.roads){
       const road={kind,width:width*.1,style,flags,name:this.names[n],p:unpackRing(p),index:this.roads.length};
       attributes(road,data.streets?.[road.index]);
+      // The paired western approaches retain both lanes up to the loops.
+      if(road.name==='Avenida Robert Smith'&&road.width===3.6&&
+        (road.p[0]===1691.3||road.p[0]===1755.5))road.width=6.8;
       road.underground=!!(flags&4);
       road.meta=data.meta?.[road.index];
       if(survey.directions?.[road.index])road.destination=survey.directions[road.index];
@@ -364,7 +369,10 @@ export class World{
       y=mix(y,Math.min(y,bed),cut*(1-smoothstep(4.49,6.34,offset)));
     }
     if(x>-328&&x<-275&&z>495&&z<558)y=radicalGround(x,z,y);
-    if(nearMinho(x,z))return minhoGrade(x,z,y);
+    const minho=nearMinho(x,z);
+    if(minho)y=minhoGrade(x,z,y);
+    if(x>1604&&x<1895&&z>800&&z<1082)return smithGround(x,z,y);
+    if(minho)return y;
     return inclineHeight(x,z,y);
   }
   onHospitalDeck(x,z){

@@ -11,6 +11,30 @@ import {crossingTile} from '../src/scenery/crossings.js';
 import {MODELS} from '../src/vehicles/models.js';
 
 const byOsm=id=>w.infra.byOsm.get(id);
+test('Robert Smith climbs to a shared street and pavement grade above the lower avenue',()=>{
+  assert.ok(w.height(1755,945)-w.height(1691,951)>2);
+  // From the southwest loop the grass climbs to the street without a wall.
+  for(const x of [1742,1746,1750]){
+    const foot=w.height(x,988);
+    assert.ok(w.height(x,950)-foot>3);
+    let last=foot;
+    for(let z=987;z>=950;z--){
+      const h=w.height(x,z);
+      assert.ok(h>=last-.03&&h-last<.4,`bank at ${x}, ${z}`);
+      last=h;
+    }
+  }
+  const spans=[147268406,147268407,1463242653,1467468538].map(byOsm);
+  const heights=spans.flatMap(r=>r.points.map(p=>p.h));
+  assert.ok(Math.max(...heights)-Math.min(...heights)<.3);
+  for(const path of spans){
+    for(const p of [path.points[0],path.points.at(-1)])
+      assert.ok(Math.abs(p.h-w.height(p.x,p.z)-(path.walk?.11:0))<.08,`${path.osm} at ${p.x}`);
+    for(const p of path.points.filter(p=>Math.abs(p.x-1784)<12))
+      assert.ok(p.delta>5.9);
+  }
+});
+
 test('each road and walking crossing has a continuous, traversable centre line',()=>{
   let count=0;
   for(const path of w.infra.routes){
