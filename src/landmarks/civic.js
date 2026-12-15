@@ -1,6 +1,6 @@
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
-import {flag,balcony,sign} from '../scenery/houses.js';
+import {flag,sign} from '../scenery/houses.js';
 import {classicLamp,orangeTree,bollard,bench,planter} from '../scenery/props.js';
 import {TAU} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
