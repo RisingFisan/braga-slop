@@ -18,7 +18,7 @@ const dishes={
   fruit:'Fruta da época',lanche:'Lanche',picnic:'Cesto de piquenique',espresso:'Café',toast:'Meia de leite e torrada',
   water:'Água fresca',daily:'Prato do dia',menu:'Menu do dia',
   massa:'Massa salteada',almôndegas:'Almôndegas',sopa:'Sopa do dia',salada:'Salada de verão',sandes:'Sandes mista',
-  gelado:'Gelado artesanal', 'tíbias':'Tíbia de Braga',frigideira:'Frigideira',nata:'Pastel de nata',
+  gelado:'Gelado artesanal', 'tíbias':'Tíbia de Braga',frigideira:'Frigideira',nata:'Pastel de nata',cookie:'Cookie de chocolate',
   sushi:'Sushi',pizza:'Pizza margherita',francesinha:'Francesinha',burger:'Hambúrguer',taco:'Tacos',
   frango:'Frango assado','café':'Café com pastel de nata',bacalhau:'Bacalhau à Braga',bife:'Bife à portuguesa'
 };

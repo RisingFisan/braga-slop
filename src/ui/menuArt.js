@@ -113,6 +113,8 @@ const pictures={
   fruit:plate+fruit,lanche:plate+place(roll,107,81,.88,-15)+place(roll,132,106,.87,-13),
   toast:place(cup,0,3,.8)+place(toast,167,90,.93,16)+place(toast,135,106,1,-8),
   café:place(espresso,-5,0,.82)+place(tart,88,45,.64),
+  cookie:plate+oval(121,92,69,32,roast)+oval(120,81,69,33,bread)+
+    scatter(shape('#522517','M-7-2L3-6L7 1L0 5L-6 4Z'),[[71,78,-22],[96,61,17],[128,57,32],[160,71,-9],[95,92,11],[121,79,-8],[147,99,47],[171,88,-7],[119,105,14]]),
   nata:plate+tart,tíbias:plate+place(tibia,113,78,1,-13)+place(tibia,131,106,1,-13),
   frigideira:plate+oval(120,87,72,35,'#b8591b')+oval(120,79,73,36,bread)+oval(120,71,64,32,bread)+
     line('#ffdc83',4,'M68 79Q110 88 145 48M91 96Q136 92 163 57M84 55Q116 87 156 89'),

@@ -2,10 +2,11 @@ import * as T from 'three';
 import {rng,hash,TAU} from '../core/math.js';
 import {tint} from '../render/geometry.js';
 import {S} from '../render/surfaces.js';
-import {words} from '../render/lettering.js';
+import {brand,words} from '../render/lettering.js';
 import {steel,ivory,gold,chrome,frame,panorama,potPlant,bottleShelf,bottle,pendant} from './interiorObjects.js';
 import {chalk} from './interiorFood.js';
 import {paving,viannaFloor,biraWall} from './interiorHeritage.js';
+import {sagaEntry} from '../landmarks/santaBarbara.js';
 
 const css=c=>'#'+c.toString(16).padStart(6,'0');
 
@@ -99,11 +100,13 @@ export function floorSurface(room,materials){
   }
   const matWidth=Math.min(2.31,w*.397);
   g.fillStyle=css(tint(q.base,.766));g.fillRect(room.exit.x-matWidth/2,Z-1.373,matWidth,1.31);
-  g.lineWidth=.014;g.strokeStyle=css(q.accent);
-  g.strokeRect(room.exit.x-matWidth/2+.065,Z-1.308,matWidth-.13,1.18);
-  g.save();g.translate(room.exit.x,Z-.716);g.rotate(Math.PI);
-  g.fillStyle=css(q.ink);g.textAlign='center';g.textBaseline='middle';
-  g.font='bold 22px Georgia, serif';g.scale(.011,.011);g.fillText(q.name,0,0,(matWidth-.344)/.011);g.restore();
+  if(!q.saga){
+    g.lineWidth=.014;g.strokeStyle=css(q.accent);
+    g.strokeRect(room.exit.x-matWidth/2+.065,Z-1.308,matWidth-.13,1.18);
+    g.save();g.translate(room.exit.x,Z-.716);g.rotate(Math.PI);
+    g.fillStyle=css(q.ink);g.textAlign='center';g.textBaseline='middle';
+    g.font='bold 22px Georgia, serif';g.scale(.011,.011);g.fillText(q.name,0,0,(matWidth-.344)/.011);g.restore();
+  }
 
   const t=new T.CanvasTexture(canvas);
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=materials?.software?1:16;
@@ -182,7 +185,7 @@ function gallery(b,w,H,q){
         for(let k=0;k<5;k++)b.ell(X-.321+j*.136+.082*Math.cos(k*3),1.717+.172*k,.088,.109,.037,.011,0x597545,7,3);
       }
       for(const s of [-1,1])b.box(X,1.993+s*.724,.067,span*.619,.033,.059,q.trim);
-    }else if(i%3===1)chalk(b,X,1.939,.081,Math.min(span*.651,1.681),1.389,q);
+    }else if(i%3===1&&!q.saga)chalk(b,X,1.939,.081,Math.min(span*.651,1.681),1.389,q);
     else panorama(b,X,1.969,.052,Math.min(span*.78,2.321),1.215,q);
     if(i>0){
       const x=X-span*.5;
@@ -193,6 +196,10 @@ function gallery(b,w,H,q){
 }
 
 function nameBoard(b,x,y,z,w,h,q){
+  if(q.saga){
+    brand(b,'saga',x,y,z+.055,1.238,.74,0x302525);
+    return;
+  }
   b.box(x,y,z,w,h,.064,q.base);
   frame(b,x,y,z+.04,w-.138,h-.131,q.accent,.017,.024);
   words(b,x,y+.087,z+.055,w-.511,h*.243,q.name,q.ink,q.font,2.6);
@@ -331,6 +338,7 @@ function street(b,room){
 }
 
 function entry(b,room){
+  if(room.style.saga)return sagaEntry(b,room);
   const {height:H,sizeX:X,style:q}=room;
   const x=-room.exit.x,w=q.market?2.553:2.141,h=2.471;
   const frameColor=q.heritage?q.wood:q.white?ivory:steel;
