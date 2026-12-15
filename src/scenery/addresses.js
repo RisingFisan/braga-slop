@@ -3,7 +3,8 @@ import {avenue} from './avenues.js';
 import {trace,roadPoint} from './roadpaint.js';
 import {ASPHALT,SETTS,GRAVEL,CONCRETE,CHANNEL,BIKE,PATH,WOOD,STEPS,PAVEMENT,KERB,SQUARE,PRECINCT} from '../world/paving.js';
 import {Spatial,inCentre,TILE} from '../world/spatial.js';
-import {clamp,rng,hash,dist2,dSegment2,inside} from '../core/math.js';
+import {clamp,rng,hash,dist2,dSegment2,inside,TAU} from '../core/math.js';
+import {groves,inClearing} from '../world/sites/parque.js';
 
 // Address locations are shared across streamed cells. Compute each once so
 // crossing a boundary never moves a name plate, tree or turning sign.
@@ -309,6 +310,36 @@ function centralTrees(w){
   row(353.2,-159.771,3,7.453,.399,1.989);
   row(380.9,-153.951,4,8.421,-.848,1.538);
 }
+// Parque da Ponte groves. OSM maps almost no individual park trees, so the
+// canopy polygons traced from the DGT 2025 orthophoto (see
+// world/sites/parque.js) are sampled on a jittered grid, clearing the
+// paths, the lake, buildings and the dirt clearings. Sizes are mature
+// park-tree scales, matching the centralTrees rows above.
+function parqueTrees(w){
+  const tree=(x,z,size,seed)=>{
+    if(w.blocked(x,z,1.3)||w.hydro.at(x,z)||w.infra.openCut(x,z))return;
+    const road=w.nearestRoad(x,z,{maxKind:11,limit:12});
+    if(road&&road.dist<road.road.width*.5+1.4)return;
+    if(w.points.query(x,z,3.8).some(o=>o.kind===0))return;
+    if(w.furniture.query(x,z,4.2).some(o=>o.kind==='tree'))return;
+    put(w.furniture,'tree',x,z,(seed%90)*TAU/90,null,size);
+  };
+  for(const g of groves){
+    const r=rng(g.seed*7919+13),[lo,hi]=g.size;
+    let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+    for(let i=0;i<g.ring.length;i+=2){
+      minX=Math.min(minX,g.ring[i]);maxX=Math.max(maxX,g.ring[i]);
+      minZ=Math.min(minZ,g.ring[i+1]);maxZ=Math.max(maxZ,g.ring[i+1]);
+    }
+    const pitch=g.pitch;
+    for(let x=minX;x<=maxX;x+=pitch)for(let z=minZ;z<=maxZ;z+=pitch){
+      const u=x+r()*pitch*.72,v=z+r()*pitch*.72;
+      if(g.density&&r()>g.density)continue;
+      if(!inside(u,v,[g.ring])||inClearing(u,v))continue;
+      tree(u,v,lo+r()*(hi-lo),(u*13+v*7)|0);
+    }
+  }
+}
 // A crossing can use a lane, a flush cycle track or a path hidden by an
 // adjoining pavement polygon. Check the finished paving and the walking
 // connections. Nearest centre line alone misses the wider road at a junction.
@@ -541,6 +572,7 @@ export function addresses(w){
   w.furniture=new Spatial();w.addresses=new Spatial();
   if(w.transit?.ways)w.loadingZones=line43(w).stops;
   centralTrees(w);
+  parqueTrees(w);
   mappedStreetFurniture(w);
   const lamps=new Spatial();
   for(let stop of w.stops)busStop(w,stop);

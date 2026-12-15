@@ -18,6 +18,7 @@ import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
 import {MUNICIPAL,MAIO,fieldXY,localField} from './sites/pitches.js';
 import {localHill,terraceHeight} from './sites/hills.js';
+import {fences,fenceHeight} from './sites/parque.js';
 import {TILE,Spatial,keyFor,inCentre,cityLevel} from './spatial.js';
 import {canonicalProp,propKey,makeProp,worldPropRecords} from './objects.js';
 import {frame,hash,mix,clamp,smoothstep,rng,dist2,inside,extents,dSegment2,nearest,rect,heading} from '../core/math.js';
@@ -468,7 +469,25 @@ export class World{
     picotoBounds(this);
     this.solid(491.8,937.3,7.88,7.88,-.131,6.42);
     this.solid(387.6,1083.9,3.8,10.6,-.317,1.08);
-    this.solid(491.8,898.45,1.599,1.599,0,5.72);
+    // Parque da Ponte boundary fences, grotto retaining wall and the
+    // yellow east-shore pavilion (meshes in landmarks/parks.js).
+    for(const f of fences){
+      const h=fenceHeight[f.type];
+      for(let i=1;i<f.pts.length;i++){
+        const [ax,az]=f.pts[i-1],[bx,bz]=f.pts[i];
+        const len=Math.hypot(bx-ax,bz-az);
+        if(len>.1)this.solid((ax+bx)*.5,(az+bz)*.5,len+.35,.45,Math.atan2(bz-az,bx-ax),h);
+      }
+    }
+    this.solid(371,1099.2,51,.7,0,1.35);
+    this.solid(366,1099,13,4,0,3.2);
+    this.solid(360.1,1072,1.1,1.1,-.75,3.7);
+    this.solid(356.9,1075,1.1,1.1,-.75,3.7);
+    this.solid(494.7,1081.7,.9,.9,-.3,4.4);
+    this.solid(492.9,1076,.9,.9,-.3,4.4);
+    this.solid(487.1,1084.1,.9,.9,-.3,4.4);
+    this.solid(485.3,1078.3,.9,.9,-.3,4.4);
+    this.solid(479,996,14,5.2,.12,3.0);
     this.solid(246.75,-181.79,7.88,7.88,-.11,6.42);
     this.solid(-437.39,9.79,5.46,5.46,-.361,3.54);
     this.solid(407.8,-173.6,2.54,2.673,-.11,9.2);

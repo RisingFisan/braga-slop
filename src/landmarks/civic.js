@@ -1,7 +1,7 @@
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
-import {classicLamp,orangeTree,parasol,bollard,bench,planter} from '../scenery/props.js';
+import {classicLamp,orangeTree,bollard,bench,planter} from '../scenery/props.js';
 import {TAU} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
 const blue=0x284fbc,slateBlue=0x183872,grey=0xab9987,pale=0xe6d6c1;
@@ -282,22 +282,7 @@ function shopfronts(b,w){
     balusters(b,0,10.543,.062,11.808,.993);
     for(let X of [-5.372,5.372])orb(b,X,11.423,.141,.785);
   });
-  b.in(117.74,w.height(118,-95),-94.757,2.944,()=>{
-    for(let i=0;i<2;i++){
-      b.in(i?-4.002:0,0,i?-5.446:0,i?Math.PI/2:0,()=>{
-        let W=i?10.963:8.143;
-        b.box(0,1.981,.064,W,4.433,.309,grey,S.ashlar);
-        for(let j=-1;j<=1;j++){
-          windowArch(b,j*W/3,.106,.267,W/3-.422,3.529,stone,.186,false);
-          b.panel(j*W/3,1.258,.293,W/3-.562,2.532,0xdfd5bd,S.shop);
-        }
-        b.box(0,3.926,.411,W,.688,.857,0x3f3a32);
-        sign(b,0,3.953,.856,6.56,.552,13,0xeec279);
-        blueBalcony(b,0,4.405,.101,W,0x453731);
-        parasol(b,i?1.32:-1.683,0,2.294,0x294338,1.41);
-      });
-    }
-  });
+  // The A Brasileira frontages themselves are drawn in brasileira.js.
 }
 export function registerCivic(w,site,remove,dress){
   remove(269246992,108390206,108153358);

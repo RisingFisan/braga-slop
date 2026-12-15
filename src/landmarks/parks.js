@@ -1,19 +1,21 @@
-import {words} from '../render/lettering.js';
 import {picoto,picotoRails} from '../world/sites/picoto.js';
+import {groveNorth,groveEast,groveIsland,groveSouth,groveWest,groveWestShore,groveRiver,grovePicoto,dirtAreas,fences,inClearing} from '../world/sites/parque.js';
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from '../scenery/props.js';
-import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
+import {TAU,DEG,clamp,dist2,rng,mix,choose,frame,inside} from '../core/math.js';
 import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
 import {plaque,label} from '../scenery/architecture.js';
-import {curtain,letters,slidingDoors,building,railing} from '../scenery/modernkit.js';
+import {curtain,slidingDoors,building,railing,localFloor} from '../scenery/modernkit.js';
 import {bed,fountain,jet} from './squares.js';
+import {flatSlab} from './forum.js';
 import {cypress,tree} from '../scenery/props.js';
 const wood=0xb89062,moss=0x5d782d,bronze=0x416057;
 const shrubs=[0xe33457,0xffecdf,0xe68c47,0xd5597a,0xe4b638,0x985e9f];
 const planted=(b,w,x,z,i=1,pine=false)=>b.in(x,w.height(x,z),z,i*.79,()=>pine?cypress(b):tree(b,i));
 function panorama(b,w){
+  litter(b,w,grovePicoto);
   const y=w.height(901.8,1348);
   b.in(picoto.x,y,picoto.z,picoto.a,()=>{
     b.box(0,-.354,0,21.85,.739,16.229,0x805939);
@@ -47,7 +49,7 @@ function panorama(b,w){
       for(let k=0;k<8;k++)b.box(0,2.031+k*.243,.097,.192,.058,.094,k%2?0xa57a55:0xd19a68);
     });
     plaque(b,-5.924,.076,4.608,-.32,34);
-    for(let k of both)classicLamp(b,k*5.378,0,8.487);
+    for(let k of both)parkLamp(b,k*5.378,0,8.487,Math.PI);
   });
 }
 const granite=0xb8a58d;
@@ -124,6 +126,130 @@ function musicStand(b,w,x=246.752,z=-181.794,a=-.11,park=false){
       b.beam([s*1.218,2.097,4.031],[s*1.218,.031,7.77],.262,.193,stone);
     }
   });
+}
+// The park coreto is smaller and lower than the Avenida Central bandstand:
+// an 8 m stone plinth (OSM way 1190012855) with a rocky skirt, white
+// scrollwork railing on dark-green columns and a two-tier teal roof,
+// measured from the July 2024 panoramas at the coreto itself.
+function parkCoreto(b,w){
+  const x=491.8,z=937.3,y=w.height(x,z),a=-.131;
+  const green=0x24473c,roof=0x4d968b,roofTop=0x3f8578,trim=0xd8dcd4;
+  b.in(x,y,z,a,()=>{
+    b.cyl(0,.42,0,4.0,4.12,.84,0x9a8d76,8,S.ashlar,Math.PI/8);
+    b.cyl(0,.88,0,4.18,4.22,.14,0xb3a58c,8,S.stone,Math.PI/8);
+    b.cyl(0,.97,0,3.85,3.9,.1,0xa89a82,8,S.stone,Math.PI/8);
+    const r=rng(6931);
+    for(let i=0;i<30;i++){
+      const t=i/30*TAU+r()*.12;
+      if(Math.sin(t)>.86&&Math.abs(Math.cos(t))<.3)continue;
+      const u=Math.cos(t)*(4.22+r()*.3),v=Math.sin(t)*(4.22+r()*.3);
+      b.ell(u,.16+r()*.14,v,.3+r()*.28,.22+r()*.18,.3+r()*.26,choose(r,[0x8d8271,0x77694f,0x9c8f76]),7,4);
+    }
+    for(let i=0;i<8;i++){
+      const t=i*TAU/8+Math.PI/8,u=Math.cos(t)*4.02,v=Math.sin(t)*4.02;
+      b.box(u,.5,v,.34,.95,.3,0x8d8271,S.ashlar);
+    }
+    b.box(0,.45,4.18,1.3,.5,.07,0x2f5d4a);
+    for(let i=0;i<3;i++)b.box(0,.66-i*.23,4.32+i*.42,2.2,.24,.46,stone,S.granite);
+    const cols=[];
+    for(let i=0;i<8;i++){
+      const t=i*TAU/8+Math.PI/8,u=Math.cos(t)*3.55,v=Math.sin(t)*3.55;
+      cols.push([u,v]);
+      b.cyl(u,2.25,v,.065,.085,2.6,green,8);
+      b.cyl(u,1.02,v,.13,.16,.18,green,8);
+    }
+    for(let i=0;i<8;i++){
+      const [ax,az]=cols[i],[bx,bz]=cols[(i+1)%8];
+      const mx=(ax+bx)/2,mz=(az+bz)/2;
+      if(mz>2.4&&Math.abs(mx)<1.3)continue;
+      b.beam([ax,1.82,az],[bx,1.82,bz],.055,.09,trim);
+      b.beam([ax,1.38,az],[bx,1.38,bz],.04,.06,trim);
+      for(let j=1;j<7;j++){
+        const u=mix(ax,bx,j/7),v=mix(az,bz,j/7);
+        b.cyl(u,1.42,v,.022,.022,.78,trim,5);
+      }
+    }
+    b.cyl(0,3.58,0,3.92,3.92,.12,green,8,0,Math.PI/8);
+    for(let i=0;i<48;i++){
+      const t=i*TAU/48;
+      b.in(Math.sin(t)*4.92,3.42,Math.cos(t)*4.92,-t,()=>b.box(0,0,0,.19,.24,.05,trim));
+    }
+    b.cyl(0,4.2,0,1.15,4.95,1.3,roof,8,0,Math.PI/8);
+    b.cyl(0,4.92,0,1.12,1.18,.22,roofTop,8,0,Math.PI/8);
+    b.cyl(0,5.22,0,.16,1.06,.5,roof,8,0,Math.PI/8);
+    finial(b,0,5.42,0,.46,green);
+    cross(b,0,5.72,0,.72,green);
+  });
+}
+// Leaf-litter ground under the groves and bare dirt on the clearings,
+// traced from the orthophoto canopy and the July 2024 panoramas (the
+// packed park polygon is lawn everywhere, which reads far too green
+// under the real canopy).
+const litterCols=[0x6e5636,0x5f4c30,0x7a6540,0x54432c];
+function scatterGround(b,w,ring,seed,cols,density,step=3.4,skipClearings=false){
+  const r=rng(seed);
+  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+  for(let i=0;i<ring.length;i+=2){
+    minX=Math.min(minX,ring[i]);maxX=Math.max(maxX,ring[i]);
+    minZ=Math.min(minZ,ring[i+1]);maxZ=Math.max(maxZ,ring[i+1]);
+  }
+  for(let x=minX;x<=maxX;x+=step)for(let z=minZ;z<=maxZ;z+=step){
+    const u=x+r()*step*.8,v=z+r()*step*.8;
+    if(!inside(u,v,[ring])||r()>density||(skipClearings&&inClearing(u,v)))continue;
+    if(w.water(u,v)||w.blocked(u,v,1.1))continue;
+    const road=w.nearestRoad(u,v,{maxKind:11,limit:9});
+    if(road&&road.dist<road.road.width*.5+2.4)continue;
+    b.ell(u,w.height(u,v)+.03,v,1.5+r()*2.0,.05+r()*.04,1.4+r()*1.9,choose(r,cols),10,2);
+  }
+}
+function litter(b,w,grove){
+  scatterGround(b,w,grove.ring,grove.seed*31+7,litterCols,grove.density?.4:.62,3.4,true);
+}
+function dirtPatch(b,w){
+  for(const a of dirtAreas){
+    const ring=Array.from({length:14},(_,i)=>{
+      const t=i*TAU/14;
+      return [a.x+Math.cos(t)*a.rx,a.z+Math.sin(t)*a.rz];
+    }).flat();
+    scatterGround(b,w,ring,(a.x*7+a.z)|0,[0x8d7757,0x847052,0x77664b],.82,3.2);
+  }
+}
+// Boundary fences from world/sites/parque.js: coursed-stone wall following
+// the grade, iron railings and stone pillars where the panoramas show them.
+function parkFences(b,w){
+  for(const f of fences){
+    const wallH=f.type==='wall'?.95:f.type==='west'?1.75:.8;
+    const wallCol=f.type==='west'?0x8f8a80:0x9a8d76;
+    const pillarH=f.type==='wall'?1.35:1.9;
+    for(const [px,pz] of f.pts){
+      const py=w.height(px,pz);
+      b.in(px,py,pz,0,()=>{
+        b.box(0,pillarH/2-.15,0,.55,pillarH+.3,.55,wallCol,S.ashlar,1.4);
+        b.cyl(0,pillarH+.16,0,.3,.42,.18,0xb3a58c,4,S.stone,Math.PI/4);
+      });
+    }
+    for(let i=1;i<f.pts.length;i++){
+      const [ax,az]=f.pts[i-1],[bx,bz]=f.pts[i];
+      const len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax);
+      const steps=Math.max(1,Math.ceil(len/8));
+      for(let s=0;s<steps;s++){
+        const t0=s/steps,t1=(s+1)/steps;
+        const x0=mix(ax,bx,t0),z0=mix(az,bz,t0),x1=mix(ax,bx,t1),z1=mix(az,bz,t1);
+        const y0=w.height(x0,z0),y1=w.height(x1,z1),y=Math.min(y0,y1)-.12;
+        const mx=(x0+x1)/2,mz=(z0+z1)/2,sl=Math.hypot(x1-x0,z1-z0)+.35;
+        b.in(mx,y,mz,ang,()=>{
+          b.box(0,wallH/2,0,sl,wallH+.25,.45,wallCol,S.ashlar,2.2);
+          b.box(0,wallH+.06,0,sl,.1,.56,0xb3a58c,S.stone,2.2);
+          if(f.type==='rail'){
+            const railY=wallH+.55;
+            b.box(0,railY+.32,0,sl,.07,.09,iron);
+            b.box(0,railY,0,sl,.045,.06,iron);
+            for(let u=-sl/2+.3;u<sl/2;u+=.55)b.box(u,railY+.16,0,.045,.72,.045,iron);
+          }
+        });
+      }
+    }
+  }
 }
 function avenida(b,w){
   musicStand(b,w);
@@ -213,6 +339,99 @@ function hortas(b,w){
     parasol(b,u,w.height(u,v),v,i===0?0xc84331:0xffe6bf,1.545);
   }
 }
+// Modern curved park lamp (the park uses these, not Victorian classics).
+function parkLamp(b,x,y,z,a=0){
+  if(b.prop?.('classicLamp',x,y,z)===false)return;
+  (b.lights??=[]).push(b.xyz(x,y+4.35,z));
+  b.in(x,y,z,a,()=>{
+    b.cyl(0,.06,0,.16,.2,.14,0x454d4d,8);
+    b.cyl(0,2.2,0,.055,.085,4.4,0x59524a,8);
+    b.beam([0,4.35,0],[0,4.62,.55],.07,.07,0x59524a);
+    b.beam([0,4.62,.55],[0,4.66,1.25],.065,.06,0x59524a);
+    b.box(0,4.6,1.45,.52,.09,.9,0x3c4343);
+    b.box(0,4.54,1.45,.42,.04,.8,0xffe6af,S.lamp);
+  });
+}
+// Red metal drinking bubbler (the lathe 'fountains' previously drawn
+// here were 3 m wide mushroom tables).
+function bubbler(b,w,x,z){
+  const y=w.height(x,z);
+  b.in(x,y,z,0,()=>{
+    b.cyl(0,.45,0,.07,.1,.9,0x8a3b2e,8);
+    b.cyl(0,.92,0,.34,.26,.14,0x7a3529,12);
+    b.cyl(0,1.02,0,.05,.05,.12,metal,8);
+    b.box(0,.06,0,.5,.12,.5,0x6e6a62,S.stone);
+  });
+}
+// Modern black slab bench used along the lake paths.
+function blackBench(b,x,y,z,a){
+  b.in(x,y,z,a,()=>{
+    if(b.prop?.('bench',0,0,0)===false)return;
+    (b.benches??=[]).push({x:b.oX,y:b.oY,z:b.oZ,c:b.cs,s:b.sn});
+    b.box(0,.46,0,1.94,.12,.55,0x232323);
+    b.box(0,.82,-.3,1.94,.5,.1,0x232323);
+    for(let s of both)b.box(.85*s,.22,.05,.12,.44,.5,0x2e2e2e);
+  });
+}
+// The pale-yellow pavilion east of the lake gate (unmapped in OSM):
+// blind windows, a planter strip and grey service doors at the west end,
+// from the July 2024 panoramas at the gate.
+function yellowPavilion(b,w){
+  const x=479,z=996,y=w.height(x,z);
+  b.in(x,y,z,.12,()=>{
+    b.box(2.1,1.3,0,9.6,2.6,5.2,0xe0be4e,S.stucco);
+    b.box(-3.4,1.3,0,2.4,2.6,5.2,0xb9a894,S.ashlar);
+    b.box(0,2.72,0,14.2,.26,5.8,0x5d5a52);
+    b.box(0,2.9,0,13.8,.12,5.5,0x8f8c84);
+    for(let i=0;i<2;i++){
+      const u=1.1+i*4.3;
+      b.panel(u,1.65,2.63,3.5,1.25,0xc9ccca,S.glass);
+      for(let j=-4;j<=4;j++)b.box(u,1.65+j*.135,2.66,3.42,.045,.04,0xa8aba8);
+      b.box(u,.95,2.63,3.6,.09,.08,0x8a7a63);
+    }
+    b.box(3.1,.5,2.85,8.8,.55,.6,0x8a7a63,S.stone);
+    for(let i=0;i<9;i++)b.ell(-.9+i*1.0,.82,2.85,.5,.3,.42,choose(rng(880+i),[0x557c3d,0x648739]),7,4);
+    b.in(-4.62,0,-1.2,-Math.PI/2,()=>b.box(0,1.1,0,1.5,2.2,.1,0x9aa0a2));
+    b.in(-4.62,0,1.35,-Math.PI/2,()=>{
+      b.panel(0,1.65,.07,2.1,1.25,0xc9ccca,S.glass);
+      for(let j=-4;j<=4;j++)b.box(0,1.65+j*.135,.1,2.02,.045,.04,0xa8aba8);
+      b.box(0,2.32,.08,2.3,.14,.08,0x8a7a63);
+    });
+    b.box(-4.62,2.3,0,.12,.16,3.6,0x6e7a7c);
+    b.box(-5.6,2.52,0,2.4,.14,4.4,0x5d5a52);
+    for(let s of both)b.box(-6.5,1.25,s*1.9,.14,2.5,.14,0x6e7a7c);
+    b.box(-4.62,1.45,2.4,.7,2.9,.7,0xa89484,S.granite);
+    b.ell(-4.62,2.05,2.78,.3,.34,.08,0x8d8271,8,5);
+  });
+  blackBench(b,492,w.height(492,1007),1007,3.0);
+}
+// Picnic tables on a cobbled pad at the north-east lake shore.
+function picnicArea(b,w){
+  const x=387,z=1001,y=w.height(x,z);
+  b.cyl(x,y+.04,z,8.5,8.7,.14,0x9a8d76,18,S.stone,0,.76);
+  for(const [u,v,a] of [[-3.4,-1.6,1.35],[.4,.6,1.5],[3.8,2.6,1.25]]){
+    b.in(x+u,w.height(x+u,z+v),z+v,a,()=>{
+      b.prop?.('picnicTable',0,0,0);
+      b.box(0,.78,0,2.3,.1,1.0,0x8a5f3c);
+      for(let s of both)b.box(0,.45,s*.85,2.2,.09,.34,0x8a5f3c);
+      for(let s of both){
+        b.box(s*.9,.38,0,.16,.76,.8,0x5d4a33);
+        b.box(s*.9,.32,0,.12,.1,1.8,0x5d4a33);
+      }
+    });
+  }
+  blackBench(b,x-6.5,w.height(x-6.5,z+3),z+3,1.45);
+}
+// Duck house moored at the east lake shore.
+function duckHouse(b,w,surface){
+  b.in(407,surface,1014,.5,()=>{
+    b.box(0,.08,0,2.5,.16,3.1,0xd8d5cc);
+    b.box(0,.82,0,1.7,1.35,2.1,0x7a5240);
+    hipRoof(b,0,1.42,0,2.15,2.55,.75,0xa44a38);
+    b.box(0,.75,-1.08,.7,1.05,.06,0x2e2620);
+    b.box(0,1.05,1.08,.55,.5,.06,0x2e2620);
+  });
+}
 function pond(b,w){
   const water=w.areas.query(418,1005,34).find(o=>o.kind===1&&o.x>360);
   if(!water)return;
@@ -222,11 +441,11 @@ function pond(b,w){
     let x=ring[j],z=ring[j+1],X=ring[i],Z=ring[i+1];
     let d=Math.hypot(X-x,Z-z);
     const y=w.height(x,z),Y=w.height(X,Z);
-    b.beam([x,y+.03,z],[X,Y+.03,Z],.444,.692,0x93806a,S.granite);
-    for(let l=0;l<=d;l+=.962){
+    b.beam([x,y+.03,z],[X,Y+.03,Z],.3,.45,0x93806a,S.granite);
+    for(let l=0;l<=d;l+=1.9){
       let t=l/d,u=mix(x,X,t),v=mix(z,Z,t);
       b.ell(u,mix(y,Y,t)+.087,v,.512+r()*.24,.216+r()*.228,.551+r()*.21,choose(r,[stone,dark,deep,grey]),7,3);
-      if(r()>.46)for(let k=0;k<4;k++){
+      if(r()>.74)for(let k=0;k<4;k++){
         let P=u+r()*.51,V=v+r()*.51;
         b.beam([P,y,V],[P+r()*.451-.222,y+r()*.829+.391,V+r()*.323-.173],.056,.076,0x4a7729);
       }
@@ -270,9 +489,13 @@ function pond(b,w){
     planted(b,w,x,z,i,i%5===1);
   }
   b.in(452.12,w.height(452,988),988.21,1.507,()=>{
-    bench(b,0,0,0,.043);classicLamp(b,2.372,0,.076);
-    plaque(b,-3.471,0,0,.033,33);
+    blackBench(b,0,0,0,.043);parkLamp(b,2.372,0,.076,1.5);
   });
+  litter(b,w,groveEast);
+  litter(b,w,groveIsland);
+  yellowPavilion(b,w);
+  picnicArea(b,w);
+  duckHouse(b,w,surface);
 }
 export function registerParks(w,site,remove){
   remove(552449978);
@@ -280,7 +503,7 @@ export function registerParks(w,site,remove){
   site(3932,-514,215,bomView);
   site(332,-165,356,avenida);
   site(-436,11,223,hortas);
-  remove(159210974,159859573,1190012852);
+  remove(159210974,159859573,1190012852,159209216);
   site(411,1002,336,pond);
   site(432,975,283,gardenPonte);
   site(356,1060,248,lakeWalk);
@@ -288,63 +511,47 @@ export function registerParks(w,site,remove){
 
 
 function gazeboGarden(b,w) {
-  musicStand(b,w,491.8,937.3,-.131,true);
-  b.in(491.8,w.height(491.8,898.45),898.45,.31,()=>{
-    b.cyl(0,.027,0,1.882,2.117,.341,deep,8,S.granite);
-    b.cyl(0,.263,0,1.494,1.511,.146,stone,8,S.granite);
-    b.lathe(0,.196,0,[[0,.864],[.35,.831],[.456,.628],[.568,.691],[1.274,.681],[1.521,.792],[1.698,.623],[1.81,.474],[2.22,.291],[5.415,.177],[5.646,.332],[5.794,.334],[5.854,.182]],granite,8);
-    cross(b,0,5.992,0,1.77,granite);
-  });
-  const garden=frame(477.867,918.27,.313);
-  for(let i=0;i<5;i++){
-    const [x,z]=garden((i%2===0?-1:1)*4.498,-18.96+i*7.327);
+  parkCoreto(b,w);
+  // Stone bench slabs on the chapel forecourt path (OSM way 1455833243).
+  for(let [x,z] of [[501,884],[504,890]]){
     const y=w.height(x,z);
-    b.in(x,y,z,.328,()=>{
-      bed(b,Array.from({length:18},(_,j)=>[Math.cos(j*TAU/18)*1.8,Math.sin(j*TAU/18)*2.739]),177+i,shrubs[i],.645,.295);
-      b.cyl(0,.117,0,.603,.774,1.03,moss,8,S.grass);
-      b.ell(0,.862,0,.782,.686,.739,0x62872b,8,4);
+    b.in(x,y,z,1.11,()=>{
+      b.box(0,.49,0,.54,.16,2.4,0x9a8d76,S.granite);
+      for(let s of both)b.box(0,.2,.85*s,.44,.42,.3,0x8d8271,S.granite);
     });
   }
-  for(let i=0;i<21;i++){
-    const a=TAU*i/21,x=491.8+Math.sin(a)*14.737,z=937.3+Math.cos(a)*15.41;
+  // Young trees in the dirt clearing north of the coreto (no formal beds
+  // or pennant strings are present outside the São João festival).
+  planted(b,w,495,914,2);
+  planted(b,w,483,908,3);
+  planted(b,w,503,922,4);
+  for(let i=0;i<12;i++){
+    const a=TAU*i/12,x=491.8+Math.sin(a)*19,z=937.3+Math.cos(a)*19.5;
     if(w.blocked(x,z,.747)||w.nearestRoad(x,z,{limit:2.474}))continue;
-    if(i%3===0)classicLamp(b,x,w.height(x,z),z);
+    if(i%3===0)parkLamp(b,x,w.height(x,z),z,Math.PI-a);
     else if(i%3===1)bench(b,x,w.height(x,z),z,-a+Math.PI);
     else planted(b,w,x,z,i+561);
-  }
-  // Strings of paper pennants close to the São João chapel.
-  for(let j=0;j<3;j++){
-    const A=[477-j*3.202,916.31+j*6.617],B=[511.218-j*3.145,920.142+j*6.624];
-    const y=w.height(...A)+8.117,Y=w.height(...B)+7.707;
-    for(let [x,z,top] of [[...A,y],[...B,Y]])b.cyl(x,top-4.841,z,.062,.105,9.713,iron,7);
-    function at(t){return [mix(A[0],B[0],t),mix(y,Y,t)-1.836*4*t*(1-t),mix(A[1],B[1],t)]}
-    for(let i=0;i<42;i++){
-      const p=at(i/42),q=at((i+1)/42),m=at((i+.53)/42);
-      b.beam(p,q,.021,.022,0x595b51);
-      b.tri(at((i+.163)/42),at((i+.827)/42),[m[0]+.145,m[1]-.633,m[2]+.216],[0xe44643,0xf5c345,0x3587b4,0xfff0d7,0x55a062][(j*2+i)%5]);
-    }
   }
 }
 
 function cafeTerrace(b,w) {
   const ID=159859573,y=w.height(421,951);
-  building(b,w,ID,y,4.562,0xd1bb93,{roof:0x93806a,trim:0x70655c,face:(d,i,x,z)=>{
-    if(d>2.116)curtain(b,0,w.height(x,z)-y+.484,.085,d-.277,3.396,Math.ceil(d/1.716),1,0x734c35);
+  building(b,w,ID,y,4.562,0xd8d2c4,{roof:0x8f8c84,trim:0x8a8478,face:(d,i,x,z)=>{
+    if(d>2.116)curtain(b,0,w.height(x,z)-y+.484,.085,d-.277,3.396,Math.ceil(d/1.716),1,0xe8e2d4,0x5a6d66);
   }});
   b.in(421.304,y,951.396,-.088,()=>{
-    b.box(0,4.253,1.309,17.274,.435,3.948,0x754331);
-    hipRoof(b,0,4.69,-6.762,16.76,16.4,1.623,0xb46743);
+    b.box(0,4.35,-6.762,16.2,.3,16.4,0x8f8c84,S.stone);
+    b.box(0,4.2,1.309,17.274,.34,3.948,0x6e6a62);
     slidingDoors(b,.025,.01,.916,4.284,3.456,0x5c4335);
-    words(b,0,4.29,3.332,6.927,.606,'CAFETARIA',0xffefcf,0,3.6);
     // Stagger the lake-facing side of the terrace with the surveyed bank.
     for(let i=-43;i<44;i++)b.box(i*.234,.057,3.065,.228,.209,4.612,tint(wood,1-.041*(i%3)));
-    for(let s of both)railing(b,s*7.921,.071,5.376,4.489,.933,0x483a31);
-    for(let i=-2;i<=2;i++){
-      const u=i*3.974;
-      if(i===0)continue;
-      parasol(b,u,.167,3.284,i%2?0xb42c2b:0xde3631,2.112);
-    }
+    for(let s of both)railing(b,s*7.921,.071,5.376,4.489,.933,0xb9bcb4);
   });
+  // Clipped hedge between the west-shore path and the café grounds.
+  for(let i=0;i<13;i++){
+    const u=mix(406,430,i/12),v=mix(963,958,i/12);
+    b.ell(u,w.height(u,v)+.5,v,1.25,.55,.85,choose(rng(770+i),[0x4d6b35,0x557c3d,0x648739]),8,4);
+  }
   // Platform and pedal boats to the southwest of the café.
   const level=w.hydro.surface(406,987,y);
   const x=402.11,z=981.941;
@@ -366,11 +573,10 @@ function cafeTerrace(b,w) {
     }
   });
   const B=1190012852,base=w.height(380.05,968.95);
-  building(b,w,B,base,4.117,0xe7d9bb,{face:(d,i,x,z)=>{
-    curtain(b,0,.875,.062,d-.65,2.496,5,1,0x614436);
-    if(z>970&&d>8.699)slidingDoors(b,0,w.height(x,z)-base,.211,2.814,2.928,0x533c2a);
+  building(b,w,B,base,4.117,0x4a4238,{roof:0x77726a,trim:0x3a352e,face:(d,i,x,z)=>{
+    curtain(b,0,.875,.062,d-.65,2.496,5,1,0x2e2a24,0x4c5a54);
+    if(z>970&&d>8.699)slidingDoors(b,0,w.height(x,z)-base,.211,2.814,2.928,0x3a352e);
   }});
-  b.in(379.95,base,968.95,.648,()=>hipRoof(b,0,4.228,0,10.974,12.531,1.898));
 }
 
 function greenhouse(b,w){
@@ -379,41 +585,98 @@ function greenhouse(b,w){
     b.box(0,.115,0,12.618,1.704,20.854,0xb0a18a,S.stone);
     for(let j=0;j<4;j++)b.in(0,0,0,j*Math.PI/2,()=>{
       const W=j%2?20.84:12.563,D=j%2?6.26:10.422;
-      curtain(b,0,.886,D,W,3.294,j%2?14:8,2,0xf2eee3,0x668686);
-      for(let k=0;k<=(j%2?14:8);k++)b.box(W*(k/(j%2?14:8)-.5),2.447,D+.116,.097,3.542,.137,0xe8e5d6);
+      if(j%2){
+        curtain(b,0,.886,D,W,3.294,14,2,0xf2eee3,0x93a89e);
+        for(let k=0;k<=14;k++)b.box(W*(k/14-.5),2.447,D+.116,.097,3.542,.137,0xe8e5d6);
+      }else{
+        // Solid gable ends: cream walls with shutter windows and the
+        // municipal crest relief below the apex (from the north path).
+        b.box(0,2.3,D,W,3.4,.18,0xe6dfca,S.stucco,2.4);
+        for(const u of [-4.2,-1.4,1.4,4.2]){
+          b.box(u,2.35,D+.12,1.15,1.35,.08,0x8a8478);
+          b.panel(u,2.35,D+.17,.95,1.15,0x3a3f3d,S.darkWindow);
+          for(let v=-2;v<=2;v++)b.box(u,2.35+v*.24,D+.19,.95,.05,.04,0xb9bcb4);
+        }
+        b.ell(0,5.55,D+.14,.55,.68,.1,0x9a8d76,8,5);
+        b.box(0,4.82,D+.12,1.3,.16,.1,0x9a8d76);
+      }
       b.box(0,4.17,D+.069,W+.317,.197,.282,0xf7f0e3);
       if(j%2===0){
-        b.tri([-W/2,4.223,D],[W/2,4.223,D],[0,6.691,D],0x769297,S.glass);
-        for(let k=-3;k<=3;k++){
-          const h=2.49-.573*Math.abs(k);
-          b.box(k*1.469,4.182+h*.5,D+.033,.079,h,.172,0xf2eddd);
-        }
+        b.tri([-W/2,4.223,D],[W/2,4.223,D],[0,6.691,D],0xe6dfca,S.stucco);
         b.beam([-W/2,4.19,D],[0,6.761,D],.167,.17,paleCream);
         b.beam([W/2,4.19,D],[0,6.761,D],.167,.17,paleCream);
         slidingDoors(b,0,.014,D+.249,3.678,3.372,0xd9d8d1);
-        b.box(0,4.092,D+.359,6.057,.954,.359,0x397068);
-        letters(b,0,4.096,D+.557,5.571,.723,72);
         for(let s of both)planter(b,s*3.613,0,D+1.062,302+s,1.4);
       }
     });
     for(let s of both){
-      b.face([0,6.746,-10.416],[6.278*s,4.185,-10.416],[6.278*s,4.185,10.416],[0,6.746,10.416],0x78999b,S.glass);
+      b.face([0,6.746,-10.416],[6.278*s,4.185,-10.416],[6.278*s,4.185,10.416],[0,6.746,10.416],0xbcc2b4);
       for(let j=0;j<15;j++){
         const d=(j-7)*1.487;
         b.beam([0,6.777,d],[s*6.41,4.184,d],.084,.136,0xe6e1d7);
+      }
+      // Photovoltaic panel grid on the translucent roof slopes.
+      const nx=.378*s,ny=.926;
+      for(let rI=0;rI<4;rI++){
+        const u0=.1+rI*.22,u1=u0+.17;
+        const p=(u,z)=>[6.278*s*u+nx*.06,6.746-2.561*u+ny*.06,z];
+        for(let cI=0;cI<8;cI++){
+          const z0=-9.6+cI*2.45,z1=z0+2.15;
+          b.face(p(u0,z0),p(u1,z0),p(u1,z1),p(u0,z1),0x46545e);
+        }
       }
     }
   });
 }
 const paleCream=0xf5ede1;
+// Pavilhao Flavio Sa Leite: handball hall south-east of the park — pale
+// green walls, grey base, grid window band, banner panels (text illegible
+// in the panoramas, drawn as blank colour blocks) and a weathered
+// corrugated roof, from the July 2024 road panoramas and the orthophoto.
+function pavilhao(b,w){
+  const ring=[433,1117,490,1100,500,1134,442,1151];
+  const y=flatSlab(b,w,ring,9.2,0xcdd6b8,0x96755c,(d,i,x,z,a,low)=>{
+    b.box(0,.9,.07,d-.3,1.8,.16,0x8f8c84,S.stone,2.4);
+    b.panel(0,3.4,.07,d-1.4,1.1,0x35424a,S.glass);
+    for(let px=-d/2+1.1;px<d/2-.5;px+=1.15)b.box(px,3.4,.1,.1,1.1,.14,0xcdd6b8);
+    for(let px=-d/2+2;px<d/2-1;px+=3.4)b.panel(px,6.1,.06,1.6,.75,0x35424a,S.glass);
+    if(i===0||i===2){
+      b.panel(-d*.08,7.7,.06,d*.55,1.7,0xe8e6da);
+      b.box(-d*.28,7.7,.1,d*.16,1.3,.06,0xd2691e);
+      b.box(d*.12,7.7,.1,d*.13,1.3,.06,0xa84a38);
+      b.box(d*.3,3.4,.11,1.3,1.8,.1,0xa84a38);
+    }
+    if(i===3){
+      b.box(-d*.22,5.6,.08,d*.3,2.6,.1,0x6a4a8a);
+      b.box(d*.14,5.6,.08,d*.24,2.6,.1,0x3a6ea8);
+      b.box(d*.38,5.6,.08,d*.16,2.6,.1,0xd2691e);
+      slidingDoors(b,0,localFloor(b,w,0,.4),.14,3.4,2.8,0x5a5a54);
+    }
+    if(i===1)slidingDoors(b,0,localFloor(b,w,0,.4),.14,3.4,2.8,0x5a5a54);
+  });
+  b.in(467,y+9.2,1125,-.29,()=>{
+    for(let s=-5;s<=5;s++)b.box(0,.07,s*3.1,58,.1,2.7,s%2?0x9a6a4e:0xd8d3c8);
+  });
+}
+// Concrete pergola over the park's south-east gate junction, in the
+// July 2024 panoramas on Avenida Doutor Viriato Amaral Nunes.
+function sePergola(b,w){
+  const x=490,z=1080,y=w.height(x,z);
+  b.in(x,y,z,-.3,()=>{
+    for(let s of both)for(let t of both)b.cyl(s*4,2.2,t*3,.42,.48,4.4,0x9a968e,10);
+    for(let t of both)b.box(0,4.55,t*3,10.5,.55,.7,0x9a968e,S.stone);
+    for(let s of both)b.box(s*4,4.85,0,.7,.45,7.5,0x9a968e,S.stone);
+    for(let s of both)b.beam([s*4,4.5,-3],[s*2.2,4.9,0],.5,.6,0x9a968e);
+  });
+}
 function gardenPonte(b,w) {
-  gazeboGarden(b,w);cafeTerrace(b,w);greenhouse(b,w);
-  for(let [x,z] of [[339.7,1043.6],[448.8,985.5]]){
-    const y=w.height(x,z);
-    b.lathe(x,y,z,[[0,.315],[.08,.332],[.231,.194],[1.251,.152],[1.409,.281],[1.537,.231],[1.59,.131]],0x557268,10);
-    b.cyl(x,1.014+y,z+.237,.174,.159,.079,metal,12);
-    b.box(x,1.375+y,z+.231,.071,.061,.282,metal);
-  }
+  gazeboGarden(b,w);cafeTerrace(b,w);greenhouse(b,w);pavilhao(b,w);sePergola(b,w);
+  parkFences(b,w);
+  litter(b,w,groveNorth);
+  litter(b,w,groveRiver);
+  dirtPatch(b,w);
+  bubbler(b,w,339.7,1043.6);
+  bubbler(b,w,448.8,985.5);
 }
 
 
@@ -423,17 +686,12 @@ function amphitheatre(b,w){
     b.box(0,.222,0,12.76,.621,10.878,granite,S.stone);
     for(let i=0;i<45;i++)b.box((i-22)*.278,.577,0,.273,.114,10.167,tint(wood,.9+i%3*.03));
     for(let s of both){
-      b.box(s*5.944,3.519,-4.212,.372,7.416,.447,0x676758);
-      b.box(s*5.924,3.382,3.264,.287,6.821,.373,0x676758);
+      b.box(s*5.944,2.1,-4.212,.372,4.2,.447,0x676758);
+      b.box(s*5.924,2.0,3.264,.287,4.0,.373,0x676758);
       for(let j=0;j<2;j++)b.box(6.245*s,.51-j*.189,3.401+j*.36,2.214,.239,.377,stone);
     }
-    b.box(0,3.132,-4.751,11.754,5.977,.241,0x76513a);
-    for(let i=-9;i<=9;i++)b.box(i*.614,3.383,-4.511,.129,5.648,.176,0x965b37);
-    for(let i=0;i<18;i++){
-      const u=(i-8.5)*.823;
-      b.beam([u,7.438,-5.192],[u,6.812,4.946],.809,.199,0xcac5b9);
-      if(i%3===0)b.box(u,6.396,4.137,.38,.439,.548,slate);
-    }
+    b.box(0,1.55,-4.751,11.754,2.6,.241,0x76513a);
+    for(let i=-9;i<=9;i++)b.box(i*.614,1.62,-4.511,.129,2.4,.176,0x965b37);
     for(let i=0;i<5;i++){
       const d=9.229+i*1.216;
       for(let j=-10;j<=10;j++){
@@ -474,6 +732,45 @@ function playArea(b,w,x,z,a,scale) {
   const [u,v]=pos(0,7.513);
   bench(b,u,w.height(u,v),v,a+Math.PI);
 }
+// Rustic stone grotto in the south retaining wall: two dark arch mouths
+// with twisted stone pillars, a hedge along the path in front.
+function grotto(b,w){
+  const x=366,z=1098,y=w.height(366,1091);
+  b.in(x,y,z,0,()=>{
+    for(let u=-20;u<29;u+=5){
+      const wy=w.height(x+u+2.5,z+1.2)-y;
+      b.box(u+2.5,wy-.35,1.2,5.2,2.2,.7,0x8d8474,S.ashlar,2.2);
+      b.box(u+2.5,wy+.78,1.2,5.2,.16,.82,0x9a8d76,S.stone,2.2);
+    }
+    b.box(0,1.2,1.7,13,4.4,1.3,0x968b78,S.granite,2);
+    for(const u of [-3.2,2.8]){
+      b.box(u,1.07,.98,2.1,2.15,.5,0x1e1c18);
+      b.ell(u,2.15,.98,1.05,.95,.25,0x1e1c18,10,5);
+      b.box(u,.32,.72,1.7,.14,.3,0x8d8271,S.stone);
+    }
+    for(const u of [-5.4,-1.9,1.5,4.9])b.cyl(u,1.1,.95,.27,.35,2.2,0x9a8f7c,7);
+    const r=rng(4451);
+    for(let i=0;i<16;i++)b.ell(-6+i*.8+r()*.3,3.28+r()*.15,1.1,.55+r()*.3,.22,.6,choose(r,[0x557c3d,0x648739,0x4d6b35]),7,4);
+    for(let i=0;i<24;i++){
+      const u=-19+i*2.05+r()*.5;
+      b.ell(u,.48,-1.9,.95+r()*.4,.5,.8,choose(r,[0x4d6b35,0x557c3d,0x648739]),7,4);
+    }
+    for(let s of both)b.beam([s*6.2,3.1,1.1],[s*6.2,3.35,2.2],.3,.3,0x8d8271,S.granite);
+  });
+  // Stone archway over the mapped south-west footway (span at its
+  // midpoint, pillars either side of the path).
+  const ay=w.height(358.5,1073.5);
+  b.in(358.5,ay,1073.5,-.75,()=>{
+    for(let s of both){
+      b.box(s*2.2,1.7,0,1.05,3.6,.95,0xa89a82,S.ashlar,1.6);
+      b.box(s*2.2,3.62,0,1.3,.3,1.15,0x9a8d76,S.stone);
+      b.box(s*2.2,.25,0,1.3,.5,1.15,0x8d8271,S.granite);
+    }
+    archRim(b,0,2.1,0,1.675,.5,.95,0xa89a82,18);
+    for(let s of both)b.box(s*2.45,3.55,0,1.15,1.7,.95,0xa89a82,S.ashlar,1.6);
+    b.box(0,4.42,0,5.9,.35,1.05,0x9a8d76,S.stone);
+  });
+}
 function lakeWalk(b,w){
   planted(b,w,375.316,1056.088,2134);
   planted(b,w,368.846,1054.557,133);
@@ -500,8 +797,16 @@ function lakeWalk(b,w){
     for(let i=-1;i<=1;i++)jet(b,i*.916,.389,-3.493,.158,1.77,1.286,11);
   });
   amphitheatre(b,w);
-  playArea(b,w,365,989,-.573,1.068);
-  playArea(b,w,435,1062,.274,.913);
+  grotto(b,w);
+  litter(b,w,groveSouth);
+  litter(b,w,groveWest);
+  litter(b,w,groveWestShore);
+  blackBench(b,370,w.height(370,996),996,Math.PI/2);
+  // The playground is the dark-surfaced area at the west park edge
+  // (OSM leisure=playground 159207714); there is no equipment at the
+  // north lake lawn or the south-east lawn.
+  b.in(286,w.height(286,1038),1038,.18,()=>b.box(0,.05,0,32,.13,21,0x6e3a34));
+  playArea(b,w,284,1036,.25,1.12);
   for(let i=0;i<4;i++){
     const u=351+i*2.331,v=1016+i*1.967;
     const h=w.height(u,v);
@@ -514,7 +819,7 @@ function lakeWalk(b,w){
     const near=w.nearestRoad(u,v,{limit:8});
     if(!near||near.dist<1.6)continue;
     const h=w.height(u,v);
-    if(i%4===0)classicLamp(b,u,h,v);
+    if(i%4===0)parkLamp(b,u,h,v,near.segment.dir+Math.PI/2);
     else if(i%4===2)bench(b,u,h,v,near.segment.dir);
     else planted(b,w,u,v,i+96);
   }

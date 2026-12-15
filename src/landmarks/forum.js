@@ -1,9 +1,10 @@
 import {S} from '../render/surfaces.js';
-import {mix} from '../core/math.js';
+import {mix,inside} from '../core/math.js';
 import {tint} from '../render/geometry.js';
 import {both} from '../scenery/architecture.js';
 import {words} from '../render/lettering.js';
-import {building,curtain,slidingDoors,roofServices,localFloor,forecourt,sapling,black,metal} from '../scenery/modernkit.js';
+import {building,curtain,slidingDoors,roofServices,localFloor,forecourt,sapling,frontage,horizontal,black,metal} from '../scenery/modernkit.js';
+import {UV_SCALE} from '../render/scale.js';
 
 const white=0xfaf8f1,ash=0xd4d3cb,walnut=0xa2693c,navy=0x233d73;
 const forumId=19915703,ipcaId=591783411;
@@ -283,8 +284,21 @@ function dropOff(b,w){
 
 function ipca(b,w){
   const y=w.floor(328,866.4,null),H=15.28,ink=0x423e41;
+  // The two fountain basins east of the IPCA forecourt: stone rims with
+  // still water (the packed kind-9 areas alone read as flat blue slabs).
+  for(const [fx,fz,fs,fa] of [[371,862,8.5,-.2],[381,860,7,.3]]){
+    const fy=w.floor(fx,fz,null);
+    b.in(fx,fy,fz,fa,()=>{
+      for(let s of both){
+        b.box(0,.32,s*(fs/2-.3),fs,.64,.6,0xb8b0a0,S.granite,2);
+        b.box(s*(fs/2-.3),.32,0,.6,.64,fs,0xb8b0a0,S.granite,2);
+      }
+      b.box(0,.42,0,fs-.8,.14,fs-.8,0x4d7d84,S.water);
+      b.cyl(0,.75,0,.16,.22,.5,0xb8b0a0,S.granite,10);
+    });
+  }
   building(b,w,ipcaId,y,H,white,{roof:0xb5b3ab,trim:ash,face:(d,i)=>{
-    if(i===6||i===7||d<4)return;
+    if(i===1||i===6||i===7||d<4)return;
     const n=Math.max(2,Math.round(d/2.36));
     for(let j=0;j<3;j++){
       const Y=1.827+j*4.163;
@@ -363,10 +377,163 @@ function ipca(b,w){
   });
 }
 
+// Suppress a snapshot building (render + collider), by OSM id or by the
+// nearest unnumbered footprint to a surveyed centre. Used for duplicate
+// supplementary footprints over one real building, and phantom blocks
+// with no roof in the DGT 2025 orthophoto.
+function suppressBuilding(w,h){
+  if(!h)return;
+  h.special=true;
+  const rings=new Set([h.rings,...(h.parts||[]).flat()]);
+  for(const c of w.colliders.query(h.x,h.z,1))if(rings.has(c.rings))c.active=false;
+}
+function suppressId(w,id){suppressBuilding(w,w.byId.get(id));}
+function suppressNoId(w,x,z){
+  let best=null,bd=3;
+  for(const h of w.allBuildings){
+    if(h.id)continue;
+    const d=Math.hypot(h.x-x,h.z-z);
+    if(d<bd){bd=d;best=h;}
+  }
+  suppressBuilding(w,best);
+}
+function dressBuilding(w,id,height,floors,color){
+  const h=w.byId.get(id);
+  if(!h)return;
+  h.height=height;h.floors=floors;
+  h.style={color,trim:0x3a352e,tex:S.stucco,shop:-1,balconies:false,shutter:false};
+  const rings=new Set([h.rings,...(h.parts||[]).flat()]);
+  for(const c of w.colliders.query(h.x,h.z,1))if(rings.has(c.rings))c.height=height;
+}
+// One flat-roofed slab building on an arbitrary footprint ring (world
+// [x,z] pairs): stucco walls following the terrain, a flat roof, optional
+// PV panel grid on the roof, and a per-face detail callback.
+export function flatSlab(b,w,ring,H,wallCol,roofCol,faceFn,pv){
+  let cx=0,cz=0;
+  for(let i=0;i<ring.length;i+=2){cx+=ring[i];cz+=ring[i+1];}
+  cx/=ring.length/2;cz/=ring.length/2;
+  const y=w.floor(cx,cz,null);
+  horizontal(b,[ring],y+H,roofCol,S.stone,UV_SCALE.flatRoof);
+  frontage(b,[ring],y,(d,i,x,z,a,h)=>{
+    const u=Math.cos(a)*d*.5,v=Math.sin(a)*d*.5;
+    const low=Math.min(-.51,w.height(x-u,z-v)-y-1.6,w.height(x+u,z+v)-y-1.6,w.height(x,z)-y-1.8);
+    b.panel(0,(H+low)*.5,0,d+.014,H-low,wallCol,S.stucco,d/3,(H-low)/3);
+    faceFn(d,i,x,z,a,low,y);
+  });
+  if(pv){
+    const [px0,pz0,px1,pz1]=pv;
+    for(let px=px0;px<px1-2;px+=3.1)for(let pz=pz0;pz<pz1-2;pz+=2.6){
+      const mx=px+1.35,mz=pz+1.15;
+      if(!inside(mx,mz,[ring]))continue;
+      b.face([mx-1.25,y+H+.07,mz-.95],[mx+1.25,y+H+.07,mz-.95],[mx+1.25,y+H+.07,mz+.95],[mx-1.25,y+H+.07,mz+.95],0x2e3842);
+    }
+  }
+  return y;
+}
+// Policia Judiciaria, Avenida Doutor Francisco Pires Goncalves: one white
+// flat-roofed civic slab (OSM footprint 159208687, absent from the packed
+// snapshot, which instead has three overlapping generic apartment blocks
+// over it). Glazed ground floor, ribbon windows above, from the July 2024
+// panorama east of IPCA and the DGT 2025 orthophoto roof.
+const pjRing=[361.5,911.1,363.8,909.8,360.9,904.4,395.1,886.4,397.8,891.6,410.3,885,419.7,902.7,386,920.3,395.6,939.9,384,953.6];
+function policia(b,w){
+  const H=10.2;
+  const y=flatSlab(b,w,pjRing,H,0xe9e7e0,0x8f8c84,(d,i,x,z,a,low)=>{
+    b.panel(0,1.85,.06,d-.5,3.4,0x8fa5ab,S.glass);
+    for(let px=-d/2+1.2;px<d/2-.4;px+=2.4)b.box(px,1.85,.1,.14,3.4,.16,0xe9e7e0);
+    b.box(0,.18,.08,d-.2,.36,.18,0xbdb8aa);
+    for(const yy of [5,8.2]){
+      b.panel(0,yy,.055,d-1.2,1.5,0x43575f,S.glass);
+      b.box(0,yy-.85,.07,d-.6,.16,.14,0xd8d3c6);
+      for(let px=-d/2+1.6;px<d/2-.8;px+=3.2)b.box(px,yy,.09,.12,1.5,.13,0xe9e7e0);
+    }
+    b.box(0,H-.18,.09,d-.15,.36,.2,0xd8d3c6);
+    if(i===2){
+      slidingDoors(b,d*.2,localFloor(b,w,d*.2,.4),.14,3.8,3.1,black);
+      b.box(d*.2,3.5,.95,5,.18,1.9,0xd8d3c6);
+    }
+  });
+  b.in(392,y+H,918,.3,()=>{
+    b.box(0,.8,0,7,1.6,4,0x8f8c84,S.stone);
+    b.cyl(5,1,3,.8,.8,2,0x7a786f,10);
+    b.cyl(-6,.7,-4,.7,.7,1.4,0x7a786f,10);
+    b.box(-3,.5,6,5,1,3,0x8f8c84,S.stone);
+  });
+}
+// Forum Braga north exhibition halls west of IPCA: two low white halls
+// with PV-panel roofs in the DGT 2025 orthophoto, rendered in the snapshot
+// as an 18.6 m floors-6 block plus apartment/shed fragments over them.
+const hallEastRing=[218,800,268,798,280,815,278,843,260,853,232,851,218,822];
+const hallWestRing=[192,820,232,816,244,838,240,866,208,874,190,848];
+function forumHalls(b,w){
+  const face=(d,i,x,z,a,low)=>{
+    b.panel(0,7.1,.06,d-.6,1.1,0x4a5a61,S.glass);
+    b.box(0,6.45,.07,d-.3,.16,.14,0xdcd8ce);
+    for(let px=-d/2+2;px<d/2-1;px+=4)b.box(px,7.1,.09,.14,1.1,.13,0xe9e7e0);
+    b.box(0,.5,.06,d*.3,1,.12,0x8f8c84);
+  };
+  flatSlab(b,w,hallEastRing,8.6,0xe9e7e0,0x9a9a94,face,[238,840,266,852]);
+  flatSlab(b,w,hallWestRing,8.2,0xe9e7e0,0xe6e6e0,face,[204,844,226,856]);
+  // Black slat fence along the paths south of the halls (in the July
+  // 2024 panoramas on the Forum square path).
+  for(const [ax,az,bx,bz] of [[190,855,210,881],[210,881,244,869],[232,854,260,856]]){
+    const len=Math.hypot(bx-ax,bz-az),ang=Math.atan2(bz-az,bx-ax);
+    const y=Math.min(w.height(ax,az),w.height(bx,bz));
+    b.in((ax+bx)/2,y,(az+bz)/2,ang,()=>{
+      b.box(0,2.15,0,len,.09,.12,0x2c2c2c);
+      for(let u=-len/2+.2;u<len/2;u+=.34)b.box(u,1.1,0,.13,2.2,.06,0x2c2c2c);
+    });
+  }
+}
 export function registerForum(w,site){
   // A second, unrelated polygon in the snapshot shares the hall's OSM id.
   Object.assign(w.byId.get(forumId),{special:true,height:15.35,floors:3,roof:false});
   Object.assign(w.byId.get(ipcaId),{special:true,height:15.28,floors:4,roof:false});
+  // East of IPCA: three overlapping generic blocks over the single
+  // Policia Judiciaria slab, a phantom block in the trees at its east
+  // edge, and duplicate footprints over the substation buildings.
+  for(const [x,z] of [[394,902],[384,919],[381,939],[420,908],[323,991],[351,977]])suppressNoId(w,x,z);
+  // South-east of the park: duplicate fragments over the Pavilhao and the
+  // east industrial sheds, a phantom strip between them, and blocks with
+  // no roof in the orthophoto east of the fairground and south of the
+  // training pitch.
+  for(const [x,z] of [[495,1138],[590,1022],[666,1015],[499,1272],[666,1312],[672,1323],[683,1327],[644,1290]])suppressNoId(w,x,z);
+  suppressId(w,269587131);
+  // The east-slope cluster is low flat-roofed sheds in the orthophoto,
+  // not 12-19 m pitched apartment blocks; flatten and lower them. The
+  // house at (504,1404) is a normal 3-storey pitched house, not a tower.
+  for(const id of [1580507769,269587133,269587152,269587213,269587235,269587260]){
+    dressBuilding(w,id,7.5,2,0xd8d5cc);
+    const h=w.byId.get(id);if(h)h.roof=false;
+  }
+  dressBuilding(w,269593439,9.5,3,0xe8e2d4);
+  {const h=w.byId.get(269593439);if(h)h.roof=true;}
+  // West of IPCA: snapshot fragments over the two exhibition halls.
+  suppressNoId(w,238,838);
+  for(const id of [983551386,983551378,983551377,983551376])suppressId(w,id);
+  dressBuilding(w,591790716,5.4,2,0x59544c);
+  // North of the halls: the eastern snapshot blocks sit on the east
+  // hall's roof; the western row is real pitched housing, lowered.
+  for(const id of [983551387,983551388,983551389])suppressId(w,id);
+  for(const id of [983551383,983551384,983551385])dressBuilding(w,id,7.5,2,0xdcd8ce);
+  dressBuilding(w,1203031779,5.6,2,0xdcd9d0);
+  {const h=w.byId.get(1203031779);if(h)h.roof=false;}
+  dressBuilding(w,1203031780,5.8,2,0xe2d8c8);
+  {const h=w.byId.get(1203031780);if(h){h.type=1;h.roof=true;}}
+  dressBuilding(w,591784988,4.0,1,0xa9a7a0);
+  {const h=w.byId.get(591784988);if(h)h.roof=false;}
+  dressBuilding(w,591790713,4.8,2,0xe2d8c8);
+  w.collider([pjRing],10.2);
+  w.collider([hallEastRing],8.6);
+  w.collider([hallWestRing],8.2);
+  for(const [id,hh] of [[forumId,15.35],[ipcaId,15.28]]){
+    const h=w.byId.get(id);
+    if(!h)continue;
+    const rings=new Set([h.rings,...(h.parts||[]).flat()]);
+    for(const c of w.colliders.query(h.x,h.z,1))if(rings.has(c.rings))c.height=hh;
+  }
   site(235,989,434,forum);
   site(297,875,322,ipca);
+  site(390,920,300,policia);
+  site(232,838,340,forumHalls);
 }

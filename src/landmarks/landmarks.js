@@ -21,6 +21,7 @@ import {registerStadiums} from './stadium.js';
 import {registerChurches} from './churches.js';
 import {registerEnterprise} from './enterprise.js';
 import {registerCulture} from './culture.js';
+import {registerBrasileira} from './brasileira.js';
 import {registerCivic} from './civic.js';
 import {registerSquares} from './squares.js';
 import {registerSanctuaries} from './sanctuaries.js';
@@ -155,6 +156,7 @@ export function setupLandmarks(w){
   registerSquares(w,site,remove,dress);
   registerCivic(w,site,remove,dress);
   registerCulture(w,site,remove,dress);
+  registerBrasileira(w,site,remove,dress);
   registerEnterprise(w,site,remove);
   registerChurches(w,site,remove,dress);
   registerStadiums(w,site,remove,dress);

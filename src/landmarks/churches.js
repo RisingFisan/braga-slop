@@ -341,6 +341,68 @@ function populo(b,w) {
     }
   });
 }
+// Capela de São João da Ponte: a small whitewashed single-nave chapel
+// (1616) with a narrower chancel, gabled slate roof and an ornate stone
+// portal with a statue niche, measured from the July 2024 panoramas and
+// the OSM footprint (121590142). The generic parish-church model was
+// roughly twice its height with the wrong roof and front.
+function ponteChapel(b,w){
+  const x=514.887,z=894.301,y=w.height(x,z),A=.4;
+  const whitewash=0xf0eee6,grey=0x8d867c,darkRoof=0x5a5350;
+  const gable=(half,eave,ridge,zz,col)=>{
+    b.tri([-half,eave,zz],[half,eave,zz],[0,ridge,zz],col,S.stucco);
+  };
+  const slope=(half,eave,ridge,z0,z1)=>{
+    b.face([-half,eave,z0],[0,ridge,z0],[0,ridge,z1],[-half,eave,z1],darkRoof,S.stone,[-half*.2,z0*.2,0,z0*.2,0,z1*.2,-half*.2,z1*.2]);
+    b.face([0,ridge,z0],[half,eave,z0],[half,eave,z1],[0,ridge,z1],darkRoof,S.stone,[0,z0*.2,half*.2,z0*.2,half*.2,z1*.2,0,z1*.2]);
+    b.beam([0,ridge+.03,z0],[0,ridge+.03,z1],.16,.1,0x453f3a);
+  };
+  const slit=(side,zz,yy,hgt=1.5,wid=.55)=>{
+    b.in(side*5.25,0,zz,side>0?-Math.PI/2:Math.PI/2,()=>{
+      b.panel(0,yy,.045,wid+.22,hgt+.22,grey,S.ashlar);
+      b.panel(0,yy,.07,wid,hgt,0x2e2a24,S.darkWindow);
+    });
+  };
+  b.in(x,y,z,A,()=>{
+    b.box(0,.28,-6.35,10.62,.85,13.72,grey,S.ashlar,2.6);
+    b.box(0,1.9,-6.35,10.5,4.4,13.6,whitewash,S.stucco,2.6);
+    b.box(0,4.08,-6.35,10.8,.18,13.9,0x4a4540);
+    b.box(0,.28,-16.75,7.72,.85,7.62,grey,S.ashlar,2.6);
+    b.box(0,1.6,-16.75,7.6,3.8,7.5,whitewash,S.stucco,2.6);
+    b.box(0,3.48,-16.75,7.9,.18,7.8,0x4a4540);
+    slope(5.45,4.1,6.5,.55,-13.2);
+    slope(3.95,3.5,5.6,-12.8,-20.7);
+    gable(5.25,4.1,6.5,.3,whitewash);
+    gable(5.25,4.1,6.5,-13,whitewash);
+    gable(3.8,3.5,5.6,-20.5,whitewash);
+    for(let s of both){
+      b.box(s*5.1,2.0,.28,.5,4.2,.18,grey,S.ashlar);
+      b.box(s*5.1,2.0,-12.9,.5,4.2,.18,grey,S.ashlar);
+      b.box(s*3.68,1.7,-20.4,.45,3.6,.18,grey,S.ashlar);
+    }
+    slit(-1,-4.5,2.35,1.5,.55);
+    slit(-1,-9,2.2,1.1,.5);
+    slit(1,-5,2.35,1.3,.5);
+    slit(1,-10,2.2,1.1,.5);
+    b.in(-3.8,0,-16.5,Math.PI/2,()=>{
+      b.panel(0,2.0,.06,.55,1.15,grey,S.ashlar);
+      b.panel(0,2.0,.085,.4,.95,0x2e2a24,S.darkWindow);
+    });
+    b.in(3.8,0,-17,-Math.PI/2,()=>{
+      b.panel(0,2.0,.06,.55,1.15,grey,S.ashlar);
+      b.panel(0,2.0,.085,.4,.95,0x2e2a24,S.darkWindow);
+    });
+    b.in(-5.25,0,-1.6,Math.PI/2,()=>b.panel(0,.85,.06,.35,.35,0x2e2a24));
+    portal(b,0,.05,.3,1.6,2.6,true,grey);
+    b.box(0,3.02,.36,1.05,1.35,.14,0x3a352e);
+    b.ell(0,3.68,.36,.53,.34,.07,0x3a352e,9,4);
+    statue(b,0,2.62,.44,.8,0xb8ab90);
+    b.box(0,3.98,.42,2.7,.22,.3,grey,S.ashlar);
+    cross(b,0,6.62,.3,1.05,grey);
+    cross(b,0,5.7,-20.5,.8,grey);
+    b.box(0,.09,.85,2.4,.18,1.1,0x9a9184,S.granite);
+  });
+}
 export function registerChurches(w,site,remove,dress){
   const twins=[
     [121590117,'congregados',305.75,-128.9,3.006,25.117,37.98],
@@ -362,12 +424,15 @@ export function registerChurches(w,site,remove,dress){
     [160362963,-169.006,-48.608,3.018,11.115,22.977,'misericordia'],
     [365911749,-52.524,-444.301,.165,13.386,41.755,'carmo'],
     [260268773,572.926,-376.348,.979,7.867,21.544,'chapel'],
-    [121590142,514.887,894.301,.4,10.539,20.871,'chapel'],
     [146229841,3098.804,3097.771,2.315,14.639,23.924,'falperra'],
   ];
   for(let args of parish){
     remove(args[0]);site(args[1],args[2],339,(b,w)=>singleChurch(b,w,...args));
   }
+  remove(121590142);
+  const chapel=w.byId.get(121590142);
+  if(chapel)for(const c of w.colliders.query(chapel.x,chapel.z,16))if(c.rings===chapel.rings)c.height=7.7;
+  site(514.887,894.301,339,(b,w)=>ponteChapel(b,w));
   site(111,76,237,(b,w)=>fountain(b,111,w.height(111,76),76,1.909,'santa'));
 }
 
