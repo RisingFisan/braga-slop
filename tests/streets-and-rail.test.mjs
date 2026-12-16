@@ -7,6 +7,8 @@ import {Batch} from '../src/render/geometry.js';
 import {house} from '../src/scenery/houses.js';
 import {railLines} from '../src/world/sites/rail.js';
 import {dSegment2,mix} from '../src/core/math.js';
+import {S} from '../src/render/surfaces.js';
+import {ecoponto} from '../src/streets/franciscoMendes.js';
 
 setupLandmarks(w);
 storefronts(w);
@@ -122,5 +124,181 @@ test('Rua Francisco Mendes and surrounding Lamaçães blocks build cleanly acros
     const h=w.allBuildings.find(q=>!q.id&&Math.abs(q.x-x)<.1&&Math.abs(q.z-z)<.1);
     assert.ok(h&&h.special&&h.height===0,'unsuppressed sliver at '+x+','+z);
   }
+});
+
+test('Lamaçães facades never put window glass or roller blinds above the roofline',()=>{
+  // Regression: 179321428's south gable looped one floor too many and its
+  // shutters floated above the parapet in the Praceta Sebastião Alba view.
+  const winTex=new Set([S.glass,S.blind,S.window]);
+  for(const id of [179321421,179321422,179321428]){
+    const h=w.byId.get(id);
+    assert.ok(h&&h.exteriorModel,'missing block '+id);
+    for(const level of [0,1]){
+      const b=new Batch();
+      h.exteriorModel(b,w,h,level,false,false,house);
+      const roofY=h.ground+h.height;
+      for(let i=0;i<b.tex.length;i++){
+        if(!winTex.has(b.tex[i]&127))continue;
+        const y=b.p[i*3+1];
+        assert.ok(y<=roofY+.35,id+' level '+level+' window above roofline at y='+y.toFixed(2)+' roof='+roofY.toFixed(2));
+      }
+    }
+  }
+});
+
+test('179321428 back elevations have the white stucco, projected curved balconies and glass bay from the 2024 stop',()=>{
+  const h=w.byId.get(179321428);
+  const b=new Batch();
+  h.exteriorModel(b,w,h,0,false,false,house);
+  let eastProjected=0,southBay=0,southBayInland=0,southBayCorner=0;
+  // East facade plane: through (2003.9,762.2) heading south; outward normal
+  // points east. South gable plane: through (2010.1,819.7); normal points south.
+  const eN=[.995,-.107],sN=[.104,.995];
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+    const dEast=(x-2003.9)*eN[0]+(z-762.2)*eN[1];
+    if(dEast>.35&&dEast<1.9&&y>h.ground+3&&y<h.ground+h.height)eastProjected++;
+    const dSouth=(x-2010.1)*sN[0]+(z-819.7)*sN[1];
+    if(dSouth>.35&&dSouth<2.2&&y>h.ground+1&&y<h.ground+h.height){
+      southBay++;
+      if(x<2004.5)southBayInland++;
+      if(x>2008.0)southBayCorner++;
+    }
+  }
+  assert.ok(eastProjected>150,'east balconies project east of the facade: '+eastProjected+' verts');
+  assert.ok(southBay>40,'south glass bay projects south of the gable: '+southBay+' verts');
+  // The curved glass bay is set into the gable left of centre, not wrapping
+  // the south-east corner (regression from the first back-view build).
+  assert.ok(southBayInland>40,'glass bay sits on the inland gable: '+southBayInland+' verts');
+  assert.equal(southBayCorner,0,'glass bay must not wrap the south-east corner');
+  const railLike=i=>{
+    const r=b.c[i*3],g=b.c[i*3+1],bl=b.c[i*3+2];
+    return r>.76&&g>.74&&bl>.72&&r-bl<.14&&r-g<.06;
+  };
+  // Four storeys: ground floor (no balconies) + 3 upper floors with railed
+  // balconies. The curved "wall that looks like a balcony" is a closed
+  // rooftop screen band above the 3rd floor, carrying no railing/door.
+  assert.equal(h.block.floors,4,'179321428 has four storeys');
+  const floorY=j=>h.ground+h.block.base+j*h.block.rise+.17;
+  let groundProj=0;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+    const dEast=(x-2003.9)*eN[0]+(z-762.2)*eN[1];
+    if(dEast>.35&&dEast<1.7&&y>h.ground+.2&&y<h.ground+h.block.base-.05) groundProj++;
+  }
+  assert.equal(groundProj,0,'ground floor carries no balconies or screens');
+  let balconyRows=0;
+  for(let j=0;j<h.block.floors-1;j++){
+    const fy=floorY(j);
+    let n=0,rails=0;
+    for(let i=0;i<b.tex.length;i++){
+      const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+      const dEast=(x-2003.9)*eN[0]+(z-762.2)*eN[1];
+      if(dEast>.35&&dEast<1.7&&y>=fy-.1&&y<=fy+1.4){
+        n++;
+        if(railLike(i))rails++;
+      }
+    }
+    if(n>10&&rails>3)balconyRows++;
+  }
+  assert.equal(balconyRows,3,'exactly three upper floors with railed balconies');
+  const screenBase=h.ground+h.block.base+(h.block.floors-1)*h.block.rise;
+  let screenCount=0,screenMax=0,screenRail=0;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+    const dEast=(x-2003.9)*eN[0]+(z-762.2)*eN[1];
+    if(dEast>.35&&dEast<1.7&&y>=screenBase-.3&&y<=h.ground+h.height){
+      screenCount++;
+      screenMax=Math.max(screenMax,y-screenBase);
+      if(railLike(i))screenRail++;
+    }
+  }
+  assert.ok(screenCount>20,'rooftop curved screen wall present: '+screenCount+' verts');
+  assert.ok(screenMax>1.5&&screenMax<2.3,'screen band sits in the roof parapet (max '+screenMax.toFixed(2)+' m)');
+  assert.equal(screenRail,0,'rooftop screen carries no balcony railing');
+  // Front (west) facade toward Rua Francisco Mendes: same storey split --
+  // 3 charcoal balcony tiers per stack plus a closed charcoal rooftop screen
+  // box (no rail/door), and a balcony-free ground floor.
+  const wN=[-.995,.107],dWestAt=(x,z)=>(x-1986.7)*wN[0]+(z-764)*wN[1];
+  let westGround=0;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],ow=dWestAt(x,z);
+    // >.75 m excludes the ground-floor entrance steps (concrete, ~0.5 m)
+    if(ow>.75&&ow<1.6&&y>h.ground+.2&&y<h.ground+h.block.base-.15) westGround++;
+  }
+  assert.equal(westGround,0,'west ground floor has no projecting balconies');
+  let westBalconyRows=0;
+  for(let j=0;j<h.block.floors-1;j++){
+    const fy=floorY(j);
+    let n=0,rails=0;
+    for(let i=0;i<b.tex.length;i++){
+      const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],ow=dWestAt(x,z);
+      if(ow>.3&&ow<1.6&&y>=fy-.1&&y<=fy+1.4){ n++; if(railLike(i))rails++; }
+    }
+    if(n>10&&rails>3)westBalconyRows++;
+  }
+  assert.equal(westBalconyRows,3,'three west balconies per stack');
+  let westScreen=0,westScreenRail=0;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],ow=dWestAt(x,z);
+    if(ow>.3&&ow<1.6&&y>=screenBase-.3&&y<=h.ground+h.height){
+      westScreen++;
+      if(railLike(i))westScreenRail++;
+    }
+  }
+  assert.ok(westScreen>15,'west rooftop screen boxes present: '+westScreen+' verts');
+  assert.equal(westScreenRail,0,'west rooftop screens carry no balconies/railings');
+  // South-west corner loggia: the corner is notched above the ground floor
+  // and the balcony walls sit ~1.6 m behind the street facade plane, not
+  // flush against it.
+  let recessWall=0,recessMinY=Infinity;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2],ow=dWestAt(x,z);
+    if(z>817.8&&z<821.35&&ow>-1.75&&ow<-1.45&&y>h.ground+h.block.base-.05&&y<h.ground+h.height){
+      recessWall++;
+      recessMinY=Math.min(recessMinY,y);
+    }
+  }
+  assert.ok(recessWall>15,'corner loggia has a recessed inner wall ~1.6 m behind the facade: '+recessWall+' verts');
+  assert.ok(recessMinY>=h.ground+h.block.base-.1,'corner recess starts above the solid ground floor (min y '+recessMinY.toFixed(2)+')');
+});
+
+test('adjoining Francisco Mendes blocks keep the storey counts and finishes from the 2024 references',()=>{
+  const expected={179321421:5,179321422:5,179321425:5};
+  for(const [id,floors] of Object.entries(expected)){
+    const h=w.byId.get(Number(id));
+    assert.ok(h?.block,id+' installed');
+    assert.equal(h.block.floors,floors,id+' storeys match the reference');
+    const predicted=(h.block.base??3.523)+(floors-1)*(h.block.rise??3.022)+(h.block.parapet??.383);
+    assert.ok(Math.abs(h.height-predicted)<.02,id+' height follows its storeys');
+  }
+  // 179321425 is the cream-white block with brown wooden balconies seen
+  // through the trees behind the lawn.
+  const bg=w.byId.get(179321425).block;
+  const lum=c=>((c>>16)&255)+((c>>8)&255)+(c&255);
+  assert.ok(lum(bg.wall)>650,'background block has cream-white render');
+  assert.ok((bg.balcony>>16)>(bg.balcony&255)+50&&lum(bg.balcony)<560,'background block has brown balconies');
+});
+
+test('back-corner ecoponto is a rounded triple cluster with colliders on every added object',()=>{
+  const b=new Batch();
+  ecoponto(b,w,2014.5,826.5,.03);
+  assert.ok(b.index.length>0,'ecoponto cluster built');
+  for(const a of [b.p,b.n,b.c,b.uv,b.tex])assert.ok(a.every(Number.isFinite),'ecoponto finite');
+  let minX=Infinity,maxX=-Infinity,maxY=-Infinity,minY=Infinity;
+  for(let i=0;i<b.tex.length;i++){
+    const x=b.p[i*3],y=b.p[i*3+1],z=b.p[i*3+2];
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  }
+  const span=maxX-minX,height=maxY-minY;
+  assert.ok(span>3.4&&span<4.6,'triple cluster span '+span.toFixed(2));
+  assert.ok(height>1.7&&height<2.1,'rounded-top height '+height.toFixed(2));
+  // Physical colliders: ecoponto, retaining wall, chair, bollards, sign.
+  assert.ok(w.blocked(2014.5,826.5,.3),'ecoponto collider');
+  assert.ok(w.blocked(2010.2,788.0,.3),'retaining wall collider');
+  assert.equal(w.blocked(2017.7,827.2,.25),false,'temporary chair from the 2024 photo must stay gone');
+  assert.ok(w.blocked(2023.5,831.8,.2),'zebra bollard collider');
+  assert.ok(w.blocked(2018.0,826.2,.2),'kerb bollard by ecoponto collider');
+  assert.ok(w.blocked(2019.4,820.2,.2),'sign pole collider');
 });
 

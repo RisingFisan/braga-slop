@@ -1,6 +1,6 @@
 # Street parking in Braga
 
-The game has 700 usable spaces in 128 rows on 21 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
+The game has 702 usable spaces in 128 rows on 21 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
 
 ## Minho Center
 
@@ -30,7 +30,7 @@ The street totals exclude the [Minho Center car park](https://www.openstreetmap.
 | Rua Conselheiro Lobato | 54 | [West](https://www.openstreetmap.org/way/323646319), [middle](https://www.openstreetmap.org/way/383763497) and [east](https://www.openstreetmap.org/way/383763496) sections |
 | Rua Doutor Egídio Guimarães | 45 | [Six rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Engenheiro Villalobos | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
-| Rua Francisco Mendes | 86 | [Eight rows in Lamaçães](src/scenery/streetparking.js) |
+| Rua Francisco Mendes | 88 | [Eight rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Irmãos Sousa | 25 | [West](https://www.openstreetmap.org/way/311430287) and [east](https://www.openstreetmap.org/way/311430111) rows near Minho Center |
 | Rua Luís Manuel da Silva | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Nova de Santa Cruz | 16 | [Confiança](https://www.openstreetmap.org/way/483327361), the DGT aerial by the garden and the Peões shops on the [south](https://www.openstreetmap.org/way/468960766) and [north](https://kartaview.org/details/3649313/227) |

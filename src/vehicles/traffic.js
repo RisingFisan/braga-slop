@@ -146,7 +146,7 @@ export class Traffic{
       const i=this.cars.length;
       const model=i<this.streetCars?carModels[i%carModels.length]:specialModels[(i-this.streetCars)%specialModels.length];
       const v=new Vehicle(this.game.mat.vehicle||this.mat,model,trafficColors[(i*5+2)%trafficColors.length],false);
-      v.r=rng(1337+i*563);v.traffic=true;v.parked=i%3===0||i>=this.streetCars;
+      v.r=rng(1337+i*563);v.traffic=true;v.parked=i%2===0||i>=this.streetCars;
       v.root.visible=false;this.scene.add(v.root);this.cars.push(v);
     }
     while(this.people.length<this.countPeople){

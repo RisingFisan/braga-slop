@@ -74,10 +74,13 @@ const survey=[
     [1988.87,599.26,1977.89,599.74,4,90],
     [1960.98,644.14,1964.19,675.47,5],
     [1964.0,619.17,1968.66,662.92,-7],
-    [1968.32,716.55,1971.41,747.4,11,90],
-    [1974.07,715.98,1976.96,744.83,-11,90],
-    [1973.11,766.06,1978.67,823.79,22,90],
-    [1979.15,768.49,1984.52,824.23,-21,90],
+    // Perpendicular bays nose-out toward the carriageway (March 2024 view).
+    // Endpoints stay on the surveyed row lines so the dropped-kerb pockets
+    // still overlap the carriageway kerb after paving is regenerated.
+    [1968.32,716.55,1971.41,747.4,11,90,0,true,1],
+    [1974.07,715.98,1976.96,744.83,-11,90,0,true,1],
+    [1971.49,749.3,1978.67,823.79,25,90,0,true,1],
+    [1979.15,768.2,1984.02,819.0,-20,90,0,true,1],
   ],
   ['Rua Luís Manuel da Silva',ASPHALT,
     [1863.49,710.45,1828.46,718.76,6],
@@ -204,7 +207,7 @@ const survey=[
 function position(r,u,v){
   return [r.x+r.ux*u+r.vx*v,r.z+r.uz*u+r.vz*v];
 }
-function layout(street,surface,[x,z,X,Z,n,degrees=0,extra=0,painted=true]){
+function layout(street,surface,[x,z,X,Z,n,degrees=0,extra=0,painted=true,flip=0]){
   const length=Math.hypot(X-x,Z-z),side=Math.sign(n),count=Math.abs(n);
   const ux=(X-x)/length,uz=(Z-z)/length;
   const turn=degrees*DEG,s=Math.sin(turn),c=Math.cos(turn);
@@ -215,7 +218,7 @@ function layout(street,surface,[x,z,X,Z,n,degrees=0,extra=0,painted=true]){
   const margin=turn?Math.max(.45,4.81*c+1.98*s-2.66/s+.88):.4;
   const step=(length-margin)/count;
   const r={x,z,ux,uz,vx:-uz*side,vz:ux*side,length,width,aisle,side,street,surface,
-    count,step,painted,margin:margin*.5,angle:turn,a:heading(ux,uz)+turn*side};
+    count,step,painted,margin:margin*.5,angle:turn,a:heading(ux,uz)+turn*side+(flip?Math.PI:0)};
   // Clip two stone corners. The shallow overlap at the mouth removes
   // the original kerb even along a gently curving road centre line.
   const cut=turn?.32:.48;

@@ -8,63 +8,9 @@ import {installBlock,apartment,shopBay,snow,ivory,concrete,quartz,anthracite,alu
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {PAVEMENT,PRECINCT} from '../world/paving.js';
 import {clamp} from '../core/math.js';
+import {ochre428,ochre422,cream421,mendesWestTerrace,mendesWestGarden,mendesEastCorner,mendesBackCorner,mendesColliders} from './mendesKit.js';
 
 const both=[-1,1];
-
-// Distinctive horizontal-banded ochre & charcoal facade for 179321421 (between
-// Rua Dr. Egídio Guimarães and Rua Francisco Mendes), including the curved
-// charcoal bay stack on its northern face and the taller northern step.
-export function mendesBarDecorate(b,w,h,d,L,i){
-  if(d>2)return;
-  const N=h.floors-1,base=h.block.base,rise=h.block.rise;
-  // North face (17.4m, facing Rua Luís Manuel da Silva): dark charcoal central bay stack.
-  if(i===1&&L>12){
-    const W=4.35,H=N*rise;
-    b.box(0,base+H*.5,.36,W,H,.72,0xc5b57e,S.ceramic,2.4);
-    for(let j=0;j<N;j++){
-      const y=base+j*rise;
-      b.box(0,y+rise*.36,.68,W+.22,rise*.48,.22,0x272d33);
-      if(d<2)b.panel(0,y+rise*.72,.74,W-.42,rise*.36,0x344a58,S.glass);
-    }
-  }
-  // West & East long faces: subtle top coping strip in warm ochre.
-  if((i===0||i===2)&&d<2){
-    b.box(0,h.height-.08,.09,L+.06,.22,.22,0xb4a470);
-  }
-}
-
-export function mendesBarCrown(b,w,h,d){
-  // The northern 46m of 179321421 steps up by one extra floor above the
-  // southern modules, matching the street silhouette on both Egídio Guimarães
-  // and Francisco Mendes.
-  const top=h.ground+h.height,H=2.95,W=17.25,D=46.0;
-  b.in(1948.22,top,732.58,-.1208,()=>{
-    b.box(0,H*.5,0,W,H,D,0xc5b57e,S.ceramic,2.5);
-    b.box(0,H+.09,0,W+.18,.2,D+.18,0x8a877f);
-    if(d<=2){
-      for(const s of both){
-        b.in(s*(W*.5+.02),0,0,s>0?Math.PI*.5:-Math.PI*.5,()=>{
-          b.panel(0,H*.56,.03,D-1.6,H*.52,0x31363c);
-          const n=11,span=(D-2.2)/n;
-          for(let k=0;k<n;k++){
-            const u=(k+.5-n*.5)*span;
-            if(k===0||k===5||k===10){
-              b.box(u,H*.28,.42,span*.9,H*.48,.82,0x2d3339);
-              if(d===0)b.box(u,H*.58,.81,span*.92,.05,.05,0xd8d2be);
-            }else{
-              b.panel(u,H*.56,.05,span*.74,H*.44,k%3?0xe2e4e1:0x324d5c,k%3?S.blind:S.glass);
-            }
-          }
-        });
-      }
-      // North end charcoal bay continuation on the stepped floor.
-      b.in(0,0,-D*.5-.02,Math.PI,()=>{
-        b.box(0,H*.36,.42,4.55,H*.48,.66,0x272d33);
-        if(d<2)b.panel(0,H*.72,.76,3.9,H*.34,0x344a58,S.glass);
-      });
-    }
-  });
-}
 
 // Golden-yellow stepped fascia accent on the corner wing of 178539765
 // (Rua Ambrósio dos Santos / Rua Dr. Egídio Guimarães, above Padaria Dume).
@@ -232,19 +178,47 @@ export function irmaosSouthRoofCrown(b,w,h,d){
 const onPavement=(w,x,z,r)=>{const t=w.paving.typeAt(x,z);return (t===PAVEMENT||t===PRECINCT)&&!w.blocked(x,z,r)};
 // Municipal grey rounded-top ecoponto recycling cluster seen along Rua
 // Francisco Mendes, Rua Dr. Egídio Guimarães and Rua Eng. Villalobos.
-function ecoponto(b,w,x,z,a){
-  if(!onPavement(w,x,z,.95))return;
+export function ecoponto(b,w,x,z,a){
+  // Placement is governed by the paving type only: the cluster's own
+  // collider (registered in mendesColliders) must not suppress its mesh.
+  const t=w.paving.typeAt(x,z);
+  if(t!==PAVEMENT&&t!==PRECINCT)return;
   b.in(x,w.floor(x,z,null),z,a,()=>{
     const accents=[0x2e8555,0x2e6496,0xdfb034];
     for(let i=-1;i<=1;i++){
       const u=i*1.22,cl=accents[i+1];
       b.box(u,.06,0,1.16,.14,1.14,0x8b8e90,S.granite);
-      b.box(u,.74,0,1.04,1.22,1.02,0x7d8387);
-      b.cyl(u,1.35,0,.51,.51,1.02,0x868c90,10,0,0,Math.PI*.5);
-      b.panel(u,.82,.53,.78,.48,0x252c31);
-      b.panel(u,.82,.545,.66,.12,cl);
-      b.panel(u,1.22,.53,.52,.14,0x1d2328);
-      words(b,u,.68,.545,.64,.09,['VIDRO','PAPEL','PLÁSTICO'][i+1],snow,1,1.15);
+      b.box(u,.74,0,1.04,1.22,1.02,0xa3a8ab);
+      // Rounded (half-barrel) top running front-to-back, built from arc
+      // strips so the curve reads correctly from every side.
+      const R=.52,y0=1.35,zf=.51,segs=8,arc=[];
+      for(let k=0;k<=segs;k++){
+        const t=Math.PI*k/segs;
+        arc.push([u+Math.cos(t)*R,y0+Math.sin(t)*R]);
+      }
+      for(let k=0;k<segs;k++){
+        const [xa,ya]=arc[k],[xb,yb]=arc[k+1];
+        b.face([xa,ya,zf],[xb,yb,zf],[xb,yb,-zf],[xa,ya,-zf],0xb6bbbe);
+      }
+      for(const zz of [zf,-zf])for(let k=0;k<segs;k++){
+        const [xa,ya]=arc[k],[xb,yb]=arc[k+1];
+        if(zz>0)b.tri([u,y0,zz],[xa,ya,zz],[xb,yb,zz],0xadb2b5);
+        else b.tri([u,y0,zz],[xb,yb,zz],[xa,ya,zz],0x9fa5a8);
+      }
+      // Navy front panel with a colour band, pictogram discs and chevrons.
+      b.panel(u,.84,.525,.8,.52,0x223f63);
+      b.panel(u,1.13,.53,.66,.11,cl);
+      b.panel(u,1.3,.525,.6,.09,0x1d2328);
+      const icons=[0xe8e9e4,0x7fb069,0xe8c42c];
+      for(let k=0;k<3;k++)b.disc(u-.24+k*.24,.82,.545,.075,icons[k],10);
+      words(b,u,.63,.545,.6,.08,['VIDRO','PAPEL','PLÁSTICO'][i+1],snow,1,1.15);
+      for(const e of [-1,1]){
+        const cxp=u+e*.36;
+        for(let k=0;k<3;k++){
+          const yy=.38+k*.14;
+          b.face([cxp-.075,yy,.545],[cxp+.01,yy+.11,.545],[cxp+.085,yy+.11,.545],[cxp,yy,.545],k%2?0xe8e5de:0xc23a36);
+        }
+      }
     }
     // Black-and-yellow corner protector bollard.
     b.cyl(-1.95,.36,.52,.045,.045,.72,0x232629,6);
@@ -269,9 +243,20 @@ function streetTree(b,w,x,z,seed){
 // Rua Luís Manuel da Silva, Rua Eng. Villalobos and Praceta Sebastião Alba.
 function mendesStreetscape(b,w){
   const start=b.tex.length;
-  // Pruned street trees along the sidewalks (matching Mapillary views).
+  // Rua Francisco Mendes: the real corner (March 2024) has no street trees on
+  // the pavements. The planted west garden, raised corner terrace, white
+  // ecoponto, lamp and corner tree are built here.
+  mendesWestTerrace(b,w);
+  mendesWestGarden(b,w);
+  mendesEastCorner(b,w);
+  mendesBackCorner(b,w);
+  b.cutaway(start);
+
+  // Remaining neighbourhood streets (Egídio Guimarães, Luís Manuel da Silva,
+  // Eng. Villalobos).
+  const start2=b.tex.length;
   const trees=[
-    // East sidewalk of South Rua Dr. Egídio Guimarães (along 179321421).
+    // East sidewalk of South Rua Dr. Egídio Guimarães.
     [1935.2,718.0],[1936.9,733.0],[1938.6,748.0],[1940.3,763.0],
     [1942.0,778.0],[1943.7,793.0],[1945.4,808.0],[1947.0,822.0],
     // West sidewalk of South Rua Dr. Egídio Guimarães.
@@ -279,13 +264,6 @@ function mendesStreetscape(b,w){
     // East & West sidewalks of North Rua Dr. Egídio Guimarães.
     [1930.2,676.0],[1928.6,656.0],[1927.0,636.0],[1925.4,616.0],[1923.8,596.0],
     [1910.4,660.0],[1908.8,642.0],[1907.2,618.0],[1905.6,595.0],
-    // West sidewalk of South Rua Francisco Mendes (along 179321421).
-    [1962.2,724.0],[1963.8,740.0],[1966.2,768.0],[1967.8,784.0],
-    [1969.4,800.0],[1971.0,816.0],
-    // East sidewalk of Rua Francisco Mendes (along 179321422 & 179321428).
-    [1981.6,724.0],[1983.2,740.0],[1986.2,776.0],[1987.8,794.0],[1989.4,812.0],
-    // North Rua Francisco Mendes (179321419 & 178539763).
-    [1971.8,632.0],[1973.2,650.0],[1983.5,593.5],[1997.5,593.5],
     // Rua Engenheiro Villalobos (along 178313003 & 179321425).
     [1978.5,843.5],[1995.5,842.0],[2010.5,840.5],[2035.5,812.0],
     // Rua Luís Manuel da Silva.
@@ -295,16 +273,12 @@ function mendesStreetscape(b,w){
 
   // Municipal ecoponto clusters at their real street corners.
   ecoponto(b,w,1961.5,712.0,1.46);
-  ecoponto(b,w,1972.2,824.5,1.46);
   ecoponto(b,w,1928.5,684.0,-1.68);
   ecoponto(b,w,1935.5,708.5,-1.68);
-  ecoponto(b,w,2014.5,826.5,3.04);
+  ecoponto(b,w,2014.5,826.5,.03);
 
-  // Modern street lamps along Rua Francisco Mendes, Rua Dr. Egídio Guimarães
-  // and Rua Eng. Villalobos (paired with the outer sidewalk kerbs).
+  // Modern street lamps along Rua Dr. Egídio Guimarães and Rua Eng. Villalobos.
   const lamps=[
-    [1962.8,718.0,1.46],[1965.2,748.0,1.46],[1968.2,782.0,1.46],[1971.2,812.0,1.46],
-    [1982.0,732.0,-1.68],[1986.8,786.0,-1.68],[1989.4,818.0,-1.68],
     [1958.4,630.0,1.46],[1961.0,658.0,1.46],[1971.6,642.0,-1.68],
     [1936.5,728.0,-1.68],[1940.0,760.0,-1.68],[1943.6,794.0,-1.68],
     [1929.4,672.0,-1.68],[1926.8,640.0,-1.68],[1924.2,608.0,-1.68],
@@ -313,31 +287,25 @@ function mendesStreetscape(b,w){
   ];
   for(const [x,z,a] of lamps)modernLamp(b,w,x,z,a);
 
-  // Benches & planters near shopfront terraces and pedestrian corners.
+  // Benches near shopfront terraces and pedestrian corners.
   const benches=[
     [1939.2,742.0,-1.68],[1942.8,784.0,-1.68],
-    [1966.8,772.0,1.46],[1987.2,790.0,-1.68],
     [1988.5,843.2,3.04],[2004.5,841.5,3.04],
-    [1929.5,664.0,-1.68],[1971.8,658.0,-1.68],
+    [1929.5,664.0,-1.68],
   ];
   for(const [x,z,a] of benches){
     const t=w.paving.typeAt(x,z);
     if((t===PAVEMENT||t===PRECINCT)&&!w.blocked(x,z,.6))bench(b,x,w.floor(x,z,null),z,a);
   }
   const planters=[
-    [1972.2,667.5],[1973.0,675.0],[1986.2,844.5],[2002.0,843.0],
-    [1924.2,596.0],[1942.0,716.0],[1966.2,720.0],[1983.5,744.0],
-    [1990.2,824.5],[1975.0,829.5],
+    [1986.2,844.5],[2002.0,843.0],
   ];
   for(const [i,[x,z]] of planters.entries()){
     const t=w.paving.typeAt(x,z);
     if((t===PAVEMENT||t===PRECINCT)&&!w.blocked(x,z,.35))planter(b,x,w.floor(x,z,null),z,201+i,.78);
   }
-  // Corner kerb bollards guarding zebra approaches on Rua Francisco Mendes & Egídio Guimarães.
+  // Corner kerb bollards guarding zebra approaches on Rua Dr. Egídio Guimarães.
   for(const [x0,z0,dx,dz,n] of [
-    [1967.2,704.5,1.35,-.14,4],
-    [1976.8,703.6,1.35,-.14,4],
-    [1978.5,829.5,1.4,-.14,4],
     [1935.5,832.5,1.4,-.14,4],
     [1927.5,691.5,1.4,-.14,3],
   ]){
@@ -347,7 +315,7 @@ function mendesStreetscape(b,w){
       if((t===PAVEMENT||t===PRECINCT)&&!w.blocked(x,z,.2))bollard(b,x,w.floor(x,z,null),z);
     }
   }
-  b.cutaway(start);
+  b.cutaway(start2);
 }
 
 export function setupFranciscoMendes(w,sites){
@@ -399,18 +367,25 @@ export function setupFranciscoMendes(w,sites){
       7:'wwbwwbw',10:'bw',12:'bwwbwwbwwbwwb',13:'bwwbw'},
     shop:[0,13],garage:[5,12],entry:{0:[4,24],12:6}});
 
-  installBlock(w,179321422,{floors:5,base:3.65,rise:2.95,wall:0xc2a882,trim:0xd8d3c8,
-    tex:S.ceramic,podium:0x7d7a73,baseTex:S.stone,balcony:0x939890,lintel:0x8d928c,
-    accent:0xa69b86,rail:'solid',topBar:true,sash:snow,roof:0x8a5b48,bands:true,reach:.9,
-    faces:{0:'bwwbwwbwwbwwbwwbwwbwwb',1:'bwwbwwbwwbwwb',2:'bwwb',3:'wwbwwbw',
-      4:'brrrbrrrbrrrbrrrbr',5:'bwwbw'},
-    shop:[1,2],garage:[0,4],entry:{1:5,4:8}});
+  installBlock(w,179321422,{floors:5,base:3.6,rise:2.92,parapet:.35,wall:0xd3ac74,
+    charcoal:0x565e67,gable:0xeae5da,trim:0xd2cabb,roof:0x8e8982,tex:S.thinBrick,
+    rail:0xebe9e3,concrete:0xc9c2b4,model:ochre422,bw:4.3});
 
-  installBlock(w,179321428,{floors:5,base:3.45,rise:2.98,wall:0xc4b384,trim:0xdcd4c0,
-    tex:S.ceramic,podium:0x999282,baseTex:S.stone,balcony:0x8d9288,rail:'solid',topBar:true,
-    sash:snow,roof:0x8c5d49,reach:.88,
-    faces:{0:'bwwb',1:'bwwbwwbwwbwwbwwbww',2:'bwwb',3:'bwwbwwbwwbwwbwwbww'},
-    shop:[2,3],garage:[1],entry:{3:[5,18]}});
+  // Four storeys total (ground + three upper floors, four rows of windows).
+  // Three floors carry real curved balconies (garden level + two upper
+  // floors); the top floor has the tall curved grey parapet wall instead of
+  // a balcony, as counted on the 2024 references.
+  installBlock(w,179321428,{floors:4,base:3.45,rise:2.95,parapet:2.0,wall:0xd3aa70,
+    charcoal:0x565e67,gable:0xfbf8f1,eastWall:0xf9f6ef,greyBalcony:0x8f979e,soffit:0xd2aa7c,
+    trim:0xd6cebe,roof:0x8b8680,tex:S.thinBrick,
+    rail:0xebe9e3,concrete:0xc9c2b4,model:ochre428});
+
+  // West side of Rua Francisco Mendes: re-clad five-storey block with a yellow
+  // brick gable, cream long-brick front and concrete slab balconies.
+  installBlock(w,179321421,{floors:5,base:3.05,rise:2.95,parapet:.383,wall:0xeae4d6,
+    yellow:0xe2c682,trim:0xdbd5c9,roof:0x8d8a85,tex:S.creamBrick,concrete:0xaaa69c,
+    slab:0x908e89,rail:0xebe9e3,frame:0xe4e1d9,reach:1.2,bays:28,stacks:[4,9,14,19,24],
+    model:cream421});
 
   // 4. Praceta Sebastião Alba, Rua Engenheiro Villalobos & Av. Robert Smith.
   installBlock(w,179321536,{floors:6,base:3.55,rise:2.96,wall:0xc29e78,trim:0xded6c8,
@@ -419,9 +394,11 @@ export function setupFranciscoMendes(w,sites){
     faces:{0:'bwwb',1:'bwwbwwbwwbwwb',2:'bwwb',3:'bwwbwwbwwbwwb'},
     shop:[1],garage:[3],entry:{1:6,3:6}});
 
-  installBlock(w,179321425,{floors:6,base:3.45,rise:2.98,wall:0xcab282,trim:0xdfd8c6,
-    tex:S.ceramic,podium:0x908c82,baseTex:S.stone,balcony:0x959992,rail:'solid',topBar:true,
-    sash:snow,roof:0x8c5d49,reach:.88,
+  // Background block east of the lawn (seen through the trees in the 2024
+  // Praceta photo): white render, four rows of brown balconies, five storeys.
+  installBlock(w,179321425,{floors:5,base:3.45,rise:2.98,wall:0xe8e3d8,trim:0xf0ece3,
+    tex:S.ceramic,podium:0xa6a197,baseTex:S.stone,balcony:0xb58a63,rail:'solid',topBar:true,
+    sash:snow,roof:0x8c5d49,reach:.9,
     faces:{0:'bwwbww',1:'bwwbwwbw',2:'bwwbww',3:'bwwbwwbw'},
     garage:[0,3],entry:{2:3}});
 
@@ -445,6 +422,7 @@ export function setupFranciscoMendes(w,sites){
     baseTex:S.concrete,sash:0x252b31,balcony:0x22272d,rail:'smoke',
     multiTenant:true,model:poloNegocios});
   sites.push({x:2102,z:824,r:240,fn:lidlExtras},{x:1960,z:720,r:250,fn:mendesStreetscape});
+  mendesColliders(w);
 
   // 6. Rua Ambrósio dos Santos (north bounding row).
   installBlock(w,1585093945,{floors:6,base:3.6,rise:2.98,wall:0xd4d7d8,trim:0xe6e8e8,

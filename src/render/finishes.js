@@ -1,6 +1,6 @@
 // Orthographic building finishes and local paving, baked into the same atlas
 // as windows and lettering. No network lookups or texture swaps while driving.
-export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,finish,R,N,hRoundBox,grey}){
+export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,finish,R,N,hRoundBox,wrapDraw,grey}){
   // Hexagonal concrete pavers, five colour diagonal chains on Santa Cruz.
   // Eight columns by eight staggered rows form a repeating rectangular section.
   box(0,0,N,N,'#5c5b58');
@@ -137,5 +137,33 @@ export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,fin
     }
   }
   fleck(5900,1.3,.24,.14);finish(S.underpass,4,null,'hcan');
+  // Long, thin facing bricks on the Lama�aes apartment blocks. The finish is
+  // neutral so the wall colour supplies the ochre or cream tone; only the
+  // mortar joints and slight per-brick variation come from the atlas.
+  function thinFacing(id,cols,rows,gap,jitter,mortar,tone){
+    box(0,0,N,N,mortar);
+    box(0,0,N,N,'#6a6a6a',hg);
+    const W=N/cols,H=N/rows;
+    for(let j=0;j<rows;j++){
+      const off=j%2?W*.5:0;
+      for(let i=-1;i<cols;i++){
+        const x=i*W+off,y=j*H;
+        const lum=tone+(R()-.5)*jitter,warm=(R()-.5)*5;
+        const c='rgb('+Math.max(0,Math.min(255,lum+warm)|0)+','+Math.max(0,Math.min(255,lum+warm*.35)|0)+','+Math.max(0,Math.min(255,lum-warm*.8)|0)+')';
+        wrapDraw(x+gap*.5,y+gap*.5,W-gap,H-gap,(xx,yy)=>{
+          box(xx,yy,W-gap,H-gap,c);
+          grad(xx,yy,W-gap,2.4,'rgba(255,252,244,0.34)','rgba(255,252,244,0)');
+          grad(xx,yy+H-gap-3.0,W-gap,3.0,'rgba(46,36,26,0)','rgba(46,36,26,0.38)');
+          box(xx+W-gap-1.4,yy,1.4,H-gap,'rgba(46,36,26,0.28)');
+        });
+        hg.fillStyle=grey(164+lum*.16+(R()-.5)*20);
+        hg.fillRect((x+gap*.5+N)%N,y+gap*.5,W-gap,H-gap);
+      }
+    }
+    fleck(5200,1.25,.24,.12);
+    finish(id,4,null,'hcan');
+  }
+  thinFacing(S.thinBrick,10,26,1.35,22,'#74695b',224);
+  thinFacing(S.creamBrick,8,26,1.25,13,'#aea696',240);
 }
 

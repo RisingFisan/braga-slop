@@ -8,7 +8,7 @@ export const S=Object.freeze({
   mirrorGlass:100,leaves:letterLayers+8,sprig:letterLayers+9,
   hexPavers:letterLayers,limestone:letterLayers+1,ceramic:letterLayers+2,
   blind:letterLayers+3,ribbed:letterLayers+4,interlock:letterLayers+5,solar:letterLayers+6,underpass:letterLayers+7,
-  kerb:letterLayers+10,woodDeck:letterLayers+11,
+  kerb:letterLayers+10,woodDeck:letterLayers+11,thinBrick:letterLayers+12,creamBrick:letterLayers+13,
   plain:0, stucco:1, granite:2, roof:3, blue:4, rust:5, window:6, door:7, glass:8, lamp:9,
   asphalt:10, graniteFloor:11, slabs:12, grass:13, earth:14, ashlar:15, shop:16,
   sign:17, clock:18, water:19, crivos:20, darkWindow:21, flag:22, brick:23, calçada:24,
@@ -158,6 +158,7 @@ const BUMP_CONFIG=[
   [S.hexPavers, 2.15, 1.35], [S.interlock, 2.10, 1.35], [S.stone, 1.95, 1.15],
   [S.slabs, 2.05, 1.35], [S.sidewalk, 1.95, 1.30], [S.crivos, 2.20, 1.30],
   [S.kerb, 2.20, 1.35], [S.woodDeck, 2.15, 1.30],
+  [S.thinBrick, 1.90, 1.55], [S.creamBrick, 2.00, 1.62],
   [S.door, 2.25, 1.30], [S.blind, 2.20, 1.25], [S.ribbed, 2.25, 1.25],
   [S.blue, 1.65, 1.10], [S.rust, 1.65, 1.10], [S.ceramic, 1.65, 1.10],
   [S.limestone, 1.60, 0.95], [S.underpass, 1.60, 1.00], [S.tunnel, 2.05, 1.20],
@@ -190,7 +191,7 @@ function makeTileNoise(seed){
   return {val,fbm};
 }
 function generate(software,maxAniso) {
-  const count=S.woodDeck+1,BN=256,mask=BN-1,cStep=1;
+  const count=S.creamBrick+1,BN=256,mask=BN-1,cStep=1;
   const data=new Uint8Array(N*N*count*4),can=document.createElement('canvas');
   const hCan=document.createElement('canvas');
   const normalData=software?null:new Uint8Array(BN*BN*BUMP_CONFIG.length*2);
@@ -1564,6 +1565,7 @@ const MAT_PROPS = [
   [S.bore,.76,.76,.12],[S.hexPavers,.88,.68,.18],[S.limestone,.68,.36,.42],[S.ceramic,.76,.20,.64,.06],
   [S.blind,.82,.36,.40],[S.ribbed,.92,.32,.48,.08],[S.interlock,.88,.72,.16],[S.solar,.58,.14,.78,.075],
   [S.underpass,.72,.24,.56],[S.kerb,.92,.62,.22],[S.woodDeck,.80,.76,.14],
+  [S.thinBrick,.88,.58,.20],[S.creamBrick,.86,.52,.24],
   [S.window,.72],[S.darkWindow,.72],[S.sash,.72],
   [S.shop,.62],[S.cafe,.62],[S.bakery,.62],[S.gallery,.62],[S.shopDoor,.62],
 ];

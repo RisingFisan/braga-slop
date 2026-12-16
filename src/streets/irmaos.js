@@ -9,7 +9,7 @@ import {installBlock,photoWindow,shopBay,apartmentDoor,snow,ivory,brick,concrete
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {trace,stencil,parallelLines,roadPoint} from '../scenery/roadpaint.js';
 import {walls} from '../world/sites/irmaos.js';
-import {setupFranciscoMendes,mendesBarDecorate,mendesBarCrown,irmaosSouthRoofCrown} from './franciscoMendes.js';
+import {setupFranciscoMendes,irmaosSouthRoofCrown} from './franciscoMendes.js';
 
 const both=[-1,1],wine=0xa74d51,teal=0x187577,redBrick=0xc27a62,ochre=0xd6ac7d,
   china=0xdee0e1,rose=0xd19c89,limestone=0xd1beb1,pink=0xdba893,
@@ -116,11 +116,6 @@ function east(w){
   installBlock(w,179321131,{...longer,wall:0xcdc5b4,balcony:0xc5bdaa,roof:0x928e86,faces:{0:'-',1:'wwwbbwwbw',2:'-',3:'bnwpwbwb'},garage:[1],entry:{3:5}});
   installBlock(w,179321130,{...longer,wall:0xc9c2b2,balcony:0xbdb6a6,floors:4,base:3.55,rise:3.0,sash:snow,roof:0x89857d,
     faces:{0:'bwwwbcwawbwb',1:'-',2:'wbwapbwwcbbb',3:'-',4:'-'},entry:{2:6},shop:[2],garage:[0]});
-  installBlock(w,179321421,{floors:5,base:3.05,rise:2.95,wall:0xc5b57e,trim:0xb9aa76,podium:0xbcb086,
-    tex:S.ceramic,sash:0xd8d2be,lintel:0x31363c,balcony:0x2d3339,accent:0xb8a872,roof:0x8c8a84,
-    rail:'solid',topBar:true,bands:true,reach:.92,
-    faces:{0:'brrrbrrrrrrbrrrrrrbrrrrrbrrrrb',1:'brrbr',2:'brrrbrrrrrrbrrrrrrbrrrrrbrrrrb',3:'bwwb'},
-    garage:[2],basement:[0],entry:{0:3,2:17},decorate:mendesBarDecorate,crown:mendesBarCrown});
   installBlock(w,179456596,{floors:8,base:3.517,rise:2.957,parapet:.47,wall:0xad6b51,tex:S.brick,accent:0xdaac8c,
     podium:0x86513d,trim:0x995944,roof:0x947d68,reach:1.174,sash:0x5d4635,rail:'aqua',balcony:0x5c969c,
     faces:{0:'wwnwbw',1:'-',2:'-',3:'-bnaab',4:'bbbbbb'},entry:{4:3},basement:[0,3],shop:[4],
