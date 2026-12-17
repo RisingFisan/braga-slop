@@ -4,6 +4,7 @@ import {registerFerreiros} from './ferreiros.js';
 import {setupLodgings} from './lodgings/lodgings.js';
 import {setupSolNascente} from '../streets/solnascente/solnascente.js';
 import {setupCidadeDoPorto} from '../streets/cidadedoporto/cidadedoporto.js';
+import {registerRoundabouts} from './roundabouts.js';
 import {setupIrmaos} from '../streets/irmaos.js';
 import {setupImaculada} from '../streets/imaculada/imaculada.js';
 import {setupSantaCruz} from '../streets/santacruz/santacruz.js';
@@ -189,6 +190,7 @@ export function setupLandmarks(w){
   setupImaculada(w,sites);
   setupIrmaos(w,sites);
   setupCidadeDoPorto(w,sites);
+  registerRoundabouts(w,site);
   setupSolNascente(w,sites);
   setupLodgings(w,sites);
   return sites;

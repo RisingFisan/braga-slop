@@ -56,6 +56,25 @@ each landmark. Both use an installed Chrome, Edge or Chromium (`BROWSER_PATH`
 can point to the executable). `npm run package` validates, verifies, builds,
 regenerates the landmark guide and checks the contents of the release archive.
 
+### Comparing a spot with Google Street View
+
+Use `npm run compare -- "Rua do Sol Nascente 33, Braga"` or pass coordinates
+with `--coords 41.526023,-8.441695` (`--lat`/`--lon` also work). The
+[comparison tool](tools/compare.mjs) geocodes addresses with OpenStreetMap
+Nominatim, finds the nearest Google Street View panorama, renders the game at
+the panorama's coordinates with the same heading and horizontal field of view,
+and writes `streetview.jpg`, `game.png`, `comparison.png` and `compare.json`
+under `.cache/compare/<location>/`. Use `--out` to choose another directory,
+`--hud` to keep the game HUD, markers and player character, and `--help` for
+heading, pitch, size, time and other options.
+
+The Street View Static API needs a Google API key with that API enabled. Set
+`GOOGLE_MAPS_API_KEY` (or `GOOGLE_STREET_VIEW_API_KEY`), pass `--key-file`, or
+save it in `.cache/google/maps.key`. The key is never printed. Google imagery
+is for local visual study only: `.cache/` is gitignored, and Street View images
+must not be committed, packaged or published. The script uses an installed
+Chrome, Edge or Chromium for the game screenshot and the composite.
+
 ### What the formal checks establish
 
 - **Wallet.** For every integer balance from zero to the cash limit and every

@@ -9,6 +9,7 @@ export const S=Object.freeze({
   hexPavers:letterLayers,limestone:letterLayers+1,ceramic:letterLayers+2,
   blind:letterLayers+3,ribbed:letterLayers+4,interlock:letterLayers+5,solar:letterLayers+6,underpass:letterLayers+7,
   kerb:letterLayers+10,woodDeck:letterLayers+11,thinBrick:letterLayers+12,creamBrick:letterLayers+13,
+  boardConcrete:letterLayers+14,
   plain:0, stucco:1, granite:2, roof:3, blue:4, rust:5, window:6, door:7, glass:8, lamp:9,
   asphalt:10, graniteFloor:11, slabs:12, grass:13, earth:14, ashlar:15, shop:16,
   sign:17, clock:18, water:19, crivos:20, darkWindow:21, flag:22, brick:23, calçada:24,
@@ -191,7 +192,7 @@ function makeTileNoise(seed){
   return {val,fbm};
 }
 function generate(software,maxAniso) {
-  const count=S.creamBrick+1,BN=256,mask=BN-1,cStep=1;
+  const count=S.boardConcrete+1,BN=256,mask=BN-1,cStep=1;
   const data=new Uint8Array(N*N*count*4),can=document.createElement('canvas');
   const hCan=document.createElement('canvas');
   const normalData=software?null:new Uint8Array(BN*BN*BUMP_CONFIG.length*2);

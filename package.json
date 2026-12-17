@@ -16,6 +16,7 @@
     "test:routes": "node tests/all-routes.mjs",
     "test:browser": "node tools/build.mjs && node tests/browser.mjs",
     "test:tour": "node tools/build.mjs && node tests/browser.mjs --tour",
+    "compare": "node tools/compare.mjs",
     "profile": "node tools/profile.mjs"
   },
   "dependencies": {

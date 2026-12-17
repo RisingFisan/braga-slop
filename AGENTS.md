@@ -2,6 +2,10 @@
 
 Never present the stylised reconstruction as suitable for navigation, cadastral use or survey measurement.
 
+When a bug is fixed, a test and / or invariant must be added to ensure that bug is permanently gone, from every component.
+
+When adding something to the map, the final validation must include the verification of a high resolution in-game capture.
+
 ## Building text
 
 Only add text to a building when its real-life counterpart has that text. Do not

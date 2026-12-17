@@ -8,6 +8,66 @@ import {liberdadeBridge} from '../streets/liberdadeBridge.js';
 import {smithSpans} from '../world/sites/robertSmith.js';
 
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
+// Retaining walls and tunnel linings. Braga's road underpasses are raw
+// concrete, pale glazed tile at Santos da Cunha and Caires, and dark glazed
+// brick on the two short Via da Liberdade feeders. The old stone-block
+// material made every cutting look like a medieval castle moat.
+const cutConcrete=0xc6c1b6,tunnelConcrete=0x999da0;
+const viaBrick=0x5c6871,viaBore=0x8794a0;
+const cairesOut=0xf4eede,cairesIn=0xd9d3c7;
+const viaSignStart=-14,viaSignEnd=-2;
+// The wall lettering on the Avenida Central and Conde de Agrolongo
+// approaches is the actual portal name: a long charcoal fascia fixed to the
+// dark glazed wall, not an overhead road sign suspended across the bore.
+export function viaWallPose(route){
+  const at=s=>route.points.reduce((a,b)=>Math.abs(b.s-s)<Math.abs(a.s-s)?b:a,route.points[0]);
+  const p0=at(viaSignStart),p1=at(viaSignEnd);
+  const ax=p0.x-p0.rx*p0.half,az=p0.z-p0.rz*p0.half;
+  const bx=p1.x-p1.rx*p1.half,bz=p1.z-p1.rz*p1.half;
+  return {ax,az,bx,bz,len:Math.hypot(bx-ax,bz-az),rot:Math.atan2(bz-az,bx-ax)};
+}
+function viaWallSign(b,w,route){
+  const {ax,az,bx,bz,len,rot}=viaWallPose(route);
+  if(len<4)return;
+  // Ground rises along the ramp, so mount the fascia horizontally just below
+  // the parapet at a level that stays above the sloping carriageway.
+  const gy=Math.max(w.height(ax,az),w.height(bx,bz),w.height((ax+bx)*.5,(az+bz)*.5));
+  const y=gy-2.12;
+  b.in(ax,0,az,rot,()=>{
+    b.box(len*.5,y,0.03,len,1.66,0.09,0x252b2e);
+    // Recessed black frame strips above and below the fascia.
+    b.box(len*.5,y+.86,0.075,len+.03,.05,.05,0x14191b);
+    b.box(len*.5,y-.86,0.075,len+.03,.05,.05,0x14191b);
+    words(b,len*.5,y,0.082,Math.min(len-1.0,10.6),1.04,'VIA DA LIBERDADE',0xf1f0e7,3,1.15);
+  });
+}
+// Caires has one three-lane shared bore. Its portal panel repeats the real
+// lane-control fascia: a closed lane cross, two 50 km/h roundels and two
+// downward lane arrows.
+function cairesFascia(b,width,y,z,height){
+  const w=Math.min(5.35,width);
+  b.box(0,y,z,w+.14,height+.12,.055,0x4a5052);
+  b.box(0,y,z+.034,w,height,.035,0xdcdbd3);
+  const xs=[-.37,-.19,0,.19,.37].map(f=>f*w*.92);
+  const red=0xc9342d,blue=0x2b5f93,ink=0x252a2d;
+  // Closed lane cross.
+  const x=xs[0],r=Math.min(.23,height*.27);
+  b.beam([x-r,y-r,z+.07],[x+r,y+r,z+.07],.085,.035,red);
+  b.beam([x-r,y+r,z+.07],[x+r,y-r,z+.07],.085,.035,red);
+  // Speed-limit roundels.
+  for(const i of [1,3]){
+    const cx=xs[i],rr=Math.min(.27,height*.32);
+    circle(b,cx,y,z+.065,rr,red,24);
+    circle(b,cx,y,z+.075,rr*.77,0xf3f0e8,24);
+    words(b,cx,y,z+.082,rr*1.32,rr*1.03,'50',ink,0,1.2);
+  }
+  // Downward lane arrows.
+  for(const i of [2,4]){
+    const cx=xs[i],a=Math.min(.105,height*.125),h=height*.48;
+    b.box(cx,y+h*.15,z+.065,a*1.25,h*.9,.035,blue);
+    b.tri([cx+a*1.65,y-h*.18,z+.068],[cx-a*1.65,y-h*.18,z+.068],[cx,y-h*.55,z+.068],blue);
+  }
+}
 const point=(p,u=0,y=0)=>[p.x+p.rx*u,p.h+y+u*(p.bank??0),p.z+p.rz*u];
 function along(s,t){
   const a=s.a,b=s.b;
@@ -266,7 +326,9 @@ function sharedPortal(w,route,p,end){
 function tunnel(b,w,s,detail){
   const {a,b:c,route}=s;
   const walk=route.walk,via=route.via,dark=s.bore,santos=route.osm===95453435;
+  const caires=!!route.sharedBore,viaMain=via&&!route.branch,viaBranch=via&&!!route.branch;
   const ceiling=ceilingHeight(route);
+  if(viaBranch&&detail&&a.s<=-10&&c.s>=-10)viaWallSign(b,w,route);
   for(const sign of [-1,1])for(const [a,c] of trimJunction(w,s,sign)){
     if(route.sharedBore&&sign===route.divider)continue;
     // Finish retaining walls flush with the kerb where a ramp joins
@@ -278,13 +340,23 @@ function tunnel(b,w,s,detail){
     const roofA=dark?ceiling:Math.max(lip,depthA+.074);
     const roofB=dark?ceiling:Math.max(lip,depthB+.074);
     const x=a.half*sign,X=c.half*sign;
-    const subway=via&&(dark||Math.max(a.progress,c.progress)>.21&&a.s<route.length);
     if(santos){
       // Small rectangular glazed tiles and coloured mosaic on the west wall.
       const yy=4.656,xx=8.67;
       b.face(point(a,x,-.16),point(c,X,-.16),point(c,X,roofB),point(a,x,roofA),dark?0xa9b8c2:0xfffdfb,S.underpass,
         [a.s/xx,-.16/yy,c.s/xx,-.16/yy,c.s/xx,roofB/yy,a.s/xx,roofA/yy]);
-    }else wall(b,a,c,x,X,roofA,roofB,-.163,-.163,subway?0xf9fcff:dark?0x969da4:0xbdb7a8,subway?S.tunnel:S.stone,subway?2.37:3.88);
+    }else if(caires){
+      // The shared bore and both of its ramps wear the same mosaic-tiled
+      // finish, turning pale cream in daylight and warm grey under the roof.
+      const yy=4.656,xx=8.67;
+      b.face(point(a,x,-.16),point(c,X,-.16),point(c,X,roofB),point(a,x,roofA),dark?cairesIn:cairesOut,S.underpass,
+        [a.s/xx,-.16/yy,c.s/xx,-.16/yy,c.s/xx,roofB/yy,a.s/xx,roofA/yy]);
+    }else if(viaBranch){
+      wall(b,a,c,x,X,roofA,roofB,-.163,-.163,dark?viaBore:viaBrick,S.tunnel,2.37);
+    }else if(viaMain){
+      if(dark)wall(b,a,c,x,X,roofA,roofB,-.163,-.163,0xaeb8c0,S.tunnel,2.37);
+      else wall(b,a,c,x,X,roofA,roofB,-.163,-.163,cutConcrete,S.boardConcrete,3.88);
+    }else wall(b,a,c,x,X,roofA,roofB,-.163,-.163,dark?tunnelConcrete:cutConcrete,S.boardConcrete,3.88);
     if(dark&&detail){
       wall(b,a,c,x-sign*.023,X-sign*.023,.392,.392,.339,.339,0xd1d7dc);
       if(Math.floor(a.s/11)!==Math.floor(c.s/11)){
@@ -307,6 +379,23 @@ function tunnel(b,w,s,detail){
           const u=along({a,b:c},t),v=u.half*sign,h=mix(roofA,roofB,t);
           b.beam(point(u,v,h),point(u,v,h+.784),.049,.058,0x496579);
         }
+      }else if(via){
+        // Via da Liberdade has flat concrete parapets rather than steel
+        // railings. The Avenida da Liberdade cut also carries repeating
+        // angled floodlights on its board-formed concrete walls.
+        if(!walk){
+          b.beam(p,q,viaBranch?.16:.25,viaBranch?.29:.34,viaBranch?0x7b7670:0x9b9993);
+          if(viaMain&&detail&&Math.max(depthA,depthB)>1.15&&Math.floor((a.s+3)/7.4)!==Math.floor((c.s+3)/7.4)){
+            const mid=along(s,.5),top=Math.max(roofA,roofB),lift=top-.50;
+            const [wx,wy,wz]=point(mid,mid.half*sign,lift);
+            const inward=-sign;
+            const reach=viaMain?.42:.32;
+            const ex=wx+mid.rx*inward*reach,ez=wz+mid.rz*inward*reach;
+            b.beam([wx,wy+.20,wz],[ex,wy+.03,ez],.085,.10,0x565c60);
+            b.beam([ex,wy,ez],[ex+mid.rx*inward*.34,wy-.05,ez+mid.rz*inward*.34],.29,.17,0x444a4e);
+            b.beam([ex+mid.rx*inward*.04,wy-.09,ez+mid.rz*inward*.04],[ex+mid.rx*inward*.32,wy-.13,ez+mid.rz*inward*.32],.21,.045,0xfff0c9,S.lamp);
+          }
+        }
       }else if(!walk&&Math.max(depthA,depthB)>.38){
         const cut=depthA===depthB?0:clamp((.38-depthA)/(depthB-depthA),0,1);
         const start=depthA<=.38?cut:0,end=depthB<=.38?cut:1;
@@ -322,7 +411,8 @@ function tunnel(b,w,s,detail){
     }
   }
   if(dark){
-    b.face(point(a,-a.half,ceiling),point(c,-c.half,ceiling),point(c,c.half,ceiling),point(a,a.half,ceiling),0x49505d,S.stone,[0,0,0,1.2,2,1.2,2,0]);
+    b.face(point(a,-a.half,ceiling),point(c,-c.half,ceiling),point(c,c.half,ceiling),point(a,a.half,ceiling),
+      caires?0x77716a:0x5f6366,S.boardConcrete,[0,0,0,1.2,2,1.2,2,0]);
     if(detail){
       // The Caires lanes share a shell, so retain only the outer light rail
       // on each route instead of duplicating a pair of rows per direction.
@@ -356,6 +446,7 @@ function tunnel(b,w,s,detail){
       b.in(p.x,p.h,p.z,dir,()=>{
         const h=p.roof-p.h-ceiling;
         const N=6,uL=-(p.half+span(-1)),uR=p.half+span(1),dz=.2705;
+        const frameCol=via?0x343b3f:0xb9b5ac;
         const u=[],top=[],paved=[];
         for(let i=0;i<=N;i++){
           u[i]=mix(uL,uR,i/N);
@@ -369,25 +460,27 @@ function tunnel(b,w,s,detail){
         for(let i=0;i<N;i++){
           const u0=u[i],u1=u[i+1],t0=top[i],t1=top[i+1];
           const s0=(u0-uL)*.5,s1=(u1-uL)*.5,h0=(t0-ceiling)*.5,h1=(t1-ceiling)*.5;
-          b.face([u0,ceiling,dz],[u1,ceiling,dz],[u1,t1,dz],[u0,t0,dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,h1,s0,h0]);
-          b.face([u1,ceiling,-dz],[u0,ceiling,-dz],[u0,t0,-dz],[u1,t1,-dz],0xbfb9ae,S.stone,[s1,0,s0,0,s0,h0,s1,h1]);
-          b.face([u0,t0,dz],[u1,t1,dz],[u1,t1,-dz],[u0,t0,-dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,.27,s0,.27]);
-          b.face([u0,ceiling,-dz],[u1,ceiling,-dz],[u1,ceiling,dz],[u0,ceiling,dz],0xbfb9ae,S.stone,[s0,0,s1,0,s1,.27,s0,.27]);
-          if(i===0)b.face([u0,ceiling,-dz],[u0,ceiling,dz],[u0,t0,dz],[u0,t0,-dz],0xbfb9ae,S.stone,[0,0,.27,0,.27,h0,0,h0]);
-          if(i===N-1)b.face([u1,ceiling,dz],[u1,ceiling,-dz],[u1,t1,-dz],[u1,t1,dz],0xbfb9ae,S.stone,[0,0,.27,0,.27,h1,0,h1]);
+          b.face([u0,ceiling,dz],[u1,ceiling,dz],[u1,t1,dz],[u0,t0,dz],frameCol,S.boardConcrete,[s0,0,s1,0,s1,h1,s0,h0]);
+          b.face([u1,ceiling,-dz],[u0,ceiling,-dz],[u0,t0,-dz],[u1,t1,-dz],frameCol,S.boardConcrete,[s1,0,s0,0,s0,h0,s1,h1]);
+          b.face([u0,t0,dz],[u1,t1,dz],[u1,t1,-dz],[u0,t0,-dz],frameCol,S.boardConcrete,[s0,0,s1,0,s1,.27,s0,.27]);
+          b.face([u0,ceiling,-dz],[u1,ceiling,-dz],[u1,ceiling,dz],[u0,ceiling,dz],frameCol,S.boardConcrete,[s0,0,s1,0,s1,.27,s0,.27]);
+          if(i===0)b.face([u0,ceiling,-dz],[u0,ceiling,dz],[u0,t0,dz],[u0,t0,-dz],frameCol,S.boardConcrete,[0,0,.27,0,.27,h0,0,h0]);
+          if(i===N-1)b.face([u1,ceiling,dz],[u1,ceiling,-dz],[u1,t1,-dz],[u1,t1,dz],frameCol,S.boardConcrete,[0,0,.27,0,.27,h1,0,h1]);
         }
         if(!walk&&!route.station&&!paved.some(Boolean)){
           for(let i=0;i<N;i++){
-            b.beam([u[i],top[i],0],[u[i+1],top[i+1],0],.22,.56,concrete);
-            b.beam([u[i],top[i]+.39,0],[u[i+1],top[i+1]+.39,0],.058,.064,steel);
-            b.beam([u[i],top[i]+.74,0],[u[i+1],top[i+1]+.74,0],.058,.064,steel);
+            b.beam([u[i],top[i],0],[u[i+1],top[i+1],0],via?.26:.22,via?.62:.56,via?frameCol:concrete);
+            if(!via){
+              b.beam([u[i],top[i]+.39,0],[u[i+1],top[i+1]+.39,0],.058,.064,steel);
+              b.beam([u[i],top[i]+.74,0],[u[i+1],top[i+1]+.74,0],.058,.064,steel);
+            }
           }
-          for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,steel);
+          if(!via)for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,steel);
         }
         for(let k of [-1,1]){
           if(route.sharedBore&&k===inner)continue;
-          b.box(k*(p.half+span(k)*.5),ceiling*.5,0,span(k),ceiling,.61,0xbab7ab,S.stone);
-          if(!walk&&!santos){
+          b.box(k*(p.half+span(k)*.5),ceiling*.5,0,span(k),ceiling,.61,frameCol,S.boardConcrete);
+          if(!walk&&!santos&&!caires){
             b.box(k*(p.half-.059),.939,.32,.153,1.79,.138,0xffd052);
             for(let j=0;j<4;j++)b.box(k*(p.half-.057),.175+j*.465,.397,.169,.217,.04,0x333333);
           }
@@ -403,14 +496,15 @@ function tunnel(b,w,s,detail){
             b.panel(x,y,.329,.082,.658,0x263542);
             for(const l of [-1,1])b.beam([x,y-.328*k,.34],[x+.207*l,y-.086*k,.34],.071,.058,0x263542);
           }
-        }else if(!walk){
-          if(via||route.road.name==='Circular Norte de Braga'){
-            const y=ceiling+Math.min(.41,h-.37);
-            b.box(0,y,.309,p.half*1.84,.721,.089,0x18272e);
-            label(b,0,y,.36,p.half*1.73,.445,via?48:50);
-          }
-          b.box(0,ceiling-.22,.23,.755,.397,.14,0x232e32);
-          for(let sign of [-1,1])b.box(sign*.18,ceiling-.22,.347,.101,.121,.092,0x5ae289,S.lamp);
+        }else if(caires){
+          const barH=Math.min(.92,Math.max(.58,h*.32));
+          cairesFascia(b,(p.half+.15)*1.82,ceiling+Math.max(barH*.5,h-barH*.5-.16),.31,barH);
+        }else if(!walk&&!via&&route.road.name==='Circular Norte de Braga'){
+          // The twin Circular Norte bores carry their road name above the
+          // mouth. Other underpasses keep a plain concrete fascia.
+          const y=ceiling+Math.min(.41,h-.37);
+          b.box(0,y,.309,p.half*1.84,.721,.089,0x18272e);
+          label(b,0,y,.36,p.half*1.73,.445,50);
         }
       });
     }

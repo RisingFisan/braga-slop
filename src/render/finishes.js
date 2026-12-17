@@ -115,17 +115,37 @@ export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,fin
     for(let f=1;f<4;f++)line(x+2,y+f*ch/4,x+cw-2,y+f*ch/4,.55,'rgba(176,198,220,0.28)');
   }
   finish(S.solar,3,null,'hcan');
-  // White tile field with short, broken bands of coloured tiles. The two
-  // approaches to Santos da Cunha share one repeat, aligned by chainage.
-  box(0,0,N,N,'#e7e7e2');
-  const glaze=['#316783','#6998b1','#b93e37','#537889','#bda846'];
+  // White tile field with stepped pixel mosaics in cobalt, red, yellow and
+  // dark green. Caires and both approaches to Santos da Cunha share one
+  // repeat, aligned by chainage, so the motifs continue around the portals.
+  box(0,0,N,N,'#e9e7df');
+  const glaze=['#2f6482','#6a98ae','#b63b33','#537889','#c4a942','#365c47','#272d2c'];
+  const tile=(x,y,n,c,vertical=false)=>{
+    for(let i=0;i<n;i++)box((x+(vertical?0:i))*8,(y+(vertical?i:0))*8,8,8,glaze[c]);
+  };
+  const stair=(x,y,n,c,dir=1,step=1,rise=1)=>{
+    for(let i=0;i<n;i++)tile(x+i*step,y+((i%4)<2?(i%4)*rise:(3-(i%4))*rise)*dir,Math.max(1,step+1),c);
+  };
   for(const [x,y,n,c] of [
     [23,11,3,1],[26,12,2,1],[10,14,2,0],[12,13,1,1],[15,11,5,0],
     [6,17,1,2],[9,17,5,1],[13,18,1,1],[20,15,2,0],[26,16,2,1],
     [16,20,3,0],[19,19,3,3],[34,10,3,4],[32,19,6,0],[4,23,4,0],
     [27,23,5,1],[39,13,4,0],[40,14,1,3],[44,23,3,2],[53,15,3,1],
-    [49,16,2,3],[50,19,6,2],[60,13,1,0],[57,22,3,1],[15,26,2,2]
+    [49,16,2,3],[50,19,6,2],[60,13,1,0],[57,22,3,1],[15,26,2,2],
+    // Larger blocks and stair-step zigzags near the tunnel mouths.
+    [2,8,4,2],[3,9,2,2],[6,10,3,2],[29,8,4,5],[31,9,3,5],[33,10,2,5],
+    [42,7,4,4],[44,8,3,4],[47,9,2,4],[14,29,4,3],[16,30,3,3],[19,31,2,3],
+    [36,27,5,2],[38,26,3,2],[41,25,2,2],[55,28,4,0],[57,29,3,0],
+    [26,39,5,4],[28,40,4,4],[31,41,2,4],[7,35,4,6],[9,36,3,6],[12,37,2,6],
+    [46,36,5,1],[48,37,3,1],[51,38,2,1],[59,34,3,3],[61,35,2,3]
   ])box(x*8,y*8,n*8,8,glaze[c]);
+  stair(3,13,16,2,1,1,1);       // red stair-step band
+  stair(12,31,18,0,-1,1,1);     // cobalt band
+  stair(30,14,16,5,1,1,1);      // dark green band
+  stair(36,43,22,4,-1,1,1);     // yellow band
+  stair(4,46,14,3,1,1,1);       // blue-grey band
+  for(const [x,y] of [[4,10],[8,18],[24,29],[34,31],[46,24],[52,27],[14,48],[28,51],[56,46]])
+    for(let i=0;i<3;i++)tile(x+i,y+(i===1?-1:0),2,2, i===1);
   box(0,0,N,N,'#383838',hg);
   for(let i=0;i<64;i++){
     box(i*8,0,.65,N,'#868984');box(0,i*8,N,.65,'#787b77');
@@ -165,5 +185,42 @@ export function makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,fin
   }
   thinFacing(S.thinBrick,10,26,1.35,22,'#74695b',224);
   thinFacing(S.creamBrick,8,26,1.25,13,'#aea696',240);
+  // Board-formed concrete for Braga's sunken road approaches and tunnel
+  // linings. Four pours per repeat with faint horizontal grain, staggered
+  // construction joints, tie cones and rain streaks; neutral so each wall
+  // colour can pick warm cut concrete or cool tunnel lining.
+  box(0,0,N,N,'#b9b6af');
+  box(0,0,N,N,'#7e7e7e',hg);
+  const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+  for(let j=0;j<4;j++){
+    const y=j*128,lum=204+(R()-.5)*10,warm=(R()-.5)*4;
+    box(0,y,N,128,`rgb(${(lum+warm)|0},${(lum-2)|0},${(lum-7)|0})`);
+    grad(0,y,N,128,'rgba(255,252,242,0.10)','rgba(38,34,29,0.08)');
+    grad(0,y+114,N,14,'rgba(40,36,31,0)','rgba(40,36,31,0.20)');
+    line(0,y+1.2,N,y+1.2,2.4,'rgba(52,48,43,0.48)');
+    line(0,y+3.2,N,y+3.2,1.2,'rgba(255,250,240,0.20)');
+    for(let k=1;k<9;k++)line(0,y+k*14,N,y+k*14,1,'rgba(72,68,62,0.055)');
+    // Staggered vertical pour joints.
+    for(const x of (j%2?[86,342]:[0,170,341])){
+      line(x,y, x,y+128,2.0,'rgba(58,54,49,0.36)');
+      line(x+2.2,y,x+2.2,y+128,1.1,'rgba(255,251,243,0.16)');
+    }
+    // Form-tie cones, one row per pour.
+    for(const x of (j%2?[42,256,468]:[48,256,464])){
+      const ty=y+64;
+      dot(x,ty,5.2,'rgba(50,46,41,0.52)');
+      dot(x+.7,ty-1.0,3.9,'rgba(218,214,204,0.58)');
+      dot(x,ty,1.6,'rgba(38,35,31,0.50)');
+      hg.fillStyle=grey(92);hg.beginPath();hg.arc(x,ty,5.2,0,Math.PI*2);hg.fill();
+      hg.fillStyle=grey(154);hg.beginPath();hg.arc(x+.7,ty-1,3.6,0,Math.PI*2);hg.fill();
+    }
+  }
+  // Faint damp runs down the face.
+  for(let i=0;i<9;i++){
+    const x=R()*N,w=4+R()*10,top=R()*110,len=110+R()*250;
+    grad(x,top,w,len,'rgba(60,57,52,0.10)','rgba(60,57,52,0)');
+  }
+  fleck(5600,1.45,.22,.12);fleck(1600,1.6,.32,.10,hg);
+  finish(S.boardConcrete,5,null,'hcan');
 }
 

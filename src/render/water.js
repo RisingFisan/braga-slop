@@ -204,7 +204,7 @@ export class WaterView{
     this.lastPosition=new T.Vector3();this.lastRotation=new T.Quaternion();
     this.lastProjection=new T.Matrix4();
     const u=this.uniforms={
-      gameTime:g.mat.uniforms.gameTime,daylight:g.mat.uniforms.daylight,
+      gameTime:g.mat.uniforms.gameTime||{value:g.t||0},daylight:g.mat.uniforms.daylight||{value:1},
       amber:g.atmo.uniforms.amber||{value:0},sunDirection:g.atmo.uniforms.sunDirection,
       fogCol:{value:g.scene.fog.color},ripples:{value:rippleMap()},planeY:{value:-9000},
       wakes:{value:Array.from({length:wakeCount},()=>new T.Vector4(0,0,-10,0))},

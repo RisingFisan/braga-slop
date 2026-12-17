@@ -65,25 +65,101 @@ function prado(b,w){
         b.box(x,(top+level-1)/2,0,1.116,top-level+1,9.149,granite,S.ashlar);
       }
     }
-    // A continuous surface for tyres. Kerbs and sidewalks follow the crest.
+    // A continuous cobbled carriageway between stone footways. The real deck
+    // has no painted centre line: traffic shares one granite setts surface.
     for(let i=0;i<82;i++){
       let x=mix(-P.end,P.end,i/82),X=mix(-P.end,P.end,(i+1)/82);
       let h=y(x),H=y(X);
       const strip=(a,c,z,Z,col,mat)=>{
-        b.face([x,h+a,Z],[X,H+a,Z],[X,H+c,z],[x,h+c,z],col,mat,[x/3,Z/3,X/3,Z/3,X/3,z/3,x/3,z/3]);
+        b.face([x,h+a,Z],[X,H+a,Z],[X,H+c,z],[x,h+c,z],col,mat,[x/2.6,Z/2.6,X/2.6,Z/2.6,X/2.6,z/2.6,x/2.6,z/2.6]);
       };
-      strip(0,0,-3.385,3.385,0x64636a,S.asphalt);
-      if(i%3===0)strip(.021,.021,-.077,.077,0xe6e1d8);
+      strip(0,0,-3.31,3.31,0x99938a,S.graniteFloor);
       for(let s of both){
-        strip(.067,.067,s*3.361,s*4.549,0xd7c8aa,S.slabs);
-        strip(.012,.012,s*3.12,s*3.251,0xefe9d7);
+        // Stone footways, kerb and the outer corbel carrying the iron railing.
+        strip(.075,.075,s*3.34,s*4.50,0xc9c0ae,S.slabs);
+        strip(.086,.086,s*3.28,s*3.38,0xb7ad9b,S.granite);
         b.beam([x,h-.231,s*4.447],[X,H-.231,s*4.447],.47,.513,granite,S.granite);
-        b.beam([x,h+.431,s*4.503],[X,H+.431,s*4.503],.908,.363,stone,S.ashlar);
-        b.beam([x,h+.897,s*4.503],[X,H+.897,s*4.503],.144,.447,light,S.granite);
-        if(i%12===5){
-          b.box(x,h+.476,4.529*s,.427,1.17,.54,granite,S.granite);
-          b.box(x,h+1.068,4.529*s,.527,.114,.608,light);
+        b.beam([x,h+.085,s*4.507],[X,H+.085,s*4.507],.31,.30,granite,S.granite);
+      }
+    }
+    // Dark green iron railings: geometric diamond panels between slender
+    // posts, following the crest of the bridge. The western run is
+    // interrupted by the stone varandim over the central cutwater.
+    const railZ=4.535,railBase=.21,railTop=1.15,railCol=0x1d463e,railEdge=0x2a564c;
+    const varU=12.05,varGap=2.58;
+    const inVarandim=(s,u)=>s<0&&Math.abs(u-varU)<varGap;
+    {
+      const panels=Math.round(2*P.end/1.72);
+      for(let s of both){
+        const z=s*railZ;
+        for(let j=0;j<panels;j++){
+          const x=mix(-P.end,P.end,j/panels),X=mix(-P.end,P.end,(j+1)/panels);
+          if(inVarandim(s,(x+X)*.5))continue;
+          const h=y(x),H=y(X),M=(x+X)*.5,hm=y(M);
+          b.beam([x,h+railTop,z],[X,H+railTop,z],.085,.072,railEdge);
+          b.beam([x,h+railBase,z],[X,H+railBase,z],.05,.05,railCol);
+          b.beam([x,h+railBase-.02,z],[x,h+railTop+.03,z],.065,.06,railEdge);
+          // Diamond between posts, with two thin uprights through it.
+          const midY=.69;
+          b.beam([x,h+midY,z],[M,hm+railTop-.08,z],.034,.034,railCol);
+          b.beam([M,hm+railTop-.08,z],[X,H+midY,z],.034,.034,railCol);
+          b.beam([X,H+midY,z],[M,hm+.30,z],.034,.034,railCol);
+          b.beam([M,hm+.30,z],[x,h+midY,z],.034,.034,railCol);
+          for(const f of [.32,.68]){
+            const bx=mix(x,X,f),bh=mix(h,H,f);
+            b.beam([bx,bh+railBase,z],[bx,bh+railTop,z],.028,.028,railCol);
+          }
         }
+        const endH=y(P.end);
+        if(!inVarandim(s,P.end))b.beam([P.end,endH+railBase-.02,z],[P.end,endH+railTop+.03,z],.065,.06,railEdge);
+      }
+    }
+    // The stone varandim on the upstream cutwater between the central
+    // arches: a projecting balcony with two carved heraldic benches.
+    {
+      const u0=varU,z0=-4.88,gy=y(u0);
+      // Balcony slab and heavy corbel over the cutwater.
+      b.box(u0,gy+.13,z0,4.9,.32,1.42,granite,S.granite,2.9);
+      b.box(u0,gy-.52,z0,4.35,.98,1.12,stone,S.ashlar,2.9);
+      // Balustrade around the outer edge and two returns.
+      const railY=gy+1.14,baseY=gy+.32;
+      b.beam([u0-2.2,railY,z0-.57],[u0+2.2,railY,z0-.57],.20,.16,light);
+      b.beam([u0-2.2,baseY,z0-.57],[u0+2.2,baseY,z0-.57],.24,.16,stone);
+      for(const k of [-1,1]){
+        b.beam([u0+k*2.2,railY,z0-.57],[u0+k*2.2,railY,z0+.52],.20,.16,light);
+        b.beam([u0+k*2.2,baseY,z0-.57],[u0+k*2.2,baseY,z0+.52],.24,.16,stone);
+        b.box(u0+k*2.2,gy+.48,z0-.57,.42,1.96,.44,granite,S.granite,1.5);
+        b.box(u0+k*2.2,gy+1.52,z0-.57,.55,.19,.56,light);
+        orb(b,u0+k*2.2,gy+1.84,z0-.57,.25,light);
+        // Turned balusters along the outer face and the return.
+        for(const f of [-1.5,-.9,-.3,.3,.9,1.5]){
+          if(Math.abs(f*k)>1)continue;
+          b.cyl(u0+f,gy+.76,z0-.57,.072,.092,.72,light,6);
+          b.cyl(u0+f,gy+.43,z0-.57,.11,.13,.12,light,6);
+        }
+        for(const f of [-.28,.12]){
+          b.cyl(u0+k*2.2,gy+.76,z0+f,.072,.092,.72,light,6);
+          b.cyl(u0+k*2.2,gy+.43,z0+f,.11,.13,.12,light,6);
+        }
+      }
+      for(const k of [-1,1]){
+        const x=u0+k*1.06;
+        // Seat and carved back facing the carriageway.
+        b.box(x,gy+.71,z0+.02,1.62,.17,.62,light,S.granite,1.4);
+        b.box(x,gy+.47,z0+.02,1.38,.40,.42,stone,S.granite,1.4);
+        for(const side of [-1,1])b.box(x+side*.80,gy+.93,z0+.02,.13,.56,.58,stone,S.granite,1.2);
+        b.box(x,gy+1.50,z0-.48,1.78,1.98,.30,light,S.granite,1.8);
+        b.box(x,gy+1.13,z0-.48,1.80,.17,.35,stone,S.granite,1.6);
+        // Rounded stone crown and small volutes.
+        b.box(x,gy+2.58,z0-.48,1.52,.20,.36,light);
+        b.box(x,gy+2.72,z0-.48,.88,.12,.32,light);
+        for(const side of [-1,1]){
+          b.cyl(x+side*.75,gy+2.34,z0-.48,.13,.17,.54,light,10,0,0,1);
+          orb(b,x+side*.88,gy+2.72,z0-.48,.16,stone);
+        }
+        herald(b,x,gy+2.02,z0-.31,.63);
+        // Inscription tablet under the shield.
+        b.box(x,gy+1.19,z0-.31,.74,.24,.045,stone);
       }
     }
   });
