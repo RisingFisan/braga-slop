@@ -38,8 +38,9 @@ test('food, cafés and groceries are separate from discoveries and searchable in
 });
 test('every selected business can be entered at its public door, including shared entrances',()=>{
   for(const shop of food.stops){
-    const {x,z,a}=shop,level=w.infra.spawn(x,z);
-    const point={...w.openAt(x,z,.5),level,y:w.floor(x,z,level)};
+    const {x,z,a}=shop,level=w.infra.spawn(x,z,shop.level);
+    const point={...(level===null?w.openAt(x,z,.5):{x,z}),level,y:w.floor(x,z,level)};
+    assert.ok(!w.blocked(point.x,point.z,.31,0,true,level),shop.id);
     assert.equal(approach(w,food,{p:point,yaw:a},shop.id),shop,shop.id);
     assert.equal(approach(w,food,{p:point,yaw:a,driving:true},shop.id),null);
     assert.ok(food.doors.get(shop.door).includes(shop));

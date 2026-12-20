@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {world as w} from './world.mjs';
 import {Walker} from '../src/game/actors.js';
+import {readFileSync} from 'node:fs';
+import {loadStreetModels} from '../src/render/models.js';
 import {Batch,disposeObject} from '../src/render/geometry.js';
 import {landscape,LANDSCAPE_N,LANDSCAPE_GRID,LANDSCAPE_RADIUS,LANDSCAPE_MARGIN} from '../src/city/ground.js';
 import {EnvProbe} from '../src/render/envprobe.js';
@@ -11,6 +13,10 @@ import {CARS,MODELS,BUS,HELICOPTER} from '../src/vehicles/models.js';
 import {disposeVehicle} from '../src/game/drive.js';
 import {Handover} from '../src/city/streamBlend.js';
 import {S,surfaceBucket} from '../src/render/surfaces.js';
+
+// Exercise the exact Blender parts loaded by the shipped builds in every
+// manifold, skeleton and disposal invariant below.
+await loadStreetModels(readFileSync('assets/street.glb'));
 
 function withMockCanvas(t){
   const prev=globalThis.document;
@@ -32,6 +38,11 @@ test('player and traffic car exteriors close every edge, including wheel backs a
   for(const [model,spec] of CARS.entries())for(const detail of [true,false]){
     const car=new Vehicle(mat,model,0x346789,detail);
     car.body.traverse(check);
+    const shell=car.body.children[0];
+    if(detail){
+      assert.ok(shell.material.some(m=>m.transparent&&!m.depthWrite));
+      assert.equal(shell.geometry.groups.length,2);
+    }else assert.equal(shell.geometry.groups.length,0);
     for(const {m} of car.wheels)check(m);
     function check(mesh){
       if(!mesh.isMesh)return;
@@ -64,6 +75,8 @@ test('non-hero Walker SkinnedMesh matches bone world transforms, bounds all pose
   mat._skinned=skinnedMat;
 
   const actor=new Walker(mat,false,63371);
+  assert.ok(Math.abs(actor.head.scale.y-.89)<1e-6&&Math.abs(actor.head.scale.x*actor.chest.scale.x-.86)<1e-6&&
+    Math.abs(actor.head.scale.z*actor.chest.scale.z-.86)<1e-6,'frame selection preserves head proportions');
   assert.ok(actor.torso.isSkinnedMesh,'non-hero torso should be a SkinnedMesh');
   assert.equal(actor.torso.material,skinnedMat,'SkinnedMesh should use dedicated _skinned material');
   assert.equal(actor.head.children.length,1,'head should remain a separate child mesh for helmet swapping');
@@ -73,6 +86,7 @@ test('non-hero Walker SkinnedMesh matches bone world transforms, bounds all pose
   const pos=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
   const bones=actor.torso.skeleton.bones;
   assert.equal(bones.length,13);
+  assert.ok(sw.array.some((v,i)=>i%4===1&&v>0),'joints blend adjacent bones');
   for(let i=0;i<pos.count;i++){
     const b0=si.getX(i);
     assert.ok(b0>=0&&b0<bones.length);
@@ -102,8 +116,11 @@ test('non-hero Walker SkinnedMesh matches bone world transforms, bounds all pose
     assert.ok(bs,'SkinnedMesh must carry an explicit boundingSphere');
     for(let i=0;i<pos.count;i+=7){
       vLocal.fromBufferAttribute(pos,i);
-      // Expected world position: bone[k].matrixWorld * vLocal
-      vExpected.copy(vLocal).applyMatrix4(bones[si.getX(i)].matrixWorld);
+      vExpected.set(0,0,0);
+      for(const [k,weight] of [[si.getX(i),sw.getX(i)],[si.getY(i),sw.getY(i)]]){
+        const rest=vLocal.clone().applyMatrix4(actor.torso.skeleton.boneInverses[k]);
+        vExpected.addScaledVector(rest.applyMatrix4(bones[k].matrixWorld),weight);
+      }
       // Actual Three.js SkinnedMesh vertex position in world space
       vSkinned.copy(vLocal);
       actor.torso.applyBoneTransform(i,vSkinned);

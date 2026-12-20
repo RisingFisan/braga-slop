@@ -1,3 +1,4 @@
+import {atNova,floorNo,fixtures as novaFixtures,A as novaAngle,levels as novaLevels,xy as novaXY} from '../world/sites/nova.js';
 import {startBus,busGoal,driveBus,rejoinBus} from './citybus.js';
 import {AIRFIELD,HELIPAD} from './flight.js';
 import {cycleStands} from '../scenery/stands.js';
@@ -11,17 +12,30 @@ import {gentleRide} from './models.js';
 import {fits,collideVehicles,constrainVehicle,impacts,strikeProps,vehicleMass} from './placement.js';
 import {disposeVehicle} from '../game/drive.js';
 import {oriented,otherEnd} from '../world/navigation.js';
-import {mix,clamp,smoothstep,rng,dist2,distance,dSegment2,angDif,angDamp,damp,approach,heading,choose,hash} from '../core/math.js';
+import {mix,clamp,smoothstep,rng,dist2,distance,dSegment2,angDif,angDamp,damp,approach,heading,choose,hash,mod} from '../core/math.js';
 import {onSteps} from '../world/sites/hills.js';
 import {A,xy,nearMinho,local} from '../world/sites/minhocenter.js';
 import {counters,diners,passages} from '../world/sites/minhoRetail.js';
+import {A as parqueAngle,xy as parqueXY,UPPER,nearParque} from '../world/sites/bragaParque.js';
+import {diners as parqueDiners,fixtures as parqueFixtures} from '../world/sites/bragaRetail.js';
+
+// Keep the previous representation in the overlap. Using the outer radius
+// to restore a skeleton would flip the same walker back and forth every frame.
+export function distantWalker(walker,distanceSquared,threshold){
+  const limit=threshold+(walker.far?-3:4);
+  return !walker.dining&&distanceSquared>limit*limit;
+}
 
 const trafficColors=[0xf1eddf,0x243b52,0x8e3540,0x1a7281,0x494e58,0xb7c0c6,0xdfb865,0x4168a7,0xa9aea2,0x6a735d,0x353942,0xf0f0ef];
-const carRoad=r=>!r.track&&r.kind<=4&&r.style!==2&&r.width>2.91;
-const walkRoad=r=>!r.track&&!r.underground&&r.kind>=2&&r.kind<=9&&r.kind!==5;
+const carRoad=r=>!r.gated&&!r.track&&r.kind<=4&&r.style!==2&&r.width>2.91;
+const walkRoad=r=>!r.gated&&!r.track&&!r.underground&&r.kind>=2&&r.kind<=9&&r.kind!==5;
 const driveSpeed=[18.2,12.36,9.3,7.36,4.87];
-function lane(r,walking,bias=1){
-  if(walking)return r.kind>=6?Math.min(r.width*.282,1.56)*bias:r.width*.5+.617;
+function walkLane(edge,from,bias=1){
+  const r=edge.road;
+  if(r.walkOffset)return from===edge.a?r.walkOffset:-r.walkOffset;
+  return r.kind>=6?Math.min(r.width*.282,1.56)*bias:r.width*.5+.617;
+}
+function lane(r){
   if(r.trafficOffset)return r.trafficOffset;
   if(r.flags&1)return r.lanes>1?r.width*(.5-.5/r.lanes)-.033:0;
   return Math.min(1.966,Math.max(0,(r.width-2.606)*.387));
@@ -59,7 +73,7 @@ function pickNext(obj,walker){
 function nextLeg(obj,edge,from,walker){
   obj.segment=edge;obj.to=otherEnd(edge,from);
   const a=oriented(edge,from);
-  const offset=lane(edge.road,walker,obj.bias);
+  const offset=walker?walkLane(edge,from,obj.bias):lane(edge.road);
   obj.target={x:obj.to.x+Math.cos(a)*offset,z:obj.to.z+Math.sin(a)*offset};
 }
 function rejoinRoad(w,v){
@@ -102,6 +116,90 @@ function galleryWalks(){
   return edges;
 }
 const mallWalks=galleryWalks();
+// Separate polylines leave the escalator landings and food queues open.
+function galleryPaths(passage,lines,project=parqueXY){
+  const edges=[],road={kind:8,width:1.35,passage,nova:project===novaXY};
+  for(const line of lines){
+    let a;
+    for(const [u,v] of line){
+      const [x,z]=project(u,v),b={x,z,edges:[]};
+      if(a){
+        const edge={a,b,road,dir:heading(x-a.x,z-a.z)};
+        a.edges.push(edge);b.edges.push(edge);edges.push(edge);
+      }
+      a=b;
+    }
+  }
+  return edges;
+}
+export const shoppers=[
+  ...galleryPaths(null,[
+    [[8,1.3],[25,1.3],[39,1.3],[39,17],[39,32],[56,32],[73,32],[85,32]],
+    [[9,-6.8],[24,-6.8],[37.1,-6.8],[37.1,-26],[39,-48],[39,-67]],
+    [[87.9,53],[87.9,26],[87.9,0],[87.9,-25],[87.9,-51],[87,-74]],
+    [[46,-77],[46,-92],[46,-107]],[[42,-142],[42,-157],[42,-173],[63,-173],[85,-173]]
+  ]),
+  ...galleryPaths(UPPER,[
+    [[29.4,-65],[29.4,-43],[29.4,-20],[29.4,0],[29.4,15],[46.3,15],[46.3,2]],
+    [[46,-8],[46,-31],[46,-53],[46,-71]],
+    [[62,-190],[62,-173],[62,-152],[62,-133],[79,-133]],
+    [[82,-172],[82,-155],[82,-139],[82,-120],[82,-106]],
+    [[60.3,-130],[60.3,-112],[60.3,-97],[79,-97],[96,-97],[119,-97],[130,-97],[130,-81],[146,-81]]
+  ])
+];
+// Staff stand behind the public counter, within its solid footprint.
+const novaStaff=novaFixtures[2].filter(f=>f.kind==='food').map(f=>{
+  const [x,z]=novaXY(f.u-.86*Math.sin(f.a),f.v+.86*Math.cos(f.a));
+  return {x,z,a:novaAngle+f.a+Math.PI,level:novaLevels[2]};
+});
+export const novaShoppers=[
+  [
+    [[8,-26],[8,-35],[-3,-35],[-3,-45]],
+    [[-61,-30],[-61,-48],[-61,-64],[-61,-77]],
+    [[-47,-75],[-33,-75],[-16,-75]],
+    [[25,-33],[44,-33],[64,-33],[85,-33],[105,-33],[126,-33]],
+    [[34,-33],[34,-48],[34,-65],[34,-78]],
+    [[-40,-46],[-27,-46],[-23,-46]]
+  ],[
+    [[-95,-35],[-78,-35],[-72,-31],[-62,-31],[-40,-31],[-21,-31],[-6,-31]],
+    [[-93,-78],[-77,-78],[-60,-78],[-41,-78],[-22,-78],[-8,-78]],
+    [[-94,-35],[-94,-51],[-94,-64],[-94,-78]],
+    [[-13,-75],[-13,-58],[-13,-42],[-13,-34]],
+    [[33.8,-75],[33.8,-61],[33.8,-45],[33.8,-35]],
+    [[-11,-38],[2,-38],[2,-46]]
+  ],[
+    [[-93,-68],[-93,-55],[-89,-45],[-86,-34]],
+    [[-80,-46],[-62,-46],[-45,-46],[-25,-46]],
+    [[-77,-32],[-58,-32],[-39,-32],[-23,-32]],
+    [[-78,-64],[-65,-64],[-55,-64]],
+    [[-19,-74],[-19,-59],[-19,-44],[-19,-34]],
+    [[-10,-50],[-10,-60],[-10,-68]]
+  ]
+].map((lines,l)=>galleryPaths(novaLevels[l],lines,novaXY));
+const parqueGuests=[
+  ...parqueDiners.map(({u,v,a})=>({u,v,a:parqueAngle+a,dining:true})),
+  ...parqueFixtures[1].filter(f=>f.kind==='kitchen').map(({u,v,d,a})=>
+    ({u:u-(d/2-1.42)*Math.sin(a),v:v+(d/2-1.42)*Math.cos(a),a:parqueAngle+a+Math.PI,dining:false}))
+];
+
+// Cache each agent's shadow-casting meshes once so shadow culling by distance
+// or flight altitude touches the scene graph only when the state flips.
+export function setCastShadow(entry,root,on){
+  const next=!!on;
+  if(entry._castShadow===next)return;
+  if(!entry._shadowMeshes){
+    const list=[];
+    root.traverse(o=>{if(o.isMesh&&o.castShadow)list.push(o);});
+    entry._shadowMeshes=list;
+  }
+  entry._castShadow=next;
+  for(const m of entry._shadowMeshes)m.castShadow=next;
+}
+export function effectiveProxyAt(base,agl=0,driveSpeed=0){
+  const airScale=agl>16?1-smoothstep(16,32,agl):1;
+  const driveScale=driveSpeed>10?1-smoothstep(10,24,driveSpeed)*.35:1;
+  return Math.max(8,base*Math.min(airScale,driveScale));
+}
 
 // Ambient agents reuse a small local pool and join the same street graph
 // used by the route planner. Distant agents are recycled beyond the player.
@@ -121,7 +219,7 @@ export class Traffic{
     for(let v of [...this.people,...this.cars])v.root.visible=false;
     this.crowd.clear();
     const low=this.game.data.low;
-    const compact=low&&this.game.software;
+    const compact=low&&(this.game.software||this.game.data.distance===0);
     const activity=activityFactor(this.game.data.activity);
     const base=compact?{cars:14,people:10}:low?{cars:24,people:20}:{cars:40,people:48};
     this.activity=activity;
@@ -134,10 +232,10 @@ export class Traffic{
     this.walkFar=compact?76:low?96:125;
     this.walkHide=this.walkFar+(compact?12:low?16:25);
     this.walkQuery=this.walkHide+8;
-    this.proxyAt=compact?36:low?44:52;
+    this.proxyAt=compact?17:low?22:52;
     this.last=null;this.cooldown=0;this.impactCooldown=0;
     for(const p of this.people){
-      p.far=false;p.body.pivot.visible=true;p.body.shadow.visible=true;
+      p.poseTime=0;p.needPose=false;p.far=false;p.fade=1;p.spawnFade=1;p.body.pivot.visible=true;p.body.shadow.visible=true;
     }
     if(!this.activity){this.driver.external=[];return}
     const carModels=[1,2,1,1,3,2,0,1,2,1,1,2,3,1,2,1,0,1,1,2,2];
@@ -169,14 +267,23 @@ export class Traffic{
       [-371.63,-23.233,1.409,1.07],[-353.46,-29.137,-1.729,1.178],
       [-342.188,-29.429,1.469,.921]
     ];
+    // A fast-travel destination can fall inside the pair at the arch.
+    // Leave the pair to the regular spawn pool if either mark is occupied.
+    const arrival=this.driver.position;
+    const occupied=poses.some(([x,z,,speed])=>!speed&&dist2(x,z,arrival.x,arrival.z)<1);
     for(let i=0;i<poses.length&&i<this.people.length;i++){
       let [x,z,a,speed]=poses[i],p=this.people[i];
-      Object.assign(p,{x,z,a,speed,cruise:speed,stuck:0,bias:.862,idle:0,stationary:!speed,dining:false,seen:0});
+      if(occupied&&!speed)continue;
+      Object.assign(p,{x,z,a,speed,cruise:speed,stuck:0,bias:.862,idle:0,stationary:!speed,dining:false,seen:0,fade:1,spawnFade:1});
       let near=this.w.nearestRoad(x,z,{minKind:6,maxKind:6,limit:8});
       if(!near)continue;
       let s=near.segment;
       if(speed)nextLeg(p,s,Math.abs(angDif(a,s.dir))<1.6?s.a:s.b,true);
-      p.body.place(x,this.w.floor(x,z)+.019,z,a);p.root.visible=true;
+      p.proxyY=this.w.floor(x,z)+.019;
+      this.setFar?.(p,false);
+      p.body.place(x,p.proxyY,z,a);
+      p.body.pose?.(0,speed);
+      p.root.visible=true;
     }
   }
   exchange(v,old) {
@@ -203,7 +310,20 @@ export class Traffic{
     }
     return at;
   }
-  spawnCar(v,edges,p,initial){
+  spawnView(){
+    const cam=this.game?.camera;
+    if(!cam)return null;
+    const e=cam.matrixWorld.elements;
+    const fx=-e[8],fz=-e[10],len=Math.hypot(fx,fz);
+    if(len<1e-4)return null;
+    return {x:cam.position.x,z:cam.position.z,fx:fx/len,fz:fz/len};
+  }
+  inFront(view,x,z){
+    if(!view)return false;
+    const dx=x-view.x,dz=z-view.z,len=Math.hypot(dx,dz);
+    return len>1e-3&&(dx*view.fx+dz*view.fz)/len>.42;
+  }
+  spawnCar(v,edges,p,initial,view=null){
     const r=v.r,w=this.w;
     if(v.spec.bus){
       if(this.driver.car.spec.bus)return;
@@ -215,26 +335,28 @@ export class Traffic{
       if(!pad||nearAny(this.cars,pad.x,pad.z,6.293,v))return;
       v.set(pad.x,pad.z,pad.a,w);v.root.visible=true;return;
     }
-    if(v.spec.bike&&v.spec.kind!=='motorcycle'){
+    const agl=this.game?.city?.agl||0;
+    if(v.spec.bike&&v.spec.kind!=='motorcycle'&&(initial||agl<=24)){
       const at=this.cycleBay(v,p,initial);
       if(at){
         v.set(at.x,at.z,at.a,w);v.root.visible=true;v.stuck=0;v.wait=0;v.passive=0;v.knocked=0;v.needsRejoin=false;
         return;
       }
     }
-    if(v.parked){
+    if(v.parked&&(initial||agl<=24)){
       const space=parkingBay(w,p,v,[this.driver.car,...this.cars]);
-      if(space&&(initial||distance(p,space)>41.5)){
+      if(space&&(initial||distance(p,space)>(this.inFront(view,space.x,space.z)?88:41.5))){
         v.set(space.x,space.z,space.a,w,space.level);v.root.visible=true;
         v.stuck=0;v.wait=0;v.passive=0;v.speed=0;v.knocked=0;v.needsRejoin=false;
         return;
       }
     }
+    let fallback=null;
     for(let m=0;m<18&&edges.length;m++){
       let s=choose(r,edges),road=s.road;
-      if(v.parked&&(road.passage!==undefined||road.kind<2||s.len<6.7||road.width<4.27))continue;
+      if(v.parked&&(road.noParking||road.passage!==undefined||road.kind<2||s.len<6.7||road.width<4.27))continue;
       let from=road.flags&1||r()>.5?s.a:s.b;
-      let offset=v.parked?road.width/2+(v.spec.bike?.718:.427):lane(road,false);
+      let offset=v.parked?road.width/2+(v.spec.bike?.718:.427):lane(road);
       let q=pathPoint(s,from,.13+r()*.735,offset);
       let d=distance(p,q);
       if(d<(initial?(v.parked?13:19):54)||d>171.5||avoidSite(q.x,q.z,true))continue;
@@ -245,35 +367,59 @@ export class Traffic{
         if(!fits(w,v.spec,q.x,q.z,q.a)||w.infra.openCut(q.x,q.z))continue;
         if(w.blocked(q.x+Math.sin(q.a)*3.558,q.z-Math.cos(q.a)*3.558,.985))continue;
       }
-      v.set(q.x,q.z,q.a,w,layer?road.passage:undefined);v.root.visible=true;
-      v.stuck=0;v.wait=0;v.passive=0;v.knocked=0;v.needsRejoin=false;
-      v.cruise=.75+r()*.347;
-      v.speed=v.parked?0:driveSpeed[road.kind]*v.cruise*.667;
-      nextLeg(v,s,from,false);
-      return;
+      const pick={s,road,from,q,layer,d};
+      if(!initial&&d<108&&this.inFront(view,q.x,q.z)){
+        if(!fallback||d>fallback.d)fallback=pick;
+        continue;
+      }
+      fallback=pick;break;
     }
+    if(!fallback)return;
+    const {s,road,from,q,layer}=fallback;
+    v.set(q.x,q.z,q.a,w,layer?road.passage:undefined);v.root.visible=true;
+    v.stuck=0;v.wait=0;v.passive=0;v.knocked=0;v.needsRejoin=false;
+    v.cruise=.75+r()*.347;
+    v.speed=v.parked?0:driveSpeed[road.kind]*v.cruise*.667;
+    nextLeg(v,s,from,false);
   }
-  spawnPerson(v,edges,p,initial){
-    let r=v.r,w=this.w;
+  spawnPerson(v,edges,p,initial,view=null){
+    let r=v.r,w=this.w,fallback=null;
+    const farEdge=Math.max(this.proxyAt+8,this.walkFar*.68);
     for(let m=0;m<16&&edges.length;m++){
       let s=choose(r,edges),road=s.road,from=r()>.5?s.a:s.b;
       let bias=.15+r()*.931;
-      const q=pathPoint(s,from,.067+r()*.855,lane(road,true,bias)),d=distance(p,q);
+      const q=pathPoint(s,from,.067+r()*.855,walkLane(s,from,bias)),d=distance(p,q);
       if(d<(initial?8.6:34.1)||d>this.walkFar||avoidSite(q.x,q.z))continue;
       if(atHome(p)&&dist2(q.x,q.z,-375,-25)<17*17)continue;
-      if(w.blocked(q.x,q.z,.423)||w.water(q.x,q.z)||w.infra.openCut(q.x,q.z))continue;
+      if(w.blocked(q.x,q.z,.423,0,true,road.passage)||w.water(q.x,q.z)||w.infra.openCut(q.x,q.z))continue;
       if(nearAny(this.people,q.x,q.z,2.83)||nearAny(this.cars,q.x,q.z,3.8)||distance(q,this.driver.car)<3.14)continue;
-      const speed=.872+r()*.74;
-      Object.assign(v,{...q,level:w.infra.spawn(q.x,q.z,road.passage),speed,cruise:speed,stuck:0,bias,idle:0,stationary:false,dining:false,seen:0});
-      nextLeg(v,s,from,true);
-      v.proxyY=w.floor(q.x,q.z,v.level)+.018;
-      this.setFar(v,distance(q,this.game.camera.position)>this.proxyAt);
-      if(!v.far)v.body.place(q.x,v.proxyY,q.z,q.a);
-      v.root.visible=true;return;
+      const pick={s,road,from,q,bias,d};
+      if(!initial&&d<farEdge&&this.inFront(view,q.x,q.z)){
+        if(!fallback||d>fallback.d)fallback=pick;
+        continue;
+      }
+      fallback=pick;break;
     }
+    if(!fallback)return;
+    const {s,road,from,q,bias}=fallback;
+    const speed=.872+r()*.74;
+    Object.assign(v,{...q,level:w.infra.spawn(q.x,q.z,road.passage),speed,cruise:speed,stuck:0,bias,idle:0,stationary:false,dining:false,seen:0});
+    nextLeg(v,s,from,true);
+    v.proxyY=w.floor(q.x,q.z,v.level)+.018;
+    const cam=this.game?.camera?.position;
+    const d2=cam?(q.x-cam.x)**2+(v.proxyY-cam.y)**2+(q.z-cam.z)**2:0;
+    v.far=false;
+    v.spawnFade=initial?1:0;
+    v.fade=v.spawnFade;
+    this.setFar(v,distantWalker(v,d2,this.proxyAt));
+    v.body.place(q.x,v.proxyY,q.z,q.a);
+    if(!v.far)v.body.pose?.(0,speed);
+    v.root.visible=true;
   }
   fill(p,initial=false){
-    this.last={x:p.x,z:p.z};this.cooldown=1.752;
+    const agl=this.game?.city?.agl||0;
+    this.last={x:p.x,z:p.z};this.cooldown=agl>20?3.5:1.752;
+    const view=initial?null:this.spawnView();
     const edges=this.w.segments.query(p.x,p.z,164);
     let driving=[],walking=[],closeWalk=[],closeDrive=[];
     for(let s of edges){
@@ -292,30 +438,64 @@ export class Traffic{
       const v=this.cars[i];
       if(!v||v.root.visible)continue;
       const pool=initial&&closeDrive.length>4&&i<6?closeDrive:driving;
-      this.spawnCar(v,pool,p,initial);
+      this.spawnCar(v,pool,p,initial,view);
     }
     const mall=this.w.minho&&nearMinho(p.x,p.z)&&distance(p,{x:2002,z:1017})<124;
+    const parque=this.w.parque&&nearParque(p.x,p.z);
+    const nova=atNova(this.w,p),floor=floorNo(p.level);
+    const nearby=nova&&novaShoppers[floor].filter(s=>distance(p,s.a)<31||distance(p,s.b)<31);
+    const staff=nova&&floor===2&&novaStaff.filter(q=>distance(p,q)<this.walkFar);
+    if(staff)staff.sort((a,b)=>distance(a,p)-distance(b,p));
+    const cam=this.game?.camera?.position;
     for(let j=0;j<this.countPeople;j++){
       const v=this.people[j];
-      if(mall&&j<counters.length+diners.length){
-        const dining=j>=counters.length,q=dining?diners[j-counters.length]:counters[j];
-        const a=A+q.a+(dining?0:Math.PI);
-        const [x,z]=dining?xy(q.u,q.v):xy(q.u+1.24*Math.sin(q.a)+(q.checkouts?1.26:0),q.v-1.24*Math.cos(q.a));
+      if(staff&&j%4===0){
+        const q=staff[j/4];
+        if(q&&(!v.root.visible||distance(v,p)>36)&&!this.people.some(a=>a.root.visible&&a.stationary&&distance(a,q)<1)){
+          Object.assign(v,q,{stationary:true,dining:false,speed:0,proxyY:this.w.floor(q.x,q.z,q.level)+.02,far:false,spawnFade:initial?1:0,fade:initial?1:0});
+          const d2=cam?(q.x-cam.x)**2+(v.proxyY-cam.y)**2+(q.z-cam.z)**2:0;
+          this.setFar(v,distantWalker(v,d2,this.proxyAt));
+          v.body.place(q.x,v.proxyY,q.z,q.a);
+          if(!v.far)v.body.pose?.(0,0);
+          v.root.visible=true;
+        }
+        if(v.root.visible&&v.stationary)continue;
+      }
+      const guest=parque&&parqueGuests[j];
+      if(guest||mall&&j<counters.length+diners.length){
+        const dining=guest?guest.dining:j>=counters.length,q=guest||(dining?diners[j-counters.length]:counters[j]);
+        const a=guest?guest.a:A+q.a+(dining?0:Math.PI),level=guest?UPPER:null;
+        const [x,z]=guest?parqueXY(q.u,q.v):dining?xy(q.u,q.v):xy(q.u+1.24*Math.sin(q.a)+(q.checkouts?1.26:0),q.v-1.24*Math.cos(q.a));
         if(dist2(p.x,p.z,x,z)<(this.walkFar-4)**2){
           if(!v.root.visible||!v.stationary&&distance(v,p)>32){
-            Object.assign(v,{x,z,a,stationary:true,dining,level:null,speed:0,proxyY:this.w.floor(x,z)+.02});
+            Object.assign(v,{x,z,a,stationary:true,dining,level,speed:0,proxyY:this.w.floor(x,z,level)+.02,far:false,spawnFade:initial?1:0,fade:initial?1:0});
+            const d2=cam?(x-cam.x)**2+(v.proxyY-cam.y)**2+(z-cam.z)**2:0;
+            this.setFar(v,distantWalker(v,d2,this.proxyAt));
             v.body.place(x,v.proxyY,z,a);v.root.visible=true;
             if(dining)v.body.sit(0);
+            else if(!v.far)v.body.pose?.(0,0);
           }
           continue;
         }
       }
-      if(v.root.visible)continue;
-      if(mall&&j%3!==0){
-        this.spawnPerson(v,mallWalks,p,initial||local(p.x,p.z)[1]>0);
+      if(nova&&j%5!==0){
+        const target=j%4?floor:(floor+1)%3;
+        if(v.root.visible&&distance(v,p)>36&&(!v.segment?.road.nova||v.level!==novaLevels[target]))v.root.visible=false;
+        if(v.root.visible)continue;
+        const paths=initial&&target===floor&&j%2&&nearby.length?nearby:novaShoppers[target];
+        this.spawnPerson(v,paths,p,initial,view);
         if(v.root.visible)continue;
       }
-      this.spawnPerson(v,initial&&j<10&&closeWalk.length?closeWalk:walking,p,initial);
+      if(v.root.visible)continue;
+      if(parque&&j%4!==0){
+        this.spawnPerson(v,shoppers,p,initial,view);
+        if(v.root.visible)continue;
+      }
+      if(mall&&j%3!==0){
+        this.spawnPerson(v,mallWalks,p,initial||local(p.x,p.z)[1]>0,view);
+        if(v.root.visible)continue;
+      }
+      this.spawnPerson(v,initial&&j<10&&closeWalk.length?closeWalk:walking,p,initial,view);
     }
   }
   drive(v,p,dt,pose=true){
@@ -564,13 +744,17 @@ export class Traffic{
     }
   }
   setFar(v,far){
-    v.far=!!far;
-    v.body.pivot.visible=!v.far;
-    v.body.shadow.visible=!v.far;
+    const next=!!far;
+    if(v.far&&!next){v.poseTime=0;v.needPose=true}
+    v.far=next;
+    v.body.pivot.visible=!next;
+    v.body.shadow.visible=!next;
   }
   walk(v,p,dt,t){
     const w=this.w,d=distance(v,p);
     if(d>this.walkHide){v.root.visible=false;return}
+    v.spawnFade=Math.min(1,(v.spawnFade??1)+dt*2.4);
+    v.fade=v.spawnFade*(1-smoothstep(this.walkFar-8,this.walkHide,d));
     if(!v.stationary){
       if(distance(v,v.target)<.334){
         if(!pickNext(v,true))v.idle=1.717;
@@ -608,12 +792,28 @@ export class Traffic{
         v.stuck=0;v.seen=0;
       }
     }
+    v.proxyY=w.floor(v.x,v.z,v.level)+.025;
     if(v.far){
-      v.proxyY=w.floor(v.x,v.z,v.level)+.025;
+      const body=v.body;
+      if(v.stationary){
+        body.blend=damp(body.blend||0,0,15,dt);
+      }else{
+        const vel=Math.abs(v.speed);
+        const stride=.82+.36*Math.min(vel,2.78);
+        body.phase=mod((body.phase||0)+vel*dt/(stride*(body.root?.scale?.y||1)),1);
+        body.blend=damp(body.blend||0,smoothstep(.03,1.08,vel),15,dt);
+      }
     }else{
-      v.body.place(v.x,w.floor(v.x,v.z,v.level)+.025,v.z,v.a);
-      if(v.dining)v.body.sit(dt);
-      else v.body.pose(dt,v.speed);
+      v.body.place(v.x,v.proxyY,v.z,v.a);
+      // Movement, collisions and placement still run at full simulation rate.
+      // Distant joints can reuse their pose between animation samples.
+      const interval=this.game.data.low&&d>11?1/30:0;
+      v.poseTime=(v.poseTime||0)+dt;
+      if(!v.needPose&&v.poseTime<interval)return;
+      v.needPose=false;
+      if(v.dining)v.body.sit(v.poseTime);
+      else v.body.pose(v.poseTime,v.speed);
+      v.poseTime=0;
       if(v.stationary){
         const time=v.body.time;
         v.body.arms[1].elbow.rotation.x=.675+Math.sin(time*2.7)*.422;
@@ -631,12 +831,26 @@ export class Traffic{
       this.poseVehicles(dt);
     }
     const cam=this.game.camera.position;
+    const agl=this.game.city?.agl||0;
+    const elevation=this.game.data.low?Math.max(0,agl):0;
+    const groundShadows=agl<=20;
+    for(let a of this.cars)if(a.root.visible){
+      setCastShadow(a,a.root,groundShadows&&dist2(cam.x,cam.z,a.x,a.z)<52*52);
+    }
+    // In flight or fast driving, hand distant pedestrians to the 4-draw-call
+    // instanced crowd proxies instead of skinning dozens of shadow meshes.
+    const driveSpeed=this.driver.driving?Math.abs(this.driver.car?.speed||0):0;
+    const proxyAt=effectiveProxyAt(this.proxyAt,agl,driveSpeed);
     for(let a of this.people)if(a.root.visible){
-      const d=dist2(cam.x,cam.z,a.x,a.z);
-      this.setFar(a,!a.dining&&(a.far?d>(this.proxyAt+7)**2:d>this.proxyAt**2));
+      const dy=cam.y-(a.proxyY??a.body.root.position.y);
+      const d=dist2(cam.x,cam.z,a.x,a.z)+Math.max(dy*dy,elevation*elevation);
+      this.setFar(a,distantWalker(a,d,proxyAt));
+      if(!a.far)setCastShadow(a,a.body.pivot,groundShadows&&d<28*28);
+      a.body.detail?.(a.far?Infinity:d,this.game.data.low);
       this.walk(a,p,dt,t);
     }
-    if(!this.last||this.cooldown<=0||distance(p,this.last)>23)this.fill(p);
+    const refillDist=agl>20?55:23;
+    if(!this.last||this.cooldown<=0||distance(p,this.last)>refillDist)this.fill(p);
     this.crowd.update(this.people);
   }
 }

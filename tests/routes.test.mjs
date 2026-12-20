@@ -29,6 +29,25 @@ function verify(a,b,drive=false,spacing=.28,clearSegs=null) {
   }else hit=obstruction(path,drive,spacing);
   assert.equal(hit,null,name+' cuts through a wall or water');
 }
+test('Rua Irmãos Sousa one-way arms keep the legal car loop and two-way walking routes',()=>{
+  function check(){
+    for(const id of [5089,5090]){
+      const {p,flags}=w.roads.find(r=>r.index===id);
+      assert.ok(flags&1);
+      const a={x:p[0],z:p[1]},b={x:p.at(-2),z:p.at(-1)};
+      const forward=router.route(a,b,true),reverse=router.route(b,a,true);
+      assert.ok(totalLength(forward)<65);
+      assert.ok(totalLength(reverse)>200,'wrong-way shortcut on '+id);
+      assert.equal(obstruction(reverse,true,.28),null);
+      for(const [s,t] of [[a,b],[b,a]]){
+        verify(s,t,false);
+        assert.ok(totalLength(router.route(s,t,false))<65);
+      }
+    }
+  }
+  check();
+  router.withBatch(check);
+});
 test('world data has full coverage and all landmark sites have usable entrances',()=>{
   assert.ok(places.length>=102);
   assert.equal(new Set(places.map(p=>p.id)).size,places.length);
@@ -69,7 +88,7 @@ test('every job leg has a clear route between its interaction points',()=>{
       verify(HOME,job.steps[0].point);
       continue;
     }
-    const drive=job.steps[0].kind==='drive'||job.id==='line43';
+    const drive=job.steps[0].kind==='drive'||!!job.route;
     for(let k=1;k<job.steps.length;k++)verify(job.steps[k-1].point,job.steps[k].point,drive);
   }
 });

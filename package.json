@@ -4,6 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pack:people": "node tools/pack-people.mjs",
+    "test:people": "node tools/people-check.mjs",
+    "test:poses": "node --test tests/pose-check.mjs",
+    "pack:models": "node tools/prepare-models.mjs",
+    "bake:light": "node tools/bake-light.mjs",
+    "test:hd": "node tools/hd-check.mjs",
+    "pack:scans": "node tools/pack-scans.mjs",
     "build": "node tools/build.mjs",
     "package": "npm run validate && npm run verify && npm run build && node tools/package.mjs",
     "dev": "node tools/build.mjs --watch",
@@ -11,12 +18,16 @@
     "check:docs": "node --test tests/docs.test.mjs",
     "check:generated": "node tools/build.mjs --check",
     "validate": "node verification/validate.mjs",
-    "verify": "node verification/prove.mjs && node verification/climb.mjs && node verification/jobs.mjs",
-    "ci": "npm run validate && npm run verify && npm run check:generated && npm test && npm run test:routes",
+    "verify": "node verification/prove.mjs && node verification/climb.mjs && node verification/context.mjs && node verification/jobs.mjs",
+    "ci": "npm run lint && npm run validate && npm run verify && npm run check:generated && npm test && npm run test:routes",
+    "lint": "node tools/lint.mjs",
     "test:routes": "node tests/all-routes.mjs",
     "test:browser": "node tools/build.mjs && node tests/browser.mjs",
     "test:tour": "node tools/build.mjs && node tests/browser.mjs --tour",
+    "capture": "node tools/capture.mjs",
+    "refs": "node tools/mapillary.mjs",
     "compare": "node tools/compare.mjs",
+    "test:graphics": "node tools/graphics-check.mjs",
     "profile": "node tools/profile.mjs"
   },
   "dependencies": {
@@ -31,6 +42,7 @@
     "acorn": "^8.19.2",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6",
     "z3-solver": "^5.5.0"
   }
 }

@@ -1,0 +1,34 @@
+{
+  "packs": {
+    "makehuman_system_assets": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "shirts01": "a5a723b0e84a109bb190fcfeac7f1de4138d875da3e30fe5b3340eac9f38bcd3",
+    "pants01": "e4e0ec60db34f279be291a83cfd7b342a7c5cf09bb7676682a5f39f4f6ac4ad9",
+    "dress01": "f49ba54a3c93acd3c3307cc5a96cfc65daf8abfed9212a7e580791d821c9e93a",
+    "skirts01": "293fa0c15e28e8dcea8dfff20cae31aa4b0d1268a6e6ba0a53a92ebb0f36c882",
+    "shoes01": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
+    "bodyparts05": "262bba42246f85b2a91f493dd920296b258a3b4544eb495c91c4d08e57c528fd"
+  },
+  "revision": "232321450cb8f1090efb30dd70465c6749dc94d6",
+  "data": {
+    "targets/macrodetails/african-female-young.target.gz": "1147ae55ecb0f66bade3f45176b3af187e265878322db172ad1090e9f3108e84",
+    "targets/macrodetails/african-male-young.target.gz": "05ed84d6df36e788cdfa8da0be15376850524b960cf2f17f3e592b9cf7d21c85",
+    "targets/macrodetails/asian-female-young.target.gz": "ee17da733288434e5b6fa120497f1fa6e72bf7faad5d694b0431d7275139170d",
+    "targets/macrodetails/asian-male-young.target.gz": "0928ed8b9f08f60afb9884cf9e9f33a939ed3a85d7f136de9ccc88a76981d6d7",
+    "targets/macrodetails/caucasian-female-old.target.gz": "2f2e27968953da08ab3bb048ce178e2936e32856f65f397968499567d3afd08f",
+    "targets/macrodetails/caucasian-female-young.target.gz": "e9d6212373ac5f1e2c596fa145e363385f4d169c3c6c88ede3bab93b681af041",
+    "targets/macrodetails/caucasian-male-old.target.gz": "123cb7758c86aa2aa71d80ea0c8f5f4b3e96f394180edc1682e34720c4949df6",
+    "targets/macrodetails/caucasian-male-young.target.gz": "ffe69537e53148edff2776204ba48cf3bf1f3cbc72966592c8a562ab80b07333",
+    "targets/chin/chin-width-incr.target.gz": "68764b6ec7c923597beaaf643f71c41f00c93639d9bb522c169c279db2ad299e",
+    "targets/expression/units/caucasian/eye-left-closure.target.gz": "ff0d21ceb6da55fe51e03b48a7562a650924fea9bef0c686fcd7aa44d16422ed",
+    "targets/expression/units/caucasian/eye-right-closure.target.gz": "2b7be6bc65845d77e5f83b7bf852090854747e448644997795fa59b6cf76122d",
+    "targets/expression/units/caucasian/eyebrows-left-up.target.gz": "e0be77b6846c62ecc54d589ad1430a2b1a145e8ec067507fae181bd7e6a4eb54",
+    "targets/expression/units/caucasian/eyebrows-right-up.target.gz": "66060c97949f4fb414fb1b731379f9ca5bcc000e4184ee1f7d527d94b70b14e8",
+    "targets/head/head-round.target.gz": "9c5661568155231f4c5f13b0d332c09b0c27452cafc02f5685ff4d7c69010f50",
+    "targets/head/head-square.target.gz": "94b484ae145970e5368706d4f42711f50e18fcbf7d9f1ee800572c3fa69f855a",
+    "targets/expression/units/caucasian/mouth-corner-puller.target.gz": "d881bb8feda2637bdaef2c7d7c6bed12f0be5914949e5a2cb9b06a583af412c0",
+    "targets/mouth/mouth-scale-horiz-incr.target.gz": "3bd6ff8195f77f0bcb586f3efec0eea1ae615eecba516e4d121025e40ed0ead2",
+    "targets/nose/nose-scale-horiz-incr.target.gz": "ba550cc15c894a4412bb368acc92bd6ad94bbb63d0135c561fe30230ef6344bd",
+    "rigs/standard/rig.game_engine.json": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799",
+    "rigs/standard/weights.game_engine.json": "9f4a773e74ce5ba08415b4f30070338e9f75bae5971b5075b10cd6b9caa58473"
+  }
+}

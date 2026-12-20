@@ -1,3 +1,4 @@
+import {inNova,nearNova,atNova,onBalcony,novaLevel,floorNo,base as novaBase} from '../sites/nova.js';
 
 import {clamp,mix,smoothstep,distance,dist2,heading,angDif,dSegment2,nearest} from '../../core/math.js';
 import {bridgeRails} from './bridgeRails.js';
@@ -5,7 +6,9 @@ import {connectLowerTurns,groundPassages} from './portalclearance.js';
 import {fitTunnels,isCovered} from './tunnelfit.js';
 import {connectFerreiros} from './stationways.js';
 import {fitLiberdadeBridge,liberdadeDeck} from '../sites/liberdadeBridge.js';
+import {AREAL_TUNNEL_ROUTES,AREAL_EAST,AREAL_WEST,arealBankWidth,arealSeparation} from '../sites/areal.js';
 import {nearMinho,garageLevel,garageMove,minhoCeiling,cameraLevel,GARAGE,deckY,drop} from '../sites/minhocenter.js';
+import {UPPER,parkingAt,parkingY,inParque,parqueMove,parqueCeiling,nearParque} from '../sites/bragaParque.js';
 import {Passage,coordinate,VIA,FEEDERS,viaIds,highway,put} from './passage.js';
 const cell=(x,z)=>Math.floor(x/32)*8192+Math.floor(z/32);
 const tile=(x,z)=>Math.floor(x/96)*8192+Math.floor(z/96);
@@ -184,8 +187,77 @@ export class Structures{
         if(s.bore&&segments[i+1]?.open)s.exit=true;
       }
     }
+    // The open-air part of the Largo do Areal cutting shares one wide canyon
+    // between the carriageways and the top of each wall or grass bank.
+    this.arealCuts=new Map();
+    for(const route of this.routes){
+      if(!AREAL_TUNNEL_ROUTES.has(route.osm))continue;
+      const side=route.osm===AREAL_EAST?1:-1;
+      for(const s of route.segments){
+        if(!s.open)continue;
+        const bwA=arealBankWidth(s.a.x,side),bwC=arealBankWidth(s.b.x,side);
+        const edge=(p,bw)=>[p.x+p.rx*(p.half+bw),p.z+p.rz*(p.half+bw)];
+        const inner=(p)=>[p.x-p.rx*(arealSeparation(p.x)*.5+.25),p.z-p.rz*(arealSeparation(p.x)*.5+.25)];
+        const A=inner(s.a),B=inner(s.b),C=edge(s.b,bwC),D=edge(s.a,bwA);
+        const xs=[A[0],B[0],C[0],D[0]],zs=[A[1],B[1],C[1],D[1]];
+        const u0=Math.floor(Math.min(...xs)/96),u1=Math.floor(Math.max(...xs)/96);
+        const v0=Math.floor(Math.min(...zs)/96),v1=Math.floor(Math.max(...zs)/96);
+        for(let u=u0;u<=u1;u++)for(let v=v0;v<=v1;v++){
+          const key=u*8192+v;
+          let list=this.arealCuts.get(key);
+          if(!list)this.arealCuts.set(key,list=[]);
+          list.push([...A,...B,...C,...D]);
+        }
+      }
+    }
     // A branch can meet the interior of a longer way rather than its end.
     for(const route of this.routes)for(const id of route.links)this.routes[id].links.add(route.id);
+    // Attach the mapped mainline split ways to the two continuous Areal
+    // passages. Their surface roads sit on the raised sides of the cutting;
+    // navigation, traffic and spawns follow the Passage at the cut grade.
+    const east=this.byOsm.get(AREAL_EAST),west=this.byOsm.get(AREAL_WEST);
+    if(east&&west){
+      const near=(route,x,z,dx,dz)=>{
+        const len=Math.hypot(dx,dz);
+        if(len<.05)return false;
+        for(const s of route.segments){
+          if(dSegment2(x,z,s.a.x,s.a.z,s.b.x,s.b.z)>4.6**2)continue;
+          if(Math.abs((dx*s.dx+dz*s.dz)/len)>.82)return true;
+        }
+        return false;
+      };
+      const partial=new Map();
+      for(const road of w.roads){
+        if(!road?.p||road.kind!==0||road.flags&6||road.underground)continue;
+        if(!/Fragata|Macedo/i.test(road.name||''))continue;
+        if(road.p[0]<600||road.p[0]>1420)continue;
+        let eastCount=0,westCount=0,total=0;
+        for(let i=2;i<road.p.length;i+=2){
+          const ax=road.p[i-2],az=road.p[i-1],bx=road.p[i],bz=road.p[i+1];
+          if(Math.hypot(bx-ax,bz-az)<.15)continue;
+          total++;
+          const mx=(ax+bx)*.5,mz=(az+bz)*.5,dx=bx-ax,dz=bz-az;
+          if(near(east,mx,mz,dx,dz))eastCount++;
+          if(near(west,mx,mz,dx,dz))westCount++;
+        }
+        if(!total)continue;
+        if(eastCount===total&&eastCount>westCount){
+          road.passage=east.id;road.underground=true;
+        }else if(westCount===total&&westCount>eastCount){
+          road.passage=west.id;road.underground=true;
+        }else if(eastCount>0||westCount>0){
+          partial.set(road,eastCount>=westCount?east:west);
+        }
+      }
+      for(const node of w.nodesList)for(const edge of node.edges){
+        const route=partial.get(edge.road);
+        if(!route)continue;
+        const dx=edge.bx-edge.ax,dz=edge.bz-edge.az;
+        if(!near(route,(edge.ax+edge.bx)*.5,(edge.az+edge.bz)*.5,dx,dz))continue;
+        if(!edge.ramps)edge.ramps=[];
+        if(!edge.ramps.includes(route.id))edge.ramps.push(route.id);
+      }
+    }
     // At São Martinho and Portela the detailed paving ends before the
     // junction. Keep the connecting roads visible on the terrain beyond it.
     this.approachRoads=new Set();
@@ -260,12 +332,19 @@ export class Structures{
   // The distant landscape is still visible down a long tunnel. Lower
   // every corner of a coarse terrain cell touched by its roadbed.
   lowerBackdrop(pos,n,pitch){
+    if(this.w.nova)for(let i=0;i<pos.count;i++){
+      if(nearNova(pos.getX(i),pos.getZ(i)))pos.setY(i,Math.min(pos.getY(i),novaBase-4));
+    }
+    if(this.w.parque)for(let i=0;i<pos.count;i++){
+      if(nearParque(pos.getX(i),pos.getZ(i)))pos.setY(i,Math.min(pos.getY(i),parkingY-1));
+    }
     if(this.w.minho)for(let i=0;i<pos.count;i++){
       if(nearMinho(pos.getX(i),pos.getZ(i)))pos.setY(i,Math.min(pos.getY(i),deckY-drop-1));
     }
     for(const t of this.routes)for(const {a,b,bore} of t.segments){
-      if(!bore)continue;
-      const r=Math.max(a.half,b.half)+.5,h=Math.min(a.h,b.h)-1;
+      const areal=AREAL_TUNNEL_ROUTES.has(t.osm);
+      if(!bore&&!areal)continue;
+      const r=Math.max(a.half,b.half)+(areal?14:.5),h=Math.min(a.h,b.h)-1;
       const x0=Math.floor((Math.min(a.x,b.x)-r)/pitch),x1=Math.ceil((Math.max(a.x,b.x)+r)/pitch);
       const z0=Math.floor((Math.min(a.z,b.z)-r)/pitch),z1=Math.ceil((Math.max(a.z,b.z)+r)/pitch);
       for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
@@ -345,6 +424,9 @@ export class Structures{
     return best;
   }
   spawn(x,z,level){
+    if(atNova(this.w,{x,z,level}))return novaLevel(x,z,level);
+    if(this.w.parque&&parkingAt(x,z,level))return GARAGE;
+    if(inParque(this.w,x,z))return parqueMove(this.w,{level},x,z);
     if(this.w.minho&&nearMinho(x,z)&&garageLevel(x,z,level)===GARAGE)return GARAGE;
     if(level===null)return null;
     if(Number.isInteger(level)){
@@ -355,6 +437,10 @@ export class Structures{
   }
   // A camera on the lower road must not rise through an overhead deck.
   ceiling(x,z,level,floor){
+    if(floorNo(level)===2&&onBalcony(this.w,x,z))return Infinity;
+    if(floorNo(level)||inNova(this.w,x,z))return floor+4.85;
+    if(level===GARAGE&&parkingAt(x,z,level))return parkingY+4.5;
+    if(inParque(this.w,x,z))return parqueCeiling(x,z,level);
     let high=this.w.minho&&nearMinho(x,z)?minhoCeiling(this.w,x,z,level):Infinity;
     for(const s of this.at(x,z)||[]){
       if(s.route.id===level||s.route.tunnel)continue;
@@ -387,6 +473,20 @@ export class Structures{
   // Existing levels have priority at crossings. A surface traveller cannot
   // drop through the side of an open cut.
   move(p,x,z,r,dir){
+    if(floorNo(p.level)||inNova(this.w,x,z)){
+      if(p.spec||dir!==undefined)return {x:p.x,z:p.z,level:p.level,wall:true};
+      const level=novaLevel(x,z,p.level);
+      return {x,z,level,y:this.w.floor(x,z,level),delta:0};
+    }
+    if(this.w.parque&&parkingAt(x,z,p.level)){
+      if(p.spec?.roof>4.35)return {x:p.x,z:p.z,level:p.level,wall:true};
+      return {x,z,level:GARAGE,y:parkingY,delta:0};
+    }
+    if(p.level===UPPER||inParque(this.w,x,z)){
+      if(p.spec||dir!==undefined)return {x:p.x,z:p.z,level:p.level,wall:true};
+      const level=parqueMove(this.w,p,x,z);
+      return {x,z,level,y:this.w.floor(x,z,level),delta:0};
+    }
     if(this.w.minho&&nearMinho(x,z)){
       const level=garageMove(p,x,z);
       if(level==='heightLimit')return {x:p.x,z:p.z,level:null,wall:true};
@@ -490,17 +590,25 @@ export class Structures{
     return {x,z,level:q.route.id,y:q.y,delta:q.delta,q,wall};
   }
   drawCuts(g,i,j){
-    const cuts=this.cuts?.get(i*8192+j);
-    if(!cuts)return;
+    const key=i*8192+j;
+    const areal=this.arealCuts?.get(key);
+    const cuts=this.cuts?.get(key);
+    if(!cuts&&!areal)return;
     g.save();g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=.095;
     g.globalCompositeOperation='destination-out';g.lineJoin='round';
-    for(const s of cuts){
+    if(cuts)for(const s of cuts){
       const {a,b}=s;
       g.beginPath();g.moveTo(a.x-a.rx*a.half,a.z-a.rz*a.half);
       g.lineTo(a.x+a.rx*a.half,a.z+a.rz*a.half);
       g.lineTo(b.x+b.rx*b.half,b.z+b.rz*b.half);
       g.lineTo(b.x-b.rx*b.half,b.z-b.rz*b.half);
       g.closePath();g.fill();g.stroke();
+    }
+    if(areal)for(const q of areal){
+      if(q.length<6)continue;
+      g.beginPath();g.moveTo(q[0],q[1]);
+      for(let k=2;k<q.length;k+=2)g.lineTo(q[k],q[k+1]);
+      g.closePath();g.fill();
     }
     g.restore();
   }

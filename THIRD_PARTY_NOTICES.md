@@ -1,5 +1,40 @@
 # Braga Open City • Sources and credits
 
+## Radio
+
+Recordings by Kevin MacLeod (incompetech.com), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The game normalizes loudness and converts the complete recordings to Ogg Opus.
+
+- [Prelude in C (BWV 846)](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100689) by J. S. Bach
+- [Gymnopedie No. 1](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787) by Erik Satie
+- [Carefree](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400037)
+- [Monkeys Spinning Monkeys](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400011)
+- [Dream Catcher](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800019)
+- [Suave Standpipe](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500078)
+- [Divertimento K131](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100533) by W. A. Mozart
+- [Cello Suite #1 in G - Prelude](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100298) by J. S. Bach
+- [Egmont Overture Finale](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200070) by Ludwig van Beethoven (source recordings from Musopen)
+- [Glitter Blast](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900001)
+- [Life of Riley](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400054)
+- [Funkorama](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474)
+- [Chill Wave](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600048)
+- [Chillin Hard](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600028)
+- [Chill](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100375)
+- [Night in Venice](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900056)
+- [Sidewalk Shade](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200103)
+- [Off to Osaka](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100128)
+- [Deuces](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700075)
+- [Shades of Spring](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100080)
+- [Exhilarate](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300028)
+- [Cool Rock](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100279)
+- [Gearhead](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100221)
+- [Delay Rock](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100262)
+- [Noise Attack](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100629)
+- [Simple Duet](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100074)
+- [String Impromptu Number 1](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300004)
+- [Water Lily](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400035)
+- [Lost Frontier](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300039)
+- [Stages of Grief](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100408)
+
 ## Geographic data
 
 **Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The adapted geographic database is available under the [Open Data Commons Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Braga district extract](https://download.openstreetmap.fr/extracts/europe/portugal/braga-latest.osm.pbf) was supplied by OpenStreetMap France. The snapshot reports a replication timestamp of 11 December 2026 at 01:35:21 UTC.
@@ -60,6 +95,7 @@ The game uses original geometry, procedural surface graphics, synthesised audio 
 
 ### Transport and services
 
+- [TUB line 7](https://tub.pt/uploads/horarios/07e.pdf) and [line 95](https://tub.pt/uploads/horarios/95e.pdf) supplied stop order for the S. Lourenço II to Pregal I stretch and the Minho Center to Nova Arcada run. Both directions use OpenStreetMap relations 3173404, 19926075 and 19935082 and connecting mapped roads. Toward S. Lourenço II the game substitutes Piscinas and Restauração for D. Pedro V II and S. Victor to respect the mapped one-way streets.
 - The [TUB line 43 stop list](https://tub.pt/uploads/horarios/43e.pdf#page=1) and OpenStreetMap relation 4285786 informed the playable outbound route. The electric minibus takes cues from [Citidybus](https://citidybus.pt/veiculos/minibus-v7e/) and [O Minho](https://ominho.pt/tub-compra-tres-mini-autocarros-eletricos-para-circularem-em-2026/). The trip, timing, passengers and fare system are fictional.
 - [Infraestruturas de Portugal](https://servicos.infraestruturasdeportugal.pt/estacoes?estacaoId=9429132), [CP series 3400](https://www.cp.pt/info/w/institucional/serie-cp-3400) and the [Braga line timetable](https://www.cp.pt/info/documents/d/cp/comboios-urbanos-porto-braga#page=1) informed the Ferreiros station and train ride. Time and vehicle dimensions are compressed for play.
 - The [DGEG station register](https://precoscombustiveis.dgeg.gov.pt/estatistica/postos/), [DGEG PACVR](https://servergeo.dgeg.gov.pt/arcgis/rest/services/Visualizadores/PACVR/MapServer/0), [municipal accommodation directory](https://www.cm-braga.pt/pt/1801/conhecer/alojamento/hoteis-e-residenciais), [VivaGym](https://www.vivagym.com/pt-pt/ginasios/braga/), [Meliá](https://www.melia.com/en/hotels/portugal/braga/innside-braga-centro), [Vila Galé](https://www.vilagale.com/en/hotels-portugal/hotels-porto-and-north/vila-gale-collection-braga/) and [Basic Braga by Axis](https://ippatrimonio.pt/pt-pt/referencias-ipp/hotel-basic-braga-axis) assisted with naming and location checks. SERVICES.md and BUSINESSES.md give additional source notes.
@@ -77,3 +113,55 @@ The game uses original geometry, procedural surface graphics, synthesised audio 
 
 The licenses directory contains the notices and license texts. The same texts are embedded in the standalone file and can be saved under **Options → About the city & credits → License texts**. The geographic and third-party licenses apply to their respective materials.
 
+
+## People and animation
+
+The body, face and hands are adapted from the [MakeHuman base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) by Data Collection AB, Joel Palmius and Jonas Hauquier, released under [CC0 1.0](https://www.makehumancommunity.org/about/license.html). The character meshes use the game-engine weights and body, head and expression targets from [MPFB](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data), retargeted to the game’s controls.
+
+Clothes, eyes, skin, hair, brows, lashes, footwear and facial hair are adapted from the CC0 editions of [MakeHuman Community asset packs](https://static.makehumancommunity.org/assets/assetpacks.html). The source packs are MakeHuman System Assets, Shirts 01, Pants 01, Dress 01, Skirts 01, Shoes 01 and Bodyparts 05. Contributors include the MakeHuman team, MRT, Elvaerwyn, Toigo, Cortu and Rehman Polanski. The game separates garments, refits them for movement, adds original meshes and materials and packs reduced meshes and recolourable textures for offline use. The original street kit, car bodies and runtime rig were built for Braga Open City.
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The in-place motion tracks adapt sequences 02_01 and 02_03 and a short standing segment of 14_01 from the [Carnegie Mellon Graphics Lab](https://mocap.cs.cmu.edu/), using [Bruce Hahne’s BVH conversion](https://github.com/Shriinivas/cmubvh/blob/main/READMEFIRST.txt).
+
+## Scanned materials
+
+The additional materials are adapted from [Poly Haven](https://polyhaven.com/license) under CC0. The pack uses their diffuse, OpenGL normal and roughness maps for [paving](https://polyhaven.com/a/cobblestone_square), [clay tiles](https://polyhaven.com/a/clay_roof_tiles_02), [granite](https://polyhaven.com/a/granite_tile), [plane bark](https://polyhaven.com/a/bark_platanus), [wood](https://polyhaven.com/a/brown_planks_04), [brick](https://polyhaven.com/a/brick_wall_005), [soil](https://polyhaven.com/a/rocky_terrain_02) and [oxidised metal](https://polyhaven.com/a/rusty_metal_02).
+
+[Asphalt 012](https://ambientcg.com/view?id=Asphalt012), [Grass 001](https://ambientcg.com/view?id=Grass001), [Plaster 001](https://ambientcg.com/view?id=Plaster001) and [Concrete 034](https://ambientcg.com/view?id=Concrete034) from ambientCG, 1K JPG colour, OpenGL normal and roughness maps, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The game packs these into a surface texture array when scanned materials are enabled.
+
+## City recordings
+
+The game embeds trimmed mono Vorbis clips. Loop boundaries are crossfaded and
+footfalls are split into individual steps. The Freesound contributors below
+released their recordings under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+The other recordings are from Joseph Sardin's
+[BigSoundBank library](https://bigsoundbank.com/licenses.html).
+The traffic calming points and construction centroids in soundSites.json
+come from the same OpenStreetMap extract as the city.
+
+- asphalt — [BigSoundBank](https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html)
+- bell — [ZoshP](https://freesound.org/people/ZoshP/sounds/530914)
+- brake — [shelbyshark](https://freesound.org/people/shelbyshark/sounds/513360)
+- brook — [SamsterBirdies](https://freesound.org/people/SamsterBirdies/sounds/584269)
+- cafe — [hinzebeat](https://freesound.org/people/hinzebeat/sounds/275582)
+- chair — [BigSoundBank](https://bigsoundbank.com/chair-s0666.html)
+- crowd — [Starvolt](https://freesound.org/people/Starvolt/sounds/189225)
+- cup — [BigSoundBank](https://bigsoundbank.com/cup-on-a-table-s0627.html)
+- delivery — [BigSoundBank](https://bigsoundbank.com/car-sliding-door-closing-s1511.html)
+- dog — [BigSoundBank](https://bigsoundbank.com/barking-dog-s0916.html)
+- door — [BigSoundBank](https://bigsoundbank.com/car-door-4-s1526.html)
+- drill — [BigSoundBank](https://bigsoundbank.com/jackhammer-on-concrete-s0552.html)
+- engine — [smushy34](https://freesound.org/people/smushy34/sounds/837023)
+- fountain — [mhtaylor67](https://freesound.org/people/mhtaylor67/sounds/236980)
+- glass — [BigSoundBank](https://bigsoundbank.com/rain-on-car-windshield-s1295.html)
+- grass — [Fission9](https://freesound.org/people/Fission9/sounds/521587/)
+- gravel — [BigSoundBank](https://bigsoundbank.com/steps-on-gravels-s0510.html)
+- hammer — [BigSoundBank](https://bigsoundbank.com/nail-and-hammer-1-s0005.html)
+- highway — [BigSoundBank](https://bigsoundbank.com/highway-s0122.html)
+- horn — [hsaunier10](https://freesound.org/people/hsaunier10/sounds/254678)
+- indoor — [BigSoundBank](https://bigsoundbank.com/footsteps-shoe-on-parquet-s0376.html)
+- leaves — [dannydandanshababaloo](https://freesound.org/people/dannydandanshababaloo/sounds/593171)
+- rain — [BigSoundBank](https://bigsoundbank.com/rain-on-concrete-s1289.html)
+- roll — [BigSoundBank](https://bigsoundbank.com/bike-on-gravel-mtb-1-s1284.html)
+- roof — [BigSoundBank](https://bigsoundbank.com/rain-on-car-roof-s1293.html)
+- stone — [BigSoundBank](https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html)
+- cabin and suspension — [BigSoundBank](https://bigsoundbank.com/car-interior-50-km-h-s3099.html)

@@ -8,6 +8,7 @@
 // The Google Street View Static API key is read from the environment or from
 // .cache/google/maps.key. It is never printed. Street View imagery stays in
 // .cache/ (gitignored) and is for local visual study only.
+import {browserChannels} from '../tools/browser-channels.mjs';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {resolve, join, relative, sep} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -407,7 +408,7 @@ async function launchBrowser(){
     try{return await chromium.launch({executablePath:process.env.BROWSER_PATH,headless:true,args})}
     catch(cause){throw new Error(`Could not launch BROWSER_PATH (${process.env.BROWSER_PATH}): ${cause.message}`,{cause})}
   }
-  for(const channel of ['chrome','msedge',undefined]){
+  for(const channel of browserChannels()){
     try{return await chromium.launch({channel,headless:true,args})}catch{}
   }
   throw new Error('Could not launch Chrome, Edge or Chromium. Install one or set BROWSER_PATH to its executable.');
@@ -491,7 +492,7 @@ async function composeImage({streetBytes,streetType,gameBytes,streetCaption,game
   if(process.env.BROWSER_PATH){
     browser=await chromium.launch({executablePath:process.env.BROWSER_PATH,headless:true,args});
   }else{
-    for(const channel of ['chrome','msedge',undefined]){
+    for(const channel of browserChannels()){
       try{browser=await chromium.launch({channel,headless:true,args});break}catch{}
     }
   }

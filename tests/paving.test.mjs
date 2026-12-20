@@ -64,9 +64,9 @@ test('31 de Janeiro has three lanes, turn arrows, west-side bays and two lowered
   assert.equal(crossings.filter(q=>!q.bike).length,2);
 });
 
-test('surveyed zebra spans reach two dropped kerbs without crossing a wall, verge or bike lane',()=>{
-  assert.equal(crossingProfiles.length,22);
-  for(const [x,z,X,Z,dir,half,kind=ASPHALT,length=3.016] of crossingProfiles){
+test('surveyed crossing spans reach both kerbs without crossing a wall, verge or bike lane',()=>{
+  assert.equal(crossingProfiles.length,23);
+  for(const [x,z,X,Z,dir,half,kind=ASPHALT,length=3.016,ramp] of crossingProfiles){
     const where=x+', '+z;
     const points=w.points.query(x,z,.12).filter(p=>p.kind===3&&Math.hypot(p.x-x,p.z-z)<.03);
     assert.equal(points.length,1,where);
@@ -87,13 +87,61 @@ test('surveyed zebra spans reach two dropped kerbs without crossing a wall, verg
         }
         const kerb=at(side*(half+.098),v);
         assert.equal(w.paving.typeAt(...kerb),KERB,where);
-        close(clear(...kerb),.055);
+        close(clear(...kerb),ramp ? .197 : .055);
         const pad=at(side*(half+.726),v);
         const surface=w.paving.typeAt(...pad);
         assert.ok(surface===PAVEMENT||v!==0&&surface===KERB,where);
         assert.ok(!w.blocked(...pad,.308),where);
-        assert.ok(clear(...pad)<.086,where);
+        if(ramp)close(clear(...pad),.193);
+        else assert.ok(clear(...pad)<.086,where);
       }
+    }
+  }
+});
+
+test('the Universidade speed table has a level walk across the crown and two driveable slopes',()=>{
+  const tile=paving(27,-15),q=tile.cell.ramps.find(q=>q.road.index===15686);
+  assert.ok(q?.ramp);
+  const at=(u,v)=>[q.x+q.rx*u+q.rz*v,q.z+q.rz*u-q.rx*v];
+  for(const v of [-1.4,0,1.4])for(let i=-42;i<=42;i++){
+    const p=at(i/10,v);
+    close(clear(...p),.193,.005);
+    assert.ok(!w.blocked(...p,.31));
+  }
+  for(const u of [-1.65,1.65]){
+    let prev=clear(...at(u,-3));
+    for(let i=-29;i<=30;i++){
+      const p=at(u,i/10),y=clear(...p);
+      assert.ok(Math.abs(y-prev)<.018);
+      assert.ok(i<0?y>=prev-.001:y<=prev+.001);
+      assert.ok(!w.blocked(...p,1.03));
+      prev=y;
+    }
+    close(prev,.049);
+  }
+  // Both materials share this edge after packing to centimetres. A crack
+  // would drop a wheel through to terrain for one simulation step.
+  for(const sign of [-1,1])for(let i=-62;i<=62;i++)for(let mm=-6;mm<=6;mm++){
+    const p=at(i/20,sign*q.length/2+mm/1000);
+    assert.ok([ASPHALT,SETTS].includes(w.paving.typeAt(...p)));
+    close(clear(...p),.049,.002);
+  }
+  // Sample the painted mesh against the same terrain triangles as the tile.
+  const faces=[];
+  tile.main.face=(a,b,c,d,col,tex)=>{
+    const dx=a[0]-q.x,dz=a[2]-q.z;
+    if(Math.abs(dx*q.rx+dz*q.rz)<=3.31&&Math.abs(dx*q.rz-dz*q.rx)<=2.41)
+      faces.push({corners:[a,b,c,d],col,tex});
+  };
+  markStreets(tile);
+  assert.equal(faces.length,12*8);
+  assert.equal(new Set(faces.map(f=>f.col)).size,2);
+  for(const {corners,tex} of faces){
+    assert.equal(tex,S.graniteFloor);
+    for(const [x,y,z] of corners){
+      // The road bends slightly at the node. Probe inside the gutter.
+      const u=(x-q.x)*q.rx+(z-q.z)*q.rz,v=(x-q.x)*q.rz-(z-q.z)*q.rx;
+      close(y-tile.y(x,z)-.012,clear(...at(Math.max(-3.1,Math.min(3.1,u)),v)),.002);
     }
   }
 });
@@ -207,6 +255,15 @@ test('wayfindingTile emits tree-pit kerbs and keeps H7 crossing sign posts off c
   addresses(w);
   const b=new Batch();
   wayfindingTile(b,w,-4,0,0,false);
+  const east=new Batch(),nearZebra=(x,z)=>Math.hypot(x-1932.4,z-849.8)<6;
+  for(const tx of [19,20])wayfindingTile(east,w,tx,8,0,false);
+  assert.equal(w.irmaosCrossings.filter(([x,z])=>nearZebra(x,z)).length,2);
+  assert.ok(!east.props?.some(p=>p.kind==='sign'&&nearZebra(p.x,p.z)),'duplicate SuperCor crossing post');
+  const campus=new Batch();
+  wayfindingTile(campus,w,27,-15,0,false);
+  const signs=campus.props.filter(p=>p.kind==='sign'&&Math.hypot(p.x-2638.9,p.z+1397.6)<6);
+  assert.equal(signs.length,1);
+  assert.ok(signs[0].x<2638.9&&signs[0].z<-1397.6);
   assert.ok(b.p.every(Number.isFinite));
   assert.ok(b.index.every(i=>i>=0&&i<b.p.length/3));
   let kerbVerts=0,earthVerts=0,h7Blue=0;

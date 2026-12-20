@@ -1,5 +1,6 @@
+import {stations} from '../settings/radio.js';
 import {changeBalance} from './balance.js';
-import {RENDER_SCALES,graphicsDefaults} from '../settings/graphics.js';
+import {RENDER_SCALES,graphicsDefaults,restoreGraphics} from '../settings/graphics.js';
 import {activityLevel} from '../settings/activity.js';
 import {WEATHER_ORDER} from '../settings/weather.js';
 import {MODELS,PAINTS} from '../vehicles/models.js';
@@ -10,16 +11,18 @@ export const SAVE_KEY='braga.openCity.1';
 
 function freshProfile(compact){
   return {
-    version:1,cash:0,cars:[...included],model:0,paint:0,km:0,
+    version:1,started:false,cash:0,cars:[...included],model:0,paint:0,km:0,
     done:{},best:{},visits:[],active:'courier',stage:0,elapsed:0,lapDistance:0,
     venues:[],refreshments:0,energy:0,order:null,hotel:null,stays:0,sets:{},tanks:{},refills:0,
     ...graphicsDefaults(compact),weather:'clear',activity:'standard',clock:946,cycle:true,pins:true,
-    language:'en',muted:false,mouseLook:true,sensitivity:1,vibration:true,runSpeed:1
+    language:'en',muted:false,radio:'off',radioVolume:.65,mouseLook:true,sensitivity:1,vibration:true,runSpeed:1
   };
 }
 
 function restoreSettings(p,s){
   if(p.language!=='pt')p.language='en';
+  if(!stations.some(station=>station.id===p.radio))p.radio='off';
+  if(!Number.isFinite(p.radioVolume)||p.radioVolume<0||p.radioVolume>1)p.radioVolume=.65;
   p.mouseLook=p.mouseLook!==false;
   p.vibration=p.vibration!==false;
   p.low=p.low===true;
@@ -28,6 +31,7 @@ function restoreSettings(p,s){
   // Older saves used "low" alone to switch lighting effects off.
   p.effects=s.effects===undefined?!p.low:s.effects!==false;
   if(!RENDER_SCALES.includes(p.renderScale))p.renderScale=1;
+  restoreGraphics(p,s);
   // Version 1 saves used a boolean traffic switch. Preserve the only state it
   // could express that the density choice cannot: completely empty streets.
   if(s.traffic===false&&s.activity===undefined)p.activity='off';
@@ -43,7 +47,8 @@ export function profile(store,compact=false){
   try{s=JSON.parse(store?.getItem(SAVE_KEY)??'null')}catch{return fresh}
   if(s?.version!==1||!Array.isArray(s.visits)||!Array.isArray(s.cars))return fresh;
 
-  const p={...fresh,...s};
+  // Saves made before the first-launch menu already belong to returning players.
+  const p={...fresh,...s,started:s.started!==false};
   restoreSettings(p,s);
   if(!changeBalance(p,s.cash))p.cash=fresh.cash;
   p.cars=[...new Set([...included,...p.cars.filter(i=>Number.isInteger(i)&&MODELS[i])])];

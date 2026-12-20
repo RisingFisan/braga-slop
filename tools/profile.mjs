@@ -16,8 +16,9 @@
 //   node tools/profile.mjs --seconds=12 --out=.cache/perf
 //
 // Results are written to .cache/perf/report.json and report.md.
+import {browserChannels} from '../tools/browser-channels.mjs';
 import {chromium} from 'playwright-core';
-import {mkdirSync,statSync,writeFileSync} from 'node:fs';
+import {copyFileSync,mkdirSync,statSync,writeFileSync} from 'node:fs';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {compile} from './build.mjs';
@@ -27,10 +28,17 @@ const args=process.argv.slice(2);
 const flag=n=>args.includes('--'+n);
 const activityAblate=flag('activity-ablate');
 const opt=(n,d)=>{const a=args.find(v=>v.startsWith('--'+n+'='));return a?a.slice(n.length+3):d};
+import {PRESETS,BENCHMARKS} from '../src/settings/graphics.js';
+import {SAVE_KEY} from '../src/progress/profile.js';
+const preset=opt('preset','high');
+if(!Object.hasOwn(PRESETS,preset))throw Error('Unknown graphics preset');
 const seconds=+opt('seconds',8);
 const activity=opt('activity','');
 const outDir=resolve(root,opt('out','.cache/perf'));
-const prodHtml=pathToFileURL(join(root,'index.html')).href;
+const edition='index.html';
+const prodHtml=pathToFileURL(join(root,edition)).href;
+const [width,height,targetFPS]=flag('target')?BENCHMARKS[preset]:[1280,720,null];
+const viewport={width,height};
 const profileHtml=pathToFileURL(join(outDir,'index.profile.html')).href;
 
 const launchArgs=[
@@ -42,7 +50,7 @@ if(!flag('vsync'))launchArgs.push('--disable-frame-rate-limit','--disable-gpu-vs
 
 async function launch(){
   if(process.env.BROWSER_PATH)return chromium.launch({executablePath:process.env.BROWSER_PATH,args:launchArgs});
-  for(const channel of ['chrome','msedge',undefined]){
+  for(const channel of browserChannels()){
     try{return await chromium.launch({channel,headless:true,args:launchArgs})}catch{}
   }
   throw Error('Install Chrome, Edge or Chromium, or set BROWSER_PATH to its executable.');
@@ -60,6 +68,7 @@ const summarize=samples=>{
   const tris=samples.map(s=>s.triangles).filter(Number.isFinite);
   return {
     samples:samples.length,
+    onePercentLow:dt.length?+(1000/mean([...dt].sort((a,b)=>b-a).slice(0,Math.ceil(dt.length*.01)))).toFixed(1):null,
     fps:dt.length?+(1000/mean(dt)).toFixed(1):null,
     frameMs:{mean:mean(dt),p50:pct(dt,.5),p95:pct(dt,.95),p99:pct(dt,.99),max:pct(dt,1)},
     calls:{p50:pct(calls,.5),p95:pct(calls,.95),max:Math.max(0,...calls)},
@@ -121,14 +130,54 @@ async function startFrames(page){
     const g=debugGame,old=g.loop;
     if(!window.__loopWrapped){
       window.__loopWrapped=1;
+      // Timer queries are asynchronous. Never block the frame for a result,
+      // and discard the whole pending interval on a GPU clock discontinuity.
+      const gl=g.renderer.getContext(),timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      const pending=[];
+      // Record expensive stream work without wrapping per-object functions.
+      let work;
+      for(const [object,key] of [[g.city,'install'],[g.city,'request'],[g.city.skyline.air,'stream'],
+        [g.city,'update'],[g.envProbe,'update'],[g,'renderView']]){
+        if(!object?.[key])continue;
+        const fn=object[key];
+        object[key]=function(...args){
+          const start=performance.now();
+          try{return fn.apply(this,args)}
+          finally{
+            const ms=performance.now()-start;
+            if(ms>4&&work){
+              const name=object===g.envProbe?'probe':key==='install'?'site '+args[0].x+','+args[0].z:key;
+              work[name]=+ms.toFixed(2);
+            }
+          }
+        };
+      }
       g.loop=function(ts){
-        const a=performance.now();
+        let query;
+        if(timer){
+          const reset=gl.getParameter(timer.GPU_DISJOINT_EXT);
+          while(pending.length&&(reset||gl.getQueryParameter(pending[0].query,gl.QUERY_RESULT_AVAILABLE))){
+            const {query:q,sample}=pending.shift();
+            if(!reset)sample.gpu=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;
+            gl.deleteQuery(q);
+          }
+          if(g.frames%8===0&&pending.length<5){
+            query=gl.createQuery();
+            gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
+          }
+        }
+        work={};
+        const a=performance.now(),frame=g.frames;
         try{old(ts)}finally{
-          const s=window.__samples,i=g.info();
-          s.push({t:performance.now(),dt:a-window.__lastLoop||16,cpu:performance.now()-a,
-            calls:i.calls,triangles:i.triangles,geometries:i.geometries,textures:i.textures,
-            queue:i.queue,heap:performance.memory?.usedJSHeapSize||0});
-          window.__lastLoop=a;
+          if(query)gl.endQuery(timer.TIME_ELAPSED_EXT);
+          if(g.frames!==frame){
+            const s=window.__samples,i=g.info();
+            s.push({work,t:performance.now(),dt:a-window.__lastLoop||16,cpu:performance.now()-a,
+              calls:i.calls,triangles:i.triangles,geometries:i.geometries,textures:i.textures,
+              queue:i.queue,heap:performance.memory?.usedJSHeapSize||0});
+            window.__lastLoop=a;
+            if(query)pending.push({query,sample:s.at(-1)});
+          }else if(query)gl.deleteQuery(query);
         }
       };
     }
@@ -155,9 +204,13 @@ async function scenario(page,{setup,hold,release}){
   await release(page);
   const samples=await stopFrames(page);
   const after=await where();
+  if(before.mode==='drive'&&Math.hypot(after.x-before.x,after.z-before.z)<Math.min(50,seconds*seconds*2))throw Error('Driving route obstructed');
   const warm=samples.filter((s,i)=>i>0).slice(Math.floor(samples.length*0.25));
   return {
     ...summarize(warm),
+    slowFrames:warm.filter(s=>s.cpu>16).sort((a,b)=>b.cpu-a.cpu).slice(0,5).map(s=>({cpu:+s.cpu.toFixed(1),...s.work})),
+    gpuMs:{p50:pct(warm.map(s=>s.gpu).filter(Number.isFinite),.5),
+           p95:pct(warm.map(s=>s.gpu).filter(Number.isFinite),.95)},
     mode:before.mode,
     moved:+Math.hypot(after.x-before.x,after.z-before.z).toFixed(1),
     speed:after.speed==null?null:+after.speed.toFixed(1),
@@ -169,6 +222,7 @@ async function scenario(page,{setup,hold,release}){
 
 async function readStartup(page,htmlPath){
   const game=await page.evaluate(()=>({
+    footprintWorker:debugGame.preparedFootprints,
     start:+debugGame.start.toFixed(1),
     frames:debugGame.frames,
     programs:debugGame.renderer.info.programs.length,
@@ -181,7 +235,7 @@ async function readStartup(page,htmlPath){
         gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
         software:!!debugGame.software,
         dpr:devicePixelRatio,
-        size:[innerWidth,innerHeight],
+        size:[innerWidth,innerHeight],drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],
       };
     })(),
     traffic:debugGame.traffic?{
@@ -201,14 +255,17 @@ async function readStartup(page,htmlPath){
 mkdirSync(outDir,{recursive:true});
 const browser=await launch();
 const errors=[];
-const report={when:new Date().toISOString(),seconds,activity:activityAblate?'activity-ablate':activity||'standard',build:null};
+const report={preset,targetFPS,edition,when:new Date().toISOString(),seconds,activity:activityAblate?'activity-ablate':activity||'standard',build:null};
 
 const newPage=async(html)=>{
-  const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}});
+  const page=await browser.newPage({offline:true,viewport});
   page.setDefaultTimeout(20000);
-  const note=m=>{m=String(m).split('\n')[0];if(errors.length<12&&!errors.includes(m))errors.push(m)};
+  const note=m=>{m=String(m).slice(0,3000);if(errors.length<12&&!errors.includes(m))errors.push(m)};
   page.on('pageerror',e=>note(e.message));
   page.on('console',m=>{if(m.type()==='error')note(m.text())});
+  await page.addInitScript(({key,settings})=>localStorage.setItem(key,JSON.stringify({
+    version:1,visits:[],cars:[],...settings
+  })),{key:SAVE_KEY,settings:PRESETS[preset]});
   await instrument(page);
   await page.goto(html+'?test',{timeout:120000});
   return page;
@@ -257,7 +314,7 @@ try{
   await readyForScenario(page);
   const readyAt=await page.evaluate(()=>+performance.now().toFixed(1));
   await settle(page);
-  report.build=await readStartup(page,join(root,'index.html'));
+  report.build=await readStartup(page,join(root,edition));
   report.build.readyAt=readyAt;
 
   report.scenarios={};
@@ -279,6 +336,14 @@ try{
       await p.keyboard.press('g');
       await p.locator('[data-action="takeCar"]:visible').first().click();
       await p.waitForFunction(()=>debugGame.driver.driving);
+      await p.evaluate(()=>{
+        const g=debugGame;
+        // Straight eastbound stretch with enough room for a sustained run.
+        g.driver.car.set(750,-1299.9,1.447,g.w);
+        g.driver.updateCamera(0,{},true);
+        g.city.update(750,-1299.9,true);
+        g.traffic.reset();
+      });
     },
     hold:async p=>{await p.keyboard.down('w')},
     release:async p=>{await p.keyboard.up('w')},
@@ -392,8 +457,18 @@ try{
   if(flag('cpu')){
     const out=join(outDir,'index.profile.html');
     await compile({minify:false,out});
-    const p=await browser.newPage({offline:true,viewport:{width:1280,height:720}});
+    if(outDir!==root){
+      mkdirSync(join(outDir,'hd'),{recursive:true});
+      for(const size of [1024,2048]){
+        const file='hd/streets-'+size+'.js';
+        copyFileSync(join(root,file),join(outDir,file));
+      }
+    }
+    const p=await browser.newPage({offline:true,viewport});
     p.setDefaultTimeout(20000);
+    await p.addInitScript(({key,settings})=>localStorage.setItem(key,JSON.stringify({
+      version:1,visits:[],cars:[],...settings
+    })),{key:SAVE_KEY,settings:PRESETS[preset]});
     await instrument(p);
     const cdp=await p.context().newCDPSession(p);
     await cdp.send('Profiler.enable');
@@ -428,11 +503,11 @@ const b=report.build||{},r=b.renderer||{},sc=report.scenarios||{};
 const lines=[
   '# Performance probe',
   '',
-  `Generated ${report.when} · ${r.gpu||'unknown GPU'} · ${(r.size||[]).join('x')} @ dpr ${r.dpr} ${r.software?'(software)':''} · street activity ${report.activity}`,
+  `Generated ${report.when} · ${preset} · ${r.gpu||'unknown GPU'} · ${(r.size||[]).join('x')} @ dpr ${r.dpr} ${r.software?'(software)':''} · street activity ${report.activity}`,
   '',
   '## Startup',
   '',
-  `- index.html: ${b.htmlMB} MiB · JS heap after boot: ${b.heapMB} MB`,
+  `- ${edition}: ${b.htmlMB} MiB · JS heap after boot: ${b.heapMB} MB`,
   `- ambient pool: ${b.traffic?`${b.traffic.activity} · ${b.traffic.people} pedestrians/${b.traffic.visiblePeople} visible · ${b.traffic.cars} vehicles/${b.traffic.visibleCars} visible`:'none'}`,
   `- game loop start: ${b.start} ms · first rAF request: ${b.perf?.marks?.firstRaf} ms · world settled: ${b.readyAt} ms`,
   `- base64 decode: ${(b.perf?.atob||[]).map(x=>x.mb+' MiB in '+(x.end-x.start).toFixed(1)+' ms').join(', ')}`,
@@ -441,12 +516,15 @@ const lines=[
   '',
   '## Scenarios',
   '',
-  '| Scenario | mode | moved | speed | fps | frame p50 | frame p95 | CPU p50 | CPU p95 | calls p50/p95 | triangles p95 | heap end |',
-  '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+  '| Scenario | mode | moved | speed | fps | 1% low | frame p50 | frame p95 | CPU p50 | CPU p95 | calls p50/p95 | triangles p95 | heap end |',
+  '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
   ...(Object.keys(sc).length?Object.entries(sc).map(([n,s])=>s.skipped
     ?`| ${n} | skipped: ${s.error} | | | | | | | | | | |`
-    :`| ${n} | ${s.mode} | ${s.moved} m | ${s.speed==null?'—':s.speed+' m/s'} | ${s.fps} | ${s.frameMs.p50} | ${s.frameMs.p95} | ${s.cpuMs.p50} | ${s.cpuMs.p95} | ${s.calls.p50}/${s.calls.p95} | ${s.triangles.p95} | ${s.heapMB.end} MB |`):['| — | | | | | | | | | | | |']),
+    :`| ${n} | ${s.mode} | ${s.moved} m | ${s.speed==null?'—':s.speed+' m/s'} | ${s.fps} | ${s.onePercentLow} | ${s.frameMs.p50} | ${s.frameMs.p95} | ${s.cpuMs.p50} | ${s.cpuMs.p95} | ${s.calls.p50}/${s.calls.p95} | ${s.triangles.p95} | ${s.heapMB.end} MB |`):['| — | | | | | | | | | | | |']),
 ];
+if(targetFPS)lines.push('', 'Target of '+targetFPS+' FPS at '+width+'×'+height+' on '+edition);
+for(const [name,s] of Object.entries(sc))if(!s.skipped)
+  lines.push('',name+' GPU p50/p95 in ms — '+(s.gpuMs.p50==null?'unavailable':s.gpuMs.p50+'/'+s.gpuMs.p95));
 if(report.ablate){
   lines.push('','## Ablation (one graphics switch at a time)','',
     '| Condition | mean | p50 | p95 | p99 | CPU p50 | calls p50 | triangles p50 | programs |',
@@ -455,7 +533,7 @@ if(report.ablate){
 }
 if(report.activityAblate){
   lines.push('','## Street activity (same page and viewpoint)','',
-    '| Activity | pool | proxies | fps | frame p50 | frame p95 | CPU p50 | calls p50 | triangles p50 |',
+    '| Activity | pool | proxies | fps | 1% low | frame p50 | frame p95 | CPU p50 | calls p50 | triangles p50 |',
     '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...report.activityAblate.map(a=>`| ${a.level} | ${a.pool.visiblePeople}/${a.pool.people} people · ${a.pool.visibleCars}/${a.pool.cars} vehicles | ${a.pool.proxies} | ${a.fps} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} |`));
 }
@@ -472,3 +550,4 @@ if(report.cpu){
 lines.push('',`Errors: ${errors.length?errors.join('; '):'none'}`,'');
 writeFileSync(join(outDir,'report.md'),lines.join('\n'));
 console.log(lines.join('\n'));
+if(errors.length)process.exitCode=1;

@@ -1,3 +1,4 @@
+import {parkingAt,parkingBays,xy as parqueXY,A as parqueAngle} from '../world/sites/bragaParque.js';
 import {factoryBay} from './factoryParking.js';
 import {frame,dist2} from '../core/math.js';
 import {bays,deckBays,xy,A,nearMinho,local,GARAGE} from '../world/sites/minhocenter.js';
@@ -28,6 +29,14 @@ for(let [[x,z,a],u,v,n] of lots){
   }
 }
 export function parkingBay(w,p,v,cars){
+  if(w.parque&&parkingAt(p.x,p.z,p.level)&&v.spec.len<=4.85){
+    const first=Math.floor(v.r()*parkingBays.length);
+    for(let i=0;i<parkingBays.length;i++){
+      const [x,z]=parqueXY(...parkingBays[(first+i*37)%parkingBays.length]),d=dist2(p.x,p.z,x,z);
+      if(d<81||d>115**2||cars.some(c=>c!==v&&c.root.visible&&c.level===GARAGE&&dist2(x,z,c.x,c.z)<9))continue;
+      return {x,z,level:GARAGE,a:parqueAngle+Math.PI/2};
+    }
+  }
   if(w.minho&&nearMinho(p.x,p.z)&&v.spec.len<=4.85){
     const [u,z]=local(p.x,p.z);
     if(u>=-70&&u<185&&z>=-42&&z<160){

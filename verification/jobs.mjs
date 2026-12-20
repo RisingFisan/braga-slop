@@ -13,7 +13,7 @@ const catalogue=new Jobs(world,places,initial,{}).list;
 const jobs=new Map(catalogue.map(job=>[job.id,job]));
 const takeaway=jobs.get('takeaway');
 const waypoint={x:world.bounds[0],z:world.bounds[1]};
-const restricted=new Set(['Taxi','Time trial','Circuit','Cycle trail','Flight','Line 43']);
+const restricted=new Set(['Taxi','Time trial','Circuit','Cycle trail','Flight','Line 43','Line 7','Line 95']);
 const roam={id:null,stage:0,pinned:false};
 const select=id=>({...roam,id});
 const locked=state=>state.stage>0&&restricted.has(jobs.get(state.id).type);

@@ -575,6 +575,7 @@ function fujacal(b,w){
 
 function schoolLamp(b,w,x,z){
   const y=localFloor(b,w,x,z);
+  if(b.prop?.('lanternPost',x,y,z)===false)return;
   b.cyl(x,y+2.436,z,.048,.083,5.01,alum,7);
   b.cyl(x,y+4.964,z,.191,.067,.228,greyLamp,9);
   b.cyl(x,y+5.156,z,.338,.191,.159,0xffefdc,9,S.lamp);

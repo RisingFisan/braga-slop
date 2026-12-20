@@ -33,7 +33,7 @@ export class Campus{
       world.flightSites.push({x,z,r:Math.hypot(block.width,block.depth)/2,mesh});
     }
   }
-  quality(low){this.low=low}
+  quality(low,distance,vegetation){this.low=low;this.scenery.density=vegetation;this.scenery.last=null}
   breakProp(obj,context){
     this.scenery.destroy(obj.key);
     this.debris.spawn(obj,context?.impact);

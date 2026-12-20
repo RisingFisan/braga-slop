@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {Crowd} from '../src/game/crowd.js';
+import {outdoorLights} from '../src/render/lampGrid.js';
 
 function person(overrides={}){
   return {
     root:{visible:true},
-    body:{root:{scale:{x:1}},pivot:{visible:false},shadow:{visible:false}},
-    far:true,x:1,z:2,a:.4,proxyY:.02,proxyVariant:0,
+    body:{root:{scale:{x:1}},pivot:{visible:false},shadow:{visible:false},phase:.25,blend:1},
+    far:true,x:1,z:2,a:.4,proxyY:.02,proxyVariant:0,speed:1.2,fade:.75,
     ...overrides,
   };
 }
@@ -38,4 +39,44 @@ test('proxy variants follow the walker colours and pose without exceeding the po
   const people=Array.from({length:6},(_,i)=>person({proxyVariant:variant,x:i,z:0}));
   crowd.update(people);
   assert.equal(crowd.meshes[variant].count,2);
+});
+
+test('crowd proxies preserve exact per-walker dyes, stride phase, fade, proportions and bounded draw calls',()=>{
+  const lampGrid={value:null},headlights={value:new T.Vector4()};
+  const mat=Object.assign(new T.MeshLambertMaterial({vertexColors:true}),{
+    _uniforms:{lampGrid,daylight:{value:1},outdoor:{value:1},headlights,travelDir:{value:new T.Vector3()}},
+  });
+  const crowd=new Crowd(mat,8);
+  assert.ok(crowd.meshes.length<=4,'distant crowd should use at most 4 instanced draw calls');
+  for(const mesh of crowd.meshes){
+    const box=new T.Box3().setFromBufferAttribute(mesh.geometry.attributes.position);
+    assert.ok(box.max.y>=1.70&&box.max.y<=1.78,`proxy height ${box.max.y} must match people.bin.gz (~1.75 m)`);
+    // Guard against WebGL2's 16-slot MAX_VERTEX_ATTRIBS floor (instanceMatrix uses 4 slots).
+    const slots=Object.keys(mesh.geometry.attributes).length+4;
+    assert.ok(slots<=12,`proxy uses ${slots} vertex attribute slots (must stay safely <= 12)`);
+  }
+  const walker={
+    root:{scale:{x:1}},pivot:{visible:false},shadow:{visible:false},phase:.375,blend:.9,
+    colors:{
+      skin:0x412822,shirt:0x7c2231,pants:0x283649,hair:0x19191b,shoe:0xf7edd9,
+      cut:4,dress:true,short:true,skirt:false,shorts:false,hat:0xf9ac23,bag:0x52603c,socks:0xfaf6ee,frame:1,
+    },
+  };
+  const variant=crowd.variant(walker);
+  assert.equal(variant,2,'dress with hat should select the dress + compact head silhouette');
+  const moving=person({body:walker,proxyVariant:variant,speed:1.4,fade:.6});
+  const still=person({body:{...walker,blend:0},proxyVariant:variant,stationary:true,speed:0,fade:1});
+  crowd.update([moving,still]);
+  const attrs=crowd.meshes[variant].userData.attrs;
+  assert.deepEqual(Array.from(attrs.iDyeA.array.slice(0,4)),[0x412822,0x7c2231,0x283649,0xfaf6ee]);
+  assert.deepEqual(Array.from(attrs.iDyeB.array.slice(0,4)),[0xf9ac23,0xf7edd9,0x52603c,1|2|4|8|16|32|64]);
+  assert.ok(Math.abs(attrs.iAnim.array[0]-.375*Math.PI*2)<1e-5);
+  assert.ok(attrs.iAnim.array[1]>.2,'moving proxy should animate stride');
+  assert.ok(Math.abs(attrs.iAnim.array[2]-.6)<1e-5,'proxy should forward dither fade');
+  assert.equal(attrs.iAnim.array[5],0,'stationary proxy should have zero stride');
+  const shader={...T.ShaderLib.standard,uniforms:{}};
+  crowd.material.onBeforeCompile(shader);
+  assert.ok(shader.vertexShader.includes('crowdHex('));
+  assert.ok(shader.fragmentShader.includes('if(_cf>=vFade)discard;'));
+  assert.ok(shader.fragmentShader.includes(outdoorLights(true)));
 });

@@ -1,6 +1,8 @@
+import {underNova} from './nova.js';
 import {extents,frame,inside,mix,rect,smoothstep} from '../../core/math.js';
 import {Spatial} from '../spatial.js';
 import {retailBounds} from './minhoRetail.js';
+import {underParque} from './bragaParque.js';
 
 const id=41680182,X=1972.2,Z=960.2,A=1.4246,xy=frame(X,Z,A);
 const both=[-1,1],entries=[[0,0,1],[117.46,1.254,-1]];
@@ -61,6 +63,7 @@ export function inCentre(w,x,z){
   return nearMinho(x,z)&&!!w.minho&&inside(x,z,w.byId.get(id).rings);
 }
 export function sheltered(w,p){
+  if(underNova(w,p)||underParque(w,p))return true;
   if(!w?.minho||!p||!nearMinho(p.x,p.z)||p.y>deckY+10.9)return false;
   const [u,v]=local(p.x,p.z);
   if(p.level===GARAGE)return !onRamp(u,v)&&u>=-23;

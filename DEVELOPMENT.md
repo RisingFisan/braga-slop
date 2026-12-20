@@ -29,32 +29,74 @@ and keeps presentation dependencies out of the headless simulation.
 For Node tools use [readSnapshot or loadWorld](tools/snapshot.mjs). `World`
 decodes coordinates and elevation deltas **in place**; validate packed records
 before constructing it. Tests share [fixtures](tests/world.mjs) within a test
-file. Python is needed only for rebuilding map layers.
+file. The packed road/area/point field and bit tables are documented in
+[MAP-FORMAT.md](MAP-FORMAT.md); when a task needs original OSM tags such as
+names, lanes or access, query the cached extract `.cache/data.jsonl` produced
+by `tools/extract.py` (rows `[kind, id, tags, geometry]`). Python is needed
+only for rebuilding map layers and extracting panorama views.
 
 ## Verification and validation
 
 `npm run ci` runs these checks in order. The proof tools are development
 dependencies installed by npm; they do not ship in the playable HTML.
 
-1. `npm run validate` checks the [packed input contract](verification/snapshot.mjs)
+1. `npm run lint` parses the JavaScript with Acorn and rejects new unused
+   imports. Existing pre-existing files are listed in
+   [lint-baseline.txt](tools/lint-baseline.txt); clean a file and remove it
+   from the baseline when editing it. Update the baseline only for deliberate
+   legacy cleanup with `node tools/lint.mjs --update-baseline`.
+2. `npm run validate` checks the [packed input contract](verification/snapshot.mjs)
    and [live catalogue](verification/validate.mjs). It checks the elevation grid,
    geometry tuple shapes, key ranges and quantisation, road and stop references,
    crossings, venue IDs, prices and job targets. Errors identify the offending
    layer, record or job. Correct the generator or source data before repacking.
-2. `npm run verify` runs the [integer proofs](verification/prove.mjs), the
-   [climb lifecycle model](verification/climb.mjs) and the
+3. `npm run verify` runs the [integer proofs](verification/prove.mjs), the
+   [climb lifecycle model](verification/climb.mjs), the
+   [WebGL lifecycle model](verification/context.mjs) and the
    [job model checker](verification/jobs.mjs), described below.
-3. `npm run check:generated` compares a fresh in-memory build to `index.html`
+4. `npm run check:generated` compares a fresh in-memory build to `index.html`
    byte for byte. Run `npm run build` after source or asset changes.
-4. `npm test` runs the Node suites, including simulated interactions, physics,
+5. `npm test` runs the Node suites, including simulated interactions, physics,
    geometry, documentation and offline packaging checks. For a focused run,
    use e.g. `node --test tests/progress.test.mjs`.
-5. `npm run test:routes` checks all ordered pairs of landmarks on foot and by car.
+6. `npm run test:routes` checks all ordered pairs of landmarks on foot and by car.
 
 For a browser smoke test run `npm run test:browser`; `npm run test:tour` visits
 each landmark. Both use an installed Chrome, Edge or Chromium (`BROWSER_PATH`
 can point to the executable). `npm run package` validates, verifies, builds,
 regenerates the landmark guide and checks the contents of the release archive.
+
+The WebGL model checks every transition between startup and play across
+driver loss, browser notification and restoration. It assumes the browser
+eventually restores the context. To exercise real context loss during load,
+initial streaming and play, run `npm run build` then `node tests/browser.mjs --context`.
+The browser suite includes this check and verifies shader links and rendered triangles.
+
+### Capturing the game
+
+On Windows, run `npx playwright-core install chromium --only-shell` after installing or updating Playwright. Tests, captures, comparisons and profiling prefer this shell because fresh Chrome profiles can cause failed Windows sign-ins. Installed browsers remain fallbacks. An explicit `BROWSER_PATH` takes precedence.
+
+Use `npm run capture -- --at <x,z> [options]` to take a clean in-game screenshot
+at game coordinates. Map additions require a capture of at least 1280×720;
+1280×720 is the default.
+
+```sh
+# Street-level view looking north-east from (-553.1, 849.1)
+npm run capture -- --at -553.1,849.1 --heading 45 --out .cache/capture/santos.png
+
+# Top-down check of a roundabout (span is metres across the view)
+npm run capture -- --at -553.1,849.1 --aerial 40 --out .cache/capture/santos-aerial.png
+
+# Orbit camera 24 m away at compass bearing 180 looking at the centre
+npm run capture -- --at -553.1,849.1 --orbit 24 --heading 180
+```
+
+Options: `--heading` compass bearing (clockwise from north), `--pitch` ground
+camera pitch, `--fov` horizontal field of view, `--time HH:MM`, `--size WxH`
+(default `1280x720`), `--hud` to keep the HUD/player visible, and `--out`
+(default `.cache/capture/<location>.png`). Without `--out`, files stay under
+`.cache/capture/`. The capture tool uses the same installed Chrome, Edge or
+Chromium as the browser tests.
 
 ### Comparing a spot with Google Street View
 
@@ -73,7 +115,41 @@ The Street View Static API needs a Google API key with that API enabled. Set
 save it in `.cache/google/maps.key`. The key is never printed. Google imagery
 is for local visual study only: `.cache/` is gitignored, and Street View images
 must not be committed, packaged or published. The script uses an installed
-Chrome, Edge or Chromium for the game screenshot and the composite.
+Chrome, Edge or Chromium for the game screenshot and the composite. If no
+Google key is available, use the Mapillary workflow below; it covers the wider
+city with 2025+ panoramas and flat photos.
+
+### Reference imagery and local cache
+
+Reusable imagery helpers are committed:
+
+- `npm run refs -- --at <x,z> --radius 80 --kind any` (or
+  `node tools/mapillary.mjs ...`) queries Mapillary near any Braga coordinates
+  and writes `candidates.json` plus 1024 px thumbnails under
+  `.cache/refs/<slug>/`. It reads `.cache/mapillary/token` (or
+  `MAPILLARY_TOKEN`), never prints the token, and reports each candidate's
+  distance, capture date, pano/flat type, centre bearing and `aim` angle
+  towards the target. Inspect thumbnails before use: skip tunnel, underpass,
+  bus-interior or vehicle-mounted frames that hide the street surface.
+- `python tools/extract_pano.py <pano.jpg> --heading <compass> --bearing <deg> --out <view.jpg>`
+  cuts a rectilinear view from a Mapillary equirectangular panorama.
+  `--bearings 0,45,90,135,180,225,270,315 --out-prefix <dir>/view` writes a set
+  of views around the camera. `--heading` is the panorama centre compass angle
+  reported by `tools/mapillary.mjs`.
+
+Local `.cache/` contents are gitignored and never ship. The active layout is:
+
+| Path | Contents |
+| --- | --- |
+| `.cache/mapillary/token` | Read-only Mapillary token; read inside commands only. |
+| `.cache/mapillary/` | Legacy house/street scratch scripts and cached panos; not a source of truth. |
+| `.cache/refs/` | Generic `tools/mapillary.mjs` thumbnails and `candidates.json`. |
+| `.cache/av-refs/` | House and Sol Nascente reference crops/frames. |
+| `.cache/compare/` | Google Street View comparison output from `tools/compare.mjs`. |
+| `.cache/capture/` | Default output for `tools/capture.mjs` screenshots. |
+
+Avoid listing `.cache/` as a whole; it holds thousands of historical scratch
+files. Use the table above and the committed helpers in `tools/`.
 
 ### What the formal checks establish
 

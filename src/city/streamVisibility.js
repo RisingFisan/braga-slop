@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {TILE,cellKey} from '../world/spatial.js';
 
-// In the software renderer, a narrow lane can cost as much as an open
+// At low detail, a narrow lane can cost as much as an open
 // plaza. Reject a batch only when its *entire* box projects into a single
 // solid wall. No depth readback or camera-ray sampling is required.
 export function wallScreen(o,ax,az,bx,bz,bottom,top){
@@ -45,20 +45,26 @@ export class StreetVisibility{
     this.culled.length=0;
   }
   apply(city,camera){
-    if(!camera||!city.software||city.agl>6)return;
+    if(!camera||(!city.software&&!(city.low&&city.cullWalls))||city.agl>6)return;
     const scene=city.world,o=camera.getWorldPosition(this.eye);
-    const walls=[];
-    for(const h of scene.buildings.query(o.x,o.z,46)){
-      if(h.store||h.special||h.exteriorModel||h.parts||h.type===7||h.height<3.51)continue;
-      if(!city.tiles.has(cellKey(Math.floor(h.x/TILE),Math.floor(h.z/TILE))))continue;
-      const p=h.rings[0];
-      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
-        const wall=wallScreen(o,p[i],p[i+1],p[j],p[j+1],h.ground-.816,h.ground+h.height);
-        if(wall)walls.push(wall);
+    // A stationary eye can rotate without changing the wall projections.
+    const reuse=this.origin?.equals(o)&&this.tiles===city.tiles.size&&this.cycle===city.cycle&&this.world===scene;
+    const walls=reuse?this.walls:[];
+    if(!reuse){
+      this.origin??=new T.Vector3();
+      this.origin.copy(o);this.tiles=city.tiles.size;this.cycle=city.cycle;this.world=scene;this.walls=walls;
+      for(const h of scene.buildings.query(o.x,o.z,46)){
+        if(h.store||h.special||h.exteriorModel||h.parts||h.type===7||h.height<3.51)continue;
+        if(!city.tiles.has(cellKey(Math.floor(h.x/TILE),Math.floor(h.z/TILE))))continue;
+        const p=h.rings[0];
+        for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+          const wall=wallScreen(o,p[i],p[i+1],p[j],p[j+1],h.ground-.816,h.ground+h.height);
+          if(wall)walls.push(wall);
+        }
       }
+      walls.sort((a,b)=>b.span-a.span);
+      if(walls.length>12)walls.length=12;
     }
-    walls.sort((a,b)=>b.span-a.span);
-    if(walls.length>12)walls.length=12;
     const frustum=city.view.frustum;
     const check=(m,keep=false)=>{
       if(!m?.visible||!m.geometry||m.userData.changing)return;

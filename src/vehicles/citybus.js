@@ -1,4 +1,5 @@
-import {line43} from '../jobs/transit.js';
+import {setBusRoute} from './bus.js';
+import {busRoutes} from '../jobs/transit.js';
 import {impacts} from './placement.js';
 import {distance,mix,clamp,angDif,approach,heading} from '../core/math.js';
 
@@ -13,9 +14,17 @@ function arrive(v){
 
 export function startBus(w,v,p,initial,free){
   if(!w.transit?.ways)return;
-  const route=line43(w),{path,stops}=route;
-  const k=route.nearest(p);
-  const d=distance(path[k],p);
+  let route,k,d=Infinity;
+  for(const candidate of busRoutes(w)){
+    const index=candidate.nearest(p),dist=distance(candidate.path[index],p);
+    // At a shared terminus spawn the departing service.
+    if(initial&&distance(candidate.stops[0],p)<25){
+      route=candidate;k=index;d=dist;break;
+    }
+    if(dist<d){route=candidate;k=index;d=dist}
+  }
+  const {path,stops}=route;
+
   if(d>154)return;
   // At a platform on arrival, leave the bus long enough to get aboard.
   // When the player walks up to the route, approach from out of view.
@@ -34,6 +43,7 @@ export function startBus(w,v,p,initial,free){
   }
   const q=path[i],to=dock<0?stops.findIndex(s=>s.s>=q.s):dock;
   if(to<0)return;
+  setBusRoute(v,route.line,route.destination);
   v.service={route,to,i,at:q.s,stopTime:0};
   v.occupied=v.ridden=true;v.wait=v.stuck=0;v.knocked=0;v.needsRejoin=false;v.busLoad=to;
   v.doorsOpen=false;v.doorProgress=0;

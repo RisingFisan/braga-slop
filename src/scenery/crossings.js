@@ -5,7 +5,9 @@ import {label,circle} from './architecture.js';
 import {words} from '../render/lettering.js';
 import {TAU,clamp,mix} from '../core/math.js';
 import {liberdadeBridge} from '../streets/liberdadeBridge.js';
+import {arealCrossing} from '../streets/areal.js';
 import {smithSpans} from '../world/sites/robertSmith.js';
+import {AREAL_TUNNEL_ROUTES} from '../world/sites/areal.js';
 
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
 // Retaining walls and tunnel linings. Braga's road underpasses are raw
@@ -83,7 +85,8 @@ function wall(b,a,c,ua,uc,at,bt,ab,bb,color,tex=0,repeat=3.63){
 }
 function bed(b,w,s,detail){
   const {a,b:c,route}=s;
-  const dark=s.bore,stone=route.walk&&a.road.style===1;
+  const areal=AREAL_TUNNEL_ROUTES.has(route.osm);
+  const dark=s.bore&&!areal,stone=route.walk&&a.road.style===1;
   let col=dark?0x9da2ac:route.walk?0xbbada4:0x64666a;
   const tex=dark?S.bore:stone?S.slabs:route.walk?S.stone:S.asphalt;
   // Ferreiros has stairs on the short approaches and smooth accessible
@@ -528,6 +531,7 @@ export function crossingTile(w,materials,group,tx,tz,lod){
     }
     bed(b,w,s,detail);
     if(s.route.road.meta?.[2]==='park')rustic(b,s);
+    else if(AREAL_TUNNEL_ROUTES.has(s.route.osm))arealCrossing(b,w,s,detail);
     else if(s.route.tunnel)tunnel(b,w,s,detail);
     else bridge(b,w,s,detail);
   }

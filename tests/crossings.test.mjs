@@ -380,6 +380,12 @@ test('independent tunnel lanes have distinct walls, even at their curved approac
         const other=f.route;
         if(!other.tunnel||other.rail||other.id<=t.id||t.links.has(other.id))continue;
         if(t.sharedBore&&other.sharedBore)continue;
+        // Two separate bores can pass at different depths (the Clermont
+        // Ferrand underpass runs beneath the open Areal cut). Only routes
+        // whose linings share the same vertical band can collide.
+        const floorA=Math.min(s.a.h,s.b.h)-.17,roofA=Math.max(s.a.h,s.b.h)+ceilingHeight(t);
+        const floorB=Math.min(f.a.h,f.b.h)-.17,roofB=Math.max(f.a.h,f.b.h)+ceilingHeight(other);
+        if(floorA>roofB+.02||floorB>roofA+.02)continue;
         const b=footprint(f);
         assert.ok(clears(a,b)||clears(b,a),'wall conflict '+t.osm+' and '+other.osm);
         checked++;

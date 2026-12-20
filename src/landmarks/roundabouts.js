@@ -11,9 +11,9 @@
 // The island cap is drawn just above the existing ground/paving so each
 // site can be rebuilt without regenerating the packed paving tiles.
 import {S} from '../render/surfaces.js';
-import {Batch,tint} from '../render/geometry.js';
-import {TAU,mix,clamp,rng,hash,dist2} from '../core/math.js';
-import {broadleaf,clump,sprays,stem} from '../scenery/foliage.js';
+import {tint} from '../render/geometry.js';
+import {TAU,mix,clamp,rng} from '../core/math.js';
+import {blossom,broadleaf,clump,sprays,stem} from '../scenery/foliage.js';
 import {words} from '../render/lettering.js';
 import {ASPHALT,SETTS,CHANNEL,KERB} from '../world/paving.js';
 
@@ -138,7 +138,8 @@ function flower(b,x,y,z,size,head,leaf,seed,mat){
     const c=Array.isArray(head)?head[Math.floor(r()*head.length)]:head;
     const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,py=y+lift+size*.06+r()*size*.14;
     const s=size*(.44+r()*.30);
-    b.ell(px,py,pz,s,s*.52,s,tint(c,.92+r()*.18),5,2,r()*TAU);
+    const petal=tint(c,.89+r()*.15),phase=r()*TAU;
+    blossom(b,px,py+.17*s,pz,s,petal,phase);
   }
 }
 
@@ -259,7 +260,7 @@ export function poplarTree(b,w,x,z,height=12,seed=1,color=0x4f7532){
 }
 
 // Planted palm: segmented, slightly curved trunk and a crown of arching fronds.
-export function palmTree(b,w,x,z,height=7,seed=1,leanX=.05,leanZ=.03){
+export function palmTree(b,w,x,z,height=7,seed=1,leanX=.05,leanZ=.03,fullCrown=false){
   const y=w.floor(x,z,null)+.02;
   const r=rng(seed);
   const baseA=r()*TAU;
@@ -278,10 +279,10 @@ export function palmTree(b,w,x,z,height=7,seed=1,leanX=.05,leanZ=.03){
     }
     const top=[lx,height,lz];
     b.cyl(lx,height-.05,lz,.19,.24,.35,0x5b4736,8);
-    const fronds=19;
+    const fronds=fullCrown?33:19;
     for(let j=0;j<fronds;j++){
       const a=j*TAU/fronds+baseA*.4;
-      const reach=(1.55+height*.066)*(j%3===0?.88:1);
+      const reach=(fullCrown?3.14:1.55+height*.066)*(j%3===0?.88:1);
       const rise=.62+height*.035+(j%4)*.08;
       const droop=1.15+height*.065;
       const local=[[0,0,0],[reach*.24,rise*.82,reach*.24],[reach*.66,rise*.32,reach*.66],[reach,rise-droop*.62,reach],[reach*1.03,rise-droop,reach*1.03]]
@@ -295,6 +296,20 @@ export function palmTree(b,w,x,z,height=7,seed=1,leanX=.05,leanZ=.03){
         b.tri(p,mid,[mid[0]+sx,mid[1],mid[2]+sz],col,S.leaves);
         b.tri(p,mid,[mid[0]-sx,mid[1],mid[2]-sz],tint(col,.88),S.leaves);
         b.beam(p,q,.035,.035,0x6b6235,5);
+        if(fullCrown){
+          // Paired leaflets follow the droop of each date palm frond.
+          for(let n=0;n<4;n++){
+            const t=n/4,len=.46-.052*k;
+            const x=mix(p[0],q[0],t),y=mix(p[1],q[1],t),z=mix(p[2],q[2],t);
+            for(const side of [-1,1]){
+              const tip=[x+len*(.6*Math.cos(a)-side*Math.sin(a)),y-.13-.05*k,
+                z+len*(.6*Math.sin(a)+side*Math.cos(a))];
+              const base=[x,y,z],end=[x+.14*Math.cos(a),y+.025,z+.14*Math.sin(a)];
+              b.tri(base,tip,end,col,S.leaves);
+              b.tri(end,tip,base,col,S.leaves);
+            }
+          }
+        }
       }
     }
   });

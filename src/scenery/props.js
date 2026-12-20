@@ -1,12 +1,13 @@
 import {byTracks} from '../world/sites/incline.js';
 import * as T from 'three';
-import {rng,hash,TAU,choose,dist2,dSegment2,inside} from '../core/math.js';
+import {rng,hash,TAU,choose,dist2,inside} from '../core/math.js';
 import {S} from '../render/surfaces.js';
+import {stamp,hasModel} from '../render/models.js';
 import {Batch,tint} from '../render/geometry.js';
 import {inCentre} from '../world/spatial.js';
-import {canonicalProp,propKey} from '../world/objects.js';
+import {canonicalProp,propKey,hasPropGround,pointTree,treeAllowed} from '../world/objects.js';
 import {clearGround} from './addresses.js';
-import {broadleaf,clump,conifer,sprays,stem} from './foliage.js';
+import {blossom,boughs,broadleaf,clump,conifer,sprays,stem} from './foliage.js';
 import {foliageMaterials,treeInstance,uploadInstances} from './foliageScene.js';
 
 const iron=0x293736;
@@ -27,13 +28,19 @@ export function cypress(b){
 export function planter(b,x,y,z,seed=1,size=.7){
   let r=rng(seed);
   if(b.prop?.('planter',x,y,z,{scale:size})===false)return;
-  b.cyl(x,y+size*.38,z,size*.49,size*.34,size*.76,0xb05a3b,9);
-  b.cyl(x,y+size*.777,z,size*.544,size*.54,size*.145,0xd4794e,9);
-  b.cyl(x,y+size*.855,z,size*.456,size*.456,size*.018,0x463026,9);
+  if(hasModel('clay')){
+    b.in(x,y,z,0,()=>stamp(b,'clay_small',0xb86c50,0,size*1.28,size*1.28,size*1.28));
+  }else{
+    b.cyl(x,y+size*.38,z,size*.49,size*.34,size*.76,0xb05a3b,18);
+    b.cyl(x,y+size*.777,z,size*.544,size*.54,size*.145,0xd4794e,18);
+  }
+  b.cyl(x,y+size*.855,z,size*.456,size*.456,size*.018,0x463026,16);
   for(let i=0;i<7;i++){
     let a=i*TAU/7,u=x+Math.sin(a)*size*.3,v=z+Math.cos(a)*size*.3;
-    b.ell(u,y+size,v,size*.26,size*.305,size*.26,i%2?0x668634:0x426e2d,6,4);
-    b.ell(u,y+size*1.213,v,size*.13,size*.132,size*.13,choose(r,[0xd73448,0xf65562,0xffeded,0xda3053]),6,3);
+    clump(b,u,y+size,v,size*.26,size*.305,size*.26,i%2?0x668634:0x426e2d,seed+i,7,4);
+    const colour=choose(r,[0xd73448,0xf65562,0xffeded,0xda3053]);
+    for(let j=0;j<3;j++)blossom(b,u+size*.095*Math.cos(a+j*2.1),y+size*(1.281+.023*j),
+      v+size*.095*Math.sin(a+j*2.1),size*.089,colour,a+j);
   }
 }
 export function orangeTree(b,x,y,z,seed=1,size=1,planted=false) {
@@ -41,24 +48,26 @@ export function orangeTree(b,x,y,z,seed=1,size=1,planted=false) {
   if(b.prop?.('tree',x,y,z,{scale:size})===false)return;
   b.in(x,y,z,0,()=>{
     if(!planted){
-      b.cyl(0,.35*size,0,.478*size,.331*size,.7*size,0xb9613e,12);
-      b.cyl(0,.673*size,0,.536*size,.526*size,.147*size,0xdd8851,12);
-      b.cyl(0,.754*size,0,.448*size,.448*size,.016,0x4c3826,9);
+      if(!stamp(b,'clay',(x,y)=>y<.56*size?0xb06043:0xd08b5f,0,1.27*size,1.14*size,1.27*size)){
+        b.cyl(0,.35*size,0,.478*size,.331*size,.7*size,0xb9613e,22);
+        b.cyl(0,.673*size,0,.536*size,.526*size,.147*size,0xdd8851,22);
+      }
+      b.cyl(0,.754*size,0,.448*size,.448*size,.016,0x4c3826,18);
     }
     const root=planted?-.27:.693,H=planted?2.395:2.308;
     stem(b,[0,root*size,0],[.062*size,1.94*size,0],.094*size,.049*size,0x745031,7);
-    clump(b,0,(H+.198)*size,0,.917*size,.989*size,.927*size,0x537c30,seed,7,5);
+    boughs(b,0,(H+.198)*size,0,.894*size,.916*size,.925*size,0x607a35,seed,24);
     for(let i=0;i<6;i++){
       const a=i*TAU/6,s=Math.sin(a),c=Math.cos(a);
       const u=s*size*.618,v=c*size*.618;
       const h=(H-.273+r()*.431)*size;
       const tone=i%2?0x68852c:0x537d34;
       stem(b,[0,1.391*size,0],[u,h,v],.047*size,.018*size,0x6d4d37,4);
-      clump(b,u,h,v,.564*size,.613*size,.592*size,tone,seed+i,5,3);
+      boughs(b,u,h,v,.544*size,.542*size,.558*size,tone,seed+i,12);
       sprays(b,u,h,v,.62*size,.64*size,.642*size,tone,seed*29+i,5);
       const R=(.071+r()*.034)*size;
-      b.ell(u*1.692,h-.232*size,v*1.692,R,R*.96,R,0xf8a038,6,3);
-      if(i%2===0)b.ell(u*1.692+c*.196*size,h+.13*size,v*1.692-s*.196*size,R,R,R,0xf99825,5,3);
+      b.ell(u*1.692,h-.232*size,v*1.692,R,R*.96,R,0xf8a038,10,6);
+      if(i%2===0)b.ell(u*1.692+c*.196*size,h+.13*size,v*1.692-s*.196*size,R,R,R,0xf99825,10,6);
     }
   });
   b.cutaway(first);
@@ -79,11 +88,23 @@ export function wallLantern(b){
 }
 export function bin(b){
   if(b.prop?.('bin',0,0,0)===false)return;
-  b.cyl(0,.14,0,.052,.052,.028,iron,8);
-  b.cyl(0,.45,0,.17,.145,.56,0x2f4d46,10);
-  b.cyl(0,.758,0,.18,.155,.086,0x263f39,10);
-  b.panel(0,.47,.151,.19,.11,0x1e282a);
-  b.cyl(0,.84,0,.052,.052,.025,0x949c9a,6);
+  if(stamp(b,'basket_small',iron)){
+    stamp(b,'hood',0x34433d);
+    b.cyl(0,.72,0,.139,.137,.012,0x101915,24);
+    for(let i=0;i<18;i++){
+      const a=i*TAU/18;
+      b.beam([.151*Math.sin(a),.2,.151*Math.cos(a)],[.17*Math.sin(a),.694,.17*Math.cos(a)],.014,.016,0x475748);
+    }
+    for(const s of [-1,1])b.cyl(s*.155,.802,0,.011,.014,.147,iron,8);
+    return;
+  }
+  b.cyl(0,.081,0,.087,.119,.162,iron,12);
+  b.cyl(0,.45,0,.17,.145,.59,0x39504a,18);
+  for(const height of [.186,.69])b.cyl(0,height,0,.174,.17,.026,iron,18);
+  b.cyl(0,.753,0,.18,.169,.049,0x253933,18);
+  b.cyl(0,.782,0,.148,.156,.014,0x191d1b,18);
+  for(const side of [-1,1])b.cyl(.156*side,.834,0,.012,.014,.124,iron,8);
+  b.ell(0,.902,0,.198,.047,.198,0x304941,16,6);
 }
 export function recycling(b){
   // OSM maps individual containers. One compact unit per node keeps the
@@ -178,8 +199,18 @@ export function bench(b,x,y,z,angle=0){
     if(b.prop?.('bench',0,0,0)===false)return;
     (b.benches??=[]).push({x:b.oX,y:b.oY,z:b.oZ,c:b.cs,s:b.sn});
     const slats=[0x945135,0x9c5739,0x8d4c32,0x975437];
-    for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,slats[i]);
-    for(let i=0;i<3;i++)b.box(0,.679+i*.143,-.246,1.94,.11,.08,slats[i]);
+    if(hasModel('seat')){
+      for(let i=0;i<4;i++)b.in(0,0,.189-i*.124,0,()=>stamp(b,'seat',slats[i],S.woodDeck));
+      for(let i=0;i<3;i++)b.in(0,.62+i*.142,-.19-.028*i,0,()=>stamp(b,'back',slats[i],S.woodDeck));
+      for(const s of [-1,1])b.in(s*.744,0,0,0,()=>{
+        stamp(b,'casting',iron);
+        stamp(b,'rest',iron);
+        for(let i=0;i<4;i++)b.ell(0,.536,.189-i*.124,.01,.004,.01,0x797769,6,3);
+      });
+      return;
+    }
+    for(let i=0;i<4;i++)b.moulding(0,.497,.189-i*.124,1.94,.075,.106,slats[i]);
+    for(let i=0;i<3;i++)b.moulding(0,.679+i*.143,-.246,1.94,.11,.08,slats[i]);
     for(let u of [-.744,.744]){
       for(let v of [-.207,.207]){
         b.box(u,.224,v,.085,.54,.08,iron);
@@ -190,7 +221,7 @@ export function bench(b,x,y,z,angle=0){
       b.box(u,.446,0,.103,.08,.62,iron);
     }
     for(let u of [-.88,.88]){
-      b.box(u,.63,-.02,.058,.045,.42,iron);
+      b.moulding(u,.63,-.02,.058,.045,.42,iron);
       b.box(u,.54,.16,.048,.18,.055,iron);
       b.box(u,.63,-.22,.048,.055,.11,iron);
     }
@@ -201,14 +232,22 @@ export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
   b.in(x,y,z,0,()=>{
     b.cyl(0,1.287,0,.037,.047,2.764,iron,8);
     b.cyl(0,.075,0,.3,.38,.15,0x746e64,8);
-    if(cafe)b.cyl(0,.82,0,.681,.681,.079,0xefe9dc,10);
+    if(cafe)b.lathe(0,.82,0,[[-.045,.653],[-.032,.679],[.027,.679],[.039,.665]],0xe5ddd0,32);
     for(let i=0;i<8;i++){
       let a=i*TAU/8,s=Math.sin(a),c=Math.cos(a),u=Math.sin(a+TAU/8),v=Math.cos(a+TAU/8);
       let col=tint(color,i%2?.94:1);
       const p=[radius*s,2.27,radius*c],q=[radius*u,2.27,radius*v];
-      b.tri(p,[0,2.92,0],q,col);
-      b.face(p,q,[q[0],2.08,q[2]],[p[0],2.08,p[2]],tint(col,.9));
-      b.beam([0,2.87,0],p,.036,.034,0xbca887);
+      // A stretched fabric panel sags between the ribs and scallops at the hem.
+      const cloth=(t,k)=>[(p[0]*(1-t)+q[0]*t)*k,
+        2.92-.65*k+.094*Math.sin(Math.PI*k)-.069*Math.sin(Math.PI*t)*k,
+        (p[2]*(1-t)+q[2]*t)*k];
+      for(let j=0;j<4;j++){
+        const a=j/4,d=(j+1)/4,A=cloth(a,.55),D=cloth(d,.55),P=cloth(a,1),Q=cloth(d,1);
+        b.tri(A,[0,2.92,0],D,col);
+        b.face(P,A,D,Q,col);
+        b.face(P,Q,[Q[0],Q[1]-.16,Q[2]],[P[0],P[1]-.16,P[2]],tint(col,.91));
+      }
+      b.tube([[0,2.9,0],cloth(0,.55),p],.013,0xbca887,5);
     }
     b.ell(0,2.954,0,.067,.072,.067,0xc0ad8e,6,3);
     if(!cafe)return;
@@ -216,11 +255,11 @@ export function parasol(b,x,y,z,color=0xe6d6b6,radius=1.82,cafe=true) {
       let a=i*TAU/4+.14;
       b.in(Math.sin(a)*.96,0,Math.cos(a)*.96,-a,()=>{
         let col=i%2?0x715031:0x755137;
-        b.box(0,.45,0,.44,.077,.44,col);
-        b.box(0,.775,.213,.44,.23,.069,col);
+        b.moulding(0,.45,0,.44,.069,.44,col,.017);
+        for(let j=0;j<3;j++)b.moulding(0,.683+j*.086,.206+j*.006,.44,.073,.047,col);
         for(let u of [-.166,.166]){
-          b.box(u,.432,.205,.048,.88,.044,iron);
-          b.box(u,.211,-.183,.044,.466,.044,iron);
+          b.tube([[u,.012,.236],[u,.382,.196],[u,.49,.195],[u,.67,.204],[u,.89,.241]],.017,iron,6);
+          b.tube([[u,.01,-.202],[u,.363,-.173],[u,.4,-.127],[u,.409,.202]],.017,iron,6);
         }
       });
     }
@@ -241,12 +280,48 @@ function stoneFountain(b){
   b.cyl(0,.538,0,1.43,1.43,.04,0x80b1bb,12,S.water);
   b.lathe(0,.42,0,[[0,.44],[.65,.18],[.79,.65],[.887,.75],[1.14,.112],[1.48,.117],[1.61,.039]],0xd0c1a8,9);
 }
-const TREE_EXCLUSIONS=[
-  [349,383,1047,1078],[410,441,927,967],[479,505,926,956],[903,923,-127,-105],[1271,1301,-281,-263],
-  [948,957,795,813],[2320,2368,-1142,-1109],[2120,2153,-1071,-1030],[2223,2244,-1007,-985],
-];
 const FURNITURE_KINDS=new Set(['wallLamp','bench','bin','recycling','postBox','charger','atm','bollard']);
 const NO_SHADOW_PROPS=new Set(['wallLamp','bollard','bin','postBox','charger','atm']);
+
+// The near models keep every bevel and fastener. At range, share simple
+// profiles with the same seat height, lamp emitter and ground contacts.
+// Only the render geometry changes. Object IDs and instance transforms stay
+// in the same list for breakage, lighting, sitting and flight collision.
+const distantFurniture={
+  bench(b){
+    for(let i=0;i<4;i++)b.box(0,.497,.189-i*.124,1.94,.075,.106,0x945135);
+    for(let i=0;i<3;i++)b.box(0,.62+i*.142,-.19-.028*i,1.94,.106,.064,0x945135);
+    for(const x of [-.744,.744]){
+      b.box(x,.45,0,.088,.068,.59,iron);
+      b.box(x,.242,.193,.079,.49,.073,iron);
+      b.beam([x,0,-.165],[x,.935,-.282],.075,.074,iron);
+      b.box(x,.665,0,.058,.048,.464,iron);
+      b.box(x,.56,.183,.041,.201,.044,iron);
+    }
+  },
+  bin(b){
+    b.cyl(0,.11,0,.134,.112,.22,iron,7);
+    b.cyl(0,.461,0,.17,.146,.551,0x39504a,8);
+    b.cyl(0,.884,0,.14,.198,.087,iron,8);
+    for(const x of [-.15,.15])b.box(x,.786,0,.024,.185,.028,iron);
+  },
+  classic(b){
+    b.cyl(0,.415,0,.139,.273,.83,iron,6);
+    b.cyl(0,2.214,0,.073,.12,2.898,iron,6);
+    b.cyl(0,3.719,0,.235,.093,.198,iron,6);
+    b.cyl(0,4.092,0,.34,.218,.574,0xffe6af,6,S.lamp);
+    b.cyl(0,4.531,0,.043,.402,.304,iron,6);
+    b.cyl(0,4.765,0,.025,.071,.21,iron,5);
+  },
+  lamp(b){
+    b.cyl(0,.45,0,.12,.166,.9,0x525a5a,6);
+    b.cyl(0,4.114,0,.058,.101,6.448,0x6a726e,6);
+    b.beam([0,6.72,0],[0,7.22,.62],.074,.084,0x5f6766);
+    b.beam([0,7.22,.62],[0,7.59,1.56],.068,.076,0x676f6e);
+    b.box(0,7.606,2.04,.5,.136,1.04,0x596263);
+    b.box(0,7.52,2.06,.42,.06,.86,ivory,S.lamp);
+  }
+};
 
 export class Scenery {
   constructor(scene,world,mat){
@@ -260,6 +335,20 @@ export class Scenery {
       this.types['treeStreet'+i]=treeInstance((b,d)=>broadleaf(b,i,true,d));
     }
     this.types.pine=treeInstance(conifer);
+    // Reuse a single grass patch for unpaved meadow and woodland clearings.
+    const grass=new Batch(),random=rng(731);
+    for(let i=0;i<38;i++){
+      const a=random()*TAU,x=random()*1.34-.67,z=random()*1.34-.67;
+      const dx=.019*Math.sin(a),dz=.019*Math.cos(a),height=.075+random()*.116;
+      const hue=tint(0xa6a96a,.81+random()*.34);
+      grass.face([x-dx,-.03,z-dz],[x+dx,-.03,z+dz],[x+dx*.63+dz,height*.68,z+dz*.63-dx],
+        [x-dx*.63+dz,height*.68,z-dz*.63-dx],[0x45472a,0x404826,0x748143,0x787c3e]);
+      grass.tri([x-dx*.63+dz,height*.68,z-dz*.63-dx],[x+dx*.63+dz,height*.68,z+dz*.63-dx],
+        [x+3.46*dz,height,z-3.46*dx],[0x787c3e,0x748143,hue]);
+      if(i%5===0)grass.face([x-.056,.01,z],[x,.018,z-.028],[x+.074,.009,z+.012],
+        [x,.013,z+.028],i%2?0x927342:0x897645);
+    }
+    this.grass={geo:grass.build(),instances:[]};
     for(const [name,fn] of [
       ['lamp',lamp],['classic',classicLamp],['wallLamp',wallLantern],['bench',b=>bench(b,0,0,0)],
       ['bin',bin],['recycling',recycling],['postBox',postBox],['charger',charger],
@@ -269,7 +358,13 @@ export class Scenery {
   template(name,fn){
     let b=new Batch();fn(b);
     if(name!=='fountain'&&name!=='bench')b.cutaway();
-    this.types[name]={geo:b.build(),lights:b.lights,instances:[],mesh:null};
+    const t=this.types[name]={geo:b.build(),lights:b.lights,instances:[],mesh:null};
+    if(distantFurniture[name]){
+      const far=new Batch();
+      distantFurniture[name](far);
+      if(name!=='bench')far.cutaway();
+      t.farGeo=far.build();
+    }
   }
   add(name,x,z,scale=1,a=0){
     const t=this.tmp,group=this.types[name];
@@ -278,16 +373,9 @@ export class Scenery {
       const id=Math.round(x*100)*2000000+Math.round(z*100);
       if(this.found.has(id))return;
       this.found.add(id);
-      if(x< -730&&x> -1491&&z>124&&z<2210){
-        const clearance=2.2+scale*2.35;
-        for(const e of this.world.segments.query(x,z,clearance)){
-          if(e.road.kind===11&&dSegment2(x,z,e.ax,e.az,e.bx,e.bz)<clearance**2)return;
-        }
-      }
-      for(const [x0,x1,z0,z1] of TREE_EXCLUSIONS)if(x>x0&&x<x1&&z>z0&&z<z1)return;
-      if(this.world.onHospitalDeck(x,z))return;
+      if(!treeAllowed(this.world,x,z,scale))return;
     }
-    if(this.world.hydro.at(x,z)||this.world.infra?.openCut(x,z))return;
+    if(!hasPropGround(this.world,x,z))return;
     const floor=group.detail?this.world.height(x,z):this.world.floor(x,z,null);
     const kind=canonicalProp(name);
     const key=kind?propKey(kind,x,z):null;
@@ -299,13 +387,13 @@ export class Scenery {
     const matrix=t.matrix.clone();
     group.instances.push(matrix);
     (group.keys??=[]).push(key);
-    if(group.detail&&dist2(x,z,this.last.x,this.last.z)<this.nearSquared)group.detail.instances.push(matrix);
+    if(group.detail&&!this.highAir&&dist2(x,z,this.last.x,this.last.z)<this.nearSquared)group.detail.instances.push(matrix);
   }
   uploadType(name,t){
     const isTree=!!t.detail;
     const opts=isTree
-      ?{castShadow:true,center:this.last,nearR:64,farR:this.low?64:185}
-      :{castShadow:!NO_SHADOW_PROPS.has(name),center:this.last,nearR:64,farR:0};
+      ?{castShadow:true,center:this.last,nearR:64,farR:this.low||this.flying?64:185}
+      :{castShadow:!this.flying&&!NO_SHADOW_PROPS.has(name),center:this.last,nearR:t.farGeo&&(this.low||this.flying)?28:64,farR:0};
     uploadInstances(this.scene,t,isTree?this.foliage.core:this.mat.main,false,opts);
     if(isTree)uploadInstances(this.scene,t.detail,this.foliage.detail,true);
   }
@@ -326,11 +414,35 @@ export class Scenery {
     this.benches=this.benches.filter(b=>b.key!==key);
     return changed;
   }
-  update(x,z,low=false,forced=false,compact=false){
-    if(!forced&&this.last&&this.low===low&&this.compact===compact&&dist2(x,z,this.last.x,this.last.z)<9*9)return;
-    this.last={x,z};this.low=low;this.compact=compact;
-    const w=this.world,{radius,near}=this.foliage.limits(low,compact);
+  update(x,z,low=false,forced=false,compact=false,agl=0){
+    const flying=agl>22,highAir=agl>48,step=flying?18:9;
+    if(!forced&&this.last&&this.low===low&&this.compact===compact&&this.flying===flying&&this.highAir===highAir&&dist2(x,z,this.last.x,this.last.z)<step*step)return;
+    this.last={x,z};this.low=low;this.compact=compact;this.flying=flying;this.highAir=highAir;
+    const w=this.world,{radius,near}=this.foliage.limits(this.density==null?low:this.density<2,compact||this.density===0);
     this.nearSquared=near*near;
+    this.grass.instances.length=0;
+    if(!low&&!compact&&!flying&&this.density!==0&&w.paving){
+      const extent=this.density===2?24:16;
+      this.foliage.grassRange(extent);
+      const samples=new Set();
+      for(const area of w.areas.query(x,z,extent)){
+        if(area.kind<2||area.kind>4)continue;
+        for(let i=Math.floor(Math.max(x-extent,area.minX)/1.6);i*1.6<Math.min(x+extent,area.maxX);i++){
+          for(let j=Math.floor(Math.max(z-extent,area.minZ)/1.6);j*1.6<Math.min(z+extent,area.maxZ);j++){
+            const id=hash(i,j),random=rng(id);
+            const u=(i+random())*1.6,v=(j+random())*1.6;
+            if(samples.has(id)||!inside(u,v,area.rings)||w.paving.typeAt(u,v)!==-1||!hasPropGround(w,u,v))continue;
+            const road=w.nearestRoad(u,v,{maxKind:11,limit:8});
+            if(road&&road.dist<road.road.width/2+.92||w.blocked(u,v,.72))continue;
+            samples.add(id);
+            this.tmp.position.set(u,w.height(u,v),v);
+            this.tmp.rotation.y=random()*TAU;this.tmp.scale.set(1,area.kind===3?.62:1,1);
+            this.tmp.updateMatrix();this.grass.instances.push(this.tmp.matrix.clone());
+          }
+        }
+      }
+    }
+    uploadInstances(this.scene,this.grass,this.foliage.grass,true);
     this.found.clear();
     this.benches=[];
     for(const t of Object.values(this.types)){
@@ -343,17 +455,10 @@ export class Scenery {
       if(d>radius*radius)continue;
       if(p.kind>1&&d>225*225)continue;
       if(p.display===false)continue;
-      const {x:X,z:Z}=p.display||p,r=rng(hash(p.x*7,p.z*17));
+      const {x:X,z:Z}=p.display||p;
       if(p.kind===0||p.kind===1) {
-        if(p.customTree)continue;
-        if(Math.abs(X+3330)<19&&Math.abs(Z+4870)<13)continue;
-        if(dist2(X,Z,900,1347)<28*28)continue;
-        if(byTracks(X,Z,19))continue;
-        if(dist2(X,Z,209,199)<9.55*9.55)continue;
-        if(Math.abs(X+75)<31&&Math.abs(Z+152)<27)continue;
-        if(Math.abs(X-3910)<80&&Math.abs(Z+510)<14)continue;
-        const c=p.kind===1?'pine':'tree'+Math.floor(r()*4);
-        this.add(c,X,Z,.78+r()*.59,r()*TAU);
+        const tree=pointTree(p);
+        if(tree)this.add(tree.name,X,Z,tree.scale,tree.a);
       }else if(p.kind===2){
         this.add(inCentre(X,Z)?'classic':'lamp',X,Z,1,lampAngle(w,X,Z));
       }else if(p.kind===7){

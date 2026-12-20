@@ -123,6 +123,9 @@ test('infill guide count and area match the packed suffix',{skip:!present('INFIL
 
 test('graphics guide values match the shipped presets and streaming constants',{skip:!present('GRAPHICS.md')},()=>{
   const text=read('GRAPHICS.md');
+  const [potato]=count(text,/\*\*Potato\*\* uses .*?(\d+)% render resolution/,'potato preset');
+  const [ultra]=count(text,/\*\*Ultra\*\* uses (\d+)% render resolution/,'ultra preset');
+  assert.deepEqual([potato,ultra],[Math.round(PRESETS.potato.renderScale*100),PRESETS.ultra.renderScale*100]);
   const [low]=count(text,/\*\*Low\*\* uses standard world detail, (\d+)% render resolution/,'low preset');
   const [balanced]=count(text,/\*\*Balanced\*\* keeps high world detail at (\d+)% render resolution/,'balanced preset');
   const [high]=count(text,/\*\*High\*\* uses high world detail, (\d+)% render resolution/,'high preset');

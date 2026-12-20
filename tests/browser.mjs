@@ -1,5 +1,6 @@
 // Launch an installed browser with ordinary privileges and the network
 // disabled. The same file can be played directly, without a test server.
+import {browserChannels} from '../tools/browser-channels.mjs';
 import {chromium} from 'playwright-core';
 import {readFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
@@ -10,21 +11,33 @@ const html=new URL('../index.html',import.meta.url);
 const errors=[],requests=[];
 const launch=async()=>{
   if(process.env.BROWSER_PATH)return chromium.launch({executablePath:process.env.BROWSER_PATH});
-  for(let channel of ['chrome','msedge',undefined]){
+  for(let channel of browserChannels()){
     try{return await chromium.launch({channel,headless:true})}catch{}
   }
   throw Error('Install Chrome, Edge or Chromium, or set BROWSER_PATH to its executable.');
 };
 const browser=await launch();
 const url=html.href+'?test';
-async function create(options={}){
+async function create(options={},init){
   const page=await browser.newPage({offline:true,viewport:{width:1250,height:740},...options});
   page.setDefaultTimeout(15000);
   page.on('pageerror',err=>errors.push(err.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   page.on('request',req=>{if(/^https?:/.test(req.url()))requests.push(req.url())});
   // Only scripted inputs should move the player in these keyboard/touch tests.
-  await page.addInitScript(()=>Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]}));
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[]});
+    window.contextLosses=0;
+    document.addEventListener('webglcontextlost',e=>{
+      if(e.target.id!=='view')return;
+      window.contextLosses++;
+      if(!window.forcingLoss)console.error('Unexpected WebGL loss '+JSON.stringify({
+        message:e.statusMessage,elapsed:performance.now(),status:document.getElementById('status')?.textContent,
+        renderer:window.debugGame?.info(),screen:window.debugGame?.hud.screen
+      }));
+    },true);
+  });
+  if(init)await page.addInitScript(init);
   await page.goto(url,{timeout:60000});
   await ready(page);
   return page;
@@ -35,10 +48,80 @@ async function ready(page){
   }catch(cause){
     const state=await page.evaluate(()=>({
       status:document.getElementById('status')?.textContent,
-      renderer:window.debugGame?.info(),hidden:document.hidden
+      renderer:window.debugGame?.info(),hidden:document.hidden,screen:window.debugGame?.hud.screen,
+      contextLost:window.debugGame?.context.lost,losses:window.contextLosses
     })).catch(()=>null);
     throw new Error(`City did not become ready: ${JSON.stringify({state,errors})}`,{cause});
   }
+}
+async function contextRecovery(){
+  const p=await create({viewport:{width:720,height:480}},()=>{
+    window.forcingLoss=true;
+    // Interrupt loading before the game's first asynchronous boot step.
+    const getContext=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(...args){
+      const gl=getContext.apply(this,args);
+      if(this.id==='view'&&args[0]==='webgl2'&&gl){
+        HTMLCanvasElement.prototype.getContext=getContext;
+        // Check real transfers on boot and after context restoration.
+        window.tileUploads=[];
+        window.tileStorage=[];
+        const storage=gl.texStorage3D.bind(gl);
+        gl.texStorage3D=(target,levels,format,width,height,depth)=>{
+          if(target===gl.TEXTURE_2D_ARRAY&&width===512&&height===512)
+            tileStorage.push({depth,levels,srgb:format===gl.SRGB8_ALPHA8});
+          return storage(target,levels,format,width,height,depth);
+        };
+        const upload=gl.texSubImage3D.bind(gl);
+        gl.texSubImage3D=(...args)=>{
+          if(args[5]===512&&args[6]===512&&args[10]?.byteLength>=1024*1024)
+            tileUploads.push([args[4],args[7]]);
+          return upload(...args);
+        };
+        const ext=gl.getExtension('WEBGL_lose_context');
+        this.addEventListener('webglcontextlost',()=>setTimeout(()=>ext.restoreContext(),100),{once:true});
+        queueMicrotask(()=>ext.loseContext());
+      }
+      return gl;
+    };
+    // Intercept the first frame synchronously, before streaming finishes.
+    Object.defineProperty(window,'debugGame',{configurable:true,set(g){
+      Object.defineProperty(window,'debugGame',{value:g});
+      window.initialQueue=g.city.queue.length;
+      window.restores=0;
+      g.canvas.addEventListener('webglcontextlost',()=>setTimeout(()=>g.renderer.forceContextRestore(),100));
+      g.canvas.addEventListener('webglcontextrestored',()=>window.restores++);
+      g.renderer.forceContextLoss();
+    }});
+  });
+  const healthy=()=>p.evaluate(()=>{
+    const g=debugGame,gl=g.renderer.getContext();
+    return !gl.isContextLost()&&gl.getError()===gl.NO_ERROR&&g.info().triangles>0&&
+      g.renderer.info.programs.every(program=>gl.getProgramParameter(program.program,gl.LINK_STATUS));
+  });
+  assert.deepEqual(await p.evaluate(()=>({losses:contextLosses,streaming:initialQueue>0,restores,screen:debugGame.hud.screen})),
+    {losses:2,streaming:true,restores:1,screen:''});
+  assert.ok(await healthy(),'the restored scene must draw with linked shaders and no GL errors');
+  const before=await p.evaluate(()=>{debugGame.renderer.forceContextLoss();return debugGame.frames});
+  await p.waitForFunction(()=>restores===2);
+  assert.equal(await p.evaluate(()=>debugGame.hud.screen),'pause');
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(n=>debugGame.frames>n+3,before);
+  assert.ok(await healthy(),'resuming after a second loss must render a fresh frame');
+  const {depths,uploads,storage}=await p.evaluate(()=>({
+    depths:['tiles','tilesHigh'].map(key=>debugGame.mat.uniforms[key].value.image.depth),
+    uploads:tileUploads,storage:tileStorage
+  }));
+  assert.deepEqual(depths,[49,48]);
+  for(const depth of depths){
+    const atlas=storage.filter(s=>s.depth===depth);
+    assert.ok(atlas.length>=3&&atlas.every(s=>s.srgb&&s.levels===10),
+      'both sRGB arrays must retain their mip chains on boot and after both restorations');
+  }
+  assert.ok(storage.every(s=>s.depth<=49),'never allocate the oversized surface array');
+  assert.ok(uploads.length>=3*97,'incomplete surface upload');
+  assert.ok(uploads.every(([,depth])=>depth===1),'large arrays must transfer one layer per call');
+  await p.close();console.log('WebGL recovered during initial streaming and paused safely during play.');
 }
 async function streetLighting(){
   const p=await create({viewport:{width:720,height:480}});
@@ -224,17 +307,34 @@ async function desktop(){
     await p.evaluate(id=>{const g=debugGame;g.jobs.start(id);g.jumpTo(g.jobs.step.point)},id);
     await ready(p);
   };
-  assert.deepEqual(await get(()=>[debugGame.places.length,debugGame.jobs.list.length,debugGame.driver.driving,debugGame.data.active]),[106,18,false,'courier']);
+  assert.deepEqual(await get(()=>[debugGame.places.length,debugGame.jobs.list.length,debugGame.driver.driving,debugGame.data.active]),[106,22,false,'courier']);
   assert.ok(await get(()=>debugGame.renderer.getContext() instanceof WebGL2RenderingContext&&debugGame.info().triangles>5000));
+  for(const id of ['classical','pop','lofi','jazz','rock','strings']){
+    await key('t');
+    await p.waitForFunction(id=>{
+      const player=debugGame.audio.radio.current;
+      return player?.station.id===id&&!player.audio.paused&&player.audio.currentTime>0;
+    },id);
+  }
+  await key('b');
+  assert.ok(await get(()=>[...debugGame.audio.radio.players.values()].every(p=>p.audio.paused)));
+  await key('b');await key('t');
+  assert.equal(await get(()=>debugGame.data.radio),'off');
   await p.keyboard.down('Shift');await p.keyboard.down('w');
   await wait(()=>debugGame.jobs.canAct(debugGame.driver)?.action==='Collect');
   await p.keyboard.up('w');await p.keyboard.up('Shift');await key('e');
   assert.equal(await stage(),1);await wait(()=>debugGame.markers.cargo.visible);
   await key('k');
+  await click('#tab-character');
+  assert.equal(await p.locator('#tabs [aria-selected="true"]').getAttribute('id'),'tab-character');
+  await key('ArrowRight');
+  assert.equal(await p.locator('#tabs :focus').getAttribute('id'),'tab-help');
+  await key('ArrowLeft');
+  await click('[data-category="1"]');
   await click('[data-feature="hair"][data-value="3"]');
   await click('[data-feature="cut"][data-value="4"]');
   await click('[data-pose="zoom"]');await click('[data-pose="turn"]');
-  await click('[data-category="1"]');await click('[data-feature="shirt"][data-value="1"]');
+  await click('[data-category="3"]');await click('[data-feature="shirt"][data-value="1"]');
   await click('[data-pose="apply"]');
   assert.ok(await get(()=>debugGame.markers.cargo.parent===debugGame.driver.walker.chest&&debugGame.markers.cargo.visible));
   const at=await get(()=>[debugGame.driver.p.x,debugGame.driver.p.z]);
@@ -312,7 +412,18 @@ async function desktop(){
   await key('g');await click('[data-model="1"]');await click('[data-paint="1"]');await act('takeCar');
   assert.deepEqual(await get(()=>[debugGame.driver.driving,debugGame.data.model,debugGame.data.paint]),[true,1,1]);
   await key('f');
-  await key('Escape');await act('presetHigh');
+  await key('Escape');
+  await click('[data-section="2"]');
+  await wait(()=>document.querySelector('[data-section="2"]').getAttribute('aria-current')==='location');
+  assert.ok(await p.locator('.quickBar [data-action="resume"]').evaluate(el=>el.getBoundingClientRect().top>0));
+  await act('presetPotato');
+  assert.equal(await get(()=>debugGame.city.compact),true);
+  await act('presetUltra');
+  await p.locator('.advancedGraphics summary').click();
+  await p.locator('[data-setting="target"]').selectOption('1');
+  assert.equal(await get(()=>debugGame.data.target),1);
+  assert.equal(await p.locator('.advancedGraphics').evaluate(e=>e.open),true);
+  await act('presetHigh');
   assert.deepEqual(await get(()=>[debugGame.data.low,debugGame.data.renderScale,debugGame.data.shadows,debugGame.data.effects]),[false,1,true,true]);
   if(!(await get(()=>debugGame.software))){
     await act('shadows');
@@ -353,7 +464,9 @@ async function desktop(){
   assert.ok((await p.locator('#placeCard').innerText()).includes('Viagem rápida'));
   await p.reload();await ready(p);
   assert.equal(await get(()=>debugGame.data.language),'pt');
-  await key('Escape');await p.locator('[data-setting="language"]').selectOption('en');await p.locator('#subPane summary').click();
+  await key('Escape');await p.locator('[data-setting="language"]').selectOption('en');
+  await p.getByText('About the city & credits',{exact:true}).click();
+  assert.equal(await p.locator('.advancedGraphics').evaluate(e=>e.open),false);
   for(const action of ['database','licenses']){
     const download=p.waitForEvent('download');await act(action);
     const file=await download;assert.equal(await file.failure(),null);
@@ -363,6 +476,86 @@ async function desktop(){
   }
   assert.equal(await get(()=>debugGame.renderer.getContext().getError()),0);
   await p.close();console.log('Desktop gameplay, jobs, persistence and downloads passed.');
+}
+async function firstLaunch(){
+  const p=await browser.newPage({offline:true,viewport:{width:1280,height:720}});
+  p.on('pageerror',err=>errors.push(err.message));
+  const welcome=()=>p.waitForSelector('.welcomeContent [data-action="startGame"]',{timeout:65000});
+  await p.goto(url+'&welcome');
+  await welcome();
+  for(const key of ['Escape','m','j','g','r','p'])await p.keyboard.press(key);
+  assert.equal(await p.evaluate(()=>debugGame.hud.screen),'welcome');
+  await p.click('.welcomeContent [data-action="character"]');
+  await p.click('[data-feature="frame"][data-value="2"]');
+  await p.click('[data-pose="apply"]');
+  await p.click('.welcomeContent [data-action="options"]');
+  await p.click('[data-action="cycle"]');
+  await p.locator('[data-setting="language"]').selectOption('pt');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(()=>debugGame.t),0);
+  await p.reload();await welcome();
+  const choices=()=>p.evaluate(()=>[debugGame.data.appearance.frame,debugGame.data.cycle,debugGame.data.language]);
+  assert.deepEqual(await choices(),[2,false,'pt']);
+  assert.equal(await p.locator('[data-action="startGame"]').innerText(),'Jogar');
+  await p.keyboard.press('Enter');await ready(p);
+  await p.keyboard.press('Escape');
+  const pausedState=()=>p.evaluate(()=>[debugGame.t,debugGame.driver.p.x,debugGame.driver.p.z,debugGame.data.active,debugGame.data.stage]);
+  const before=await pausedState();
+  await p.click('.quickBar [data-action="welcome"]');
+  await welcome();
+  assert.equal(await p.locator('[data-action="startGame"]').innerText(),'Continuar jogo');
+  await p.click('.welcomeContent [data-action="character"]');
+  await p.click('[data-pose="apply"]');
+  await welcome();
+  await p.click('.welcomeContent [data-action="options"]');
+  await p.keyboard.press('Escape');
+  await welcome();
+  assert.deepEqual(await pausedState(),before);
+  await p.click('.welcomeContent [data-action="startGame"]');
+  await p.waitForFunction(t=>debugGame.t>t,before[0]);
+  await p.reload();await ready(p);
+  assert.deepEqual(await choices(),[2,false,'pt']);
+  assert.equal(await p.evaluate(()=>debugGame.hud.screen),'');
+  await p.close();console.log('First launch, interrupted setup and returning player passed.');
+}
+async function controllerMenus(){
+  const p=await create();
+  const result=await p.evaluate(()=>{
+    const input=debugGame.input,pad={connected:true,mapping:'standard',index:0,axes:[0,0,0,0],
+      buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[null,pad]});
+    let now=0;
+    const poll=()=>input.controller.poll(input,now+=16);
+    const press=button=>{
+      pad.buttons[button].pressed=true;poll();
+      pad.buttons[button].pressed=false;poll();
+      return debugGame.hud.screen;
+    };
+    const focused=selector=>document.activeElement.matches(selector);
+    const tabs=[9,5,5,5,5,5,5,4,4].map(press);
+    pad.axes[1]=1;poll();pad.axes[1]=0;poll();
+    const hair=focused('[data-category="1"]');
+    press(0);
+    const entered=focused('[data-feature="cut"]');
+    press(15);press(0);
+    const changed=focused('[data-feature="cut"][data-value="1"][aria-pressed=true]');
+    const top=document.activeElement.getBoundingClientRect().top;
+    press(13);
+    const nextRow=document.activeElement.getBoundingClientRect().top>top;
+    press(14);press(14);
+    const returned=focused('[data-category="1"]');
+    press(5);press(5);
+    pad.axes[3]=1;poll();pad.axes[3]=0;poll();
+    const scrolled=document.querySelector('.preferences').scrollTop>0;
+    for(let i=0;i<15&&!focused('[data-section="2"]');i++)press(13);
+    press(0);
+    const graphics=focused('.graphicsSection button');
+    const resumed=!press(1);
+    return {tabs,hair,entered,changed,nextRow,returned,scrolled,graphics,resumed};
+  });
+  assert.deepEqual(result,{tabs:['pause','map','jobs','garage','character','help','pause','help','character'],
+    hair:true,entered:true,changed:true,nextRow:true,returned:true,scrolled:true,graphics:true,resumed:true});
+  await p.close();console.log('Controller menu navigation passed.');
 }
 async function interfaceAndJumps(){
   const p=await create(),key=s=>p.keyboard.press(s);
@@ -421,7 +614,7 @@ async function cheats(){
     await key(k);
     assert.ok(await get(()=>debugGame.driver.flying),'interaction should leave flight active');
   }
-  await key('k');await click('[data-feature="hair"][data-value="3"]');
+  await key('k');await click('[data-category="1"]');await click('[data-feature="hair"][data-value="3"]');
   assert.ok(await get(()=>{
     const old=debugGame.driver.walker;
     document.querySelector('[data-pose="apply"]').click();
@@ -435,7 +628,7 @@ async function cheats(){
   assert.ok(await get(()=>debugGame.data.hud.speed&&!debugGame.data.hud.flight));
   await key('u');await click('[data-hud="flight"]');await key('Escape');
   await p.keyboard.down('q');await wait(()=>debugGame.driver.vy< -7);await p.keyboard.up('q');
-  await key('y');assert.ok(await get(()=>!debugGame.driver.flying&&!debugGame.w.blocked(debugGame.driver.p.x,debugGame.driver.p.z,.3)));
+  await key('y');await wait(()=>!debugGame.driver.flying);assert.ok(await get(()=>!debugGame.driver.flying&&!debugGame.w.blocked(debugGame.driver.p.x,debugGame.driver.p.z,.3)));
   await get(()=>debugGame.jumpTo(debugGame.byId.arco));await ready(p);
   await p.keyboard.down('w');await p.keyboard.down('Shift');await wait(()=>debugGame.driver.p.v>38);
   await p.keyboard.up('w');await p.keyboard.up('Shift');
@@ -488,7 +681,10 @@ async function touch(){
   const up=await p.locator('#touchBtns [data-hold="Space"]').boundingBox();
   await touch('touchStart',[{x:up.x+up.width/2,y:up.y+up.height/2}]);
   await wait(()=>debugGame.driver.vy>5);await touch('touchEnd',[]);
-  await tap('#touchBtns [data-action="toggleFlight"]');await wait(()=>!debugGame.driver.flying);
+  await tap('#touchBtns [data-action="toggleFlight"]');
+  assert.ok(await p.evaluate(()=>!debugGame.driver.flying||!!debugGame.driver.landing),
+    'one tap on Land must not cancel landing after the HUD replaces the button');
+  await wait(()=>!debugGame.driver.flying);
   await p.close();console.log('Portrait and landscape touch controls passed.');
 }
 async function campus(){
@@ -685,12 +881,14 @@ async function tour(){
   await p.close();console.log('All '+ids.length+' landmarks rendered and were discovered.');
 }
 try{
-  if(process.argv.includes('--tour'))await tour();
+  if(process.argv.includes('--menus')){await firstLaunch();await controllerMenus()}
+  else if(process.argv.includes('--context'))await contextRecovery();
+  else if(process.argv.includes('--tour'))await tour();
   else if(process.argv.includes('--minho'))await minho();
   else if(process.argv.includes('--campus'))await campus();
   else if(process.argv.includes('--cheats')){await cheats();await touch()}
   else if(process.argv.includes('--collisions'))await collisions();
-  else{await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats();await campus();await minho()}
+  else{await firstLaunch();await controllerMenus();await contextRecovery();await streetLighting();await desktop();await interfaceAndJumps();await touch();await cheats();await campus();await minho()}
   assert.deepEqual(errors,[],'Unexpected browser errors');
   assert.deepEqual(requests,[],'The game tried to use a remote resource');
   console.log('Offline file verified.');

@@ -27,9 +27,23 @@ test('world, progress and jobs are usable without the browser or renderer',()=>{
   for(const [file,{imports}] of Object.entries(inputs)){
     if(!pure(file))continue;
     for(const {path} of imports){
+      // Paving clips polygons with holes in the simulation. Earcut is pure
+      // geometry. Verify its resolved dependency graph separately below.
+      if(file==='src/world/paving.js'&&path==='earcut')continue;
       assert.ok(pure(path),`${file} depends on ${path}`);
       if(file.startsWith('src/world/'))assert.match(path,/^src\/(core|world)\//,`${file} depends on ${path}`);
       if(file.startsWith('src/core/'))assert.match(path,/^src\/core\//,`${file} depends on ${path}`);
     }
+  }
+});
+
+test('paving triangulation has no browser, renderer or native dependencies',async()=>{
+  const {metafile:{inputs}}=await build({
+    stdin:{contents:"export {default} from 'earcut'",resolveDir:process.cwd()},
+    bundle:true,platform:'neutral',mainFields:['module','main'],metafile:true,write:false
+  });
+  for(const [file,{imports}] of Object.entries(inputs)){
+    if(file!=='<stdin>')assert.match(file,/^node_modules\/earcut\//);
+    assert.ok(imports.every(dep=>!dep.external));
   }
 });

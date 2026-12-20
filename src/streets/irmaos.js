@@ -1,5 +1,8 @@
 // Rua Irmãos de Sousa / Rua Irmãos Sousa, from Praça Paulo Vidal to
 // Avenida Robert Smith and the eastern arm behind the Cegid building.
+import {palmTree} from '../landmarks/roundabouts.js';
+import {boughs,broadleaf,stem} from '../scenery/foliage.js';
+import {avenueFork} from './irmaosFork.js';
 import {S} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
 import {tint} from '../render/geometry.js';
@@ -8,7 +11,7 @@ import {building,curtain,slidingDoors,roofServices,railing,streetLight,modernLam
 import {installBlock,photoWindow,shopBay,apartmentDoor,snow,ivory,brick,concrete,quartz,anthracite,aluminium,dark,rail,sand} from '../scenery/blocks.js';
 import {orangeTree,bench,planter,bollard} from '../scenery/props.js';
 import {trace,stencil,parallelLines,roadPoint} from '../scenery/roadpaint.js';
-import {walls} from '../world/sites/irmaos.js';
+import {walls,squarePalm,squareBins,squareSign} from '../world/sites/irmaos.js';
 import {setupFranciscoMendes,irmaosSouthRoofCrown} from './franciscoMendes.js';
 
 const both=[-1,1],wine=0xa74d51,teal=0x187577,redBrick=0xc27a62,ochre=0xd6ac7d,
@@ -70,13 +73,13 @@ function corner(b,w,h,d,L,i,X,Z){
     // Red brick end wall dividing the stacked balconies and the tiled return.
     for(let shift of [-.47,.37]){
       const x=L*shift;
-      b.box(x,h.height*.508,.144,.693,h.height*1.014,.682,0xab644d,S.brick,2.413);
+      b.box(x,h.height*.508,.144,.693,h.height*1.014,.682,0xca9378,S.stucco,2.413);
       b.box(x,h.height+.144,.135,.816,.169,.728,0x8c5847);
     }
   }
   if(i===3){
     const H=h.height-3.49;
-    b.panel(-L*.392,3.4+H*.5,.087,L*.214,H,0x9a5843,S.brick,L*.214/2.366,H/2.366);
+    b.panel(-L*.392,3.4+H*.5,.087,L*.214,H,0xc9967d,S.stucco,L*.214/2.366,H/2.366);
     if(d<2){
       b.box(-L*.303,h.height*.499,.158,.226,h.height+.071,.416,0x754533);
       for(let j=0;j<h.floors-1;j++)b.panel(0,4.867+j*2.957,.079,L*.3,.03,0x735145);
@@ -99,7 +102,7 @@ function cornerAttic(b,w,h,d){
 }
 const bronzeTint=0x695243;
 function east(w){
-  const first={wall:0xd4bc92,trim:0xe8e2d5,tex:S.ceramic,sash:snow,base:3.74,rise:2.982,
+  const first={wall:0xd3b598,trim:0xe8e2d5,tex:S.stucco,sash:snow,base:3.74,rise:2.982,
     podium:0xbcb6aa,baseTex:S.stone,rail:'solid',topBar:true,balcony:0xdfd5c2,accent:0xc8ae82,reach:.896,roof:0x6f7376};
   installBlock(w,179320994,{...first,floors:6,base:3.879,faces:{
     0:'bwcpwbaawwb',1:'bbwbcwbwabwbcwwbwbw',2:'wawaawbpwwcbpwbbw',3:'bwwb',
@@ -116,8 +119,8 @@ function east(w){
   installBlock(w,179321131,{...longer,wall:0xcdc5b4,balcony:0xc5bdaa,roof:0x928e86,faces:{0:'-',1:'wwwbbwwbw',2:'-',3:'bnwpwbwb'},garage:[1],entry:{3:5}});
   installBlock(w,179321130,{...longer,wall:0xc9c2b2,balcony:0xbdb6a6,floors:4,base:3.55,rise:3.0,sash:snow,roof:0x89857d,
     faces:{0:'bwwwbcwawbwb',1:'-',2:'wbwapbwwcbbb',3:'-',4:'-'},entry:{2:6},shop:[2],garage:[0]});
-  installBlock(w,179456596,{floors:8,base:3.517,rise:2.957,parapet:.47,wall:0xad6b51,tex:S.brick,accent:0xdaac8c,
-    podium:0x86513d,trim:0x995944,roof:0x947d68,reach:1.174,sash:0x5d4635,rail:'aqua',balcony:0x5c969c,
+  installBlock(w,179456596,{floors:8,base:3.517,rise:2.957,parapet:.47,wall:0xd9a68b,tex:S.stucco,accent:0xf0ebe2,
+    podium:0x86513d,trim:0x995944,roof:0x947d68,reach:1.174,sash:0x5d4635,rail:'solid',balcony:0xe1e2d9,
     faces:{0:'wwnwbw',1:'-',2:'-',3:'-bnaab',4:'bbbbbb'},entry:{4:3},basement:[0,3],shop:[4],
     shops:{4:[[.278,5.664,'SAKUS',anthracite,snow,anthracite],[.014,5.178,'',0xc35f88,ivory,0xc35f88]]},
     decorate:corner,upper:3.58,crown:cornerAttic});
@@ -150,9 +153,9 @@ function west(w){
   // The adjoining plot was still being built in the 2025 orthophoto.
   installBlock(w,find(1809.55,793.4),{floors:1,base:2.843,wall:0xbcb8b0,
     tex:S.ribbed,trim:quartz,garage:[2,3,7],blank:[0,1,4,5,6,8,9]});
-  installBlock(w,178313323,{floors:7,base:3.409,rise:2.966,wall:0xb86d4a,trim:0x9b5b4c,podium:0xa45c43,
-    tex:S.brick,baseTex:S.brick,balcony:0xe4ddcd,rail:'solid',sash:snow,accent:0xb4694e,reach:1.018,
-    faces:{0:'wwww',1:'bwwwbcpwbw',2:'wwp',3:'wbw',4:'n',5:'bwwpbwwb'},basement:[2,3,5],entry:{1:5,5:3},garage:[1],
+  installBlock(w,178313323,{floors:7,base:3.409,rise:2.966,wall:0xd59977,trim:0xc28464,podium:0xc38664,
+    tex:S.stucco,baseTex:S.stucco,balcony:0xe4ddcd,rail:'solid',sash:snow,accent:0xb4694e,reach:1.018,
+    faces:{0:'wwww',1:'bwwwbcpwbw',2:'www',3:'wbw',4:'n',5:'bwwpbwwb'},basement:[2,3,5],entry:{1:5,5:3},garage:[1],
     attic:[1815.08,834.44,11.38,29.011,-.21,1.991],atticColor:0xe2dcd2,roof:0x817e79});
 }
 
@@ -162,8 +165,34 @@ export function setupIrmaos(w,sites){
   west(w);
   setupFranciscoMendes(w,sites);
   schoolSite(w,sites);
+  w.irmaosCrossings=[[1856.32,846.354,-1.441,1],[1859.334,838.436,1.778,1],
+    [1832.69,844.403,3.012,1],[1841.327,840.849,-.217,1],
+    [1933.871,844.482,-1.614,0],[1930.86,854.356,1.526,0]].filter(([x,z])=>w.paving.typeAt(x,z)!==0);
+  sites.push({x:1818,z:881,r:46,fn:avenueFork});
   sites.push({x:1848,z:733,r:236,fn:courtyardTrees},{x:1847,z:749,r:225,fn:patios});
-  for(const r of w.roads)if(r.name==='Rua Irmãos Sousa')r.laneMarkings=localStreets;
+  for(const r of w.roads)if(r.name==='Rua Irmãos Sousa'){
+    r.crossingPosts=w.irmaosCrossings;
+    r.laneMarkings=localStreets;
+    if(r.index===5089||r.index===5090){
+      // Trim the inner lines to their common tip instead of crossing
+      // them through the fork. Coordinates are on the two road axes.
+      const inner={p:r.index===5089?[...r.p.slice(0,-2),1834.94,859.52]:
+        [1832.407,857.899,...r.p.slice(4)]};
+      r.laneMarkings=(tile,road)=>{
+        parallelLines(tile,road,[[1.51,.091]]);
+        parallelLines(tile,inner,[[-1.53,.1]]);
+        localStreets(tile,road);
+      };
+    }
+    if(r.index===8731){
+      // School frontage between the two zebras. Keep the junctions clear.
+      const frontage={p:r.p.slice(8,-2)};
+      r.laneMarkings=(tile,road)=>{
+        parallelLines(tile,frontage,[[0,.095,2.1,3.8,0xaaa99f],[-3.08,.105],[3.08,.105]]);
+        localStreets(tile,road);
+      };
+    }
+  }
 }
 
 
@@ -239,7 +268,7 @@ function barrier(b,w,points,fence=true,height=1.311,foundation=.467,posts=0x485d
         if(!fence)return;
         b.box(-len/count*.5,base+height*.48,0,.066,height+.064,.068,posts);
         for(let m=0;m<2;m++)b.box(0,base+(m?height-.088:.119),0,len/count+.067,.039,.037,posts);
-        for(let j=0;j<9;j++)b.box(len/count*(j/9-.5),base+height*.508,0,.018,height,.017,posts);
+        for(let j=0;j<13;j++)b.box(len/count*(j/13-.5),base+height*.508,0,.033,height,.033,posts);
       });
     }
   }
@@ -249,7 +278,14 @@ function barrier(b,w,points,fence=true,height=1.311,foundation=.467,posts=0x485d
 function yard(b,w){
   const sun=0xebad36,blue=0x2d5a89,grey=0x6a726a;
   let start=b.tex.length;
-  for(const p of walls)barrier(b,w,p,true,1.169,.491,0x44615c,0xc9c5b5);
+  // Mature street trees either side of the school gate and along the shop wall.
+  for(const [j,[x,z]] of [[1846.5,841.4],[1854,838.6],[1865,833.1],[1878.3,834.4],
+    [1885.6,835.7],[1892,837.2],[1870,847.78],[1881,850.2],[1906,854.12]].entries()){
+    if(!w.blocked(x,z,.3))b.in(x,w.floor(x,z,null),z,0,()=>{
+      if(b.prop('tree',0,0,0)!==false)broadleaf(b,327+j,true);
+    });
+  }
+  for(const p of walls)barrier(b,w,p,true,1.345,.314,0xb5b7b2,0xc9c5b5);
   for(const [x,z] of [[1870.84,835.214],[1875.46,836.262]]){
     const y=w.floor(x,z,null);
     b.box(x,y+1.062,z,.398,2.411,.423,0xada99f,S.granite);
@@ -299,8 +335,9 @@ function schoolSite(w,sites){
 function crossingSign(b,w,x,z,a,school=false){
   const y=w.floor(x,z,null);
   b.in(x,y,z,a,()=>{
+    if(b.prop?.('sign',0,0,0)===false)return;
     b.cyl(0,1.358,0,.041,.046,2.822,aluminium,7);
-    b.box(0,2.584,.053,.843,.843,.06,blue);
+    b.box(0,2.584,.053,.843,.843,.06,aluminium);
     b.panel(0,2.584,.093,.779,.779,snow);
     b.panel(0,2.584,.1,.757,.758,blue);
     b.tri([-.373,2.28,.116],[.373,2.28,.116],[0,2.92,.116],snow);
@@ -333,15 +370,33 @@ function recycling(b,w,x,z,a){
 }
 function courtyardTrees(b,w){
   const i=b.tex.length;
+  palmTree(b,w,...squarePalm,2.77,840,.05,.03,true);
+  for(const [x,z] of [[1793,613],[1821,600]]){
+    const y=w.floor(x,z,null);
+    b.in(x,y,z,0,()=>{
+      if(b.prop('tree',0,0,0)===false)return;
+      for(let j=0;j<5;j++){
+        const a=j*2.4,u=1.28*Math.sin(a),v=1.28*Math.cos(a);
+        stem(b,[0,-.12,0],[u,2.52,v],.128,.066,0x49332b,7);
+        boughs(b,u,3.26+j*.16,v,1.98,2.01,1.93,j%2?0x642e45:0x502537,77+j,25);
+      }
+    });
+  }
   for(const [j,[x,z]] of [
-    [1803.9,602.4],[1814.3,606.7],[1794.61,599.47],[1792.25,615.04],
-    [1803.15,615.66],[1819.59,600.01],[1817.43,611.719],
+    [1803.9,602.4],[1814.3,606.7],[1794.61,599.47],[1791.25,606.04],
+    [1803.15,615.66],[1814.59,598.01],[1817.43,611.719],
     [1836.04,660.46],[1841.34,674.03],[1864.23,660.13],[1862.79,648.63],
     [1887.81,826.7],[1883.55,834.32],[1900.73,810.76],[1898.46,790.29],
     [1798.43,809.13],[1843.64,798.41],[1836.73,793.21],[1828.65,777.71],
     [1848.01,853.49],[1813.01,860.11],[1843.83,844.47],[1903.92,836.91]
   ].entries()){
-    const k=j<7?1.451:j>9?1.291:1.04;
+    if(j<7){
+      const y=w.floor(x,z,null);
+      for(let m=0;m<3;m++)boughs(b,x+Math.cos(m*2.1)*.52,y+.73,z+Math.sin(m*2.1)*.52,
+        1.18,.92,1.14,[0x485f2d,0x66833c,0x517136][m],137+j*7+m,19);
+      continue;
+    }
+    const k=j>9?1.291:1.04;
     const type=w.paving.typeAt(x,z);
     if(type===0||type===8||w.blocked(x,z,.747))continue;
     orangeTree(b,x,w.floor(x,z,null),z,j+91,k);
@@ -373,7 +428,21 @@ function patios(b,w){
   for(const [j,[x,z]] of [[1799.68,702.96],[1802.747,714.723],[1791.61,699.48],[1793.093,701.081],[1806.52,736.911],[1808.093,741.439],[1811.35,750.821],[1819.95,661.645],[1831.18,731.204],[1829.571,742.24],[1843.313,834.473],[1900.018,833.26]].entries()){
     if(!w.blocked(x,z,.265))planter(b,x,w.floor(x,z,null),z,j+101,.75);
   }
-  recycling(b,w,1794.327,619.117,-.194);
+  // Three underground collection points on the lawn by the one-way exit.
+  b.in(squareBins[0],w.floor(...squareBins,null),squareBins[1],-.194,()=>{
+    b.box(0,.01,0,3.64,.13,1.43,0xcac7c0,S.granite);
+    for(const j of [-1,0,1]){
+      b.box(j*1.11,.576,0,.753,1.02,.68,0x939698);
+      b.box(j*1.11,1.102,0,.796,.116,.75,0xb6b8b8);
+      b.panel(j*1.11,.931,.346,.598,.132,0x34383b);
+    }
+  });
+  b.in(squareSign[0],w.floor(...squareSign,null),squareSign[1],-.27,()=>{
+    b.cyl(0,1.34,0,.037,.044,2.68,aluminium,8);
+    b.ell(0,2.42,.042,.376,.376,.037,aluminium,24,12);
+    b.ell(0,2.42,.073,.359,.359,.029,0xcf222b,24,12);
+    b.panel(0,2.42,.107,.547,.126,snow);
+  });
   recycling(b,w,1843.706,831.447,1.358);
   for(const [x,z,a] of [[1783.1,632.71,-1.793],[1792.26,667.25,-1.768],[1801.93,699.479,-1.762],
     [1809.85,734.88,-1.741],[1816.346,763.7,-1.769],[1837.142,793.449,1.334],
@@ -381,10 +450,7 @@ function patios(b,w){
     const k=w.paving.typeAt(x,z);
     if(k!==0&&k!==8&&!w.blocked(x,z,.187))lamppost(b,w,x,z,a);
   }
-  for(const [x,z,a,school] of [[1856.32,846.354,-1.441,1],[1859.334,838.436,1.778,1],
-    [1832.69,844.403,3.012,1],[1841.327,840.849,-.217,1],[1933.871,844.482,1.526,0],[1930.86,854.356,-1.614,0]]){
-    if(w.paving.typeAt(x,z)!==0)crossingSign(b,w,x,z,a,school);
-  }
+  for(const [x,z,a,school] of w.irmaosCrossings)crossingSign(b,w,x,z,a,school);
   for(let k=0;k<8;k++){
     const x=1859.68+k*1.52,z=838.03+k*.029;
     if(w.paving.typeAt(x,z)!==0)bollard(b,x,w.floor(x,z,null),z);
@@ -393,10 +459,21 @@ function patios(b,w){
 }
 
 function localStreets(tile,r){
-  // The school street and the lane back to the avenue have no through
-  // centre stripe. Keep one-way funnels distinct at the southern end.
-  if(r.index===5089||r.index===5090){
-    parallelLines(tile,r,[[1.51,.091],[-1.53,.1]]);
+  if(r.index===5089){
+    // Taper the white hatch away from the raised island.
+    if(tile.x===1824&&tile.z===768){
+      const mark=stencil(tile,1833.11,859.82,.666);
+      mark.path([-.68,0],[0,4.35],.124);
+      mark.path([.68,0],[0,4.35],.124);
+      for(let j=0;j<4;j++){
+        const v=j*.93,u=.64*(1-v/4.35);
+        mark.path([-u,v],[u*.83,v+.48],.158);
+      }
+    }
+    // Transverse line on the uphill side of the SuperCor zebra.
+    const p=roadPoint(r,29.8);
+    if(p.x>=tile.x&&p.x<tile.x+96&&p.z>=tile.z&&p.z<tile.z+96)
+      stencil(tile,p.x,p.z,p.dir).rect(0,0,3.04,.28);
   }
   if(tile.lod>=2)return;
   const {length}=trace(r);

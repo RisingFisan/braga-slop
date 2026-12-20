@@ -147,6 +147,7 @@ export function slidingDoors(b,x,y,z,width=4.3,h=2.85,frame=metal,light=true){
 }
 
 export function modernLamp(b,w,x,z,a){
+  if(b.prop?.('streetLight',x,w.floor(x,z,null),z)===false)return;
   b.in(x,w.floor(x,z,null),z,a,()=>{
     b.cyl(0,3.376,0,.068,.121,6.879,0x535f66,8);
     b.cyl(0,.307,0,.143,.184,.692,0x535b60,8);
@@ -159,6 +160,7 @@ export function modernLamp(b,w,x,z,a){
 }
 
 export function streetLight(b,x,y,z,a=0,height=7){
+  if(b.prop?.('streetLight',x,y,z)===false)return;
   b.in(x,y,z,a,()=>{
     b.cyl(0,height*.5,0,.063,.104,height,0x626568,8);
     b.cyl(0,.25,0,.174,.198,.632,0x858484,8);

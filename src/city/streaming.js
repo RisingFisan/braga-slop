@@ -27,7 +27,7 @@ export class StreamView{
     if(!this.sampled||snap||Math.hypot(x-this.x,z-this.z)>32){
       this.vx=this.vz=0;
     }else{
-      const h=clamp(dt,.006,.25);
+      const h=clamp(dt,.001,.25);
       const alpha=1-Math.exp(-h*7.61);
       this.vx+=alpha*((x-this.x)/h-this.vx);
       this.vz+=alpha*((z-this.z)/h-this.vz);
@@ -64,12 +64,30 @@ export class StreamView{
   }
 }
 
-export function* cells(view,levels,tiles,w){
+// Once the camera clears the roofs, trade close-up shop fittings for
+// district coverage. The usual LOD hysteresis also applies on descent.
+export function streamHeight(agl,levels,low){
+  const clearance=Math.max(0,agl-(low?10:17));
+  return Math.min(agl*.89+clearance*(low?2.24:Math.max(0,levels[0]-42)/15),levels[2]*.78);
+}
+
+// Leave submission time for the geometry built during this frame. A late
+// frame should shorten the next slice, especially at flight speed.
+export function streamBudget(low,compact,agl,dt){
+  const base=compact?3.2:low?3.65:4.71;
+  const air=clamp((agl-12)/20,0,1);
+  const late=clamp((dt-.0167)*50,0,1);
+  return base*(1-air*.31)*(1-late*.36);
+}
+
+export function* cells(view,levels,tiles,w,low=false){
   const half=TILE*.5,limit=levels.at(-1),n=Math.ceil((limit+55)/TILE)+1;
   const x=Math.floor(view.x/TILE),z=Math.floor(view.z/TILE);
   // At altitude the player sees streets and roofs, not shop merchandise.
   // Reserve at least the central ring of paved ground even at the ceiling.
-  const height=Math.min(view.agl*.89,levels[2]*.747);
+  // From above the rooftops, drop street-level fittings earlier on economy
+  // profiles. Keep full detail while jumping or walking on elevated paths.
+  const height=streamHeight(view.agl,levels,low);
   for(let tx=x-n;tx<=x+n;tx++)for(let tz=z-n;tz<=z+n;tz++){
     const cx=(tx+.5)*TILE,cz=(tz+.5)*TILE;
     const d=view.distance(cx,cz,half,half);

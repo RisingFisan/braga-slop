@@ -1,0 +1,1173 @@
+{
+  "next": "Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
+  "records": [
+    {
+      "id": 8731,
+      "fingerprint": "bec1bb0dc64d4232",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. School arm from 1839.2,852.4 to 1942.7,849.5. Added paint only between 1863.3,842.9 and 1932.4,849.8. Requested newer views both ways for kerbs, parking and school sign. Check façades, footways, both ends and junctions. 2026-12-19. User Street View, local study only, .cache/irmaos-refs/user/01–02.png (Aug 2021) show school corner zebras, metal fence, trees, lamps, kerbs, parallel parking and garage opening. 03.png (Mar 2024) shows eastern junction from Dr. Egídio Guimarães, steps, accessible bay and crossing. Warning sign face still unclear. 2026-12-19. Added three school-side parallel bays, silver railings, broadleaf trees, garage frontage and ventilation grilles. Garage is exterior detail only. Sign small print omitted where unclear. 2026-12-19. Added exterior steps, landing and rails and refined apartment balconies. Check accessible bay and kerb transitions next.",
+      "visualEvidence": "Mapillary 2019-04-07 westbound ~269 degrees, frames 285827936621246, 892746511456404, 757994554875931 and 277158640808892. Match by school fence and building bend, location tags appear offset. Centre dashes and edges visible. Spacing, wear and offsets estimated. Baselines --at 1933,850 --heading 263 and --at 1902,849 --heading 88. Recheck with npm run capture -- --at 1931,850 --heading 266, --at 1866,844 --heading 97 and --at 1893,849 --aerial 132. Inspected all three 1280x720 captures. Both edges follow the bend, dashes stop before crossings. All 18 focused street, parking and tracker tests passed. Inspected 1280x720 captures --at 1865,843.5 --heading 108 and --at 1892,847.8 --heading 258 against user/01–03. Bay spacing, tree positions and garage location estimated. Checked enlarged parking symbol in 02. Exterior only. Compared user/03 (March 2024) with 1280x720 captures --at 1945,856 --heading 268 --pitch 5 and --heading 306 --pitch 14, plus --at 1931,857 --aerial 45. Step dimensions and materials inferred. Removed duplicate H7 and corrected sign facing.",
+      "behaviourEvidence": "Endpoint routes in packed order and reverse, car 106/106 m, foot 106/106 m. No wall or water hits at 0.28 m sampling with landmarks. npm run test:routes passed. Live traffic, pedestrian access, signs and junction checks remain open. School bays tested against all vehicle dimensions. Footway 17745 shifted 0.5 m at two points for clearance. Step heights and clear pavement bypass covered in streets-and-rail.test.mjs. SuperCor sign pair and duplicate suppression covered in paving.test.mjs. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation."
+    },
+    {
+      "id": 6598,
+      "fingerprint": "1b1edb92d486f0b6",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Rua Irmãos Sousa short connector between 1837,854.4 and 1839.2,852.4. Check all four approaches. 2026-12-19. Inspected southern layout with --at 1826,864 --aerial 115 at 1280x720. Verify curb transitions and priority on site. See user/01.png in .cache/irmaos-refs for school corner crossings, Aug 2021.",
+      "behaviourEvidence": "Endpoint routes in packed order and reverse, car 3/3 m, foot 3/3 m. No wall or water hits at 0.28 m sampling with landmarks. npm run test:routes passed. Live traffic, pedestrian access, signs and junction checks remain open. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation.",
+      "visualEvidence": "undefined Game centreline heights in road order (m) 5089 7.56 to 3.36, 5090 3.36 to 2.60, 6598 3.36 to 3.39. Slope direction checked against user/07–08, magnitude uncertain."
+    },
+    {
+      "id": 4293,
+      "fingerprint": "8b4d2935d84387c9",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Rua Irmãos Sousa main stretch from 1839.2,852.4 north to 1786,625.5. 2026-12-19. Compared 1280x720 captures --at 1813.7,724.8 --heading 166 and --at 1805.6,689.9 --heading 345 with 2019-04-07 Mapillary 849233049282515, 432712691230744, 915812162535614 (northbound, headings 355,311,355). Northern kerbs look empty. All 25 bespoke spaces are at z 798–838. Check hedge, parking orientation and access gaps against overhead imagery. User Street View, local study only, .cache/irmaos-refs/user/01.png (Aug 2021) shows perpendicular parking by school. 04–06.png (May 2022) show Praça Paulo Vidal at numbers 31, 20 and 40, no-entry sign, bins, palm, purple foliage, façades and parallel parking. Do not extrapolate square layout along main street. Separate square loop 8732 now tracked. Verify remaining northern stretch south of the square separately.",
+      "behaviourEvidence": "Endpoint routes in packed order and reverse, car 234/234 m, foot 234/234 m. No wall or water hits at 0.28 m sampling with landmarks. npm run test:routes passed. Live traffic, pedestrian access, signs and junction checks remain open. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation."
+    },
+    {
+      "id": 5089,
+      "fingerprint": "a167a9c362d859ab",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Rua Irmãos Sousa southern one-way approach from 1846.4,907.5 to 1837,854.4. 2026-12-19. Southern aerial checked, both curves now covered. Check entrance and edge lines. 2026-12-19. Received user Street View images 07–10, local study only. Added paved refuge, diagonal hatching, two turn signs, wall, conifers, flowering shrubs and elevated SuperCor sign. Updated curved service frontage and residential end wall. Verify live traffic, compare grades, island grass outline, lamp and tree placement and refine façade details before review.",
+      "behaviourEvidence": "Endpoint routes in packed order and reverse, car 59/258 m, foot 59/59 m. No wall or water hits at 0.28 m sampling with landmarks. npm run test:routes passed. Live traffic, pedestrian access, signs and junction checks remain open. Added collision bounds for posts, pylon and stepped wall. Refuge clearance and finite geometry tested. 34 focused tests passed plus full landmark route sweep. Sign graphics alone do not enforce turns. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation.",
+      "visualEvidence": "Local .cache/irmaos-refs/user/07.png (Mar 2024) overlooks entrance and crossing. 08.png (Aug 2021) shows western approach, wall and SuperCor pylon. 09.png (Aug 2021, 108°) looks across the fork to the curved service wall. 10.png (Aug 2021) shows zebra pair, hatching, island and no-left-turn sign. Trimmed inner lines at fork and added entrance bar. Dimensions inferred. Inspected 1280x720 captures --at 1829,871 --aerial 48 and --at 1834.3,892 --heading 340. Inner lines meet cleanly and bar clears crossing. Island shape and brick block colours still differ. 19 focused tests passed. 2026-12-19. Compared user/07–10 with 1280x720 captures --at 1835,857 --heading 217 --pitch 9, --at 1829,871 --aerial 58, --at 1834.3,892 --heading 340 --pitch 9 and --at 1803.2,864 --heading 108 --pitch 6. Verified sign lettering from enlarged 10. Sign placement and dimensions, wall and planting inferred. Existing terrain retained. Grass shape and layout remain approximate. Game centreline heights in road order (m) 5089 7.56 to 3.36, 5090 3.36 to 2.60, 6598 3.36 to 3.39. Slope direction checked against user/07–08, magnitude uncertain."
+    },
+    {
+      "id": 5090,
+      "fingerprint": "08ec0e5f58343942",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Rua Irmãos Sousa western one-way exit from 1837,854.4 to 1803.1,864.6. 2026-12-19. Southern aerial checked, both curves now covered. Fixed reverse car route taking 41 m wrong-way shortcut. Tests cover normal and batch routing. 2026-12-19. Received user Street View images 07–10, local study only. Added paved refuge, diagonal hatching, two turn signs, wall, conifers, flowering shrubs and elevated SuperCor sign. Updated curved service frontage and residential end wall. Verify live traffic, compare grades, island grass outline, lamp and tree placement and refine façade details before review.",
+      "behaviourEvidence": "Endpoint routes in packed order and reverse, car 41/743 m, foot 41/41 m. No wall or water hits at 0.28 m sampling with landmarks. npm run test:routes passed. Live traffic, pedestrian access, signs and junction checks remain open. Added collision bounds for posts, pylon and stepped wall. Refuge clearance and finite geometry tested. 34 focused tests passed plus full landmark route sweep. Sign graphics alone do not enforce turns. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation.",
+      "visualEvidence": "Local .cache/irmaos-refs/user/07.png (Mar 2024) overlooks entrance and crossing. 08.png (Aug 2021) shows western approach, wall and SuperCor pylon. 09.png (Aug 2021, 108°) looks across the fork to the curved service wall. 10.png (Aug 2021) shows zebra pair, hatching, island and no-left-turn sign. Trimmed inner lines at fork and added entrance bar. Dimensions inferred. Inspected 1280x720 captures --at 1829,871 --aerial 48 and --at 1834.3,892 --heading 340. Inner lines meet cleanly and bar clears crossing. Island shape and brick block colours still differ. 19 focused tests passed. 2026-12-19. Compared user/07–10 with 1280x720 captures --at 1835,857 --heading 217 --pitch 9, --at 1829,871 --aerial 58, --at 1834.3,892 --heading 340 --pitch 9 and --at 1803.2,864 --heading 108 --pitch 6. Verified sign lettering from enlarged 10. Sign placement and dimensions, wall and planting inferred. Existing terrain retained. Grass shape and layout remain approximate. Game centreline heights in road order (m) 5089 7.56 to 3.36, 5090 3.36 to 2.60, 6598 3.36 to 3.39. Slope direction checked against user/07–08, magnitude uncertain."
+    },
+    {
+      "id": 2846,
+      "fingerprint": "82a1e2fc946f3e0f",
+      "visual": "queued",
+      "behaviour": "queued",
+      "notes": "Existing custom work in src/streets/solnascente/. Start with the house index in .cache/av-refs/houses/README.md. Check the junction with Travessa Sol Nascente (12326)."
+    },
+    {
+      "id": 8732,
+      "fingerprint": "2aa97fd46c527e31",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Praça Paulo Vidal loop. Installed 15 unmarked parallel spaces, lawn, palm, purple-leaved trees, shrubs, collection points and no-entry sign. Check façades, all access gaps and traffic. Space counts and planting locations estimated.",
+      "visualEvidence": "Owner views .cache/irmaos-refs/user/04–06.png, May 2022, numbers 31, 20 and 40. Study only. Inspected 1280x720 captures --at 1805,605 --aerial 76 and --at 1786,625.5 --heading 54. Lawn and parking now visible. Palm crown sparse and façades still approximate. Fuller palm crown based on user/04–06, checked at 1280x720 --at 1786,625.5 --heading 54.",
+      "behaviourEvidence": "Clearance tests for parked vehicles and kerbs passed. Verify live one-way circulation. 2026-12-19. Deterministic ambient driving test in streets-and-rail.test.mjs covers 5089→6598→8731, 6598→5090→10027 and 8732→4293. Route sweep passed. Mixed traffic still needs observation."
+    },
+    {
+      "id": 17745,
+      "fingerprint": "3c2c4cb091ebd5b6",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. School footpath behind 8731 parking. Only the section from 1869,836.9 to 1904.8,842.7 assessed. Remaining extent open.",
+      "behaviourEvidence": "tests/streetparking.test.mjs checks pavement, clearance and separation from new parking."
+    },
+    {
+      "id": 8767,
+      "fingerprint": "2291ded2ec96f8dc",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Garden crossing 246.5,63.7 to 263.7,56.8. Both ways clear. Joined paired mosaics across the previous break. Check Wells threshold and cycle access.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8767 and behaviour checks. streets/liberdade-circo.md, route 8767 and regression checks."
+    },
+    {
+      "id": 8768,
+      "fingerprint": "657e06e2a57bd4f6",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Garden crossing 255.5,84.1 to 273.8,78.3. Shared node with 8787 moved between beds. Verify eastern access and passing cyclists.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8768 and behaviour checks."
+    },
+    {
+      "id": 8769,
+      "fingerprint": "d9cdf967bb14e455",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. West walk checked from 209.3,-20.7 to 267.2,119.1. Requested and received Primor close-up, front view and aerials. Replaced old Zara frontage and checked the step. North continuation, adjoining shops and Raio kerb open.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8769 and behaviour checks. streets/liberdade-circo.md, route 8769 and regression checks. streets/liberdade-8763.md, route 8769 and regression tests."
+    },
+    {
+      "id": 8770,
+      "fingerprint": "fa3db87d73746f4a",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. East walk checked from 226.4,-28.7 to 287,102.6. Requested east shop views. Supplied aerials show blue and cream façades. Corrected balconies, doors, grille and trees. Current wording, sills, lamp spacing, 1733 and north continuation open.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8770 and behaviour checks. streets/liberdade-circo.md, route 8770 and regression checks. streets/liberdade-8763.md, route 8770 and regression tests."
+    },
+    {
+      "id": 8787,
+      "fingerprint": "f18fe48389460f2b",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Centre checked from 218.7,-24.7 to 278.5,108.6. Moved bench off direct walking line by west bed. Check live crowds, north continuation and Raio exit.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8787 and behaviour checks. streets/liberdade-circo.md, route 8787 and regression checks. streets/liberdade-8763.md, route 8787 and regression tests."
+    },
+    {
+      "id": 8786,
+      "fingerprint": "f75bff1cee29b16c",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Unnamed Raio connector 266.6,117.4 to 287,102.6. Check 0.113 m floor transition, bollards, parking and adjacent crossing.",
+      "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 8786 and behaviour checks."
+    },
+    {
+      "id": 1733,
+      "fingerprint": "010e1f7dec9673f2",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. Adjacent path 334.1,69.8 to 273.8,78.3. Walking clearance only. Check paving and access to 8770.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 1733 and behaviour checks."
+    },
+    {
+      "id": 14508,
+      "fingerprint": "ad9bceb6f477d33f",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. Adjacent path 287,102.6 to 334.1,69.8. Walking clearance only. Inspect 0.112 m floor change.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 14508 and behaviour checks."
+    },
+    {
+      "id": 15658,
+      "fingerprint": "c0cc8634b7207510",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. Cycle link 284.9,104.1 to 290,115.9. Walking clearance only. Check crossing, kerbs, signals and cycle traffic.",
+      "behaviourEvidence": "streets/liberdade-gardens.md, route 15658 and behaviour checks."
+    },
+    {
+      "id": 1003,
+      "fingerprint": "b3e1498726101698",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2634.3,-1201.8 to 2616.4,-1213.7. Endpoint routes only. Check the westbound turn from 6917 onto 7543.",
+      "behaviourEvidence": "streets/universidade.md, route 1003 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 1004,
+      "fingerprint": "577ecb0302912c65",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2608.4,-1209.7 to 2618.7,-1191.3. Endpoint routes only. Check the slip from 1005 to the junction of 12309 and 6917.",
+      "behaviourEvidence": "streets/universidade.md, route 1004 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 1005,
+      "fingerprint": "0186eb95f2b01b3b",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2614.5,-1239.2 to 2603.3,-1179.9. Endpoint routes only. Check the one-way exit to 296 and 12309 and the split at 1004.",
+      "behaviourEvidence": "streets/universidade.md, route 1005 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 1006,
+      "fingerprint": "9469200b4d9e6638",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2618.7,-1191.3 to 2616.4,-1213.7. Endpoint routes only. Check the northbound turn between 6917 and 7543.",
+      "behaviourEvidence": "streets/universidade.md, route 1006 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 7543,
+      "fingerprint": "75d8ae703464813c",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2616.4,-1213.7 to 2614.5,-1239.2. Endpoint routes only. Check the merge from 1003 and 1006 and the fork into 1005.",
+      "behaviourEvidence": "streets/universidade.md, route 7543 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 15685,
+      "fingerprint": "8da61fc8f0ef5735",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2614.5,-1239.2 to 2618.2,-1262. Endpoint routes only. Check campus access 616 and 4082 and the southern parking strip.",
+      "behaviourEvidence": "streets/universidade.md, route 15685 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 15686,
+      "fingerprint": "d1ba07aee4fd57bd",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2618.2,-1262 to 2639.5,-1420.5. Modelled from 18448 at 2621.2,-1279.5 past 581 and the raised crossing to 4994. Check the south end and campus gate, both stops, house details, block 41678956, west bank, junction turns and mixed traffic.",
+      "visualEvidence": "streets/universidade.md, both March 2024 frame sets and 1280×720 comparisons.",
+      "behaviourEvidence": "streets/universidade.md, route 15686, two-way drive over the crossing, tests/universidade.test.mjs and tests/paving.test.mjs."
+    },
+    {
+      "id": 15687,
+      "fingerprint": "bc70752dc129cfdf",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2639.5,-1420.5 to 2650.6,-1461.9. Modelled bend, west walk, walls, house, towers and warning sign. Check mixed traffic, bus clearance and the kerb at 4994. Rua da Universidade. Start at 2650.6,-1461.9 on 6934 by driveway 6559. Compare the Braga Studium parking strip and footway 13987 north to 2666.8,-1501.9 against street views.",
+      "behaviourEvidence": "streets/universidade.md, Campus drive to Braga Studium and tests/universidade.test.mjs.",
+      "visualEvidence": "streets/universidade.md, Campus drive to Braga Studium, March 2024 views and 1280×720 captures."
+    },
+    {
+      "id": 6934,
+      "fingerprint": "3b9367f1c87c7b44",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2650.6,-1461.9 to 2698.5,-1564.5. Endpoint routes only. Check 6559, 7211, Rua do Paço and the Escola Velha corner.",
+      "behaviourEvidence": "streets/universidade.md, route 6934 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 459,
+      "fingerprint": "a163c88e41544332",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2698.5,-1564.5 to 2697.9,-1643.4. Endpoint routes only. Check Rua da Escola Velha and Rua da Bouça.",
+      "behaviourEvidence": "streets/universidade.md, route 459 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 12022,
+      "fingerprint": "74491ca3a3078fb4",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2697.9,-1643.4 to 2701.3,-1703.7. Endpoint routes only. Check the transition to Rua de São Brás and Rua da Poça.",
+      "behaviourEvidence": "streets/universidade.md, route 12022 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 581,
+      "fingerprint": "e76f574dc6c5ec62",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2637.6,-1373.4 to 2808,-1464.2. Checked the Rua de Barros mouth and zebra from 15686. Check kerb transitions, turns, both sides and the rest of the road east.",
+      "behaviourEvidence": "streets/universidade.md, route 581 and tests/universidade.test.mjs.",
+      "visualEvidence": "streets/universidade.md, Rua de Barros to the campus service drive. Approach only."
+    },
+    {
+      "id": 18448,
+      "fingerprint": "0d6a75730e209788",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2621.2,-1279.5 to 2681.9,-1268.9. Endpoint routes only. East drive off 15686. Check kerb and stop 1434 and follow drive east.",
+      "behaviourEvidence": "streets/universidade.md, route 18448 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 616,
+      "fingerprint": "a9e4570d0db0fb56",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2590.5,-1264.5 to 2618.2,-1262. Endpoint routes only. Campus exit to 15686. Check barriers and access restrictions.",
+      "behaviourEvidence": "streets/universidade.md, route 616 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 4082,
+      "fingerprint": "5f1348957cf59070",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2618.2,-1262 to 2590.5,-1264.5. Endpoint routes only. Campus entry from 15686. Check barriers and access restrictions.",
+      "behaviourEvidence": "streets/universidade.md, route 4082 and tests/universidade.test.mjs."
+    },
+    {
+      "id": 4994,
+      "fingerprint": "33dcefe35d41c361",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2599.3,-1422.2 to 2639.5,-1420.5. Modelled the mouth to the closed gate at 2621,-1421.6. Private. Inspect kerb, off-road detours and drive west of gate.",
+      "behaviourEvidence": "streets/universidade.md, Campus drive to Braga Studium and tests/universidade.test.mjs.",
+      "visualEvidence": "streets/universidade.md, Campus drive to Braga Studium, March 2024 views and 1280×720 captures."
+    },
+    {
+      "id": 8764,
+      "fingerprint": "d59049b53a69fc59",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Crossing 218.4,-0.1 to 235.6,-7.6 clear both ways. Paired mosaics connected. Requested photos and received two Primor views and two obliques. Checked the west step and blue east building. East thresholds still uncertain.",
+      "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
+      "behaviourEvidence": "streets/liberdade-circo.md, route 8764 and regression checks. streets/liberdade-8763.md, route 8764 and regression tests."
+    },
+    {
+      "id": 8765,
+      "fingerprint": "ace2564cc9a5566d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Crossing 237.7,43.8 to 254.7,36.2 by the theatre corner. Both routes clear. Check cycle movements towards 8788 and east shop access.",
+      "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
+      "behaviourEvidence": "streets/liberdade-circo.md, route 8765 and regression checks."
+    },
+    {
+      "id": 8766,
+      "fingerprint": "50b1c9602e0fecfa",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Theatre crossing 227.6,20.9 to 244.7,13.3. Rebuilt Theatro Circo exterior. Front approach and name visibility checked. Verify live crowds and east shopfronts.",
+      "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
+      "behaviourEvidence": "streets/liberdade-circo.md, route 8766 and regression checks."
+    },
+    {
+      "id": 8788,
+      "fingerprint": "6f6563843130097c",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Rua Doutor Gonçalo Sampaio. Walking checks from 195.9,71 to 240.1,49.3. Theatre wing and steps added near the avenue. Check contrasting lane paving and the entire western remainder to 152.8,91.",
+      "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
+      "behaviourEvidence": "streets/liberdade-circo.md, route 8788 and regression checks."
+    },
+    {
+      "id": 4995,
+      "fingerprint": "5548a8975282f737",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-19. Private loop from and to 2599.7,-1419. Excluded from public graph and ambient traffic. Interior and off-road access remain open for audit.",
+      "behaviourEvidence": "streets/universidade.md, Campus drive to Braga Studium and tests/universidade.test.mjs."
+    },
+    {
+      "id": 6559,
+      "fingerprint": "4c55968e50c99e12",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2672.6,-1465.2 to 2650.6,-1461.9. Sett apron checked. Simulated drive stops outside garage at 2671.7,-1463.8. Check façade and turns at both ends.",
+      "behaviourEvidence": "streets/universidade.md, Campus drive to Braga Studium and tests/universidade.test.mjs.",
+      "visualEvidence": "streets/universidade.md, Campus drive to Braga Studium, March 2024 views and 1280×720 captures."
+    },
+    {
+      "id": 13987,
+      "fingerprint": "671f217f0dd19d27",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. 2679.1,-1515.1 to 2660.9,-1463.6. Checked connection at 6559 and both endpoint routes. Follow the walk north behind the parking strip.",
+      "behaviourEvidence": "streets/universidade.md, Campus drive to Braga Studium and tests/universidade.test.mjs.",
+      "visualEvidence": "streets/universidade.md, Campus drive to Braga Studium, March 2024 views and 1280×720 captures."
+    },
+    {
+      "id": 8763,
+      "fingerprint": "459e67c2c9e090f5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. Crossing 209.3,-20.7 to 226.4,-28.7. Both directions clear. Check the transition to the older motif immediately north and current east signs.",
+      "visualEvidence": "streets/liberdade-8763.md, reference views and 1280×720 captures.",
+      "behaviourEvidence": "streets/liberdade-8763.md, route 8763 and regression tests."
+    },
+    {
+      "id": 9937,
+      "fingerprint": "27bd1fe5fc3de54b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Short 8.6 m EN 14 roundabout throat (-2219.2,4200)->(-2212.5,4205.4). Only oblique 2018-06-02 roundabout frames (east/00.jpg 296944328684487, east/01.jpg 2804617843120975 at ~84 m) show the mouth; no close-up or eastbound frame. Generic roundabout markings retained. Request close-up eastbound/westbound photos of the throat. Post-build captures pending.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2018-06-02 Mapillary east/00.jpg (296944328684487), east/01.jpg (2804617843120975); baseline before-east-{e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — foot/car endpoint routing both ways clear, carriageway and paved traffic walk lanes clear at 1 m intervals."
+    },
+    {
+      "id": 13499,
+      "fingerprint": "ac53fd202689b3d9",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: 129.45 m (-2324.9,4125.3)->(-2219.2,4200). Blocked on visual: zero Mapillary frames (eastmid/candidates.json empty). Generic markings retained without unverified override. Request westbound and eastbound street-level photos covering markings, kerbs, frontages and Praceta das Agras junction.",
+      "visualEvidence": "streets/celeiros-covedelo.md — no street-level imagery cached (eastmid empty); baseline before-east-{e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — foot/car endpoint routing both ways clear, carriageway and paved traffic walk lanes clear at 1 m intervals."
+    },
+    {
+      "id": 13500,
+      "fingerprint": "aeba7aeda3a4fc50",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: 61.08 m (-2375.1,4090.5)->(-2324.9,4125.3). Blocked on visual: zero direct Mapillary frames. Centre-only dashed markings inferred from adjacent 15806-1052 frames and labelled as inferred. Request westbound and eastbound photos.",
+      "visualEvidence": "streets/celeiros-covedelo.md — no direct street-level imagery; centreOnly markings inferred from 15806-1052.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — centreOnly marking invariant passes, foot/car routing both ways clear, lanes clear at 1 m intervals."
+    },
+    {
+      "id": 3966,
+      "fingerprint": "a1baef18caafd763",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: 141.66 m (-2461.3,3980)->(-2375.1,4090.5). Blocked on visual: zero carriageway frames (bridge/03.jpg 297824058468990 looks north up Rua da Cachada). Centre-only dashed markings inferred from adjacent 15806-1052 frames. Request westbound and eastbound photos covering Rua do Outeiro and Rua da Cachada junctions.",
+      "visualEvidence": "streets/celeiros-covedelo.md — no direct carriageway frames; centreOnly markings inferred from 15806-1052; baseline before-mid-{e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — centreOnly marking invariant passes, foot/car routing both ways clear, lanes clear at 1 m intervals."
+    },
+    {
+      "id": 15806,
+      "fingerprint": "e4feab26d2cf6340",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 33.44 m (-2488.1,3960)->(-2461.3,3980), east approach to bridge 3965. Westbound 2016-06-04 frames verified; centre-only markings and east bridge pillars adjusted (pillarOffset 4.75, pillarSize 0.52). Missing eastbound views, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary bridge/01.jpg (1466263897056812), bridge/03.jpg (297824058468990); baseline before-bridge-w.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — bridge drive approach, pillar pedestrian clearance (>0.31 m past hw+0.617), centreOnly markings and foot/car routing both ways pass."
+    },
+    {
+      "id": 3965,
+      "fingerprint": "497718d13e18c727",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 13.90 m bridge (flag 2) (-2499.4,3951.9)->(-2488.1,3960). Fixed critical routeHeight bug (used s.ax/s.bx instead of s.a.x/s.b.x, dropping mid-span X-braces 0.29 m into creek); aligned X-braces to parapet 0.46-1.04 m and tightened concrete end pillars for pedestrian clearance. Missing eastbound views, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary bridge/00.jpg (1960597174104984), bridge/00-right.png, bridge/01-left.png; baseline before-bridge-{air,e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — X-brace height matches deck route segments, moveCar crosses bridge both ways at >5.5 m/s, pillars clear traffic.js walk lane, foot/car routing clear."
+    },
+    {
+      "id": 16548,
+      "fingerprint": "3361e8e875c1f174",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 43.55 m (-2534.7,3926.4)->(-2499.4,3951.9), west exit from bridge 3965. Westbound 2016-06-04 frames verified; centre-only markings and west bridge pillars adjusted. Missing eastbound views, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary bridge/02.jpg (1367194003659539), bridge/04.jpg (138099461564346); baseline before-bridge-e.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — bridge drive exit, pillar pedestrian clearance, centreOnly markings and foot/car routing both ways pass."
+    },
+    {
+      "id": 5337,
+      "fingerprint": "960bd51d5a60b195",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 32.57 m (-2558.2,3903.9)->(-2534.7,3926.4). Retaining wall with hedge, A11 blue sign with added convex traffic mirror above (two lower plates untexted due to small print) and centre-only markings verified against 2016-06-04 westbound frames. Missing eastbound views, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary bridge/05.jpg (1140006876462688), bridge/06.jpg (934868337326562), bridge/06-signs.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — A11 sign collider present and clear of buildings/paving, wall openings clear Rua de Covas and Avenida 17 de Dezembro, foot/car routing clear."
+    },
+    {
+      "id": 5441,
+      "fingerprint": "cba2fd9dadf5ce4d",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 261.19 m (-2742.9,3720.1)->(-2558.2,3903.9). Fixed invisible Zone 30 sign (added missing s:551 so drawZone30 renders at collider) and corrected red slash direction to bottom-left -> top-right per west/05.jpg. Retaining/low stone walls, palms, untexted sponsor pylon and centre-only markings verified westbound. Missing eastbound views, zoomed pylon text, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary bridgewest/00-09, west/00-07, west/05-30.png, west/05-right.png, west/07-right.png; baseline before-west-{e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — drawZone30 rendered vertex regression passes, all walls/palms/signs within 127 m compact radius, clear of buildings/paving/side-street mouths, foot/car routing clear."
+    },
+    {
+      "id": 1052,
+      "fingerprint": "daec0d29ab6620f6",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: 204.60 m (-2916.8,3616.7)->(-2742.9,3720.1). Rubble granite field wall, SW plinth/low stone walls, field trees and centre-only markings verified westbound against 2016-06-04 frames. Aveleda parish plate seen in farwest/02.jpg not yet modelled. Missing eastbound views, newer imagery and post-build captures.",
+      "visualEvidence": "streets/celeiros-covedelo.md — 2016-06-04 Mapillary westmid/00 (244567614085680), farwest/00-05; baseline before-farwest-{e,w}.png.",
+      "behaviourEvidence": "tests/celeiros-covedelo.test.mjs — walls clear of buildings/paving/side-street mouths (Emigrantes, Senhora da Graça), centreOnly markings and foot/car routing both ways pass."
+    },
+    {
+      "id": 6831,
+      "fingerprint": "766359beb4142d13",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 3052,
+      "fingerprint": "8137488c603cf87a",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9939,
+      "fingerprint": "5bee76a0da7380f5",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9977,
+      "fingerprint": "bdbd55e3d9dd3f00",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9940,
+      "fingerprint": "da9c8f8386fceece",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9938,
+      "fingerprint": "eefcd925cf2cdbdb",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 12504,
+      "fingerprint": "45b69b285b65895a",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9936,
+      "fingerprint": "3f4a697c8421c868",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 18211,
+      "fingerprint": "2bc60bfa86442e00",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9941,
+      "fingerprint": "f6f6f79d51bcff32",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 5343,
+      "fingerprint": "866cb7b074e090b1",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9942,
+      "fingerprint": "73413a3650a6977f",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9943,
+      "fingerprint": "28a9dd045f3eaba7",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (central-roundabout). Directional sign stacks, blue chevrons, and pharmacy corner billboard not yet modelled; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/central-roundabout/ (2019-08-15); baseline captures in .cache/capture/celeiros-en14-central/before-central-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 3053,
+      "fingerprint": "f96b10f32264a0a4",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (s-lourenco-iii). Split 3.6 m one-way ways lack double-centre approach treatment and S. Lourenço III shelter.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/s-lourenco-iii/ (2019-08-15); baseline capture before-central-south.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 5981,
+      "fingerprint": "a4371b51a36509bc",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited against 2019-08-15 Mapillary frames (s-lourenco-iii). Split 3.6 m one-way ways lack double-centre approach treatment and S. Lourenço III shelter.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/s-lourenco-iii/ (2019-08-15); baseline capture before-central-south.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8410,
+      "fingerprint": "078ce33bce5b9b6a",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Double solid white centre and edge markings applied (twoLane). Audited against 2019-08-15 mid-straight frames; façades, walls, and Rua da Gandra (8413) hatched pocket remain open.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/mid-straight/ (2019-08-15); baseline capture before-mid-south.png; twoLane markings tested",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8411,
+      "fingerprint": "ed6a826e3b7e6b4b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Double solid white centre and edge markings applied (twoLane). Audited against 2019-08-15 mid-straight frames; façades, walls, and Rua da Gandra (8413) hatched pocket remain open.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/mid-straight/ (2019-08-15); baseline capture before-mid-south.png; twoLane markings tested",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 6227,
+      "fingerprint": "fe49a8e182980391",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Double solid white centre and edge markings applied (twoLane). Audited against 2019-08-15 mid-straight frames; façades, walls, and Rua da Gandra (8413) hatched pocket remain open.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/mid-straight/ (2019-08-15); baseline capture before-mid-south.png; twoLane markings tested",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 15759,
+      "fingerprint": "1edbcd5fb6446190",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Double solid centre/edge markings applied; S. Lourenço IV shelter shifted +1.0 m north along +u to clear mapped tree and stop flag; advanceSign moved to east grass verge with verified 2019 copy (N 14 / Braga / A 3-A 11 / E.M. 569 Aveleda / Figueiredo / 300 m). Awaiting post-build captures and user review.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/s-lourenco-iv/ (2019-08-15: shelter-00.jpg, sign-02.jpg, crop-00/02/07.jpg); pending post-build captures",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8407,
+      "fingerprint": "afd27f9f6a3d0216",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Double solid centre/edge markings applied; S. Lourenço IV shelter shifted +1.0 m north along +u to clear mapped tree and stop flag; advanceSign moved to east grass verge with verified 2019 copy (N 14 / Braga / A 3-A 11 / E.M. 569 Aveleda / Figueiredo / 300 m). Awaiting post-build captures and user review.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/s-lourenco-iv/ (2019-08-15: shelter-00.jpg, sign-02.jpg, crop-00/02/07.jpg); pending post-build captures",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8406,
+      "fingerprint": "6086eea1470585b9",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Hatched closed left northbound lane cleaned up (redundant overlapping line removed), matching 2019 s-lourenco-iv crop-00/02/07 frames. Awaiting post-build captures and user review.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/s-lourenco-iv/ (2019-08-15: crop-00/02/07.jpg); hatchedLanes tested; pending post-build captures",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8404,
+      "fingerprint": "70b39d74a480597f",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Kept 2+1 threeLane markings for left-turn pocket into Avenida do Parque (6547). Ground-level imagery beneath the A3/A11 overpass is missing (cached mid-south frames are motorway deck); requested from user.",
+      "visualEvidence": "streets/celeiros-en14-central.md; mid-south skipped (elevated motorway deck); threeLane tested; ground-level overpass imagery missing",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 3055,
+      "fingerprint": "b545dd9017ab9473",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Moved 3055 into hatchedLanes matching 2019 trezeste-roundabout 04/06 frames; moved single-post Celeirós townSign onto east grass verge clear of carriageway/kerb/lamp. Ground-level S. Lourenço V / overpass views requested; awaiting post-build captures and user review.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 04.jpg, 06.jpg, zoom-06-signs.jpg); s-lourenco-v skipped (motorway deck); hatchedLanes & townSign tested; pending post-build captures",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8409,
+      "fingerprint": "bb7688632bb84aa4",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 8408,
+      "fingerprint": "4eb51f44e0c377fa",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 18279,
+      "fingerprint": "accf754bb5062e54",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9944,
+      "fingerprint": "dc1cb351d3d05882",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 18280,
+      "fingerprint": "4afe737e0b0d682f",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 3051,
+      "fingerprint": "c1814cf0875f373b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 9945,
+      "fingerprint": "025c3dda422da7d7",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 6718,
+      "fingerprint": "8dae205d27b327b7",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Trezeste island unmown grass bed added strictly inside kind=3 area. Keep-right chevron signs and east granite house façade remain open; post-2019 views requested.",
+      "visualEvidence": "streets/celeiros-en14-central.md; .cache/refs/celeiros-en14-central/trezeste-roundabout/ (2019-08-15: 942788419789044, 376376053756681); baseline captures before-trezeste-*.png",
+      "behaviourEvidence": "streets/celeiros-en14-central.md; node --test tests/celeiros-en14-central.test.mjs tests/architecture.test.mjs passed (router.route & obstruction clear in all permitted directions; shelter/sign/island colliders and verge clearances verified; moveCar simulated both ways on 8406/8404/3055)."
+    },
+    {
+      "id": 7473,
+      "fingerprint": "7b483c59cce140a4",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: SE loop NE carriageway (one-way). 2025 DGT orthophoto verifies single-lane unmarked layout and Row B trees; tree 18 nudged to (-2379.4,4178.5) for 1.05 m clearance to 7472 / 1.79 m to 7473. Removed fabricated centreline dashes. Blocked on missing street-level photos (Mapillary returned 0 corridor images; nearest 2016 frames are >=50 m off-corridor) for façades, kerbs, fences, and signage.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/se.png, se-annot.png, zoom-se-loop.png); baseline .cache/capture/celeiros-jose-rolo/before-se.png, before-se-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward, tree clearance). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5346,
+      "fingerprint": "c7125643976e3aa4",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: SE loop SW carriageway (one-way). 2025 DGT orthophoto verifies single-lane layout and Row A tree line; removed fabricated centreline dashes. Blocked on missing street-level photos for façades, kerbs, STOP approach marking, and signage.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/se.png, se-annot.png); baseline .cache/capture/celeiros-jose-rolo/before-se.png, before-se-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5336,
+      "fingerprint": "06483b96ea269be7",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: SE fork connector (two-way, 31.96 m). Orthophoto shows approach junction and planted nose; blocked on missing street-level photos for STOP marking, kerbs, and adjacent frontage.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/se.png, se-annot.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot and car both ways). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 12601,
+      "fingerprint": "efb6fc1588a66927",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Short SE fork link (two-way, 2.94 m). Geometry verified clear; blocked on missing street-level photos for junction surface markings and kerbs.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/se.png, se-annot.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot and car both ways). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5347,
+      "fingerprint": "f9b9388d2670e711",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: SE bridge approach NW-bound (one-way). Removed fabricated centreline dashes; planted median gap noses clear of carriageway. Blocked on missing street-level photos for warehouse façades, walls, and kerbs.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/corridor.png, bridges.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward, median gap clearance). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 12598,
+      "fingerprint": "9012ac8cb0225f94",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: SE bridge approach SE-bound (one-way). Removed fabricated centreline dashes; warehouse shed styling guarded against clobbering sibling blocks. Blocked on missing street-level photos for façades, kerbs, and fences.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/corridor.png, bridges.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5338,
+      "fingerprint": "5d5a64f5eed19942",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Paired bridge NW-bound over Rio Este tributary (one-way bridge, 22.46 m). Removed fabricated centreline dashes on deck; median gaps stay off bridge deck. Blocked on missing street-level photos for parapet/railing style and stream-bank walls.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/bridges.png, zoom-bridge.png); baseline .cache/capture/celeiros-jose-rolo/before-bridge.png, before-bridge-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward, simulated moveCar bridge crossing). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 12599,
+      "fingerprint": "c0f603ce9c1ddc5f",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Paired bridge SE-bound over Rio Este tributary (one-way bridge, 23.60 m). Removed fabricated centreline dashes on deck; riparian trees clear of carriageway. Blocked on missing street-level photos for parapet/railing style and stream-bank walls.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/bridges.png, zoom-bridge.png); baseline .cache/capture/celeiros-jose-rolo/before-bridge.png, before-bridge-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward, simulated moveCar bridge crossing). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5335,
+      "fingerprint": "f57e93e4375497ac",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Approach to roundabout 7105 NW-bound (one-way). Removed fabricated centreline dashes; retained verified transverse give-way dashes entering roundabout. Blocked on missing street-level photos for façades, kerbs, and signs.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/roundabout.png, zoom-round.png, zoom-round-annot.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward, give-way emission). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 12600,
+      "fingerprint": "f50eb25972d98d95",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Roundabout exit SE-bound (one-way). Removed fabricated centreline dashes; median gap noses clear of carriageway. Blocked on missing street-level photos for façades, kerbs, and signs.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/roundabout.png, zoom-round.png). Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5339,
+      "fingerprint": "398e033cd6864cbd",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Roundabout north arc (one-way). bounds() sets roundaboutGrass area kind=8 (suppresses broadleaf tree seen in baseline capture); concrete kerb ring (r=4.66 m) and soil/low-shrub bed match 2025 orthophoto. Blocked on missing street-level photos for island detail, signs, and corner façades.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/roundabout.png, ultra-round.png, zoom-round-annot.png); baseline .cache/capture/celeiros-jose-rolo/before-roundabout-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, kerb inside ring >=5.22 m, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 7105,
+      "fingerprint": "317669c893428080",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Roundabout south arc (one-way). bounds() sets roundaboutGrass area kind=8 (suppresses broadleaf tree); kerb stays inside inner edge (>=5.09 m). Blocked on missing street-level photos for island detail, signs, and corner façades.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/roundabout.png, ultra-round.png, zoom-round-annot.png); baseline .cache/capture/celeiros-jose-rolo/before-roundabout-air.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, kerb inside ring >=5.09 m, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 3699,
+      "fingerprint": "50ab66832f3a2ec9",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: NW corridor SW-bound (one-way, 577.32 m). Fixed median paver bay base/rib height bug (subdivided base + exact barycentric rib sampling at +0.010 m; previously -0.033..+0.091 m error). Removed fabricated centreline dashes; guarded styleSheds with h.block check. Adjacent NW crossing near roundabout and continuation IDs 7478/12603/12620 noted. Blocked on missing street-level photos for warehouse elevations, gates, fences, and signage.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/mid.png, zoom-mid-annot.png, ultra-bay.png, nw.png); baseline .cache/capture/celeiros-jose-rolo/before-mid-air.png, before-nw.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, median rib +0.010 m invariant, 127 m site caps, 4 warehouse LODs, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 12602,
+      "fingerprint": "7dc637fe233ee161",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: NW corridor NE-bound (one-way, 576.78 m). Fixed median paver bay base/rib height bug (+0.010 m uniform offset); removed fabricated centreline dashes; retained verified transverse give-way dashes entering roundabout 5339. Blocked on missing street-level photos for warehouse elevations, gates, fences, and signage.",
+      "visualEvidence": "streets/celeiros-jose-rolo.md; 2025 DGT orthophoto (.cache/celeiros-jose-rolo-refs/mid.png, zoom-mid-annot.png, ultra-bay.png, nw.png); baseline .cache/capture/celeiros-jose-rolo/before-mid-air.png, before-nw.png. Needs street-level photos.",
+      "behaviourEvidence": "tests/celeiros-jose-rolo.test.mjs (centreline clearances <=0.5 m, median rib +0.010 m invariant, give-way emission, foot both ways, car forward). Awaiting post-build capture and user approval."
+    },
+    {
+      "id": 5333,
+      "fingerprint": "77952edc484a658a",
+      "visual": "review",
+      "behaviour": "active",
+      "notes": "2026-12-19. EN 14 southbound exit ramp (-2330.4,4575.4 to -2367.3,4595.3, 43.2 m). Evidenced by 2019-08-15 Mapillary 1354556018258772 and 2019-02-24 670134647136794/594090001492948. Added solid outer edge line, broken exit dashes + solid inner edge, asphalt-clipped diagonal gore hatching, and rear 3-post direction gantry on NW verge (no front copy). Automated paving, clearance, routing and 6 m/s drive tests pass. Live traffic merge/diverge and post-build capture inspection pending.",
+      "visualEvidence": "streets/celeiros-parque.md; Mapillary 2019-08-15/2019-02-24 en14-5333; post-build capture pending",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; live traffic open"
+    },
+    {
+      "id": 6547,
+      "fingerprint": "a85ea0d0971ef31d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. EN 14 northbound entry slip (-2346.5,4615.1 to -2367.3,4595.3, 29.9 m). EN 14 mouth evidenced by 2019-08-15 Mapillary 951920755603654 and 2019-02-24 526490258519966. Added outer/inner edge lines, mouth taper dashes, asphalt-clipped gore hatching, textless blue/white fingerpost and twin-post directory totem on adjacent gore islands. Inner curve west of x=-2352 still lacks street-level views; requested from user.",
+      "visualEvidence": "streets/celeiros-parque.md; EN 14 mouth only (inner curve missing refs)",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; left-turn across EN 14 open"
+    },
+    {
+      "id": 8405,
+      "fingerprint": "cf2abdba70368069",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19. Short one-way merge throat (-2367.3,4595.3 to -2381.9,4590.1, 15.6 m). Blocked on missing street-level imagery west of x=-2352 (mid-boulevard/panos-wide returned 0 Mapillary frames; KartaView empty). Requested user views both ways covering paint, kerbs and junction into 12617. Note: black van appeared slightly tilted on turn in baseline before-merge-ground.png; automated 6 m/s drive passed smoothly.",
+      "visualEvidence": "streets/celeiros-parque.md; no street-level refs west of EN 14",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; live turning traffic open"
+    },
+    {
+      "id": 12617,
+      "fingerprint": "22c3b8661b21ff56",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19. Divided NW-bound carriageway (-2381.9,4590.1 to -2449.6,4487.3, 123.4 m). Blocked on missing street-level imagery (nearest Mapillary frames 146-157 m away on EN 14/Sao Lourenco). Requested user views of both sides, median strip, OSM parking rectangles, zebra at -2408.4,4550.5, lighting, trees and industrial facades.",
+      "visualEvidence": "streets/celeiros-parque.md; no street-level refs available",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; live crossing/traffic open"
+    },
+    {
+      "id": 3697,
+      "fingerprint": "c410fb3ec44e98f9",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19. Divided SE-bound carriageway (-2463.7,4485.6 to -2380.5,4610.3, 150.0 m). Blocked on missing street-level imagery (0 Mapillary/KartaView frames along corridor). Requested user views of both sides, median/parking rectangles, zebra at -2416.7,4555.5, kerbs, lighting, walls and facades.",
+      "visualEvidence": "streets/celeiros-parque.md; no street-level refs available",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; live crossing/traffic open"
+    },
+    {
+      "id": 5342,
+      "fingerprint": "a66e2c9589bbbd06",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-19. EN 14 southbound merge ramp (-2380.5,4610.3 to -2368.3,4669.3, 61.7 m). South EN 14 merge nose evidenced by 2019-08-15 Mapillary 657231055117730 and 789831915052451. Added outer/inner edge lines, merge taper dashes, asphalt-clipped gore hatching, 4 bare-trunked island pines, twin perforated concrete utility poles, blue keep-right disc facing EN 14 NB and red STOP sign facing 5342 SB. Inner curve NW of x=-2369 still lacks street-level views; requested from user.",
+      "visualEvidence": "streets/celeiros-parque.md; EN 14 merge nose only (inner curve missing refs)",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes, 6 m/s drive pass; live merge yielding open"
+    },
+    {
+      "id": 12618,
+      "fingerprint": "56b21fa926a561f2",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19. Short NW two-way connector (-2463.7,4485.6 to -2458.8,4478.8, 8.4 m). Blocked on missing street-level imagery at the Parque Industrial / Rua da Levada junction (0 Mapillary/KartaView frames). Requested user views of kerbs, paint, signage and adjacent corner buildings.",
+      "visualEvidence": "streets/celeiros-parque.md; no street-level refs available",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes both ways, 6 m/s drive pass; live junction turns open"
+    },
+    {
+      "id": 12619,
+      "fingerprint": "42e5a5ef19cb2828",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19. Short median crossover (-2431.1,4514.2 to -2439.7,4520.3, 10.5 m). Blocked on missing street-level imagery (0 Mapillary/KartaView frames). Generic dashed centre line left untouched pending photo evidence of markings and priority signs. Requested user views of crossover surface, kerbs and median ends.",
+      "visualEvidence": "streets/celeiros-parque.md; no street-level refs available",
+      "behaviourEvidence": "tests/celeiros-parque.test.mjs: paving, clearance, foot/car routes both ways, 6 m/s drive pass; live U-turn/crossing traffic open"
+    },
+    {
+      "id": 5440,
+      "fingerprint": "d23607190162e0d0",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited full 690 m (-2156.4,3149.7)->(-2050,3799.4). No Mapillary or KartaView imagery exists on 5440 north of z=3721 (ponte-i, mid-north, ponte-iii, scan-b/c/g are on EN 14 25-80 m east; ponte-ii and scan-d/e/f are empty; live KartaView API returned 0 within 60 m at all four northern targets). Visual track is blocked awaiting user street-level views north of z=3721 (Ponte das Traves I/II/III stops, crossings, kerbs, walls, houses). Implemented evidenced southern approach (z>=3721.3) only: removed centre dashes, preserved southbound stop bar at (-2050.2,3790.3), added granite-kerbed separator island, low northern retaining wall, grey utility cabinet, C15 no-parking sign (no text), and cypress tree from KartaView 2051934601/2051934617 (2024-08-24) and Mapillary 1011218749623946 (2019-08-15). Buildings along z=3750..3815 have id=0 in packed city.json.gz. Pinch points at z=3652..3655 (east), z=3681..3688 (east), z=3774..3794 (west) noted; stop 476 raw point on asphalt (pole shifted clear). Pending post-build captures and user review.",
+      "visualEvidence": "streets/celeiros-ponte-das-traves.md; .cache/capture/celeiros-ponte-das-traves/before-*.png; KartaView 2051934601/2051934617 (2024-08-24) & Mapillary south-junction/ (2019-08-15) for southern approach only; missing imagery north of z=3721.",
+      "behaviourEvidence": "streets/celeiros-ponte-das-traves.md; tests/celeiros-ponte-das-traves.test.mjs (full polyline car clearance, floor step <0.06 m, simulated moveCar south/north z=3740..3792, all 6 stop refs present, foot/car route checks on 5440 and adjoining roads)."
+    },
+    {
+      "id": 13648,
+      "fingerprint": "6b30807ee55f8413",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Audited full 10.9 m southern merge link (-2050,3799.4)->(-2042.1,3806.9). Evidenced by KartaView 2051934601/2051916201/2051916217 (2024-08-24) and Mapillary south-junction/ (2019-08-15) from Av. de São Lourenço. Removed generic centre dashes, added dashed white give-way edge line across eastern mouth, set noParking=true matching C15 sign at island nose, and added granite-kerbed separator island with cypress, utility cabinet, and northern retaining wall. Adjacent buildings have id=0 in packed snapshot. Awaiting post-build captures, head-on look-back verification up 5440, and user approval.",
+      "visualEvidence": "streets/celeiros-ponte-das-traves.md; KartaView 2051934601/2051916201/2051916217 (2024-08-24), 1318778189 (2019-08-15), 1318474533 (2018-06-02); Mapillary south-junction/00..07.jpg (2019-08-15); baseline .cache/capture/celeiros-ponte-das-traves/before-{junction-aerial,south-north,south-south}.png.",
+      "behaviourEvidence": "streets/celeiros-ponte-das-traves.md; tests/celeiros-ponte-das-traves.test.mjs (noParking=true, car clearance both lanes, floor step <0.06 m, simulated moveCar both ways, foot/car route checks on 13648, 3100, 13498, 6627, 20538)."
+    },
+    {
+      "id": 8367,
+      "fingerprint": "dd0e38f77454ad3c",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented asymmetric centreline (solid SB/dashed NB), solid white edges, SB yield bar before zebra, and west granite rock outcrop/hedge bank from 2024-08-28 southbound Mapillary refs. Needs post-build 1280x720 captures and northbound reference view.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2024-08-28 north/00,04,07 + roundabout/00,03,06; baseline before-north-{south,north}.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, laneMarkings finite, northBankRuns solid, lint pass"
+    },
+    {
+      "id": 2148,
+      "fingerprint": "50d998ce33c491e1",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Exit slip north of roundabout 5349. Added chevron hatching and keep-right bollard on adjacent splitter nose from 2024-08-28 roundabout refs. Needs post-build capture and northbound view.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2024-08-28 roundabout/00,03,06; baseline before-roundabout-aerial.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot both ways, car oneway forward clean"
+    },
+    {
+      "id": 2146,
+      "fingerprint": "c20bcd37666d2ff2",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Entry slip north of roundabout 5349. Added chevron hatching and keep-right bollard on adjacent splitter nose from 2024-08-28 roundabout refs. Needs post-build capture.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2024-08-28 roundabout/00,03,06; baseline before-roundabout-aerial.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot both ways, car oneway forward clean"
+    },
+    {
+      "id": 5349,
+      "fingerprint": "1d709d6a1db7f243",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Roundabout 5349 north approach chevron hatching & keep-right sign implemented; central grass island with trees matches 2024-08-28 view. Needs post-build aerial/ground capture and south-side slip confirmation.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2024-08-28 roundabout/00,03,06; baseline before-roundabout-aerial.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot both ways, car oneway forward clean"
+    },
+    {
+      "id": 2147,
+      "fingerprint": "7f8f88d441e4054a",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: South exit slip from roundabout 5349. No direct close-up reference in existing cache; left geometry unchanged. Requested south-slip photos from user.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (gap: no close-up ref for south slip 2147)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot both ways, car oneway forward clean"
+    },
+    {
+      "id": 2149,
+      "fingerprint": "4e711fca14a182a1",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: South entry slip to roundabout 5349. No direct close-up reference in existing cache; left geometry unchanged. Requested south-slip photos from user.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (gap: no close-up ref for south slip 2149)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot both ways, car oneway forward clean"
+    },
+    {
+      "id": 3100,
+      "fingerprint": "2bc92b7800fe6a7f",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline/edges, east-side 40+yield sign, 5 east deciduous trees and 2 west conifers from 2019-08-15 mid refs. Needs post-build captures and 2024+ imagery check.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 mid/00,04)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, laneMarkings finite, trees on unpaved ground"
+    },
+    {
+      "id": 13498,
+      "fingerprint": "b6da8dae766dde9b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: North bridge deck (2+1: 1 NB / 2 SB). Implemented double solid centreline, SB dashed divider, yellow vertical-bar parapets and galvanized W-beam guardrails on both sides from 2019-08-15 mid refs. Needs post-build captures.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 mid/01,03,05,06; baseline before-bridge-{aerial,close,on}.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: all 3 lanes & footways clear, barriers solid, simulated car passes NB/SB"
+    },
+    {
+      "id": 8401,
+      "fingerprint": "b8e81e250c866b1b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Main Rio Este bridge deck (2+1: 1 NB / 2 SB). Closed exposed river drop-off visually and physically with yellow vertical-bar parapets (deep plinths) and galvanized W-beam guardrails on both sides; double solid centreline + SB dashed divider. Needs post-build captures.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 mid/01,03,05,06; baseline before-bridge-{aerial,close,on}.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: all 3 lanes & footways clear, barriers solid, simulated car passes NB/SB"
+    },
+    {
+      "id": 13317,
+      "fingerprint": "903b9667fcc9de7b",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline/edges and east-side pedestrian crossing warning triangle south of bridge from 2019-08-15 mid/06. Needs post-build captures and 2024+ imagery check.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 mid/06; baseline before-ref-bridge-n.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, laneMarkings finite, sign solid"
+    },
+    {
+      "id": 3102,
+      "fingerprint": "2d38eca041de11c0",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline and dashed lay-by edge lines from 2019-08-15 stops/00,04,06. Needs post-build captures and 2024+ imagery check.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 stops/00,04,06)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, laneMarkings finite"
+    },
+    {
+      "id": 8398,
+      "fingerprint": "59c747bb3766ac23",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Replaced generic dark shelter box on S. Lourenço II (0480) with curved white concrete porthole shell shelter, bench, crest emblem, litter bin & pad; kept flag pole/boarding. Added ANUNCIE AQUI billboard (no blurry phone/url), double solid centreline and dashed lay-by edges. Needs post-build captures & west stop 0479 close-up.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 stops/00,04,06,07 + zoom-stops-billboard.png; baseline before-stops-{aerial,south}.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, bus 0480 shelter=false pole retained, custom shell solid, east footway clear"
+    },
+    {
+      "id": 8397,
+      "fingerprint": "5be884e42b2debb2",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double-dashed crossing centreline, dashed edge lines, blank slatted rear directional board (front unverified), and west tall stone retaining wall with wire fence starting clear of Rua do Outeiro. Needs post-build captures and northbound close-up of directional sign face.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 stops/01,03,07)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, retaining wall & sign posts solid, laneMarkings finite"
+    },
+    {
+      "id": 8396,
+      "fingerprint": "7a138531d649f942",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline, dashed lay-by edges, and continuation of west stone retaining wall with wire fence from 2019-08-15 stops/01,03,07. Needs post-build captures.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 stops/01,03,07)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, laneMarkings finite, wall solid"
+    },
+    {
+      "id": 8395,
+      "fingerprint": "11061aa082c26e06",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline, dashed bay edges, west JAS monolith (no blurry small print), east vertical RESTAURANTE pylon (unlettered red emblem), and 3 west verge trees from 2019-08-15 south refs. Needs post-build captures and 2024+ facade imagery.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 south/01,05,06 + zoom-south-{jas,restaurante}.png; baseline before-south-aerial.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, signs solid, trees on unpaved ground, laneMarkings finite"
+    },
+    {
+      "id": 8399,
+      "fingerprint": "34bfa94c4a9d2d77",
+      "visual": "active",
+      "behaviour": "review",
+      "notes": "2026-12-19: Implemented double solid centreline, dashed bay edges, 2 west verge trees and east Araucaria/Norfolk pine at (-2144.0, 4142.9) from 2019-08-15 south refs. Needs post-build captures and 2024+ imagery.",
+      "visualEvidence": "streets/celeiros-sao-lourenco.md (2019-08-15 south/02,05,07; baseline before-ref-south-n.png)",
+      "behaviourEvidence": "tests/celeiros-sao-lourenco.test.mjs: foot/car both ways clean, trees on unpaved ground, laneMarkings finite"
+    },
+    {
+      "id": 5982,
+      "fingerprint": "d3fe186707c13f79",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: One-way EM 569 exit slip (-2162.9,4240.5)->(-2174.6,4221.9). Added solid white kerb edge lines (preserving divider arrows), noParking=true, and north verge pedestrian metal guardrail east of exit (s=8..22 m, off=-6.0 m). Awaiting post-build capture review and user approval.",
+      "visualEvidence": "streets/celeiros-senhor-paciencia.md (Mapillary 2019-07-13 frames 331025045375152, 557426952045792, 377749233739797, 1187530155067816, 820546338820766; 2019-08-15 frames 867590244115820, 163831249081107)",
+      "behaviourEvidence": "streets/celeiros-senhor-paciencia.md (tests/celeiros-senhor-paciencia.test.mjs: one-way car/foot route checks, zero parking bays, edge-line rendering across tile boundary, guardrail clearance)"
+    },
+    {
+      "id": 9979,
+      "fingerprint": "a2899bb948b3e576",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: One-way EM 569 entry slip (-2179.4,4233.0)->(-2162.9,4240.5). Added solid white kerb edge lines (preserving divider arrows) and noParking=true. Awaiting post-build capture review and user approval.",
+      "visualEvidence": "streets/celeiros-senhor-paciencia.md (Mapillary 2019-07-13 frames 331025045375152, 557426952045792, 377749233739797, 1187530155067816)",
+      "behaviourEvidence": "streets/celeiros-senhor-paciencia.md (tests/celeiros-senhor-paciencia.test.mjs: one-way car/foot route checks, zero parking bays, edge-line rendering across tile boundary)"
+    },
+    {
+      "id": 768,
+      "fingerprint": "2f3fff735863c106",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19: (-2162.9,4240.5)->(-1706.8,4507.9), 530.59 m. West ~50 m improved: replaced 164710720 (4-storey sage-green gable roof, blue ground fascia) and 164710192 (3-storey grey ribbed gable roof, red overhang fascia, green lintel), added low grey concrete south frontage wall (s=3..28 m, off=+6.4 m) and north verge guardrail (s=8..22 m, off=-6.0 m). Visual blocked: 0 Mapillary refs from -2010 to -1707 (user photos needed for mid/east stretches, Largo José Maria da Silva, Rua do Paço, Rua Sub Carreira, west bridge ramp). Behaviour active: open defect — unnamed 1-storey building id=0 at (-1970.1,4351.0) encroaches onto north pavement u=4.0..5.2 m on seg 6; mixed traffic and junction turns still to observe.",
+      "visualEvidence": "streets/celeiros-senhor-paciencia.md (west ~50 m covered by Mapillary 2019-07-13/2019-08-15; missing views requested for -2010..-1707)",
+      "behaviourEvidence": "streets/celeiros-senhor-paciencia.md (tests/celeiros-senhor-paciencia.test.mjs: full car/foot route checks, west segment moveCar 6 m/s both ways, clear west pavements; seg 6 north encroachment defect logged)"
+    },
+    {
+      "id": 765,
+      "fingerprint": "a5a096a61e4516d5",
+      "visual": "blocked",
+      "behaviour": "review",
+      "notes": "2026-12-19: A 11 overpass bridge (-1706.8,4507.9)->(-1617.3,4522.6), 90.70 m, passage 47. Set noParking=true. Underside & A 11 separation verified against 2024 Mapillary frames (box-girder underside & chamfered rectangular piers vs shared round stone piers; aerial grass z-fighting noted). Visual blocked: 0 Mapillary refs on top of the bridge deck (user photos needed for deck surface, footways, parapets, paint). Behaviour in review: passage 47 clears A 11 roads 766/767/31/32 by 5.69-5.81 m and passes routing + moveCar both ways at 8 m/s. Awaiting post-build check and user approval.",
+      "visualEvidence": "streets/celeiros-senhor-paciencia.md (underside: Mapillary 2024-06-02/2024-08-15/2024-08-28 bridge-sheet.jpg, under766/sheet.jpg; missing views requested for top deck)",
+      "behaviourEvidence": "streets/celeiros-senhor-paciencia.md (tests/celeiros-senhor-paciencia.test.mjs: >=5.5 m A 11 clearances, unobstructed deck, car/foot route checks, moveCar 8 m/s both ways on passage 47)"
+    },
+    {
+      "id": 13153,
+      "fingerprint": "52b64ac4c1c2f954",
+      "visual": "blocked",
+      "behaviour": "active",
+      "notes": "2026-12-19: (-1317.3,4493.8)->(-1617.3,4522.6), 321.18 m. Visual blocked: 0 Mapillary refs anywhere along 13153 (user photos needed for Beco da Fonte, Rua da Lagarteira, unnamed junctions 6868/6870/6872, Av. São Miguel 764, walls, trees, houses). Behaviour active: route checks and pt 9->10 moveCar pass at 8 m/s both ways; open defects — unnamed 2-storey building id=0 at (-1352.3,4501.9) encroaches onto north pavement u=4.3..5.2 m on seg 1-2, steep 16.3-18.8% grade on seg 0-5, and kerb-riding vehicles visible in baseline base-east.png near Lagarteira (3759).",
+      "visualEvidence": "streets/celeiros-senhor-paciencia.md (no Mapillary coverage along 13153; missing views requested)",
+      "behaviourEvidence": "streets/celeiros-senhor-paciencia.md (tests/celeiros-senhor-paciencia.test.mjs: car/foot route checks, pt 9->10 moveCar 8 m/s both ways; seg 1-2 encroachment and steep grade/Lagarteira kerb anomalies logged)"
+    },
+    {
+      "id": 8472,
+      "fingerprint": "e8b29a7064e8e3b8",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Full 81.75 m audited from (-2464.8,4908.4) to (-2440,4830.5) using 2019-08-15 Mapillary north/ refs. Implemented hatched median + cat's-eye studs, low kerbs, tapering east retaining wall, wheeled waste bin, west wire-mesh fence, utility poles/cables, west guardrail south of kerb walk, showroom dark-glass block dressing (164711444/164711445, no text), and removed generic avenue trees. Note: Trezeste I bus stop (1166/1919) is on parallel Av. Senhora dos Bons Caminhos, not EN 14. Pending coordinator post-build capture comparison and clearer view of showroom fascia lettering; fresher post-2019 imagery requested.",
+      "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 north/00..07 + north-01..05-fullzoom; baseline captures in .cache/capture/celeiros-trezeste/; post-build capture commands recorded)",
+      "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (car traversal both ways at 8 m/s, carriageway clearance, solid wall/bin/pole/guardrail checks, bidirectional foot/car routing)"
+    },
+    {
+      "id": 8471,
+      "fingerprint": "3c03db502a1af1c9",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Full 24.77 m audited from (-2472,4932.1) to (-2464.8,4908.4) using 2019-08-15 Mapillary north/ and upper-mid/ refs. Implemented showroom driveway transition markings (hatched median to double-solid + dashed climbing-lane opener, broken east edge), northbound 50 km/h + Yield sign with blank distance plate, southbound blue climbing-lane split sign (arrows only), west guardrail, and removed generic avenue trees. Pending coordinator post-build capture comparison and zoomed view of small plate under 50/Yield sign; fresher post-2019 imagery requested.",
+      "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 upper-mid/00,02,05 + sign-50.png + sign-blue-a/b.jpg; post-build capture commands recorded)",
+      "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (carriageway clearance, solid sign/guardrail checks, tile-boundary lane markings, bidirectional foot/car routing)"
+    },
+    {
+      "id": 8469,
+      "fingerprint": "296271a349e6b2ca",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Full 46.45 m audited from (-2483.5,4977.1) to (-2472,4932.1) using 2019-08-15 Mapillary upper-mid/ refs. Implemented arrow-free 1 NB + 2 SB climbing-lane markings, W-beam guardrails on both sides, conifer cutting backdrop, and removed generic avenue trees. Pending coordinator post-build capture comparison; fresher post-2019 imagery requested.",
+      "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 upper-mid/00,01,05; post-build capture commands recorded)",
+      "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (car traversal both ways at 8 m/s, carriageway clearance, solid guardrail checks, bidirectional foot/car routing)"
+    },
+    {
+      "id": 8470,
+      "fingerprint": "5eecff185a9d2bef",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Full 237.11 m audited from (-2539.1,5207.6) to (-2483.5,4977.1) using 2019-08-15 Mapillary mid/, lower-mid/ and trezeste2-300/ refs. Implemented arrow-free 1 NB + 2 SB markings, W-beam guardrails with evidenced layby/rock-cut gaps, advance roundabout diagram board (no invented text), conifer cutting backdrop, and removed generic avenue trees. Note: Trezeste II bus stop (1168/1169) is on parallel Av. Senhora dos Bons Caminhos, not EN 14. Pending coordinator post-build capture comparison and clear view of roundabout board wording; fresher post-2019 imagery requested.",
+      "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 mid/00,01 + lower-mid/00..02 + trezeste2-300/00,03; post-build capture commands recorded)",
+      "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (carriageway clearance, solid guardrail/sign checks, tile-boundary lane markings, bidirectional foot/car routing)"
+    },
+    {
+      "id": 6226,
+      "fingerprint": "326b6f2ab63187b6",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19: Full 1174.64 m checked from (-3075.5,6219.5) to (-2539.1,5207.6) including Celeirós southern parish boundary (~z=5411.3) using 2019-08-15 Mapillary south/, boundary/, 6226-mid/ and 6226-south/ refs. Implemented arrow-free 1 NB + 2 SB markings, W-beam guardrails with evidenced rock-cutting gaps, conifer cutting backdrop, and tree suppression. Open gap: generic streetlamps persist south of z~5300 and granite rock-cut slopes are not yet sculpted. Pending coordinator post-build capture comparison; fresher post-2019 imagery requested.",
+      "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 south/00,06 + boundary/00,01 + 6226-mid/00,02,03 + 6226-south/00,05; post-build capture commands recorded)",
+      "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (carriageway clearance, solid guardrail checks, tile-boundary lane markings across south/boundary/6226, bidirectional foot/car routing)"
+    }
+  ]
+}

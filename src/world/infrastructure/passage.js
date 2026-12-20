@@ -1,5 +1,6 @@
 import {fitPortals} from './portalclearance.js';
 import {smithGrade,smithSpans} from '../sites/robertSmith.js';
+import {AREAL_TUNNEL_ROUTES,AREAL_EAST,AREAL_EAST_PATH,AREAL_WEST_PATH,AREAL_PORTAL_W,AREAL_PORTAL_E,AREAL_HALF,AREAL_VIADUCT,arealRoad,arealUpper} from '../sites/areal.js';
 import {clamp,mix,smoothstep,distance,heading,angDif} from '../../core/math.js';
 
 export const coordinate=(x,z)=>Math.round(x*10)*200000+Math.round(z*10);
@@ -115,6 +116,70 @@ function crossingConstraints(w,points){
 }
 
 export class Passage{
+  // The Largo do Areal carriageways are one continuous cutting. Follow every
+  // mapped carriageway segment from the western merge to the eastern junction
+  // instead of extending just 54 m from the covered bores.
+  buildAreal(osm){
+    const line=osm===AREAL_EAST?AREAL_EAST_PATH:AREAL_WEST_PATH;
+    const raw=[];
+    for(const [x,z] of line){
+      const last=raw.at(-1);
+      if(last&&Math.hypot(x-last.x,z-last.z)<.05)continue;
+      raw.push({x,z});
+    }
+    const pts=[];
+    let s=0;
+    for(let i=0;i<raw.length;i++){
+      const p=raw[i];
+      if(i){
+        const q=raw[i-1],len=Math.hypot(p.x-q.x,p.z-q.z);
+        const n=Math.max(1,Math.ceil(len/3.7));
+        for(let k=0;k<n;k++){
+          const t=k/n;
+          pts.push({x:mix(q.x,p.x,t),z:mix(q.z,p.z,t),s:s+len*t});
+        }
+        s+=len;
+      }
+    }
+    const last=raw.at(-1),prev=raw.at(-2),tail=Math.hypot(last.x-prev.x,last.z-prev.z);
+    pts.push({x:last.x,z:last.z,s});
+    const total=s;
+    const portalS=xp=>{
+      for(let i=1;i<pts.length;i++){
+        const a=pts[i-1],b=pts[i];
+        if((a.x-xp)*(b.x-xp)<=0&&a.x!==b.x){
+          return mix(a.s,b.s,(xp-a.x)/(b.x-a.x));
+        }
+      }
+      return osm===AREAL_EAST?0:total;
+    };
+    const west=portalS(AREAL_PORTAL_W),east=portalS(AREAL_PORTAL_E);
+    this.portalA=Math.min(west,east);
+    this.portalB=Math.max(west,east);
+    this.length=total;
+    this.start=0;this.end=total;
+    this.startLinks=[];this.endLinks=[];
+    this.core=pts;
+    this.depth=5.698;
+    this.elevated=false;
+    for(const q of pts){
+      q.ground=arealUpper(q.x);
+      q.h=arealRoad(q.x)+.04;
+      q.delta=q.h-q.ground;
+      q.progress=1;
+      q.half=AREAL_HALF;
+      q.lane=this.road.width;
+      q.road=this.road;
+    }
+    for(let j=0;j<pts.length;j++){
+      const q=pts[j],a=pts[j-1],b=pts[j+1];
+      const h1=a?direct(a,q):direct(q,b),h2=b?direct(q,b):h1;
+      const turn=angDif(h1,h2),dir=h1+turn*.5;
+      const miter=1/Math.max(.676,Math.cos(turn*.5));
+      q.angle=dir;q.rx=Math.cos(dir)*miter;q.rz=Math.sin(dir)*miter;
+    }
+    this.points=pts;
+  }
   constructor(w,id,roads,firstAt,lastAt){
     this.id=id;this.roads=roads;
     const r=roads[0],osm=r.meta?.[0];
@@ -125,6 +190,7 @@ export class Passage{
     this.walk=r.kind>=6&&!this.rail;
     this.name=this.via?'Via da Liberdade':r.name;
     this.road=r;
+    if(AREAL_TUNNEL_ROUTES.has(osm)){for(const road of roads)road.passage=id;this.buildAreal(osm);return}
     const core=[];
     for(const road of roads){
       road.passage=id;
@@ -254,7 +320,12 @@ export class Passage{
       // Twin Ferreiros rail decks sit on continuous graded embankments.
       if(osm===265729174||osm===265729177)q.h=-31.103;
       if(r.meta?.[2]==='park')q.h=q.ground+.078+.562*Math.sin(Math.PI*q.s/L);
-      q.angle=dir;q.delta=q.h-q.ground;
+      if(osm===AREAL_VIADUCT){
+        q.ground=w.height(q.x,q.z);
+        q.h=arealUpper(q.x)+.04;
+        q.delta=q.h-q.ground;
+      }
+      q.angle=dir;q.delta=q.delta??q.h-q.ground;
     }
   }
 }

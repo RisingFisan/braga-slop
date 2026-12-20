@@ -229,7 +229,11 @@ export class WaterView{
       }
     }
     this.wet=wet;
-    if(game.data.low||game.software){u.planeY.value=-9000;return}
+    if(!(game.data.reflections??!game.data.low)||game.software){
+      this.buffer?.dispose();this.buffer=null;
+      u.reflectionMap.value=null;u.planeY.value=-9000;return;
+    }
+    const agl=game.city?.agl||0;
     const x=Math.floor(viewer.x/96),z=Math.floor(viewer.z/96);
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     let closest=180**2,level=null;
@@ -237,10 +241,11 @@ export class WaterView{
       const areas=w.hydro.cell(i,j);
       if(!areas)continue;
       for(let a of areas){
-        if(a.kind!==RESERVOIR&&(a.kind!==POOL||a.lake.area<145))continue;
-        if(a.y>=viewer.y-.038||viewer.y-a.y>43)continue;
+        const pool=a.kind===POOL;
+        if(a.kind!==RESERVOIR&&(!pool||a.lake.area<145))continue;
+        if(a.y>=viewer.y-.038||viewer.y-a.y>(pool?22:38))continue;
         const d=Math.max(0,viewer.x-a.maxX,a.minX-viewer.x)**2+Math.max(0,viewer.z-a.maxZ,a.minZ-viewer.z)**2;
-        if(d>closest)continue;
+        if(d>closest||(pool&&d>95**2))continue;
         this.box.min.set(a.minX,a.y-.06,a.minZ);this.box.max.set(a.maxX,a.y+.06,a.maxZ);
         if(this.frustum.intersectsBox(this.box)){level=a.y;closest=d}
       }
@@ -248,10 +253,11 @@ export class WaterView{
     if(level===null){u.planeY.value=-9000;return}
     // Reuse a still view briefly. A turn, a moving vehicle or a change
     // of lens needs a new reflection and projection in the same frame.
-    if(this.last===level&&game.t-this.when<.028&&u.planeY.value===level&&
-      viewer.distanceToSquared(this.lastPosition)<.0016&&
+    const interval=agl>18?.055:.028;
+    if(this.last===level&&game.t-this.when<interval&&u.planeY.value===level&&
+      (agl>18||viewer.distanceToSquared(this.lastPosition)<.0016&&
       Math.abs(camera.quaternion.dot(this.lastRotation))>.999998&&
-      camera.projectionMatrix.equals(this.lastProjection))return;
+      camera.projectionMatrix.equals(this.lastProjection)))return;
     this.lastPosition.copy(viewer);this.lastRotation.copy(camera.quaternion);
     this.lastProjection.copy(camera.projectionMatrix);
     this.last=level;this.when=game.t;u.planeY.value=level;
@@ -282,17 +288,23 @@ export class WaterView{
     const sunFar=game.atmo.sunFar?.shadow,needFar=sunFar?.needsUpdate;
     const old=renderer.getRenderTarget(),sky=game.atmo.sky;
     renderer.shadowMap.autoUpdate=false;sun.needsUpdate=false;if(sunFar)sunFar.needsUpdate=false;
-    const marked=game.markers.group.visible,guide=game.guide.mesh.visible;
-    const rainVis=game.weather?.rainMesh?.visible;
-    game.markers.group.visible=false;game.guide.mesh.visible=false;
-    if(game.weather?.rainMesh)game.weather.rainMesh.visible=false;
+    const hidden=[];
+    const hide=o=>{if(o?.visible){o.visible=false;hidden.push(o)}};
+    hide(game.markers?.group);hide(game.guide?.mesh);hide(game.weather?.rainMesh);
+    if(game.traffic){
+      for(const p of game.traffic.people)hide(p.root);
+      hide(game.traffic.crowd?.group);
+    }
+    hide(game.pigeons?.bodies);hide(game.pigeons?.wings);
+    const sc=game.city?.scenery;
+    hide(sc?.grass?.mesh);
+    if(sc?.types)for(const k in sc.types)hide(sc.types[k]?.detail?.mesh);
     sky.position.copy(mirror.position);
     try{
       renderer.setRenderTarget(this.buffer);renderer.render(scene,mirror);
     }finally{
       renderer.setRenderTarget(old);sky.position.copy(viewer);
-      game.markers.group.visible=marked;game.guide.mesh.visible=guide;
-      if(game.weather?.rainMesh)game.weather.rainMesh.visible=rainVis;
+      for(const o of hidden)o.visible=true;
       renderer.shadowMap.autoUpdate=shadow;sun.needsUpdate=need;if(sunFar)sunFar.needsUpdate=needFar;
     }
   }

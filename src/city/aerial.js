@@ -1,6 +1,7 @@
 import * as T from 'three';
 import earcut from 'earcut';
 import {Batch} from '../render/geometry.js';
+import {hasPropGround} from '../world/objects.js';
 import {cellKey,TILE,inCentre} from '../world/spatial.js';
 import {house} from '../scenery/houses.js';
 import {warehouse} from '../scenery/shops.js';
@@ -30,7 +31,7 @@ function trees(w,x,z,areas,far){
   const list=[],X=x+SPAN,Z=z+SPAN;
   const within=(a,b)=>a>=x&&a<X&&b>=z&&b<Z;
   const put=(a,b,scale,pine=false)=>{
-    if(!within(a,b)||w.hydro.at(a,b)||w.infra?.openCut(a,b)||(far&&(hash(a*41,b*11)&3)===0))return;
+    if(!within(a,b)||!hasPropGround(w,a,b)||(far&&(hash(a*41,b*11)&3)===0))return;
     if(Math.abs(a-MUNICIPAL.x)<122&&Math.abs(b-MUNICIPAL.z)<119)return;
     if(a>3815&&a<4040&&b>-553&&b<-480)return;
     list.push({x:a,z:b,y:w.height(a,b),scale,pine});
@@ -457,6 +458,7 @@ class Silhouette extends Batch {
   beam(a,b,w,d,c,t){
     if(Math.max(w,d)>(this.trim?.4:.71)&&len2(a,b)>(this.trim?20:100))super.beam(a,b,w,d,c,t);
   }
+  moulding(){}
   arc(){}
   poly(p,z,d,c,t){
     if(p.length<3)return;
@@ -558,18 +560,51 @@ export class Aerial {
     this.treeMaterial=treeMaterial(this.uniforms);
     this.waterMaterial=null;
   }
+  // Dummy meshes using the aerial ground, roofscape, tree and water shaders so
+  // startup shader warmup compiles them before takeoff instead of stalling in flight.
+  warmupMeshes(dummy){
+    const tex=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);
+    tex.needsUpdate=true;
+    const groundMat=aerialMaterial(tex,this.uniforms);
+    const ground=new T.Mesh(dummy,groundMat);
+    const facade=new T.Mesh(dummy,this.facadeMaterial);
+    const tree=new T.InstancedMesh(dummy,this.treeMaterial,1);
+    tree.setMatrixAt(0,new T.Matrix4());
+    const meshes=[ground,facade,tree];
+    let waterGeo=null;
+    if(this.valley){
+      this.waterMaterial??=surfaceMaterial(this.uniforms,this.w.flightScenery?.mat?.water);
+      if(this.waterMaterial){
+        waterGeo=new T.BufferGeometry();
+        waterGeo.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+        waterGeo.setAttribute('body',new T.Uint8BufferAttribute([0,0,0],1));
+        waterGeo.setIndex([0,1,2]);
+        if(!this.waterMaterial.isShaderMaterial)waterGeo.computeVertexNormals();
+        meshes.push(new T.Mesh(waterGeo,this.waterMaterial));
+      }
+    }
+    return {
+      meshes,
+      dispose(){
+        tree.dispose();
+        groundMat.dispose();
+        tex.dispose();
+        waterGeo?.dispose();
+      }
+    };
+  }
   request(x,z,low,compact,agl,view){
-    const mid=compact?841:low?978:1560,farRange=compact?1564:low?1848:3200;
+    const mid=compact?841:low?978:1560,farRange=compact?1564:low?1660:3200;
     // A small ring of the same districts backs the far ends of avenues
     // and descending hills. On takeoff it expands instead of popping in.
     const altitude=Math.max(agl,view?this.w.height(x,z)-24:0);
     const rise=view?smoothstep(9,77,altitude):1;
-    const nearby=compact?382:low?556:1040;
+    const nearby=compact?382:low?480:1040;
     const range=nearby+(farRange-nearby)*rise;
     const overview=!view||rise>.085;
     this.flying=agl>7;
     this.quality=compact?0:low?1:2;
-    this.roofRange=compact?548:low?631:1080;
+    this.roofRange=compact?548:low?588:1080;
     this.uniforms.airBlend.value=view?1:smoothstep(8,38,agl);
     this.uniforms.airRange.value.set(x,z,compact?81:low?145:270,range);
     const keep=new Set(),pending=[],features=new Set();
@@ -600,8 +635,9 @@ export class Aerial {
         if(!old||old.precise!==precise||old.far!==far||old.quality!==this.quality)pending.push({i,j,d:score,id,precise,far});
         if(detailed!==!!old?.detailed)pending.push({i,j,d:score+81441,id,roofs:true,detailed});
       }
+      const minR=this.flying&&overview?175:(view?237:260);
       for(const site of this.sites){
-        if(site.indoor||site.r<(view?237:260))continue;
+        if(site.indoor||site.r<minR)continue;
         const d=(x-site.x)**2+(z-site.z)**2;
         const present=this.features.has(site);
         if(!overview&&!present&&site.active&&Math.sqrt(d)<(compact?82:site.r-51))continue;
@@ -628,7 +664,7 @@ export class Aerial {
     }
     this.res=compact?184:low?200:256;
     this.coarse=compact?99:low?112:144;
-    this.fine=compact?480:low?512:768;
+    this.fine=compact?448:low?480:512;
     this.pending=pending.sort((a,b)=>b.d-a.d);
   }
   mark(data,tiles){

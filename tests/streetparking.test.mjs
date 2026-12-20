@@ -115,7 +115,23 @@ test('service lanes, granite streets and shop approaches retain their local cros
     assert.ok(foot&&foot.dist<.28,where);
   }
   const irmaos=at('Rua Irmãos Sousa'),porto=at('Rua Cidade do Porto');
-  assert.ok(irmaos.length>=24&&irmaos.every(s=>s.row.angle===Math.PI/2));
+  const perpendicular=irmaos.filter(s=>s.row.angle===Math.PI/2);
+  assert.ok(perpendicular.length>=25);
+  const school=irmaos.filter(s=>s.row.angle===0);
+  assert.equal(school.length,3);
+  assert.ok(school.every(s=>!s.row.painted&&s.row.side===-1));
+  for(const s of school){
+    const foot=w.nearestRoad(s.x,s.z,{minKind:8,maxKind:8,limit:4});
+    assert.equal(foot?.road.index,17745);
+    assert.ok(foot.dist>2);
+    assert.equal(w.paving.typeAt(foot.x,foot.z),PAVEMENT);
+    assert.ok(!w.blocked(foot.x,foot.z,.38));
+  }
+  for(const [x,z] of [[1793,613],[1806.8,608.1],[1821,600]])
+    assert.equal(w.paving.typeAt(x,z),-1,'planted centre must stay unpaved');
+  const square=at('Praça Paulo Vidal');
+  assert.equal(square.length,15);
+  assert.ok(square.every(s=>s.row.angle===0&&!s.row.painted));
   assert.ok(irmaos.some(s=>s.row.vx>.9)&&irmaos.some(s=>s.row.vx<-.9));
   assert.ok(porto.length>=130);
   for(const type of [ASPHALT,SETTS,CONCRETE])assert.ok(porto.some(s=>s.row.surface===type));

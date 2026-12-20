@@ -11,6 +11,7 @@ import {setupSantaCruz} from '../streets/santacruz/santacruz.js';
 import {setupVinha} from './vinha.js';
 import {setupRodovia} from './rodovia.js';
 import {setupLiberdade} from '../streets/liberdade.js';
+import {setupCeleiros} from '../streets/celeiros.js';
 import {registerRaceway} from './motorsport.js';
 import {registerParks} from './parks.js';
 import {registerRiver} from './riverside.js';
@@ -182,6 +183,7 @@ export function setupLandmarks(w){
   w.byId.get(1257535612).height=10.12;
   w.byId.get(1257535612).floors=3;
   setupLiberdade(w,sites);
+  setupCeleiros(w,sites);
   registerFerreiros(w,site);
   registerServices(w,site);
   setupRodovia(w,sites);
@@ -193,6 +195,7 @@ export function setupLandmarks(w){
   registerRoundabouts(w,site);
   setupSolNascente(w,sites);
   setupLodgings(w,sites);
+  w.rebuildTops();
   return sites;
 }
 

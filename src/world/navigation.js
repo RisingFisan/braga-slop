@@ -1,6 +1,8 @@
+import {novaRoute} from './sites/novaWalk.js';
 import {MUNICIPAL,MAIO,localField} from './sites/pitches.js';
 import {GARAGE,entries,inCentre,local,onRamp,ramp,walks,belt,xy} from './sites/minhocenter.js';
 import {marketAisles,passages} from './sites/minhoRetail.js';
+import {parqueRoute} from './sites/bragaWalk.js';
 import {dist2,nearest,clamp,dSegment2,mix,distance,angDif} from '../core/math.js';
 
 class Queue{
@@ -62,7 +64,7 @@ function via(p,e){
 }
 export function passable(edge,car,strict){
   const k=edge.road.kind;
-  if(k>=10)return false;
+  if(k>=10||edge.road.gated)return false;
   if(!car)return k!==0&&(!edge.road.underground||k>=6);
   if(edge.road.underground&&(k>4||edge.road.meta?.[3]==='private'))return false;
   if(k===6)return !strict;
@@ -376,6 +378,14 @@ export class Router{
     return [...this.route(source,door,car),...this.mallWalk(aisle,target)];
   }
   route(source,target,car=false){
+    if(this.w.nova){
+      const path=novaRoute(this,source,target,car);
+      if(path)return path;
+    }
+    if(this.w.parque){
+      const path=parqueRoute(this,source,target,car);
+      if(path)return path;
+    }
     if(this.w.minho){
       const mall=this.mallRoute(source,target,car);
       if(mall)return mall;
@@ -395,11 +405,11 @@ export class Router{
     let path=null;
     const direct=distance(source,target);
     if(direct>1.3&&!this.lineClear(source,target,car?1:.27,car?35:26)){
-      const candidates=this.search(source,target,car,true);
-      path=candidates;
-      if(car&&(!path||totalLength(path)>direct*3.3+300||distance(path[0],source)>54||distance(path.at(-1),target)>50)){
-        const alt=this.search(source,target,true,false);
-        if(alt&&(!path||totalLength(alt)<totalLength(path)||distance(path[0],source)>54||distance(path.at(-1),target)>50))path=alt;
+      path=this.search(source,target,car,true);
+      // One-way exits can require a long loop. Relaxing direction rules just
+      // because the loop is long can send cars straight back up the exit.
+      if(car&&(!path||distance(path[0],source)>54||distance(path.at(-1),target)>50)){
+        path=this.search(source,target,true,false)??path;
       }
       if(!path&&car)path=this.search(source,target,false,true);
     }

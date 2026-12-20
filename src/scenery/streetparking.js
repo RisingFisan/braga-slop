@@ -1,6 +1,8 @@
 import {Spatial} from '../world/spatial.js';
 import {ASPHALT,SETTS,CONCRETE} from '../world/paving.js';
 import {DEG,heading,extents} from '../core/math.js';
+import {universityPoint,universityBays} from '../world/sites/universidade.js';
+import {celeirosParking} from '../world/sites/celeiros.js';
 
 // Recesses measured along the carriageway edge, in the direction of travel.
 // Each row gives the start and end in metres, slot count (left is negative),
@@ -9,6 +11,12 @@ import {DEG,heading,extents} from '../core/math.js';
 // The survey deliberately leaves gaps for crossings, trees, driveways, bus
 // stops and shop entrances. Sources and coverage are listed in PARKING.md.
 const survey=[
+  ...celeirosParking,
+  // Paired spaces between mapped trees. Leave the two drives and stop clear.
+  ['Rua da Universidade',SETTS,...universityBays.map(([a,b])=>
+    [...universityPoint(a,3.3),...universityPoint(b,3.3),2,90,0,false])],
+  // Two parallel spaces between the raised crossing and the north drive.
+  ['Rua da Universidade',ASPHALT,[2642.34,-1402.8,2642.66,-1415,2,0,0,false]],
   ['Avenida 31 de Janeiro',ASPHALT,
     [672.55,-116.35,655.46,-148.86,-6],
     [721.34,-24.92,676.6,-108.72,-16],
@@ -56,9 +64,17 @@ const survey=[
   ],
   // Minho Center approach, separated by the entrances on the west side.
   ['Rua Irmãos Sousa',ASPHALT,
+    [1878,841.88,1895.6,844.79,-3,0,0,false],
     [1828.15,824.69,1831.25,838.37,5,90,-0.17],
     [1822.09,797.92,1825.83,814.44,6,90,-0.17],
     [1837.58,835.51,1829.24,798.69,14,90],
+  ],
+  ['Praça Paulo Vidal',ASPHALT,
+    [1799,623.32,1824,616.58,-4,0,0,false],
+    [1799,627.42,1824,620.68,4,0,0,false],
+    [1826,591.08,1810,591,-2,0,0,false],
+    [1802,591.05,1784,591.27,-3,0,0,false],
+    [1830.45,599,1831.36,610,2,0,0,false],
   ],
   // Lamaçães residential blocks east of Rua Irmãos Sousa.
   ['Rua Doutor Egídio Guimarães',ASPHALT,

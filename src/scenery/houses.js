@@ -1,6 +1,7 @@
 import {localStyle} from './avenues.js';
 import {frontOnRoad,storeSign,apartmentFace} from './frontages.js';
 import earcut from 'earcut';
+import {stamp,hasModel} from '../render/models.js';
 import {S} from '../render/surfaces.js';
 import {UV_SCALE} from '../render/scale.js';
 import {FEATURE_LOD} from './lod.js';
@@ -49,7 +50,7 @@ export function flagCloth(b,base,tip,width,color=0xffffff,tex=S.flag){
     bottom=lo;top=hi;
   }
 }
-function capRoof(b,h,col,tex,y) {
+export function capRoof(b,h,col,tex,y) {
   let pts=[],holes=[];
   for(let ring of h.rings){
     if(pts.length)holes.push(pts.length/2);
@@ -63,7 +64,7 @@ function capRoof(b,h,col,tex,y) {
     b.tri([a,y,d],[e,y,m],[c,y,g],col,tex,[a/u0,d/u0,e/u0,m/u0,c/u0,g/u0]);
   }
 }
-function tiledRoof(b,h,col,y,lod,r){
+function tiledRoof(b,h,col,y,lod,r,low){
   const p=h.rings[0];
   let len=0,dx=0,dz=1;
   for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
@@ -99,7 +100,15 @@ function tiledRoof(b,h,col,y,lod,r){
     // Roof clutter uses its own RNG stream so window and balcony draws stay
     // identical between LOD levels.
     const rd=rng(hash(h.seed,7731)+Math.round(len*7));
-    b.beam(a,m,.18,.18,tint(col,.9));
+    if(lod===0&&!low&&r1-r0>.25){
+      b.tube([a,m],.118,tint(col,.93),10);
+      const n=Math.ceil((r1-r0)/.4);
+      for(let k=1;k<n;k++){
+        const u=r0+(r1-r0)*k/n;
+        const at=(t,j)=>[(u+t)*dx-(v+j)*dz,y+rise+.12,(u+t)*dz+(v+j)*dx];
+        b.face(at(-.018,-.064),at(-.018,.064),at(.018,.064),at(.018,-.064),tint(col,.74));
+      }
+    }else b.beam(a,m,.18,.18,tint(col,.9));
     if(rd()>.36){
       b.box(a[0],a[1]-.12,a[2],.69,1.71,.76,0xe3c7a6,S.stucco);
       b.box(a[0],a[1]+.76,a[2],.87,.15,.92,0xb25b38);
@@ -130,7 +139,7 @@ function shutters(b,x,y,w,h,shade) {
 }
 export function balcony(b,x,y,width,deep=.57,flowers=false){
   const rail=0x293034;
-  b.box(x,y-.05,deep*.48,width+.16,.17,deep+.17,0xcabcaa,S.stone);
+  b.moulding(x,y-.05,deep*.48,width+.16,.17,deep+.17,0xcabcaa,.023,S.stone);
   b.box(x,y+.91,deep,width,.055,.064,rail);
   b.panel(x,y+.18,deep,width,.06,rail);
   b.panel(x,y+.72,deep,width,.038,rail);
@@ -138,16 +147,25 @@ export function balcony(b,x,y,width,deep=.57,flowers=false){
     b.box(x+s*width*.5,y+.91,deep*.5,.054,.06,deep,rail);
     b.box(x+s*width*.5,y+.45,deep,.045,.93,.045,rail);
     b.box(x+s*width*.5,y+.45,deep*.45,.032,.88,.032,rail);
-    b.beam([x+s*width*.4,y-.53,.06],[x+s*width*.4,y-.13,deep*.8],.12,.12,0xb3a38e);
+    if(hasModel('corbel_small')){
+      b.in(x+s*width*.39,y,0,0,()=>stamp(b,'corbel_small',0xb7aa9c,S.stone,1,1,deep/.56));
+    }else b.beam([x+s*width*.4,y-.53,.06],[x+s*width*.4,y-.13,deep*.8],.12,.12,0xb3a38e);
   }
   const n=Math.max(6,Math.round(width/.147));
   for(let j=1;j<n;j++){
     const u=x+width*(j/n-.5);
     b.panel(u,y+.45,deep,.028,.89,rail);
-    if(!(j%2))b.panel(u,y+.48,deep+.005,.066,.13,rail);
+    if(!(j%2)){
+      const z=deep+.016;
+      for(const side of [-1,1]){
+        const v=u+side*.062;
+        b.face([u,y+.315,z],[v,y+.47,z],[v,y+.503,z],[u,y+.351,z],rail);
+        b.face([v,y+.47,z],[u,y+.642,z],[u,y+.678,z],[v,y+.503,z],rail);
+      }
+    }
   }
   if(flowers){
-    b.box(x-.08,y+.75,deep+.105,.79,.19,.23,0xcb633c);
+    b.moulding(x-.08,y+.75,deep+.105,.79,.19,.23,0xcb633c);
     for(let i=0;i<5;i++){
       const u=x-.36+i*.158;
       b.ell(u,y+.9,deep+.14,.148,.13,.142,i%2?0x47702d:0x5c8831,5,3);
@@ -166,8 +184,26 @@ function window(b,style,x,y,w,h,f,lod,r){
     b.panel(x,y,.031,w+.34,h+.34,trim,S.stone);
     b.panel(x,y,.036,w+.09,h+.09,0x292527);
     b.panel(x,y,.045,w,h,0xffffff,pane);
-    b.box(x,y+h/2+.135,.106,w+.46,.138,.248,tint(trim,1.09));
-    b.box(x,y-h/2-.135,.10,w+.42,.13,.30,tint(trim,1.05));
+    b.moulding(x,y+h/2+.135,.106,w+.46,.138,.248,tint(trim,1.09));
+    b.moulding(x,y-h/2-.135,.10,w+.42,.13,.30,tint(trim,1.05));
+    if(!style.low){
+      // Sash depth and partial blinds break up identical rows of windows.
+      if(!modern){
+        b.box(x,y,.079,.04,h,.056,tint(trim,.89));
+        b.box(x,y+h*.137,.08,w,.043,.053,tint(trim,.93));
+        if(value>.54&&value<.734){
+          const drop=(.12+(value-.54)*2.12)*h;
+          b.panel(x,y+(h-drop)*.5,.057,w*.982,drop,tint(trim,.82),S.blind);
+        }
+      }
+      // Splayed stone reveals catch light on opposite sides of the pane.
+      for(const side of [-1,1]){
+        const inner=x+side*w*.5,outer=inner+side*.075;
+        const top=y+side*(h*.5+.066),bottom=2*y-top;
+        b.face([inner,bottom,.046],[outer,bottom,.171],[outer,top,.171],[inner,top,.046],tint(trim,.82),S.stone);
+        b.panel(outer+side*.037,y,.171,.075,h+.132,trim,S.stone);
+      }
+    }
     if(shutter)shutters(b,x,y,w,h,green);
     if(addBalcony){
       const flowers=(hash(Math.round(x*73+w*11),f*17+5)&255)>128;
@@ -388,6 +424,13 @@ function wall(b,w,h,lod,style,L,floor,ground,outer,i,site,cover) {
     return;
   }
   if(lod===0&&!h.parts) {
+    if(!style.low&&!modern&&L>4.25){
+      const x=L*.5-.087;
+      b.tube([[-x,height-.079,.34],[x,height-.079,.34]],.064,0x595c5a,7);
+      b.tube([[x,height-.071,.34],[x,height-.25,.324],[x,height-.45,.11],
+        [x,ground+.34,.11],[x,ground+.24,.219]],.046,0x565654,7);
+      for(let y=ground+.58;y<height-.4;y+=2.63)b.cyl(x,y,.111,.056,.056,.036,0x383939,7);
+    }
     b.box(0,height-.15,.095,L+.22,.22,.33,trim,S.stone);
     b.box(0,height+.014,.16,L+.35,.133,.46,h.roof?tint(roof,.9):tint(trim,.89));
     const base=clamp(ground+.73,.52,1.66);
@@ -537,7 +580,7 @@ export function house(b,w,h,lod,low=false,compact=false) {
       }
     }
   }
-  if(h.roof)tiledRoof(b,h,style.roof,top,lod,r);
+  if(h.roof)tiledRoof(b,h,style.roof,top,lod,r,low||compact);
   else capRoof(b,h,h.exterior?.roof||tint(style.trim,.76),S.stucco,top);
   for(let p of h.rings){
     for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){

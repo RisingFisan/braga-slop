@@ -60,13 +60,16 @@ function unclip(actor){
   item.mesh.removeFromParent();
   item.mesh.geometry.dispose();
   item.original.visible=item.visible;
+  if(actor.headgear)actor.headgear.visible=item.gearVisible;
   actor.cycleHelmet=null;
 }
 function wear(actor,color){
   if(actor.cycleHelmet?.color===color)return;
   unclip(actor);
-  const original=actor.head.children[0],mesh=helmet(original.material,color);
-  actor.cycleHelmet={mesh,original,color,visible:original.visible};
+  const original=actor.head.children[0],mesh=helmet(actor.helmetMaterial||original.material,color);
+  actor.cycleHelmet={mesh,original,color,visible:original.visible,gearVisible:actor.headgear?.visible};
+  if(actor.headgear)actor.headgear.visible=false;
+  if(actor.hair)mesh.scale.set(.78,.8,.82);
   original.visible=false;actor.head.add(mesh);
 }
 
@@ -121,7 +124,7 @@ function legs(v,actor,bike,moto){
     footRot.setFromEuler(angles.set(pitch,yaw,0,'YXZ'));
     target.add(sole.set(0,.104,.097).applyQuaternion(footRot));
     target.applyMatrix4(pelvisInverse);
-    reach(thigh,shin,s*(moto?.335:bike?.104:.059),0,-1,foot);
+    reach(thigh,shin,s*(moto?.335:bike?.104:.27),0,-1,foot);
   }
 }
 
@@ -137,7 +140,7 @@ export function rideCycle(v,actor,dt){
     actor.root.scale.setScalar(1);
   }
   actor.cycling=true;
-  actor.time+=dt;
+  actor.advanceFace(dt);
   actor.root.position.copy(root.position);
   actor.root.quaternion.copy(root.quaternion);
   actor.shadow.visible=false;
@@ -152,7 +155,10 @@ export function rideCycle(v,actor,dt){
   if(bike){
     // Slide off the nose of the saddle at stops. Sprinting shifts weight
     // over the pedals and lifts the rider into a standing climbing pose.
-    pelvis.position.set(-.043*still*(1-c.reverse)+.032*sway*stand,
+    // At a stop, shift away from the bar turning in towards the hip.
+    // Both grips and the planted foot remain the IK targets.
+    const shift=actor.hemClearance?.071*still*v.steer:0;
+    pelvis.position.set(-.043*still*(1-c.reverse)+.032*sway*stand-shift,
       .943+.09*c.motion+.056*stand+bounce*(.006+.012*stand)-c.reverse*.03,.008+.181*c.motion-.123*stand);
     lean=.206+.381*c.motion+.093*velocity+.028*bounce+breathing;
   }else if(moto){

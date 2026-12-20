@@ -1,4 +1,7 @@
-import {line43} from './jobs/transit.js';
+import {RenderContext,uploadSceneTextures} from './render/context.js';
+import {buildingRoof} from './vehicles/flight.js';
+import {underNova} from './world/sites/nova.js';
+import {setBusRoute} from './vehicles/bus.js';
 import {restartPoint} from './jobs/tours.js';
 import {toggleFlight} from './ui/cheats.js';
 import {setFlying} from './game/freeflight.js';
@@ -17,12 +20,13 @@ import {Elevador} from './landmarks/funicular.js';
 import {inclineStart,inclineEnd} from './world/sites/incline.js';
 import * as T from 'three';
 import {unpack} from './game/unpack.js';
-import {makeMaterials} from './render/surfaces.js';
+import {makeMaterials,bakedSky} from './render/surfaces.js';
 import {PostFX} from './render/post.js';
 import {EnvProbe} from './render/envprobe.js';
 import {Weather} from './render/weather.js';
 import {WEATHER_ORDER} from './settings/weather.js';
 import {Atmosphere} from './render/sky.js';
+import {prepareFootprints} from './city/footprints.js';
 import {City} from './city/city.js';
 import {Campus} from './city/campus.js';
 import {TecMaia} from './world/tecmaia.js';
@@ -30,36 +34,43 @@ import {campusPlaces,inbound} from './world/sites/tecmaia.js';
 import {minhoStop,nearShuttle,outbound} from './world/sites/shuttle.js';
 import {sheltered,inCentre,deckY} from './world/sites/minhocenter.js';
 import {parkShuttle} from './vehicles/shuttle.js';
+import {appearance,startingLook} from './game/looks.js';
 import {Driver,HOME,HOME_CAR,disposeVehicle} from './game/drive.js';
 import {findParking,fits} from './vehicles/placement.js';
 import {Vehicle} from './vehicles/vehicles.js';
 import {MODELS,PAINTS,gentleRide} from './vehicles/models.js';
 import {HUD} from './ui/hud.js';
 import {Input} from './input/input.js';
+import {nextStation} from './settings/radio.js';
 import {Sound} from './game/audio.js';
 import {Traffic} from './vehicles/traffic.js';
 import {Navigator} from './world/navigation.js';
 import {placesFor,district} from './world/places.js';
 import {Jobs} from './jobs/jobs.js';
+import {StreetScans} from './render/scans.js';
+import {bindPeopleLights,loadPeople,peopleQuality,peopleWarmup} from './render/people.js';
+import {loadStreetModels} from './render/models.js';
+import {terrainDetail} from './render/hd.js';
 import {profile,save} from './progress/profile.js';
 import {spend} from './progress/balance.js';
-import {applyGraphicsPreset} from './settings/graphics.js';
+import {applyGraphicsPreset,graphicsDevice,adaptScale,pixelCap,recommendation,TARGETS} from './settings/graphics.js';
 import {normaliseTime,timePresetById} from './core/daytime.js';
 import {Markers} from './ui/markers.js';
-import {disposeObject} from './render/geometry.js';
-import {mix,smoothstep,heading,distance,clamp,TAU} from './core/math.js';
+import {underParque} from './world/sites/bragaParque.js';
+import {distance,clamp} from './core/math.js';
 
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-function softwareGraphics(){
+function detectGraphics(){
+  const coarse=matchMedia('(pointer:coarse)').matches;
   const query=new URL(location.href).searchParams;
-  if(query.has('lite'))return true;
-  if(query.has('full'))return false;
+  if(query.has('lite'))return {software:true,compact:true};
+  if(query.has('full'))return {software:false,compact:coarse};
   const gl=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'});
-  if(!gl)return false;
+  if(!gl)return graphicsDevice('',coarse);
   const ext=gl.getExtension('WEBGL_debug_renderer_info');
   const label=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return /SwiftShader|llvmpipe|softpipe|software renderer|Microsoft Basic Render|WARP/i.test(label);
+  return graphicsDevice(label,coarse);
 }
 class Game{
   constructor(){
@@ -68,14 +79,28 @@ class Game{
     this.store=null;
     try{this.store=localStorage}catch{}
     this.album=new Album(this.store);
-    this.software=softwareGraphics();
-    const compact=this.software||matchMedia('(pointer:coarse)').matches;
+    const {software,compact}=detectGraphics();
+    this.software=software;
     this.data=profile(this.store,compact);
-    if(new URL(location.href).searchParams.has('low')){this.data.low=true;this.data.effects=false}
+    this.data.appearance=appearance(this.data.appearance??startingLook);
+    if(this.test&&!new URL(location.href).searchParams.has('welcome'))this.data.started=true;
+    this.inMainMenu=!this.data.started;
+    this.compactDevice=compact;
+    if(new URL(location.href).searchParams.has('low'))applyGraphicsPreset(this.data,'low');
     const wp=new URL(location.href).searchParams.get('weather');
     if(wp&&WEATHER_ORDER.includes(wp))this.data.weather=wp;
     this.audio=new Sound(this.data);
     this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
+    this.context=new RenderContext(this.canvas,this.renderer.getContext(),started=>{
+      this.last=0;
+      this.post?.reset();
+      this.envProbe?.reset();
+      if(started&&!this.hud.screen){this.save();this.open('pause')}
+    },()=>{
+      this.renderer.resetState();
+      if(this.atmo)this.atmo.setShadows(!this.software&&this.data.shadows);
+      if(this.hud?.screen==='welcome')this.renderWelcome();
+    });
     this.renderer.toneMapping=T.NeutralToneMapping;
     this.renderer.toneMappingExposure=1.02;
     this.scene=new T.Scene();
@@ -87,23 +112,32 @@ class Game{
   }
   async load(){
     const status=document.getElementById('status');
+    const models=Promise.all([loadStreetModels(),loadPeople(this.finePeople())]);
     this.w=unpack();
     this.world=this.w;
     this.places=placesFor(this.w);this.byId=Object.fromEntries(this.places.map(p=>[p.id,p]));
     status.textContent=this.data.language==='pt'?'A preparar as ruas…':'Building the streets…';await nextFrame();
-    this.mat=makeMaterials(this.software,this.renderer.capabilities.getMaxAnisotropy());
+    const outlines=prepareFootprints(this.w.allBuildings);
+    await this.context.available();
+    const anisotropy=this.renderer.capabilities.getMaxAnisotropy();
+    this.mat=makeMaterials(this.software,anisotropy);
+    if(!this.software)this.scans=new StreetScans(this.renderer,this.mat.uniforms.streetScan);
+    await models;
+    bindPeopleLights(this.mat.uniforms);
+    await this.context.available();
     this.post=new PostFX(this.renderer,this.mat);
-    this.post.setEnabled(!this.software&&this.data.effects);
     this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
-    this.atmo.setShadows(!this.software&&this.data.shadows);
     this.weather=new Weather(this.scene,this.mat,this.software,this.data.low);
     this.weather.setMode(this.data.weather,true,this.t);
     this.envProbe=new EnvProbe(this.renderer,this.mat);
-    this.envProbe.setEnabled(!this.software&&!this.data.low);
     this.waterView=new WaterView(this);
     const streets=new T.Group();
     this.scene.add(streets);
-    this.city=new City(streets,this.w,this.mat,this.data.low,this.software);
+    const prepared=await outlines;
+    await this.context.available();
+    this.preparedFootprints=!!prepared;
+    this.city=new City(streets,this.w,this.mat,this.data.low,this.software,prepared);
+    this.applyGraphics();
     this.regions={
       braga:{w:this.w,places:this.places,stops:[...this.places,minhoStop],scene:streets,city:this.city,stop:outbound},
       tecmaia:{w:new TecMaia(),places:campusPlaces,stops:campusPlaces,scene:new T.Group(),stop:inbound}
@@ -174,8 +208,18 @@ class Game{
     const area=this.w.region==='tecmaia'?'TecMaia':'Braga';
     status.textContent=this.data.language==='pt'?(this.data.location?`A regressar a ${area}…`:'A chegar à Porta Nova…'):(this.data.location?`Returning to ${area}…`:'Arriving at Porta Nova…');await nextFrame();
     const here=this.driver.position;
+    await this.context.available();
     this.city.update(here.x,here.z,true,here.agl||0);
     await this.warmupShaders();
+    const u=this.mat.uniforms;
+    await uploadSceneTextures(this.renderer,this.context,[
+      ()=>[this.driver.walker.torso.material.map],
+      ()=>[this.city.landscape?.children[0].material.map],
+      ()=>[u.tiles.value],
+      ()=>[u.tilesHigh.value],
+      ()=>[u.normals.value,u.skyOcclusion.value,u.streetScan.value,u.hdTerrain.value]
+    ],nextFrame);
+    await this.context.available();
     addEventListener('resize',()=>this.resize());
     addEventListener('pagehide',()=>{this.input.controller.stopRumble();this.save()});
     document.addEventListener('visibilitychange',()=>{
@@ -183,12 +227,10 @@ class Game{
       this.last=0;
       this.audio.paused=document.hidden||!!this.hud.screen;this.audio.volume();
     });
-    this.canvas.addEventListener('webglcontextlost',event=>{
-      event.preventDefault();this.save();this.open('pause');
-    });
-    this.canvas.addEventListener('webglcontextrestored',()=>{
-      this.renderer.resetState();this.post?.reset();this.envProbe?.reset();this.city.update(this.driver.position.x,this.driver.position.z,true);
-    });
+    if(this.inMainMenu){
+      this.open('welcome');
+      document.getElementById('loading').hidden=true;
+    }
     this.start=performance.now();
     this.loop=this.loop.bind(this);
     this.loop(this.start);
@@ -196,7 +238,7 @@ class Game{
   }
   async warmupShaders(phaseOnly=false){
     const r=this.renderer,blend=this.city?.blend;
-    if(!r.compileAsync)return;
+    if(!r.compileAsync||this.context.lost)return;
     const dummy=new T.BufferGeometry();
     dummy.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
     dummy.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
@@ -216,6 +258,22 @@ class Game{
       }
     }
     if(!phaseOnly&&this.mat.vehicle)add(this.mat.vehicle,true);
+    const peopleWarm=[];
+    let crowdWarm=null,airWarm=null;
+    if(!phaseOnly){
+      for(const [morphs,hair] of [[5,false],[3,false],[0,false],[1,true],[0,true]]){
+        const m=peopleWarmup(morphs,hair);
+        if(m){peopleWarm.push(m);extra.add(m);}
+      }
+      const cm=this.traffic?.crowd?.meshes?.[0];
+      if(cm){
+        crowdWarm=new T.InstancedMesh(cm.geometry,cm.material,1);
+        crowdWarm.setMatrixAt(0,new T.Matrix4());
+        extra.add(crowdWarm);
+      }
+      airWarm=this.city?.skyline?.air?.warmupMeshes?.(dummy)||null;
+      if(airWarm)for(const m of airWarm.meshes)extra.add(m);
+    }
     const prevRT=r.getRenderTarget();
     const waits=[];
     const sz=new T.Vector2();
@@ -228,7 +286,7 @@ class Game{
       if(usePost){
         r.getDrawingBufferSize(sz);
         if(sz.x>0&&sz.y>0){
-          this.post.ensureTargets(sz.x|0,sz.y|0);
+          this.post.ensureOutput(sz.x|0,sz.y|0);
           r.setRenderTarget(this.post.sceneTarget);
         }
         if(!phaseOnly)waits.push(r.compileAsync(this.scene,this.camera,this.scene));
@@ -259,8 +317,102 @@ class Game{
     }
     try{
       await Promise.all(waits);
+      if(!phaseOnly)this.warmupShadowShaders(dummy,peopleWarm);
     }finally{
       dummy.dispose();
+      for(const m of peopleWarm){m.skeleton?.dispose();m.geometry.dispose();}
+      crowdWarm?.dispose();
+      airWarm?.dispose();
+    }
+  }
+  // compileAsync only warms the main pass. Render a 16x16 depth pass using a
+  // light-count-matched shadow scene so Three.js compiles every MeshDepthMaterial
+  // variant (skinned morphs, alphaTest cloth, instanced foliage, FrontSide/DoubleSide)
+  // at boot or after a shadow-cascade quality change instead of stalling mid-game.
+  warmupShadowShaders(dummy=null,peopleWarm=null){
+    const r=this.renderer,blend=this.city?.blend;
+    if(!r?.shadowMap?.enabled||this.context?.lost)return;
+    const ownDummy=!dummy;
+    if(ownDummy){
+      dummy=new T.BufferGeometry();
+      dummy.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+      dummy.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
+      dummy.setAttribute('color',new T.Uint8BufferAttribute([255,255,255,255,255,255,255,255,255],3,true));
+      dummy.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1],2));
+      dummy.setAttribute('surface',new T.Uint8BufferAttribute([0,0,0],1));
+      dummy.setIndex([0,1,2]);
+    }
+    const ownPeople=!peopleWarm;
+    if(ownPeople){
+      peopleWarm=[];
+      for(const [morphs,hair] of [[5,false],[3,false],[0,false],[1,true],[0,true]]){
+        const m=peopleWarmup(morphs,hair);
+        if(m)peopleWarm.push(m);
+      }
+    }
+    const shadowScene=new T.Scene();
+    shadowScene.fog=this.scene.fog;
+    const warmLights=[];
+    this.scene.traverseVisible(o=>{
+      if(!o.isLight||!o.layers.test(this.camera.layers))return;
+      const clone=o.clone(false);
+      if(clone.target)shadowScene.add(clone.target);
+      if(clone.castShadow&&clone.shadow){
+        clone.shadow.mapSize.set(16,16);
+        clone.shadow.autoUpdate=true;
+        clone.shadow.needsUpdate=true;
+      }
+      shadowScene.add(clone);
+      warmLights.push(clone);
+    });
+    if(!warmLights.some(l=>l.castShadow)){
+      if(ownDummy)dummy.dispose();
+      if(ownPeople)for(const m of peopleWarm){m.skeleton?.dispose();m.geometry.dispose();}
+      return;
+    }
+    const addShadow=m=>{m.castShadow=true;m.frustumCulled=false;shadowScene.add(m);};
+    for(const m of peopleWarm)addShadow(m);
+    if(this.mat.main)addShadow(new T.Mesh(dummy,this.mat.main));
+    if(blend?.front)addShadow(new T.Mesh(dummy,blend.front));
+    if(this.mat.vehicle)addShadow(new T.Mesh(dummy,this.mat.vehicle));
+    const frontMat=new T.MeshLambertMaterial({side:T.FrontSide});
+    const doubleMat=new T.MeshLambertMaterial({side:T.DoubleSide});
+    addShadow(new T.Mesh(dummy,frontMat));
+    let shadowInst=null;
+    if(this.mat.main){
+      shadowInst=new T.InstancedMesh(dummy,this.mat.main,1);
+      shadowInst.setMatrixAt(0,new T.Matrix4());
+      addShadow(shadowInst);
+    }
+    // Render doubleMat after shadowInst so flipping instancing forces Three.js's
+    // shared _depthMaterial to re-evaluate needsProgramChange for DoubleSide.
+    addShadow(new T.Mesh(dummy,doubleMat));
+    const rt=new T.WebGLRenderTarget(1,1);
+    const prevRT=r.getRenderTarget();
+    const prevAuto=r.shadowMap.autoUpdate,prevNeed=r.shadowMap.needsUpdate;
+    const prevAutoReset=r.info.autoReset;
+    try{
+      r.info.autoReset=false;
+      r.shadowMap.autoUpdate=true;
+      r.shadowMap.needsUpdate=true;
+      r.setRenderTarget(rt);
+      // Populate shadowScene's light state first so shadowMap.render() inside
+      // render() uses the exact same numDirLights/numDirLightShadows cache keys
+      // as real gameplay frames instead of 0-light keys.
+      r.compile(shadowScene,this.camera);
+      r.render(shadowScene,this.camera);
+    }finally{
+      r.setRenderTarget(prevRT);
+      r.shadowMap.autoUpdate=prevAuto;
+      r.shadowMap.needsUpdate=prevNeed;
+      r.info.autoReset=prevAutoReset;
+      for(const l of warmLights)l.shadow?.map?.dispose();
+      frontMat.dispose();
+      doubleMat.dispose();
+      shadowInst?.dispose();
+      rt.dispose();
+      if(ownDummy)dummy.dispose();
+      if(ownPeople)for(const m of peopleWarm){m.skeleton?.dispose();m.geometry.dispose();}
     }
   }
   switchRegion(id){
@@ -274,7 +426,8 @@ class Game{
     this.scene.remove(this.regions[this.w.region].scene);
     this.scene.add(next.scene);
     this.city=next.city;
-    if(this.city.low!==this.data.low)this.city.quality(this.data.low);
+    this.city.cullWalls=!this.data.shadows&&!this.data.reflections;
+    this.city.quality(this.data.low,this.data.distance,this.data.vegetation);
     this.w=this.world=d.w=this.traffic.w=this.guide.w=this.markers.w=this.jobs.world=next.w;
     d.home=next.w.entry||HOME;
     d.external=[];
@@ -306,15 +459,19 @@ class Game{
       const road=Number.isInteger(c.level)&&w.infra.pick(c.x,c.z,c.level,.15);
       const slot=road||MODELS[model].flight||fits(w,MODELS[model],c.x,c.z,c.a,[],c.level)?c:findParking(w,c,MODELS[model],[],true);
       d.spawn(model,paint,slot,!!l.driving);
-      if(d.car.spec.bus&&this.jobs.active?.id==='line43')d.car.busLoad=this.data.stage;
+      if(d.car.spec.bus&&this.jobs.active?.route){
+        const {line,destination}=this.jobs.active.route;
+        setBusRoute(d.car,line,destination);d.car.busLoad=this.data.stage;
+      }
       if(!l.driving&&wet){d.swimming=true;d.foot(0,{},point.a)}
       if(!l.driving&&l.roof){
         const y=vehicleTop(d.car,d.p.x,d.p.z);
         if(y!==null)stepOnVehicle(d,w.floor(d.p.x,d.p.z,d.p.level),y,y,true);
       }
       if(!l.driving&&l.top){
-        const t=w.walkTop(d.p.x,d.p.z,d.p.level);
+        const t=l.buildingRoof?buildingRoof(w,f.x,f.z):w.walkTop(d.p.x,d.p.z,d.p.level);
         if(t){
+          if(l.buildingRoof)Object.assign(d.p,{x:f.x,z:f.z,level:null});
           d.p.y=t.y;d.top=t.c;d.jump=0;d.vy=0;
           d.walker.place(d.p.x,d.p.y+.024,d.p.z,d.p.a);
         }
@@ -347,24 +504,72 @@ class Game{
       region:this.w.region,
       inside:indoor?{id:indoor.stop.id,x:inside.x,z:inside.z,a:inside.a}:null,
       altitude:d.flying?d.p.y:undefined,
-      foot:at(d.seated||p),car:{...at(c),model:c.model,color:c.color,altitude:c.spec.flight&&c.airborne?c.y:undefined},driving:d.driving,wet:d.swimming||d.wading,roof:!d.driving&&d.support===c,top:!d.driving&&!!d.top,
+      foot:at(d.seated||p),car:{...at(c),model:c.model,color:c.color,altitude:c.spec.flight&&c.airborne?c.y:undefined},driving:d.driving,wet:d.swimming||d.wading,roof:!d.driving&&d.support===c,top:!d.driving&&!!d.top,buildingRoof:!d.driving&&!!d.top?.floors,
       yaw:indoor?indoor.outside.yaw:d.ride?p.a:d.yaw,pitch:indoor?indoor.outside.pitch:d.ride ? .058 : d.pitch
     };
     this.saved=save(this.data,this.store);
   }
-  applyGraphics(){
-    const s=this.data,scale=this.pixelScale,detail=!!this.city&&this.city.low!==s.low;
-    this.pixelScale=s.renderScale;
-    this.post?.setEnabled(!this.software&&s.effects);
-    this.atmo?.setShadows(!this.software&&s.shadows);
-    if(detail){
-      this.atmo?.quality(s.low);
-      this.weather?.quality(s.low);
-      this.envProbe?.setEnabled(!this.software&&!s.low);
-      this.city.quality(s.low);
-      this.traffic?.reset();
+  finePeople(){
+    return !this.software&&this.data.textures>=2&&this.renderer.capabilities.maxTextureSize>=4096;
+  }
+  textureQuality(){
+    const atlas=peopleQuality(this.finePeople());
+    if(!this.scans)return atlas;
+    const u=this.mat.uniforms;
+    this.scans.quality(this.data);
+    if(!this.data.textures){
+      u.hdTerrain.value?.dispose();
+      u.hdTerrain.value=null;
+      u.scanned.value=0;
+    }else if(!u.hdTerrain.value&&!this.terrainPending){
+      this.terrainPending=terrainDetail(this.renderer.capabilities.getMaxAnisotropy()).then(map=>{
+        if(!this.data.textures)return map.dispose();
+        u.hdTerrain.value=map;
+        u.scanned.value=1;
+      }).finally(()=>{this.terrainPending=null});
     }
-    if(scale!==s.renderScale||detail)this.resize();
+    return Promise.all([atlas,this.terrainPending,this.scans.pending]);
+  }
+  applyGraphics(){
+    const s=this.data,detail=this.city.low!==s.low||this.city.compact!==(this.software&&s.low||s.distance===0);
+    const prevSh=!!this.renderer?.shadowMap?.enabled,prevCsm=!!this.atmo?.sunFar?.castShadow,prevPost=!!this.post?.enabled;
+    this.pixelScale=s.renderScale;
+    this.sampleMs=this.sampleCount=this.deadline=0;
+    this.post.configure(s);
+    this.post.setEnabled(!this.software&&s.effects);
+    this.atmo.quality(s.shadowTier===0,s.shadowTier===2);
+    this.mat.uniforms.economy.value=s.low?1:0;
+    this.texturesReady=this.textureQuality().catch(e=>console.warn(e));
+    const sky=this.mat.uniforms.skyOcclusion;
+    if(s.low||this.software){
+      sky.value?.dispose();
+      sky.value=null;
+    }else if(!sky.value)sky.value=bakedSky();
+    this.atmo.uniforms.cloudDetail.value=s.effects&&!this.software?1:0;
+    this.city.cullWalls=!s.shadows&&!s.reflections;
+    this.atmo.setShadows(!this.software&&s.shadows);
+    this.weather.quality(!s.rainDetail);
+    this.envProbe.setEnabled(!this.software&&!!s.reflections,s.distance===4);
+    this.city.quality(s.low,s.distance,s.vegetation);
+    if(detail)this.traffic?.reset();
+    if(this.start&&(prevSh!==!!this.renderer?.shadowMap?.enabled||prevCsm!==!!this.atmo?.sunFar?.castShadow||prevPost!==!!this.post?.enabled)){
+      this.warmupShaders().catch(()=>{});
+    }
+    this.resize();
+  }
+  measureFrame(ms){
+    const s=this.data;
+    if((!s.adaptive&&(this.suggested||s.limiter))||this.frames<40||ms>150||this.city.queue.length>10)return;
+    this.sampleMs+=ms;
+    this.sampleCount++;
+    if(this.sampleMs<1800)return;
+    const mean=this.sampleMs/this.sampleCount;
+    this.sampleMs=this.sampleCount=0;
+    if(!this.suggested&&!s.limiter)this.suggested=recommendation(mean,this.software,this.compactDevice);
+    if(!s.adaptive)return;
+    const fps=Math.min(TARGETS[s.target],TARGETS[s.limiter-1]||Infinity);
+    const scale=adaptScale(this.pixelScale,s.renderScale,mean,fps);
+    if(scale!==this.pixelScale){this.pixelScale=scale;this.resize()}
   }
   setWeather(mode,instant=true){
     const valid=WEATHER_ORDER.includes(mode)?mode:'clear';
@@ -386,9 +591,13 @@ class Game{
   resize(){
     this.camera.aspect=innerWidth/innerHeight;
     this.camera.updateProjectionMatrix();
-    const cap=this.software?(this.data.low?(this.motionResolution?542:804):1220):this.data.low?1030:2560;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.0,cap/Math.max(innerWidth,innerHeight))*this.pixelScale);
+    const cap=pixelCap(this.data,this.software,this.motionResolution);
+    // Temporal reconstruction resolves to display resolution from a smaller HDR pass.
+    const temporal=this.post?.enabled&&this.data.smoothing===2;
+    if(this.post)this.post.inputScale=temporal?this.pixelScale:1;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.0,cap/Math.max(innerWidth,innerHeight))*(temporal?1:this.pixelScale));
     this.renderer.setSize(innerWidth,innerHeight,false);
+    if(this.hud?.screen==='welcome')this.renderWelcome();
     if(this.hud?.screen==='map')this.hud.map.draw();
     if(this.hud?.screen==='garage')this.hud.showGarage();
     if(this.hud?.screen==='character')this.hud.wardrobe.render();
@@ -403,7 +612,7 @@ class Game{
     }
     const d=this.driver,p=d.position;
     if(d.driving&&p.spec.bus&&this.jobs.step?.kind==='bus'&&
-      line43(this.w).guide(p,this.nav,this.jobs.target,this.data.stage))return;
+      this.jobs.active.route.guide(p,this.nav,this.jobs.target,this.data.stage))return;
     if(d.flying||d.driving&&p.spec.flight){
       const target=this.jobs.target;
       this.nav.route=target?[{x:p.x,z:p.z},target]:[];
@@ -413,10 +622,17 @@ class Game{
     }
     this.nav.update(p,this.jobs.target,d.driving&&!gentleRide(p.spec),dt,force);
   }
+  renderWelcome(){
+    this.camera.updateMatrixWorld(true);
+    if(!this.visits.active)this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t,this.weather);
+    this.renderView(this.visits.room?.scene||this.scene,this.camera);
+  }
   open(screen){
     this.input.unlock(true);this.hud.open(screen);this.input.clear();this.audio.paused=true;this.audio.volume();
+    if(screen==='welcome')this.renderWelcome();
   }
   resume(){
+    if(this.inMainMenu){this.open('welcome');return}
     this.last=0;this.hud.close();this.input.clear();this.input.restoreCursor();this.audio.paused=false;this.audio.volume();this.save();
   }
   say(ic,title,text){this.hud.toast(ic,title,text)}
@@ -437,7 +653,10 @@ class Game{
     d.mode=0;d.zoom=1;
     const paint=launch.model===d.car.model?d.car.color:PAINTS[this.data.paint].color;
     d.spawn(launch.model,paint,launch,true);
-    if(d.car.spec.bus&&this.jobs.active?.id==='line43')d.car.busLoad=this.data.stage;
+    if(d.car.spec.bus&&this.jobs.active?.route){
+      const {line,destination}=this.jobs.active.route;
+      setBusRoute(d.car,line,destination);d.car.busLoad=this.data.stage;
+    }
     const p=d.car;
     this.traffic.reset();
     this.city.update(p.x,p.z,true,p.spec.flight?p.agl:0);
@@ -457,7 +676,7 @@ class Game{
       d.spawn(0,PAINTS[this.data.paint].color,p,false);
       d.walker.root.visible=true;
     }
-    this.driver.travel(p.x,p.z,p.a??HOME.a);
+    this.driver.travel(p.x,p.z,p.a??HOME.a,true,p.level);
     if(p.pitch){this.driver.pitch=p.pitch;this.driver.updateCamera(0,{},true)}
     if(p.grid&&p.id!=='circuit'&&fits(this.w,this.driver.car.spec,p.x,p.z,p.a)){
       // For a mission start put the selected vehicle on the marked stretch of road.
@@ -504,6 +723,21 @@ class Game{
   command(cmd){
     const {driver:d,hud:h,input:i,jobs:j,data:s}=this;
     const screen=h.screen;
+    if(cmd==='welcome'&&screen==='pause'&&!this.inMainMenu){
+      this.save();
+      this.inMainMenu=true;
+      this.open('welcome');return;
+    }
+    if(this.inMainMenu){
+      if(cmd==='startGame'&&screen==='welcome'){
+        this.inMainMenu=false;s.started=true;this.audio.unlock();this.resume();return;
+      }
+      if(cmd==='welcome'||cmd==='resume'||cmd==='pause'){
+        if(screen!=='welcome')this.open('welcome');
+        return;
+      }
+      if(['map','jobs','garage','help','recover','postcard','seeAlbum','home','cheats','album'].includes(cmd))return;
+    }
     if(cmd==='sound'){
       s.muted=!s.muted;this.audio.unlock();this.audio.volume();h.sound();
       if(screen==='pause')h.options();this.save();return;
@@ -566,7 +800,7 @@ class Game{
         case 'album':h.album();break;
         case 'backOptions':h.options();break;
         case 'language':h.language();this.save();break;
-        case 'presetLow':case 'presetBalanced':case 'presetHigh':
+        case 'presetPotato':case 'presetUltra':case 'presetLow':case 'presetBalanced':case 'presetHigh':
           applyGraphicsPreset(s,cmd.slice(6).toLowerCase());
           this.applyGraphics();this.save();h.options(cmd);break;
         case 'weatherClear':case 'weatherOvercast':case 'weatherWet':case 'weatherRain':case 'weatherStorm':case 'weatherAuto':{
@@ -632,7 +866,15 @@ class Game{
       }
       return;
     }
-    if(this.visits.active&&this.visits.command(cmd))return;
+    if(cmd==='radio'){
+      const station=nextStation(s.radio);
+      s.radio=station.id;
+      this.audio.unlock();this.audio.volume();this.save();
+      const detail=s.muted?'Sound muted (B)':!s.radioVolume?'Radio volume 0%':this.audio.radio?.title;
+      this.say('sound',s.radio==='off'?'Radio off':station.name,s.radio==='off'?'Cycle radio stations (T)':detail||'Radio');
+      return;
+    }
+    if(this.visits.room&&this.visits.command(cmd))return;
     if(this.football.active&&cmd!=='postcard'){
       this.football.command(cmd);return;
     }
@@ -660,6 +902,7 @@ class Game{
         if(this.train.nearby(this)){this.train.board(this,this.train.nearby(this));break}
         if(this.fuel.use())break;
         if(this.visits.tryDoor())break;
+        if(d.useLift()){this.audio.cue('doors');break}
         if(d.sit())break;
         if(d.driving&&d.car.spec.bus&&!j.canAct(d)){this.command('doors');break}
         if(d.nearby)this.command('vehicle');
@@ -682,8 +925,8 @@ class Game{
       case 'recover':
         if(j.racing){j.lap.recover(d,s);this.follow(true);break}
         if(j.active?.par&&j.locked)s.elapsed+=5;
-        if(j.locked&&j.active.id==='line43'){
-          this.dispatch(line43(this.w).recover(d.position,s.stage));this.save();break;
+        if(j.locked&&j.active.route){
+          this.dispatch(j.active.route.recover(d.position,s.stage));this.save();break;
         }
         if(j.locked&&(j.active.id==='sky'||j.active.id==='este')){
           this.dispatch(restartPoint(j.active,s.stage,d.car.model));this.save();break;
@@ -707,10 +950,10 @@ class Game{
     const outdoor=!this.visits?.active;
     const lightWalker=body=>{
       const {x,y,z}=body.root.position;
-      body.roomLighting(this.mat.indoor,outdoor&&y<deckY+10.9&&inCentre(this.w,x,z));
+      body.roomLighting(this.mat.indoor,!outdoor||(y<deckY+10.9&&inCentre(this.w,x,z)||underParque(this.w,body.root.position)||underNova(this.w,body.root.position)));
     };
     lightWalker(this.driver.walker);
-    if(outdoor)for(const {body,root} of this.traffic.people)if(root.visible)lightWalker(body);
+    if(outdoor)for(const {body,root,far} of this.traffic.people)if(root.visible&&!far)lightWalker(body);
     this.mat.uniforms.outdoor.value=outdoor?1:0;
     if(this.post?.enabled){
       const sun=this.atmo.sun;
@@ -831,7 +1074,7 @@ class Game{
   tick(dt,input,present=true){
     this.t+=dt;
     if(this.data.cycle)this.data.clock=(this.data.clock+dt*.615)%1440;
-    if(this.visits.active){
+    if(this.visits.room){
       this.visits.update(dt,input);
       if(present){
         this.audio.update(this,dt,input);
@@ -879,10 +1122,19 @@ class Game{
     if(this.t>this.nextSave){this.save();this.nextSave=this.t+10}
   }
   loop(now){
+    if(this.context.lost){requestAnimationFrame(this.loop);return}
     this.input.controller.poll(this.input,now);
+    const limit=TARGETS[this.data.limiter-1];
+    if(limit&&!this.hud.screen&&!document.hidden){
+      if(now+.5<this.deadline){requestAnimationFrame(this.loop);return}
+      const step=1000/limit;
+      this.deadline=Math.max(this.deadline||now,now-step*.5)+step;
+    }else this.deadline=0;
     const dt=this.last?clamp((now-this.last)*.001,.0001,.2):.016;
     this.last=now;
+    if(this.hud.screen==='character')this.hud.wardrobe.tick(dt);
     if(!this.hud.screen&&!document.hidden){
+      this.measureFrame(dt*1000);
       const input=this.input.state();
       // Keep short collisions, character motion and checkpoints consistent even
       // when a slow renderer presents several physics steps in a single frame.
@@ -900,6 +1152,9 @@ class Game{
       }
       this.camera.updateMatrixWorld(true);
       this.weather?.update(this,dt);
+      const indoors=this.visits.active||sheltered(this.w,this.driver.position);
+      const exposure=indoors?1.18:1.02;
+      this.renderer.toneMappingExposure+=(exposure-this.renderer.toneMappingExposure)*(1-Math.exp(-dt*2.7));
       if(!this.visits.active){
         this.atmo.update(this.camera,this.driver.position,this.data.clock,this.t,this.weather);
         this.lamps.update(this);
@@ -912,6 +1167,7 @@ class Game{
       this.envProbe?.update(this);
       this.renderView(this.visits.room?.scene||this.scene,this.camera);
       this.hud.draw(this.t,dt);
+      this.context.presented(this.city.queue.length);
       this.frames++;
       if(this.frames===1){
         document.getElementById('loading').hidden=true;

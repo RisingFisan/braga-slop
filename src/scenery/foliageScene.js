@@ -5,14 +5,14 @@ import {Batch} from '../render/geometry.js';
 // can move or turn every frame. Reserve enough overlap for the chase camera
 // and another streaming step before dropping a fully faded instance.
 const high={tree:[360,420],detail:[95,130]};
-const light={tree:[128,167],detail:[32,51]};
+const light={tree:[101,132],detail:[22,36]};
 const compact={tree:[79,107],detail:[22,37]};
 const overlap=23;
 export function foliageRanges(low,software){
   return software?compact:low?light:high;
 }
-function fadeMaterial(main){
-  const base=main?._foliage||main;
+function fadeMaterial(main,prop=false){
+  const base=(prop?main?._instanced:main?._foliage)||main;
   const mat=base.clone(),range={value:new T.Vector2()};
   mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-fade';
   mat.onBeforeCompile=(shader,renderer)=>{
@@ -37,9 +37,14 @@ function fadeMaterial(main){
   return {mat,range:range.value};
 }
 export function foliageMaterials(main){
-  const core=fadeMaterial(main),detail=fadeMaterial(main);
+  const core=fadeMaterial(main),detail=fadeMaterial(main),grass=fadeMaterial(main,true);
+  grass.range.set(9.5,14.8);
   return {
-    core:core.mat,detail:detail.mat,
+    core:core.mat,detail:detail.mat,grass:grass.mat,
+    grassRange(extent){
+      const end=Math.max(4,extent-9.2);
+      grass.range.set(Math.max(2,end-5.2),end);
+    },
     limits(low,software){
       const bands=foliageRanges(low,software);
       core.range.set(...bands.tree);detail.range.set(...bands.detail);
@@ -87,7 +92,7 @@ function hideMesh(mesh){if(mesh){mesh.visible=false;mesh.count=0;}}
 export function uploadInstances(scene,t,material,fine=false,opts=null){
   const mat=material?._instanced||material;
   const cast=opts?.castShadow??!fine;
-  const center=cast&&opts?.center;
+  const center=(cast||t.farGeo)&&opts?.center;
   const nearR=opts?.nearR||0,farR=opts?.farR||0;
   if(!center||!nearR){
     t.mesh=syncMesh(scene,t.mesh,t.geo,mat,t.instances,cast,fine);
@@ -103,8 +108,8 @@ export function uploadInstances(scene,t,material,fine=false,opts=null){
     else if(quads&&d2<=far2)quads[(dx>=0?1:0)|(dz>=0?2:0)].push(matrix);
     else far.push(matrix);
   }
-  t.mesh=syncMesh(scene,t.mesh,t.geo,mat,near,true,fine);
-  t.farMesh=syncMesh(scene,t.farMesh,t.geo,mat,far,false,fine);
+  t.mesh=syncMesh(scene,t.mesh,t.geo,mat,near,cast,fine);
+  t.farMesh=syncMesh(scene,t.farMesh,t.farGeo||t.geo,mat,far,false,fine);
   if(quads){
     const qm=t.quadMeshes??=[null,null,null,null];
     for(let i=0;i<4;i++)qm[i]=syncMesh(scene,qm[i],t.geo,mat,quads[i],true,fine);

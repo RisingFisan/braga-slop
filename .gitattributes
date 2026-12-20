@@ -1,4 +1,6 @@
 * text=auto eol=lf
+/hd/streets-*.js binary linguist-generated=true
+*.bc3 binary
 *.bin binary
 *.gz binary
 *.zip binary

@@ -13,12 +13,12 @@ export function toggleFlight(g){
     g.say('cheats','Flying mode','Go outside on foot to fly.');
     return;
   }
-  setFlying(d,!d.flying);
+  setFlying(d,!d.flying||!!d.landing);
   g.input.clear();
   g.hud.refresh();g.follow(true);
   g.save();
-  if(!g.hud.screen)g.say('cheats',d.flying?'Flying mode':'Back on foot',
-    d.flying?(g.input.usingController?'A to climb · B to descend · ↑ to land':g.input.touch?'Hold Up to climb. Tap Land to return.':'Space to climb · Q to descend · Y to land'):'');
+  if(!g.hud.screen)g.say('cheats',d.landing?'Landing':'Flying mode',
+    !d.landing?(g.input.usingController?'A to climb · B to descend · ↑ to land':g.input.touch?'Hold Up to climb. Tap Land to return.':'Space to climb · Q to descend · Y to land'):'');
 }
 
 export function showCheats(h,action){
@@ -63,7 +63,7 @@ export function showCheats(h,action){
   fly.onclick=()=>{toggleFlight(g);state()};
   el('clearMovement').onclick=()=>{
     range.value='1';speed();
-    if(d.flying)toggleFlight(g);
+    if(d.flying&&!d.landing)toggleFlight(g);
     state();g.save();
   };
   el('funds').onsubmit=e=>{e.preventDefault();change(input.valueAsNumber)};

@@ -1,5 +1,7 @@
+import {floorNo} from '../world/sites/nova.js';
 import {clamp,inside,smoothstep} from '../core/math.js';
 import {GARAGE} from '../world/sites/minhocenter.js';
+import {UPPER,parkingAt} from '../world/sites/bragaParque.js';
 
 // A jump near a low solid either vaults over a thin one or climbs onto a thick
 // one. The obstacle is measured along the direction the player is facing, and
@@ -37,22 +39,40 @@ function inBounds(w,x,z,pad=.35){
   return x>w.bounds[0]+pad&&x<w.bounds[2]-pad&&z>w.bounds[1]+pad&&z<w.bounds[3]-pad;
 }
 
+// A short box jump uses a stronger push-off than a jump on open ground.
+// Keep the ordinary arc for a clear path, seat-height steps and tall walls.
+export function stepJumpHeight(w,p,a){
+  const dx=Math.sin(a),dz=-Math.cos(a);
+  for(let d=.28;d<=CLIMB_REACH;d+=.14){
+    const top=w.walkTop?.(p.x+d*dx,p.z+dz*d,p.level);
+    if(!top)continue;
+    const rise=top.y-p.y;
+    // A pot on sloping paving can sit higher than its nominal height.
+    if(rise>.55&&top.c.height<CLIMB_MIN_HEIGHT&&rise<CLIMB_MIN_HEIGHT+.2)return rise+.1;
+    if(rise>.05)break;
+  }
+  return 0;
+}
+
 // Return a plan for the solid in front of the player. Thin walls become a
 // vault when there is a clear landing beyond; thick solids become a mantle
 // onto their top surface.
-export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
+export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0,support=null){
+  if(floorNo(level)&&!w.nova?.[level])return null;
   const dx=Math.sin(a),dz=-Math.cos(a);
-  const start=w.floor(x,z,level);
+  const start=support?.raisedDeck?support.standY:w.floor(x,z,level);
   // A runner can reach a rail by the apex of the jump. Use actual velocity
   // toward it, so turning in place doesn't pull the player across the deck.
   const railReach=clamp(approachSpeed*.38+CLIMB_RADIUS+.3,CLIMB_REACH,3.2);
   const scan=railReach+VAULT_MAX_DEPTH+1.4;
   const cx=x+dx*scan*.5,cz=z+dz*scan*.5,reach=scan*.5+1.2;
-  const nearby=level===GARAGE?w.minho.query(cx,cz,reach,reach):[
+  const layer=floorNo(level)?w.nova[level]:level===UPPER?w.parque:
+    level===GARAGE?(parkingAt(x,z,level)?w.parque.parking:w.minho):null;
+  const nearby=layer?layer.query(cx,cz,reach,reach):[
     ...(w.colliders?.query?.(cx,cz,reach,reach)||[]),
     ...(w.objects?.query?.(cx,cz,reach,reach)||[]),
   ];
-  const colliders=nearby.filter(c=>c.active!==false&&(c.rail||Math.round(c.height*100)>=CLIMB_MIN_CM))
+  const colliders=nearby.filter(c=>c.active!==false&&!c.raisedDeck&&(c.rail||Math.round(c.height*100)>=CLIMB_MIN_CM))
     .map(c=>{
       if(c.vaultY==null)return c;
       const top=typeof c.vaultY==='function'?c.vaultY(x,z):c.vaultY;
@@ -74,8 +94,9 @@ export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
       else if(d>railReach)return null;
       continue;
     }
-    if(!h)break;
-    if(cm>CLIMB_MAX_CM)return null;
+    // A tall backing wall ends the usable top. Clearance at the landing
+    // still decides whether there is room to stand in front of it.
+    if(!h||cm>CLIMB_MAX_CM)break;
     // A deck rail may touch a second rail (e.g. the viewpoint terrace).
     // Keep the passage transition even if the other rail was sampled first.
     if(edge&&target.rail)target=edge;
@@ -89,7 +110,10 @@ export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
   // radius. It can be vaulted, but never treated as a platform.
   const kind=target.rail?(depth<=VAULT_MAX_DEPTH?1:0):climbKind(Math.round(height*100),Math.round(depth*100));
   if(kind===1){
-    return landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target);
+    const vault=landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target);
+    if(vault||target.rail||depth<2*CLIMB_RADIUS)return vault;
+    // A shelf can fit both feet even when the far side is obstructed.
+    return mantle(w,x,z,dx,dz,a,level,start,first,last,height,clear);
   }
   if(kind===2)return mantle(w,x,z,dx,dz,a,level,start,first,last,height,clear);
   return null;
@@ -99,9 +123,12 @@ export function climbPlan(w,x,z,a,level=null,clear=null,approachSpeed=0){
 // above the top until the body clears the face, then dropped to the landing.
 function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,target){
   const passage='exit' in target;
-  const from=last+CLIMB_RADIUS+(passage ? .13 : .34);
+  // Two parallel rails may leave only a few centimetres beyond body width.
+  const platform=target.terrace;
+  const from=last+CLIMB_RADIUS+(platform ? .02 : passage ? .13 : .34);
+  const stride=platform ? .015 : .08;
   const to=last+CLIMB_RADIUS+1.39;
-  for(let d=from;d<=to;d+=.08){
+  for(let d=from;d<=to;d+=stride){
     const lx=x+dx*d,lz=z+dz*d;
     if(!inBounds(w,lx,lz))continue;
     if(w.contains&&!w.contains(lx,lz))continue;
@@ -118,15 +145,17 @@ function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,tar
     const water=w.water(lx,lz);
     const body=water&&target.rail&&w.hydro?.swimmable(lx,lz);
     if(water&&!body)continue;
-    const ground=body?w.hydro.level(body,lx,lz):w.floor(lx,lz,nextLevel);
+    const onDeck=platform&&inside(lx,lz,platform.rings);
+    const ground=onDeck?platform.standY:body?w.hydro.level(body,lx,lz):w.floor(lx,lz,nextLevel);
     const drop=target.rail&&start-ground>1.35;
     if(!drop&&start-ground>1.35)continue;
-    if(ground-start>(passage?height:1.35))continue;
+    if(ground-start>(passage||onDeck?height:1.35))continue;
     if(target.rail&&w.infra?.ceiling?.(lx,lz,nextLevel,ground)<start+height+1.8)continue;
-    if(w.blocked(lx,lz,CLIMB_RADIUS+.01,0,true,nextLevel))continue;
+    if(onDeck?w.pushOut({x:lx,z:lz,level:nextLevel},CLIMB_RADIUS+.01,0,true,true,platform):
+      w.blocked(lx,lz,CLIMB_RADIUS+.01,0,true,nextLevel))continue;
     if(clear&&clear(lx,lz,ground))continue;
     return {kind:'vault',x,z,dx,dz,a,start,first,last,height,span:d,drop,
-      end:{x:lx,z:lz,d,level:nextLevel,ground}};
+      end:{x:lx,z:lz,d,level:nextLevel,ground,platform:onDeck?platform:null}};
   }
   return null;
 }
@@ -134,18 +163,19 @@ function landing(w,colliders,x,z,dx,dz,a,level,start,first,last,height,clear,tar
 // A thick solid has room on top. Step just past its near face and finish on
 // the highest low surface there, ignoring the target itself.
 function mantle(w,x,z,dx,dz,a,level,start,first,last,height,clear){
-  const d=first+CLIMB_RADIUS+.2;
+  const d=Math.min(first+CLIMB_RADIUS+.2,(first+last)/2);
   if(d>last-CLIMB_RADIUS*.7)return null;
   const lx=x+dx*d,lz=z+dz*d;
   if(!inBounds(w,lx,lz))return null;
   if(w.contains&&!w.contains(lx,lz))return null;
   const nextLevel=w.infra?w.infra.spawn(lx,lz,level):null;
   if(w.water(lx,lz))return null;
-  if(w.blocked(lx,lz,CLIMB_RADIUS,height+.02))return null;
+  if(w.blocked(lx,lz,CLIMB_RADIUS,height+.02,true,nextLevel))return null;
   if(clear&&clear(lx,lz))return null;
   const top=w.walkTop?.(lx,lz,nextLevel,CLIMB_MAX_HEIGHT);
   if(!top||Math.abs(top.c.height-height)>.03)return null;
   if(top.y-start>CLIMB_MAX_HEIGHT+.05)return null;
+  if(w.infra?.ceiling?.(lx,lz,nextLevel,w.floor(lx,lz,nextLevel))<top.y+1.8)return null;
   return {kind:'mantle',x,z,dx,dz,a,start,first,last,height,span:d,
     end:{x:lx,z:lz,d,level:nextLevel,ground:top.y,c:top.c}};
 }

@@ -157,6 +157,30 @@ export class Batch {
   }
   cyl(x,y,z,rt,rb,h,col,n=12,t=0,angle=0,ratio=1,caps=true) {
     let py=y-h/2,qy=y+h/2;
+    if(n>=7&&!t&&h>0&&ratio>0){
+      // Independent cap normals preserve the rim while the sides share
+      // normals on tapered and elliptical columns, wheels and flowerpots.
+      const start=this.tex.length,slope=(rb-rt)/h;
+      const top=caps&&rt>.0001,bottom=caps&&rb>.0001;
+      const stride=2+Number(top)+Number(bottom);
+      for(let i=0;i<n;i++){
+        const a=angle+i*TAU/n,X=Math.cos(a),Z=Math.sin(a);
+        const k=1/Math.sqrt(X*X+slope*slope+Z*Z/(ratio*ratio));
+        const lx=x+rb*X,lz=z+rb*Z*ratio,ux=x+rt*X,uz=z+rt*Z*ratio;
+        this.vert(lx,py,lz,X*k,slope*k,Z*k/ratio,col,i/n,0,0);
+        this.vert(ux,qy,uz,X*k,slope*k,Z*k/ratio,col,i/n,1,0);
+        if(top)this.vert(ux,qy,uz,0,1,0,col,X*.5+.5,Z*.5+.5,0);
+        if(bottom)this.vert(lx,py,lz,0,-1,0,col,X*.5+.5,Z*.5+.5,0);
+        const j=start+i*stride,q=start+(i+1)%n*stride;
+        if(rt)this.index.push(j,j+1,q+1);
+        if(rb)this.index.push(j,q+1,q);
+        if(i>0&&i<n-1){
+          if(top)this.index.push(start+2,q+2,j+2);
+          if(bottom)this.index.push(start+stride-1,j+stride-1,q+stride-1);
+        }
+      }
+      return;
+    }
     let lastX=Math.cos(angle),lastZ=Math.sin(angle)*ratio;
     for(let i=1;i<=n;i++){
       let a=angle+i*TAU/n,X=Math.cos(a),Z=Math.sin(a)*ratio;
@@ -174,25 +198,53 @@ export class Batch {
       this.cyl(x,y+(a+b)*.5,z,s,r,b-a,col,n,0,Math.PI/n,ratio,i===1||i===profile.length-1);
     }
   }
-  // Faceted ellipsoid. Slightly offset rings produce a softer silhouette.
+  // The gradient of an ellipsoid is its normal. Share rings, including
+  // a single vertex at each pole, for smooth silhouettes without mesh bloat.
   ell(x,y,z,w,h,d,col,n=10,m=6,twist=0) {
-    let last;
-    for(let j=0;j<=m;j++){
-      const t=j/m*Math.PI,dy=-Math.cos(t),dr=Math.sin(t),q=[];
+    const start=this.tex.length,idx=this.index;
+    const shade=typeof col==='function'?col:()=>col;
+    const base=shade(1);
+    this.vert(x,y-h,z,0,-1,0,base,.5,0,0);
+    for(let j=1;j<m;j++){
+      const a=j/m*Math.PI,dy=-Math.cos(a),r=Math.sin(a);
+      const c=j===1?base:shade(j),row=this.tex.length;
       for(let i=0;i<n;i++){
-        const a=i*TAU/n+j*twist;
-        q.push([x+Math.cos(a)*dr*w,y+dy*h,z+Math.sin(a)*dr*d]);
+        const t=i*TAU/n+j*twist,u=Math.cos(t)*r,v=Math.sin(t)*r;
+        const nx=u*h*d,ny=dy*w*d,nz=v*w*h,k=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+        this.vert(x+u*w,y+dy*h,z+v*d,nx*k,ny*k,nz*k,c,i/n,j/m,0);
+        const left=row+i,right=row+(i+1)%n;
+        if(j===1)idx.push(start,left,right);
+        else idx.push(left-n,left,right,left-n,right,right-n);
       }
-      if(j){
-        let color=typeof col==='function'?col(j):col;
-        for(let i=0;i<n;i++){
-          let k=(i+1)%n;
-          if(j===1)this.tri(last[i],q[i],q[k],color);
-          else if(j===m)this.tri(last[i],q[i],last[k],color);
-          else this.face(last[i],q[i],q[k],last[k],color);
-        }
+    }
+    const top=this.tex.length;
+    this.vert(x,y+h,z,0,1,0,shade(m),.5,1,0);
+    for(let i=0;i<n;i++)idx.push(top-n+i,top,top-n+(i+1)%n);
+  }
+  // Extruded joinery with a small chamfer along each long edge. Width,
+  // height and depth include the bevel, so sockets and collisions still fit.
+  moulding(x,y,z,w,h,d,col,r=.012,tex=0){
+    r=Math.min(r,h*.37,d*.37);
+    const a=x-w*.5,b=x+w*.5,l=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5;
+    const ring=[[l,f-r],[l+r,f],[t-r,f],[t,f-r],[t,k+r],[t-r,k],[l+r,k],[l,k+r]];
+    const start=this.tex.length;
+    for(const [Y,Z] of ring){
+      const ny=Y===l?-1:Y===t?1:0,nz=Z===f?1:Z===k?-1:0;
+      this.vert(a,Y,Z,0,ny,nz,col,0,(Y-l+f-Z)*.5,tex);
+      this.vert(b,Y,Z,0,ny,nz,col,w*.5,(Y-l+f-Z)*.5,tex);
+    }
+    for(let i=0;i<8;i++){
+      const j=start+i*2,q=start+((i+1)%8)*2;
+      this.index.push(j,j+1,q+1,j,q+1,q);
+    }
+    for(const end of [a,b]){
+      const offset=this.tex.length;
+      for(const [Y,Z] of ring)this.vert(end,Y,Z,end===a?-1:1,0,0,col,(Z-k)*.5,(Y-l)*.5,tex);
+      for(let i=1;i<7;i++){
+        const j=offset+i;
+        if(end===a)this.index.push(offset,j,j+1);
+        else this.index.push(offset,j+1,j);
       }
-      last=q;
     }
   }
   // Lofted rings stacked along Y. Each row is [y, halfWidth, halfDepth,
@@ -348,6 +400,8 @@ export class Batch {
       }
     }else geo=this.build();
     const m=new T.Mesh(geo,material);
+    // Road surfaces, building batches and landmarks all pass through here.
+    if(this.props)m.userData.props=this.props;
     m.castShadow=cast;m.receiveShadow=receive;
     return m;
   }
@@ -361,7 +415,10 @@ export function disposeObject(obj) {
   obj.traverse(o=>{
     if(o.isInstancedMesh)o.dispose();
     if(o.isSkinnedMesh)o.skeleton?.dispose();
-    if(o.isMesh&&!o.userData.shared)o.geometry.dispose();
+    if(o.isMesh&&!o.userData.shared){
+      o.geometry.dispose();
+      if(o.userData.compactGeometry&&o.userData.compactGeometry!==o.geometry)o.userData.compactGeometry.dispose();
+    }
     if(o.userData.ownMat){
       if(o.material.map)o.material.map.dispose();
       o.material.dispose();

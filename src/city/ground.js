@@ -1,11 +1,13 @@
+import {base as novaBase,inNova,local as novaLocal,apron} from '../world/sites/nova.js';
 import {drawParking} from '../scenery/parking.js';
 import {byTracks} from '../world/sites/incline.js';
 import {MUNICIPAL,MAIO} from '../world/sites/pitches.js';
 import {minhoCut,nearMinho} from '../world/sites/minhocenter.js';
+import {inParque,parkingY} from '../world/sites/bragaParque.js';
 import * as T from 'three';
 import {TILE,cellKey,inCentre} from '../world/spatial.js';
 import {atmoUniforms,patchAtmosphere} from '../render/surfaces.js';
-import {clamp,dist2,TAU,dSegment2,mix,rng,hash} from '../core/math.js';
+import {inside,clamp,dist2,TAU,dSegment2,mix,rng,hash} from '../core/math.js';
 
 const surfaces=[
   '#ddceba', // square
@@ -241,7 +243,9 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
   const baseX=tx*TILE,baseZ=tz*TILE;
   if(baseX>3600&&baseX<4100&&baseZ<-380&&baseZ>-740)step=1.5;
   const garage=w.minho&&baseX+TILE>1830&&baseX<2020&&baseZ+TILE>928&&baseZ<1130;
-  if(garage)step=1.5;
+  const parque=w.parque&&baseX+TILE>1498&&baseX<1728&&baseZ+TILE>-1028&&baseZ< -709;
+  const nova=w.nova&&baseX+TILE> -635&&baseX< -215&&baseZ+TILE> -3370&&baseZ< -3000;
+  if(garage||parque||nova)step=1.5;
   const n=TILE/step,geom=new T.PlaneGeometry(TILE,TILE,n,n);
   geom.rotateX(-Math.PI/2);
   const pos=geom.attributes.position;
@@ -249,6 +253,11 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
     let u=pos.getX(i)+baseX+TILE*.5,v=pos.getZ(i)+baseZ+TILE*.5;
     let y=w.height(u,v);
     if(garage&&nearMinho(u,v))y=minhoCut(u,v,y);
+    if(nova){
+      if(inNova(w,u,v))y=Math.min(y,novaBase-.7);
+      else if(inside(...novaLocal(u,v),[apron]))y=Math.min(y,w.rawHeight(u,v)-.35);
+    }
+    if(parque&&inParque(w,u,v))y=Math.min(y,parkingY-.6);
     // The finer street grid still meets the 6 m intermediate grid along
     // cell edges. The road builder samples these same vertices.
     if(step===3){

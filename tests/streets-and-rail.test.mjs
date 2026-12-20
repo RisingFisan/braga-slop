@@ -9,9 +9,111 @@ import {railLines} from '../src/world/sites/rail.js';
 import {dSegment2,mix} from '../src/core/math.js';
 import {S} from '../src/render/surfaces.js';
 import {ecoponto} from '../src/streets/franciscoMendes.js';
+import {ASPHALT,PAVEMENT} from '../src/world/paving.js';
+import {avenueFork} from '../src/streets/irmaosFork.js';
+import {Traffic} from '../src/vehicles/traffic.js';
+import {CARS} from '../src/vehicles/models.js';
+import {pylon,turnPosts,retaining,eastSteps} from '../src/world/sites/irmaos.js';
 
 setupLandmarks(w);
 storefronts(w);
+
+test('the tower landing can be climbed without interrupting the through pavement',()=>{
+  const {front,north,south,count,tread,rise,base}=eastSteps,z=(north+south)/2;
+  let previous=w.floor(front+.1,z,null);
+  for(let i=0;i<=count;i++){
+    const x=front-(i+.5)*tread,y=w.floor(x,z,null);
+    assert.ok(!w.blocked(x,z,.35));
+    assert.ok(Math.abs(y-previous)<.2);
+    assert.equal(y,base+Math.min(i+1,count)*rise);
+    previous=y;
+  }
+  for(const edge of [north,south])assert.ok(w.blocked(front-1.6,edge,.15));
+  const path=w.roads.find(r=>r.index===17741).p;
+  for(let i=2;i<path.length;i+=2){
+    for(let n=0;n<40;n++){
+      const x=mix(path[i-2],path[i],n/40),z=mix(path[i-1],path[i+1],n/40);
+      if(Math.hypot(x-front,z-north)>6)continue;
+      assert.equal(w.floor(x,z,null),w.paving.height(x,z,w.height(x,z)));
+      assert.ok(!w.blocked(x,z,.31));
+    }
+  }
+});
+
+test('ambient cars negotiate the Irmãos Sousa fork and leave Praça Paulo Vidal',()=>{
+  for(const [id,reverse,expected] of [[5089,false,[5089,6598,8731]],
+    [6598,true,[6598,5090,10027]],[8732,false,[8732,4293]]]){
+    const road=w.roads.find(r=>r.index===id);
+    const edge=w.segments.query(road.p[0],road.p[1],1)
+      .find(e=>e.road===road&&e.ax===road.p[0]&&e.az===road.p[1]);
+    const start=reverse?edge.b:edge.a,to=reverse?edge.a:edge.b;
+    const car={spec:CARS[1],x:start.x,z:start.z,a:edge.dir+(reverse?Math.PI:0),
+      level:null,target:to,to,segment:edge,r:()=>.45,root:{visible:true},speed:4,cruise:1,stuck:0};
+    const driver={car:{x:0,z:0,y:-100,spec:{}},driving:true};
+    const traffic={w,driver,game:{t:0},cars:[car],people:[]},visited=[];
+    for(let i=0;i<800&&car.root.visible&&visited.length<expected.length;i++){
+      car.y=w.floor(car.x,car.z,null);
+      traffic.game.t+=1/24;
+      Traffic.prototype.drive.call(traffic,car,{x:0,z:0},1/24,false);
+      const current=car.segment.road.index;
+      if(current!==visited.at(-1))visited.push(current);
+    }
+    assert.deepEqual(visited,expected);
+  }
+});
+test('Irmãos Sousa refuge and roadside fixtures stay clear of both one-way lanes',()=>{
+  const b=new Batch();
+  avenueFork(b,w);
+  assert.ok(b.p.length>0&&b.p.every(Number.isFinite));
+  assert.ok(b.p.every((value,i)=>Math.abs(value-[1818,0,881][i%3])<46));
+  for(const [x,z] of [pylon,...turnPosts,...retaining]){
+    assert.notEqual(w.paving.typeAt(x,z),ASPHALT);
+    assert.ok(w.blocked(x,z,.1));
+  }
+  for(const [x,z] of [[1826.7,868],[1827.4,870],[1828,872]]){
+    assert.equal(w.paving.typeAt(x,z),PAVEMENT);
+    assert.ok(!w.blocked(x,z,.38));
+  }
+});
+test('Irmãos Sousa fork edges meet once and the approach bar stays upstream of the zebra',()=>{
+  const tips=[],bars=[];
+  for(const id of [5089,5090]){
+    const r=w.roads.find(road=>road.index===id),edges=[];
+    for(const x of [1728,1824])for(const z of [768,864]){
+      r.laneMarkings({x,z,lod:0,w,top:()=>0,paving:{typeAt:()=>ASPHALT},
+        main:{face(a,b,c,d){
+          const width=Math.hypot(a[0]-b[0],a[2]-b[2]);
+          if(width>2)bars.push([id,a,b,c,d]);
+          if(Math.abs(width-.1)<.003)edges.push([(c[0]+d[0])/2,(c[2]+d[2])/2],
+            [(a[0]+b[0])/2,(a[2]+b[2])/2]);
+        }}},r);
+    }
+    tips.push(edges.sort((a,b)=>a[1]-b[1])[0]);
+  }
+  const [[x,z],[u,v]]=tips;
+  assert.ok(Math.hypot(x-u,z-v)<.01&&z>858&&z<860);
+  assert.equal(bars.length,1);
+  assert.equal(bars[0][0],5089);
+  assert.ok(bars[0].slice(1).every(p=>p[2]>882&&p[2]<884));
+});
+test('Irmãos Sousa school frontage has dashed centre and two edge lines clear of the junctions',()=>{
+  const road=w.roads.find(r=>r.index===8731);
+  const faces=[];
+  for(const x of [1824,1920]){
+    road.laneMarkings({x,z:768,lod:2,w,top:()=>0,paving:{typeAt:()=>ASPHALT},
+      main:{face:(a,b,c,d)=>faces.push([a,b,c,d])}},road);
+  }
+  assert.ok(faces.flat().every(([x])=>x>=1862&&x<=1933));
+  // Sample the long straight between the school and the shopping centre.
+  const bands=[0,0,0];
+  for(const [a,b,c,d] of faces){
+    const x=(a[0]+b[0]+c[0]+d[0])/4,z=(a[2]+b[2]+c[2]+d[2])/4;
+    if(x<1866||x>1898)continue;
+    const offset=z-(842.9+(x-1863.3)*6.2/37.2);
+    bands[1+Math.round(offset/3)]+=Math.hypot(d[0]-a[0],d[2]-a[2]);
+  }
+  assert.ok(bands[0]>28&&bands[2]>28&&bands[1]>7&&bands[1]<17,bands.join(','));
+});
 for(const [name,fronts,lanes] of [
   ['Rua Cidade do Porto',[163831952,1257535466,588762218,588762221,158910704],61],
   ['Rua Irmãos Sousa',[179320994,179321098,179321099,179321129,179321130,179321421,179456596],5]

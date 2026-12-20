@@ -1,8 +1,10 @@
 import * as T from 'three';
 import {Walker} from '../game/actors.js';
 import {disposeObject} from '../render/geometry.js';
-import {choices,wardrobe,appearance} from '../game/looks.js';
+import {choices,wardrobe,appearance,randomAppearance,startingLook,swatches,dyeColour} from '../game/looks.js';
 import {icon,esc} from './icons.js';
+
+const hex=colour=>'#'+colour.toString(16).padStart(6,'0');
 
 function discard(walker){
   if(!walker)return;
@@ -36,15 +38,62 @@ export class Wardrobe{
   constructor(hud){
     this.h=hud;this.g=hud.game;
     this.el=hud.el.subPane;
+    this.el.addEventListener('input',e=>{
+      const input=e.target,key=input.dataset.dye;
+      if(!key||this.h.screen!=='character')return;
+      const row=input.closest('.dyePicker');
+      const value=input.value.trim().replace(/^#/,'').toLowerCase();
+      const valid=/^[a-f\d]{6}$/.test(value);
+      input.setAttribute('aria-invalid',String(!valid));
+      if(!valid)return;
+      const colour='#'+value;
+      const match=swatches[key].find(k=>dyeColour(key,k)===parseInt(value,16));
+      const previousDress=this.values.dress;
+      this.choose(key,match??colour);
+      if(key==='dressColour'&&!previousDress){
+        // The first dress is put on automatically. Update only its
+        // buttons so the open colour dialog keeps its focus.
+        const options=this.el.querySelector('[data-feature="dress"]').closest('.optionGroup');
+        options.querySelector('small').textContent='2 / '+choices.dress[1].length;
+        for(const b of options.querySelectorAll('button')){
+          const active=+b.dataset.value===this.values.dress;
+          b.classList.toggle('selected',active);
+          b.setAttribute('aria-pressed',String(active));
+        }
+      }
+      for(const field of row.querySelectorAll('input')){
+        if(field!==input)field.value=colour;
+        field.removeAttribute('aria-invalid');
+      }
+      for(const button of row.parentElement.querySelectorAll('[data-feature]')){
+        const selected=+button.dataset.value===match;
+        button.classList.toggle('selected',selected);
+        button.setAttribute('aria-pressed',String(selected));
+        button.innerHTML=selected?icon('check',16):'';
+      }
+      // Colour dialogs can send many events per frame. Coalesce the
+      // geometry rebuilds at the studio's normal preview rate.
+      this.dyeChanged=true;
+    });
+    this.el.addEventListener('focusout',e=>{
+      const input=e.target;
+      if(input.dataset.dye&&input.type==='text'){
+        input.value=input.closest('.dyePicker').querySelector('[type=color]').value;
+        input.removeAttribute('aria-invalid');
+      }
+    });
     this.el.addEventListener('click',e=>{
       const b=e.target.closest('button');
       if(!b||this.h.screen!=='character')return;
       const {category,feature,value,pose}=b.dataset;
       if(category!==undefined){
         this.category=+category;
+        const key=wardrobe[this.category][1][0];
+        this.angle=key==='bag'?Math.PI-.38:-.38;
+        this.setZoom(key==='cut'||key==='beard'||key==='face');
         this.fields(true);
       }else if(feature!==undefined){
-        this.values[feature]=+value;
+        this.choose(feature,+value);
         this.fields(false,b);this.build();
       }else if(pose){
         if(pose==='apply'){
@@ -52,18 +101,19 @@ export class Wardrobe{
           this.g.resume();return;
         }
         if(pose==='default'||pose==='random'){
-          for(let [key,[,list]] of Object.entries(choices)){
-            this.values[key]=pose==='default'?0:Math.floor(Math.random()*list.length);
-          }
+          this.values=pose==='default'?appearance(startingLook):randomAppearance(Math.random);
           this.fields();this.build();
         }else if(pose==='zoom'){
-          this.closeUp=!this.closeUp;
-          b.setAttribute('aria-pressed',String(this.closeUp));
-          b.innerHTML=icon(this.closeUp?'minus':'plus',18);
+          this.setZoom(!this.closeUp);
         }else if(pose==='turn')this.angle+=Math.PI;
         this.render();
       }
     });
+  }
+  choose(feature,value){
+    if(['jacket','shirt','pants','legwear'].includes(feature))this.values.dress=0;
+    if(['dressColour','fabric'].includes(feature)&&!this.values.dress)this.values.dress=1;
+    this.values[feature]=value;
   }
   setup(){
     if(this.renderer)return;
@@ -93,19 +143,24 @@ export class Wardrobe{
     });
     canvas.addEventListener('lostpointercapture',()=>this.turn=null);
     canvas.addEventListener('wheel',e=>{
-      e.preventDefault();this.closeUp=e.deltaY<0;
-      const button=this.el.querySelector('[data-pose="zoom"]');
-      button.setAttribute('aria-pressed',String(this.closeUp));button.innerHTML=icon(this.closeUp?'minus':'plus',18);
-      this.render();
+      e.preventDefault();this.setZoom(e.deltaY<0);
     },{passive:false});
+  }
+  setZoom(active){
+    this.closeUp=active;
+    const button=this.el.querySelector('[data-pose="zoom"]');
+    button.setAttribute('aria-pressed',String(active));
+    button.innerHTML=icon(active?'minus':'plus',18);
+    this.render();
   }
   open(){
     this.category=0;this.angle=-.38;this.closeUp=false;
     this.values=appearance(this.g.data.appearance);
-    this.el.innerHTML='<div class="mirror"><div class="styling"><div class="eyebrow">'+icon('person',14)+' Player</div><h2>Character</h2></div>'+
+    this.el.innerHTML='<div class="changeTab scroll">'+wardrobe.map(([name],i)=>'<button data-category="'+i+'">'+name+icon('chevron',14)+'</button>').join('')+'</div>'+
+      '<div class="mirror">'+
       '<div class="studio"><div class="plinth"></div></div>'+
       '<div class="rotate"><button data-pose="turn" class="iconBtn" aria-label="Rotate character" title="Rotate character">'+icon('restart',18)+'</button><span>Drag to rotate</span><button data-pose="zoom" class="iconBtn" aria-pressed="false" aria-label="Zoom" title="Zoom">'+icon('plus',18)+'</button></div></div>'+
-      '<div class="dresser"><div class="changeTab">'+wardrobe.map(([name],i)=>'<button data-category="'+i+'">'+icon(i?'outfit':'person',17)+name+'</button>').join('')+'</div>'+
+      '<div class="dresser">'+
       '<div class="scroll wardrobeFields"></div>'+
       '<div class="changeActions"><button class="action" data-pose="default">'+icon('restart',16)+'Reset</button><button class="action" data-pose="random">'+icon('shuffle',16)+'Randomise</button><button class="action strong" data-pose="apply">'+icon('check',16)+'Apply</button></div></div>';
     this.setup();
@@ -121,9 +176,26 @@ export class Wardrobe{
     }
     c.innerHTML=wardrobe[this.category][1].map(key=>{
       const value=this.values[key],[label,list]=choices[key];
+      const palette=swatches[key];
+      if(palette){
+        const current=hex(dyeColour(key,value)??dyeColour(key,0));
+        const title=esc(this.h.lang.text(label));
+        const custom=esc(this.h.lang.text('Custom colour'));
+        const buttons=palette.map(k=>{
+          const colour=dyeColour(key,k),selected=value===k;
+          const name=typeof list[k]==='string'?this.h.lang.text(list[k]):hex(colour);
+          const style=colour===null?'':' style="background:'+hex(colour)+'"';
+          const classes=(colour===null?'emptyDye ':'')+(selected?'selected':'');
+          return '<button data-feature="'+key+'" data-value="'+k+'"'+style+' class="'+classes+'" title="'+esc(name)+
+            '" aria-label="'+title+' · '+esc(name)+'" aria-pressed="'+selected+'">'+(selected?icon('check',16):'')+'</button>';
+        }).join('');
+        return '<div class="optionGroup"><h3>'+title+'</h3><div class="swatches dyes" role="group" aria-label="'+title+'">'+buttons+'</div>'+
+          '<div class="dyePicker"><label><input type="color" data-dye="'+key+'" value="'+current+'">'+custom+'</label>'+
+          '<input type="text" data-dye="'+key+'" value="'+current+'" aria-label="'+title+' HEX" maxlength="7" autocomplete="off" spellcheck="false"></div></div>';
+      }
       const isColor=typeof list[0]==='number';
       const name=this.h.lang.text(label);
-      return '<div class="optionGroup"><h3>'+esc(label)+'</h3><div class="'+(isColor?'swatches':'cuts')+'" role="group" aria-label="'+esc(name)+'">'+
+      return '<div class="optionGroup"><h3>'+esc(label)+'<small>'+(value+1)+' / '+list.length+'</small></h3><div class="'+(isColor?'swatches':'cuts')+'" role="group" aria-label="'+esc(name)+'">'+
         list.map((item,k)=>{
           const selected=k===value;
           const hex=isColor?'#'+item.toString(16).padStart(6,'0'):'';
@@ -137,11 +209,20 @@ export class Wardrobe{
     if(focus)c.querySelector('[data-feature="'+focus.dataset.feature+'"][data-value="'+focus.dataset.value+'"]')?.focus({preventScroll:true});
   }
   build(){
+    this.dyeChanged=false;
     discard(this.actor);
     this.actor=new Walker(this.mat,true,8,this.values);
     this.scene.add(this.actor.root);
     this.actor.pose(.05,0);
     this.render();
+  }
+  tick(dt){
+    if(!this.actor||document.hidden)return;
+    this.elapsed=(this.elapsed||0)+dt;
+    if(this.elapsed<(this.g.data.low?1/15:1/30))return;
+    if(this.dyeChanged)this.build();
+    this.actor.pose(this.elapsed,0);
+    this.elapsed=0;this.render();
   }
   render(){
     const studio=this.el.querySelector('.studio');
@@ -154,8 +235,11 @@ export class Wardrobe{
     if(w!==r.domElement.width||h!==r.domElement.height)r.setSize(w,h,false);
     cam.aspect=W/H;
     cam.updateProjectionMatrix();
-    const y=this.closeUp?1.58:.936;
-    cam.position.set(0,y+.021,-(this.closeUp?1.39:3.88)*Math.max(1,.51/cam.aspect));
+    const key=wardrobe[this.category][1][0];
+    const [y,distance]=this.closeUp?({
+      dress:[.94,3.38],jacket:[1.2,1.9],legwear:[.56,2],footwear:[.2,1.15],socks:[.35,1.55],bag:[1.2,1.95]
+    }[key]||[1.57,1.21]):[.936,3.88];
+    cam.position.set(0,y+.021,-distance*Math.max(1,(this.closeUp ? .83:.51)/cam.aspect));
     cam.lookAt(0,y,0);
     this.actor.root.rotation.y=this.angle;
     studio.classList.toggle('zoom',this.closeUp);

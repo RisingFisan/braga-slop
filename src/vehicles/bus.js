@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Batch,tint} from '../render/geometry.js';
+import {Batch,tint,disposeObject} from '../render/geometry.js';
 import {S,glazingMaterial} from '../render/surfaces.js';
 import {words} from '../render/lettering.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -36,11 +36,15 @@ export function poseBus(v,dt){
   if(v.busCompact)v.driver.visible=!!(v.occupied||v.ridden);
   else if(v.driver){
     if(v.occupied&&v.pilotLook!==v.drawnLook){
-      v.driver.geometry.dispose();
-      v.driver.geometry=seatedDriver(v.driver.material,v.pilotLook);
+      const visible=v.driver.visible;
+      disposeObject(v.driver);
+      v.driver=seatedDriver(v.driverMaterial,v.pilotLook);
+      v.driver.visible=visible;
+      v.body.add(v.driver);
       v.drawnLook=v.pilotLook;
     }
     if(!v.occupied)v.driver.visible=false;
+    else v.driver.advanceFace?.(dt);
   }
   if(v.stepLights)v.stepLights.visible=v.doorProgress>.084;
   if(v.column)v.column.rotation.z=-v.steer*2.45;
@@ -81,7 +85,8 @@ export function buildBus(v,mat,detail=true){
     v.root.add(v.shadow);
     if(detail){
       v.drawnLook=v.pilotLook;
-      v.driver=new T.Mesh(seatedDriver(mat,v.drawnLook),mat);
+      v.driverMaterial=mat;
+      v.driver=seatedDriver(mat,v.drawnLook);
       v.driver.castShadow=v.driver.receiveShadow=true;
       v.driver.visible=false;
       v.body.add(v.driver);
@@ -825,9 +830,8 @@ function cockpit(v,b,mat,detail){
   });
 }
 
-// Reuse the player's actual head, clothes and build. Bake the seated pose to
-// a single draw call when the appearance changes. Leave the backpack off in
-// the driver's seat so it doesn't pass straight through the backrest.
+// Keep the fitted actor and material in the driver's seat. Omit the pack
+// so it clears the backrest. Static preview tools can bake the rigid rig.
 function seatedDriver(mat,look){
   const rig=new Walker(mat,true,8,{...look,bag:1});
   rig.shadow.removeFromParent();
@@ -848,11 +852,16 @@ function seatedDriver(mat,look){
     elbow.rotation.set(.659,0,0);
   }
   rig.root.updateMatrixWorld(true);
+  if(rig.hair){
+    rig.torso.boundingSphere.center.copy(rig.pelvis.position);
+    rig.root.advanceFace=dt=>rig.advanceFace(dt);
+    return rig.root;
+  }
   const pieces=[];
   rig.root.traverse(m=>{
     if(m.isMesh)pieces.push(m.geometry.applyMatrix4(m.matrixWorld));
   });
   const result=mergeGeometries(pieces);
   for(const g of pieces)g.dispose();
-  return result;
+  return new T.Mesh(result,mat);
 }

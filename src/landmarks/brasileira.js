@@ -311,6 +311,7 @@ function cornerSign(b,w){
 }
 function lampPost(b,w,x,z){
   const y=w.floor(x,z);
+  if(b.prop?.('classicLamp',x,y,z)===false)return;
   b.in(x,y,z,0,()=>{
     b.cyl(0,.08,0,.22,.26,.16,0x4c4c4a,8);
     b.cyl(0,2.6,0,.05,.075,5.1,0x2e3436,8);

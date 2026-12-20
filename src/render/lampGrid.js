@@ -65,3 +65,51 @@ export function lampHalos(grid,texture){
   mesh.frustumCulled=false;
   return mesh;
 }
+
+// Shared by scenery, vehicles and dressed pedestrians.
+export const outdoorLights=slim=>[
+  'if(outdoor > .5){',
+    'if(daylight < .998){',
+      'vec3 lampDiff = vec3(0.0);',
+      ...(!slim ? ['vec3 lampSpecAcc = vec3(0.0); float specP = mix(12.0, 96.0, 1.0 - matRoughAA), doSpec = step(0.12, matSpec);'] : []),
+      'ivec2 lamps = lampsNear(vSurfacePosition.xz);',
+      'for(int j=lamps.x;j<lamps.y;j++){',
+        'vec3 toL = lampAt(j) - vSurfacePosition; float d2 = dot(toL, toL);',
+        'if(d2 < 225.0){',
+          'vec3 lDir = toL * inversesqrt(max(d2, 0.05));',
+          'float down = mix(0.18, 1.0, smoothstep(-0.30, 0.38, lDir.y));',
+          'float ndl = max(0.0, dot(worldN, lDir) * 0.72 + 0.28);',
+          'lampDiff += diffuseColor.rgb * ndl * (1.0 - smoothstep(49.0, 225.0, d2)) * 46.0 / (d2 + 28.0) * down;',
+          ...(!slim ? ['if(doSpec > 0.5) lampSpecAcc += vec3(pow(max(0.0, dot(worldN, normalize(lDir + worldV))), specP) * 2.6 / (d2 + 4.0) * down);'] : []),
+        '}',
+      '}',
+      'reflectedLight.directDiffuse += lampDiff * vec3(1.0, 0.76, 0.48) * (1.0 - daylight);',
+      ...(!slim ? ['reflectedLight.directDiffuse += lampSpecAcc * matSpec * vec3(1.0, 0.68, 0.32) * (1.0 - daylight) * (1.0 + weather.y * 0.85);'] : []),
+    '}',
+    ...(!slim ? [
+      'if(headlights.w < 0.0){',
+        'vec3 ray = vSurfacePosition - headlights.xyz; float drop = -ray.y;',
+        'if(drop > 0.0 && drop < 118.0){',
+          'float q = length(ray.xz - travelDir.xz * (.59 + drop * .334)) / (1.11 + .244 * drop);',
+          'float edge = (1.0 - smoothstep(.38, 1.0, q)) * (1.0 - smoothstep(19.0, 118.0, drop));',
+          'reflectedLight.directDiffuse -= headlights.w * edge * (diffuseColor.rgb + .074) * vec3(.854, .915, 1.0);',
+        '}',
+      '}else ',
+    ] : []),
+    'if(headlights.w > 0.0){',
+      'vec3 ray = vSurfacePosition - headlights.xyz;',
+      'float f = dot(ray.xz, travelDir.xz), u = abs(dot(ray.xz, vec2(-travelDir.z, travelDir.x)));',
+      'float heightAbove = ray.y - f * travelDir.y;',
+      'if(f > 0.0 && f < 40.0 && u < 13.0){',
+        'float side = abs(u - .62 - f * .063) / (.53 + .257 * f), vertical = abs(heightAbove + f * .092) / (.83 + .151 * f);',
+        'float lit = (1.0 - smoothstep(.24, 1.0, side)) * (1.0 - smoothstep(.51, 1.22, vertical));',
+        'float falloff = smoothstep(.01, .324, f) * (1.0 - smoothstep(8.0, 40.0, f));',
+        'reflectedLight.directDiffuse += vec3(1.0, .915, .66) * lit * falloff * headlights.w * (diffuseColor.rgb + .015);',
+      ...(!slim ? [
+        '}else if(f < -4.1 && f > -7.9 && u < 2.1){',
+          'reflectedLight.directDiffuse.r += .084 * (1.0 - daylight) * (1.0 - smoothstep(.06, 1.79, abs(u - .61))) * (1.0 - smoothstep(4.4, 7.9, -f));',
+      ] : []),
+      '}',
+    '}',
+  '}',
+].join('\n');

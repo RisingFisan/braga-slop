@@ -1,6 +1,6 @@
 # Street parking in Braga
 
-The game has 702 usable spaces in 128 rows on 21 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
+The game has 732 usable spaces in 140 rows on 23 streets and their access lanes. The rows follow observed parking strips. Slot spacing, exact angles, kerbs and drainage grates are estimates adjusted for the game's street widths and vehicles. Occupancy changes during play.
 
 ## Minho Center
 
@@ -31,14 +31,18 @@ The street totals exclude the [Minho Center car park](https://www.openstreetmap.
 | Rua Doutor Egídio Guimarães | 45 | [Six rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Engenheiro Villalobos | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Francisco Mendes | 88 | [Eight rows in Lamaçães](src/scenery/streetparking.js) |
-| Rua Irmãos Sousa | 25 | [West](https://www.openstreetmap.org/way/311430287) and [east](https://www.openstreetmap.org/way/311430111) rows near Minho Center |
+| Praça Paulo Vidal | 15 | Parallel parking around the lawn, May 2022 street views supplied by the owner |
+| Rua Irmãos Sousa | 28 | Three parallel spaces by the school (August 2021) plus the [West](https://www.openstreetmap.org/way/311430287) and [east](https://www.openstreetmap.org/way/311430111) rows near Minho Center |
 | Rua Luís Manuel da Silva | 11 | [Two rows in Lamaçães](src/scenery/streetparking.js) |
 | Rua Nova de Santa Cruz | 16 | [Confiança](https://www.openstreetmap.org/way/483327361), the DGT aerial by the garden and the Peões shops on the [south](https://www.openstreetmap.org/way/468960766) and [north](https://kartaview.org/details/3649313/227) |
 | Rua do Sol Nascente | 18 | [Sett roadway](https://www.openstreetmap.org/way/159144315) and [KartaView 3651449](https://kartaview.org/details/3651449/1) in Ferreiros |
+| Rua da Universidade | 12 | [Ten perpendicular spaces between trees and two parallel spaces above Rua de Barros](streets/universidade.md), March 2024 |
 
 On Rua do Sol Nascente the game keeps the unmarked strip on the northwestern side. To keep pedestrians clear of the cars, the projected centre lines of [three](https://www.openstreetmap.org/way/1355441205) [mapped](https://www.openstreetmap.org/way/1355441206) [footways](https://www.openstreetmap.org/way/1355441211) have been shifted towards the garden walls. The game retains the junctions, the routes around the three blocks and the widths of both the road and the paths.
 
 ## Pedestrian crossings
+
+On Rua da Universidade the game follows the [mapped hump](https://www.openstreetmap.org/node/512536265) with a raised chequered granite crossing. The landing heights and ramp lengths are estimates based on the March 2024 views.
 
 The DGT survey also covers junctions on Rua Nova de Santa Cruz, Rua Irmãos Sousa, Avenida Imaculada Conceição, Rua Cidade do Porto and Rua do Sol Nascente. The game fits 16 existing zebras to the full width of forks and accesses where a single mapped lane gave a shorter span. Six additional crossings have physical ramps and tactile pads. Four are on the Ferreiros service lanes, one is on the narrow drive in São Vítor and one replaces a painted crossing at Confiança.
 

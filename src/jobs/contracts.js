@@ -1,4 +1,4 @@
-import {transitJob} from './transit.js';
+import {busRoutes,transitJob} from './transit.js';
 import {flightTour,riverRide} from './tours.js';
 import {foodIndex} from '../world/food.js';
 import {penaltyField,fieldXY} from '../world/sites/pitches.js';
@@ -75,7 +75,7 @@ export function contracts(places,w,order=null){
       steps:[pick('market','the flowers inside'),give('municipio','the first bouquet'),give('circo','the last bouquet')]},
     flightTour(w,targets),
     riverRide(w,targets),
-    ...(w.transit?[transitJob(w)]:[]),
+    ...(w.transit?busRoutes(w).map(transitJob):[]),
     {id:'sprint',name:'Northbound',type:'Time trial',icon:'timer',pay:220,par:480,
       intro:'Start a timed drive outside Praça Municipal, pass the market and the stadium, then finish at the airfield. Beat the target for a bonus.',
       finish:'You crossed the line at the airfield.',

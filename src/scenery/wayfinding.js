@@ -5,7 +5,7 @@ import {both} from './architecture.js';
 import {bench} from './props.js';
 import {trace,roadPoint,streetSignals} from './roadpaint.js';
 import {clearGround} from './addresses.js';
-import {clamp,mix,TAU,dist2,dSegment2,rng,hash} from '../core/math.js';
+import {clamp,TAU,dist2,dSegment2,hash} from '../core/math.js';
 
 const steel=0x9ca5a5,metal=0x545e5d,iron=0x263336,navy=0x143864,blue=0x144c98;
 const white=0xf5f2e7,yellow=0xffc239,red=0xc92236,orange=0xeb7d2a,green=0x147058;
@@ -357,10 +357,13 @@ export function wayfindingTile(b,w,tx,tz,lod,low){
     const sig=streetSignals(w);
     for(const q of w.paving.cell(tx,tz).ramps){
       if(q.bike||q.road.kind>3||dist2(q.x,q.z,-1310,2555)<45*45)continue;
+      if(q.road.crossingPosts?.some(([x,z])=>dist2(q.x,q.z,x,z)<36))continue;
       const sr=Math.max(8.5,q.half+5.5);
       if(sig.some(s=>dist2(s.x,s.z,q.x,q.z)<sr*sr))continue;
       const off=(q.length??3.016)*.5+.65;
-      const sx=q.x+q.rx*(q.half+.62)+q.rz*off,sz=q.z+q.rz*(q.half+.62)-q.rx*off;
+      // The Rua da Universidade crossing post stands on the campus side.
+      const side=q.road.crossingSide??1;
+      const sx=q.x+side*q.rx*(q.half+.62)+q.rz*off,sz=q.z+side*q.rz*(q.half+.62)-q.rx*off;
       if(sx<sx0||sx>=sx0+96||sz<sz0||sz>=sz0+96)continue;
       const k=w.paving.typeAt(sx,sz);
       if(k!==PAVEMENT&&k!==KERB)continue;

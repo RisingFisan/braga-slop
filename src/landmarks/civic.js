@@ -1,9 +1,10 @@
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
-import {flag,sign} from '../scenery/houses.js';
-import {classicLamp,orangeTree,bollard,bench,planter} from '../scenery/props.js';
+import {flag} from '../scenery/houses.js';
+import {registerCirco} from './circo.js';
+import {classicLamp,bollard,planter} from '../scenery/props.js';
 import {TAU} from '../core/math.js';
-import {stone,light,dark,deep,white,chalk,iron,gilt,slate,tiles,both,cross,orb,finial,statue,cap,circle,opening,windowArch,spandrel,archRim,herald,garland,hipRoof,pediment,pillar,stoneDoor,balusters,bell,dome,belfry} from '../scenery/architecture.js';
+import {stone,light,white,iron,gilt,tiles,both,orb,finial,statue,cap,circle,herald,hipRoof,pediment,pillar,balusters} from '../scenery/architecture.js';
 const blue=0x284fbc,slateBlue=0x183872,grey=0xab9987,pale=0xe6d6c1;
 
 function scroll(b,x,y,z,s,c){
@@ -214,56 +215,6 @@ function palaces(b,w){
   });
 }
 
-
-function theatre(b,w){
-  const A=-1.967,x=223.204,z=24.75,y=w.height(x,z);
-  b.in(x,y,z,A,()=>{
-    b.box(0,5.336,-22.927,35.059,16.125,45.847,0xe5a099,S.stucco);
-    hipRoof(b,0,13.493,-23.634,35.622,45.81,3.669);
-    b.box(0,7.021,-2.496,16.563,15.957,5.87,0xb4a190,S.ashlar,3.4);
-    for(let s of both){
-      for(let j of [8.085,16.929])pillar(b,s*j,-.29,.21,.913,14.05,grey);
-      for(let j of [10.612,14.407]){
-        const X=s*j;
-        b.box(X,2.553,.014,3.162,5.271,.333,stone,S.granite);
-        b.panel(X,2.37,.207,2.706,4.745,0x6a6b69,S.shop);
-        ornateWindow(b,X,6.189,.081,1.601,3.822,2);
-        blueBalcony(b,X,5.959,.12,2.52,iron);
-        b.panel(X,12.119,.042,1.595,.929,0x8c9389,S.window);
-      }
-    }
-    cap(b,0,5.477,.421,35.779,1.367,stone);
-    cap(b,0,13.364,.135,35.979,1.024,stone);
-    for(let j=-1;j<=1;j++){
-      const X=j*5.074;
-      windowArch(b,X,.117,.53,3.374,4.815,light,.331);
-      b.panel(X,1.56,.613,3.325,2.921,0xbabfc4,S.darkWindow);
-      for(let s of both)b.box(X+s*.583,1.632,.65,.051,3.177,.11,gilt);
-      windowArch(b,X,6.516,.545,2.552,5.323,stone,.315);
-      b.panel(X,8.448,.604,2.492,3.792,0xb6b8bf,S.darkWindow);
-      balusters(b,X,6.279,1.153,3.733,.889,light,.315);
-    }
-    for(let i of [-7.551,-2.556,2.556,7.551]){
-      pillar(b,i,.157,.775,.831,5.278,light);
-      pillar(b,i,5.774,.81,.861,7.129,light,true);
-      orb(b,i,14.92,.351,.747,grey);
-    }
-    b.box(0,5.214,1.34,16.794,.256,2.913,0x37534f);
-    b.box(0,5.444,2.753,16.858,.38,.144,0x32544f);
-    for(let i=-26;i<=26;i++)b.ell(i*.313,5.328,2.848,.043,.045,.045,0xffdb94,5,3);
-    b.box(0,13.579,.738,16.717,1.243,.801,pale,S.granite);
-    sign(b,0,13.55,1.166,10.536,.969,12);
-    cap(b,0,14.364,.224,17.093,1.991,light);
-    b.arc(0,14.682,.169,5.039,.318,1.618,stone,21,2.736);
-    b.poly([[-5.25,14.633],[-3.72,16.647],[0,17.54],[3.72,16.647],[5.25,14.633]],.063,1.844,stone,S.stone);
-    herald(b,0,15.826,1.007,1.218);
-    for(let s of both){
-      classicLamp(b,s*9.152,0,3.192);
-      planter(b,s*7.549,0,2.912,524,.971);
-      flag(b,s*7.551,6.556,1.189,.962);
-    }
-  });
-}
 function shopfronts(b,w){
   b.in(120.102,w.height(120,-41),-40.96,2.041,()=>{
     b.box(0,6.777,-.257,12.61,8.354,1.345,0x224a4b);
@@ -285,7 +236,7 @@ function shopfronts(b,w){
   // The A Brasileira frontages themselves are drawn in brasileira.js.
 }
 export function registerCivic(w,site,remove,dress){
-  remove(269246992,108390206,108153358);
+  remove(269246992,108390206);
   dress(13337528,10.596,2,0xf3dc9e);
   dress(1469195533,14.5,3,white,S.stucco,{roof:tiles});
   dress(1038849964,10.876,3,0xe1e6d3);
@@ -294,7 +245,7 @@ export function registerCivic(w,site,remove,dress){
   site(204,194,336,raio);
   site(-281,-111,375,municipal);
   site(-272,-124,348,palaces);
-  site(222,25,325,theatre);
+  registerCirco(w,site);
   site(267,-87,318,shopfronts);
 }
 

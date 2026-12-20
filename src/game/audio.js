@@ -1,8 +1,10 @@
+import {CityAudio,ground} from './cityAudio.js';
+import {Radio} from './radio.js';
 import {clamp,smoothstep,rng,mod} from '../core/math.js';
 export class Sound {
   constructor(data) {
     this.data=data;this.ctx=null;this.master=null;this.drive=null;this.lastImpact=-1;
-    this.rand=rng(3654);this.nextBird=2;this.nextBell=5;this.paused=false;
+    this.rand=rng(3654);this.steps=new WeakMap();this.busDoors=new WeakMap();this.paused=false;
   }
   unlock(){
     if(this.data.muted||!window.AudioContext)return;
@@ -18,12 +20,21 @@ export class Sound {
     this.buffer=c.createBuffer(1,c.sampleRate*3,c.sampleRate);
     const d=this.buffer.getChannelData(0);
     for(let i=0;i<d.length;i++)d[i]=this.rand()*2-1;
-    const loop=(hz,q,vol,type='lowpass')=>{
+    this.radio=new Radio(c,this.master);
+    this.effects=c.createGain();this.effects.connect(this.master);
+    this.city=new CityAudio(c,this.effects,this.master);
+    this.volume();
+    const loop=(hz,q,vol,type='lowpass',output=this.effects,offset=0)=>{
       const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
       f.type=type;f.frequency.value=hz;f.Q.value=q;
       s.buffer=this.buffer;s.loop=true;g.gain.value=vol;
-      s.connect(f).connect(g).connect(this.master);s.start();return{f,g:g.gain};
+      s.connect(f).connect(g).connect(output);s.start(0,offset);return{f,g:g.gain};
     };
+    // Mix the fleet into a fixed number of voices, with independent noise phases.
+    this.street=c.createStereoPanner();
+    this.street.connect(this.city.outside);
+    this.rumble=loop(132,1.1,0,'bandpass',this.street,.72);
+    this.tyres=loop(920,.68,0,'bandpass',this.street,1.83);
     this.wind=loop(390,.36,.065);
     this.road=loop(645,.9,.001,'bandpass');
     this.slide=loop(2340,1.4,0,'bandpass');
@@ -38,11 +49,12 @@ export class Sound {
       const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
       f.frequency.value=193;g.gain.value=0;
       o.type=i<2?'sawtooth':i===2?'triangle':'sine';
-      o.connect(f).connect(g).connect(this.master);o.start();return {o,f,g:g.gain,n};
+      o.connect(f).connect(g).connect(this.effects);o.start();return {o,f,g:g.gain,n};
     });
   }
   volume(){
     if(!this.ctx)return;
+    this.radio.sync(this.data,this.paused);
     this.master.gain.setTargetAtTime(this.paused||this.data.muted?0:.33,this.ctx.currentTime,.042);
   }
   tone(hz,end,vol,duration,delay=0,kind='sine',hold=.08){
@@ -51,16 +63,16 @@ export class Sound {
     o.type=kind;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.012,duration*.15));
     g.gain.setValueAtTime(vol,t+duration*hold);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    o.connect(g).connect(this.master);o.start(t);o.stop(t+duration+.01);
+    o.connect(g).connect(this.effects);o.start(t);o.stop(t+duration+.01);
   }
-  noise(hz,vol,duration,delay=0){
+  noise(hz,vol,duration,delay=0,output=this.effects){
     if(!this.ctx||this.data.muted||this.paused)return;
     const c=this.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
     let t=c.currentTime+delay;
     s.buffer=this.buffer;f.type='lowpass';f.frequency.value=hz;
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.009);
     g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    s.connect(f).connect(g).connect(this.master);s.start(t,this.rand());s.stop(t+duration+.015);
+    s.connect(f).connect(g).connect(output);s.start(t,this.rand());s.stop(t+duration+.015);
   }
   cue(name,value=0){
     if(!this.ctx||this.data.muted||this.paused)return;
@@ -76,7 +88,7 @@ export class Sound {
       case 'click':this.tone(690,461,.079,.089);break;
       case 'camera':this.noise(4810,.25,.082);this.noise(3030,.22,.11,.091);this.tone(182,85,.22,.13);break;
       case 'engine':this.tone(45,133,.25,.46,0,'triangle',.56);this.cue('door');break;
-      case 'door':this.noise(462,.62,.139);this.tone(128,49,.24,.16);break;
+      case 'door':if(this.city?.play('door',.56,0,1,false))break;this.noise(462,.62,.139);this.tone(128,49,.24,.16);break;
       case 'horn':{
         if(value==='bicycle'||value==='scooter'){
           for(let dt of [0,.105])for(let n of [1,1.484,2.52]){
@@ -85,6 +97,7 @@ export class Sound {
           }
         }else if(value==='motorcycle')this.tone(553,542,.158,.228,0,'triangle',.87);
         else if(value==='helicopter')this.tone(884,860,.075,.121);
+        else if(value!=='bus'&&this.city?.play('horn',.49,0,1,false))break;
         else for(const f of value==='bus'?[274,330]:[389,489])this.tone(f,f-3,.12,.354,0,'triangle',.82);
         break;
       }
@@ -92,6 +105,7 @@ export class Sound {
       case 'power':this.tone(558,558,.069,.17);this.tone(837,837,.06,.237,.137);break;
       case 'doors':this.noise(1306,.212,.595);this.noise(425,.352,.22,.52);break;
       case 'foot': {
+        if(this.city?.step(this.city.surface,.43))break;
         const a=.23+this.rand()*.095;
         this.noise(447+this.rand()*287,a,.123);
         this.noise(1840,a*.175,.113,.044);this.tone(102+this.rand()*44,43,.075,.169);break;
@@ -120,6 +134,60 @@ export class Sound {
         break;
     }
   }
+  ambience(game,t){
+    const p=game.driver.position,traffic=game.visits.room?null:game.traffic;
+    const right=game.camera.matrixWorld.elements;
+    const pan=(x,z)=>clamp((right[0]*x+right[2]*z)/Math.hypot(x,z,3),-.85,.85);
+    const cabin=game.driver.driving&&!p.spec.bike ? .42 : 1;
+    let power=0,side=0,pace=0;
+    if(traffic){
+      for(const v of traffic.cars){
+        if(!v.root.visible||(v.parked&&!v.service)||v.spec.flight||(v.spec.bike&&v.spec.kind!=='motorcycle'))continue;
+        const x=v.x-p.x,z=v.z-p.z,d=Math.hypot(x,z,v.y-p.y);
+        if(d<36)this.city?.vehicle(v,d,pan(x,z),t);
+        if(v.spec.bus){
+          const previous=this.busDoors.get(v);
+          this.busDoors.set(v,v.doorsOpen);
+          if(previous!==undefined&&previous!==v.doorsOpen&&d<26){
+            const level=cabin*.082*(1-d/26);
+            this.noise(1850,level,.68);
+            this.noise(360,level*1.6,.16,.39);
+          }
+        }
+        if(d>=86||!v.speed)continue;
+        const speed=Math.min(1,Math.abs(v.speed)/16);
+        const weight=(1-smoothstep(42,86,d))*Math.sqrt(speed)/(1+(d/14)**2);
+        power+=weight;
+        side+=weight*pan(x,z);
+        pace+=weight*speed;
+      }
+      let budget=3;
+      for(const person of traffic.people){
+        if(!person.root.visible||person.stationary||person.speed<.35)continue;
+        const x=person.x-p.x,z=person.z-p.z,d=Math.hypot(x,z,person.root.position.y-p.y);
+        if(d>=12)continue;
+        const next=this.steps.get(person);
+        if(next==null||next<t-1){
+          this.steps.set(person,t+this.rand()*.48);
+        }else if(t>=next){
+          this.steps.set(person,t+.61/person.speed+.035*this.rand());
+          if(budget--<=0)continue;
+          if(this.city?.step(ground(game.w,person.x,person.z),.178*cabin*(1-d/12)**2,pan(x,z),true))continue;
+          const out=this.ctx.createStereoPanner();
+          out.pan.value=pan(x,z);out.connect(this.master);
+          const level=cabin*(.065+.035*this.rand())*(1-d/12)**2;
+          this.noise(370+this.rand()*310,level,.115,0,out);
+          this.noise(1800+this.rand()*900,level*.23,.16,.046,out);
+        }
+      }
+    }
+    const level=cabin*Math.sqrt(power/(1+power)),speed=power?pace/power:0;
+    this.street.pan.setTargetAtTime(power?side/power:0,t,.12);
+    this.rumble.g.setTargetAtTime(.26*level,t,.18);
+    this.rumble.f.frequency.setTargetAtTime(82+96*speed,t,.21);
+    this.tyres.g.setTargetAtTime(.094*level*speed,t,.13);
+    this.tyres.f.frequency.setTargetAtTime(540+870*speed,t,.16);
+  }
   update(game,dt,inp){
     if(!this.ctx||this.paused||this.data.muted)return;
     const c=this.ctx,car=game.driver.car,on=game.driver.driving;
@@ -144,7 +212,10 @@ export class Sound {
     this.depth.gain.setTargetAtTime(thrum*.915,t,.096);
     this.rotor.f.frequency.setTargetAtTime(144+rpm*(251+98*load),t,.127);
     this.wind.g.setTargetAtTime((game.visits?.active ? .008 : .044+.015*Math.sin(t*.47))+(on?s*(bike?.0073:.0021):0),t,.54);
-    this.road.g.setTargetAtTime(on&&!flight?s*(bike?.0038:.0025):0,t,.16);
+    this.city?.update(game,t);
+    const wet=game.weather?.wetness||0;
+    this.road.g.setTargetAtTime(on&&!flight?s*(bike?.0038:.0025)*(1+.54*wet):0,t,.16);
+    if(this.city)this.road.f.frequency.setTargetAtTime(({stone:418,gravel:860,grass:291,indoor:510}[this.city.surface]||645)+wet*310,t,.2);
     this.slide.g.setTargetAtTime(on&&!flight&&inp.brake&&s>4?(bike?.051:.108):0,t,.057);
     if(pedal&&on&&!car.pedalling&&s>.94&&this.nextRatchet<t){
       const step=Math.max(.026,.109/s);
@@ -153,23 +224,6 @@ export class Sound {
         this.noise(3340,.051,.021,this.nextRatchet-t);this.nextRatchet+=step;
       }
     }
-    this.nextBird-=dt;
-    if(this.nextBird<=0){
-      this.nextBird=3+this.rand()*8;
-      if(game.data.clock>388&&game.data.clock<1195){
-        const f=1551+896*this.rand();
-        // Each bird is mixed 50-80% quieter than the original level, so the
-        // chirps stay under the wind instead of standing out.
-        const v=.024*(.5-.3*this.rand());
-        for(let i=0;i<3;i++)this.tone(f+i*203,f*1.43,v,.195,i*.189);
-      }
-    }
-    this.nextBell-=dt;
-    if(this.nextBell<=0){
-      this.nextBell=53+this.rand()*70;
-      let p=game.driver.position;
-      if(Math.hypot(p.x+200,p.z)<730||Math.hypot(p.x-3979,p.z+520)<435)this.cue('bell');
-    }
+    this.ambience(game,t);
   }
 }
-

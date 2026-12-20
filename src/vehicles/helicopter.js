@@ -1,6 +1,7 @@
 import * as T from 'three';
-import {Batch,tint} from '../render/geometry.js';
-import {shadowBlob} from '../game/actors.js';
+import {Batch,tint,disposeObject} from '../render/geometry.js';
+import {peopleReady} from '../render/people.js';
+import {Walker,shadowBlob} from '../game/actors.js';
 import {words} from '../render/lettering.js';
 import {outfit} from '../game/looks.js';
 import {clamp,mix,smoothstep,TAU} from '../core/math.js';
@@ -162,9 +163,38 @@ function cockpit(b,detail){
   }
   b.box(.323,1.18,-1.572,.117,.008,.012,amber,S.lamp);
 }
+function seatedPilot(material,look){
+  const b=new Batch();
+  if(!peopleReady()){
+    pilot(b,look);
+    return b.mesh(material);
+  }
+  const actor=new Walker(material,true,8,{...look,bag:1,headwear:0,eyes:1});
+  actor.shadow.removeFromParent();
+  actor.shadow.geometry.dispose();actor.shadow.material.dispose();
+  actor.hair.visible=false;
+  actor.pelvis.position.set(.415,.944,-.824);
+  actor.pelvis.rotation.set(0,0,0);actor.chest.rotation.set(-.04,0,0);
+  actor.head.rotation.set(.04,0,0);
+  for(const {thigh,shin,foot,s} of actor.legs){
+    thigh.rotation.set(1.43,0,s*.044);
+    shin.rotation.set(-.81,0,0);foot.rotation.set(-.35,0,0);
+  }
+  for(const {arm,elbow,s} of actor.arms){
+    arm.rotation.set(.37,0,-s*.067);
+    elbow.rotation.set(1.16,0,-s*.35);
+  }
+  flightHelmet(b,0,-1.47,.014);
+  const helmet=b.mesh(material);
+  helmet.scale.set(.8,.86,.84);
+  actor.head.add(helmet);
+  actor.torso.boundingSphere.center.copy(actor.pelvis.position);
+  actor.root.advanceFace=dt=>actor.advanceFace(dt);
+  return actor.root;
+}
 function pilot(b,look){
   const {shirt:coat,jacket,skin,pants,frame,sleeve:length}=outfit(look);
-  const vest=0x2d464f,helmet=0xecf0ed,long=length==='long';
+  const vest=0x2d464f,long=length==='long';
   const sleeve=jacket===1||jacket===2?white:coat;
   const x=.415,z=-.824;
   b.ell(x,1.159,z,.209*[1,.872,1.135][frame],.326,.139,coat,14,7);
@@ -180,15 +210,19 @@ function pilot(b,look){
   }
   b.cyl(x,1.455,z,.086,.073,.202,tint(skin,.81),12);
   b.ell(x,1.607,z-.033,.134,.159,.143,skin,12,7);
-  b.ell(x,1.689,z-.017,.161,.16,.17,helmet,14,8);
-  b.ell(x,1.648,z-.123,.157,.088,.093,0x223d4b,13,6);
-  b.box(x,1.665,z-.214,.131,.021,.005,0x6c92a2);
+  flightHelmet(b,x,0,z);
+}
+function flightHelmet(b,x,y,z){
+  const helmet=0xecf0ed;
+  b.ell(x,y+1.689,z-.017,.161,.16,.17,helmet,14,8);
+  b.ell(x,y+1.648,z-.123,.157,.088,.093,0x223d4b,13,6);
+  b.box(x,y+1.665,z-.214,.131,.021,.005,0x6c92a2);
   for(const s of sides){
-    b.ell(x+s*.153,1.625,z-.019,.045,.095,.074,slate,8,5);
-    b.ell(x+s*.182,1.624,z-.019,.021,.072,.059,helmet,8,5);
+    b.ell(x+s*.153,y+1.625,z-.019,.045,.095,.074,slate,8,5);
+    b.ell(x+s*.182,y+1.624,z-.019,.021,.072,.059,helmet,8,5);
   }
-  b.tube([[x-.167,1.586,z-.03],[x-.061,1.539,z-.161]],.009,soot,5);
-  b.ell(x-.061,1.539,z-.161,.037,.023,.023,soot,6,4);
+  b.tube([[x-.167,y+1.586,z-.03],[x-.061,y+1.539,z-.161]],.009,soot,5);
+  b.ell(x-.061,y+1.539,z-.161,.037,.023,.023,soot,6,4);
 }
 
 function skids(b,detail){
@@ -414,7 +448,7 @@ function instrument(parent,mat,x,y,horizon){
 }
 
 export function buildHelicopter(c,mat,detail=true){
-  const b=new Batch(),windows=new Batch(),p=new Batch();
+  const b=new Batch(),windows=new Batch();
   const paint=c.color;
   hull(b,windows,paint,detail);
   cockpit(b,detail);
@@ -422,8 +456,8 @@ export function buildHelicopter(c,mat,detail=true){
   powerplant(b,paint,detail);
   boom(b,paint,detail);
   c.body.add(b.mesh(mat),glassMesh(windows,mat));
-  pilot(p,c.pilotLook);c.drawnLook=c.pilotLook;
-  c.pilot=p.mesh(mat);
+  c.pilotMaterial=mat;c.drawnLook=c.pilotLook;
+  c.pilot=seatedPilot(mat,c.pilotLook);
   c.pilot.visible=!!c.occupied;
   c.body.add(c.pilot);
   if(detail){
@@ -469,12 +503,13 @@ export function poseHelicopter(c,w,dt){
   c.rotorDisc.material.opacity=.4*q;c.tailDisc.material.opacity=.61*q;
   c.rotorDisc.visible=c.tailDisc.visible=q>0;
   if(c.pilotLook!==c.drawnLook){
-    const geometry=new Batch();
-    pilot(geometry,c.pilotLook);
-    c.pilot.geometry.dispose();c.pilot.geometry=geometry.build();
+    disposeObject(c.pilot);
+    c.pilot=seatedPilot(c.pilotMaterial,c.pilotLook);
+    c.body.add(c.pilot);
     c.drawnLook=c.pilotLook;
   }
   c.pilot.visible=!!c.occupied;
+  if(c.occupied)c.pilot.advanceFace?.(dt);
   if(c.horizon){
     c.horizon.rotation.z=-bank;
     c.horizon.position.y=1.179-pitch*.078;

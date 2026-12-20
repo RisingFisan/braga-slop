@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {shape} from './footprints.js';
 import {Batch} from '../render/geometry.js';
 import {TILE} from '../world/spatial.js';
 import {Aerial,coverageTexture,coverageIndex,coverageGLSL} from './aerial.js';
@@ -27,23 +28,6 @@ function blockModel(pitched){
 // Use each footprint's dominant edge for a compact, oriented silhouette.
 // The high detail cells take over near the player. A handful of instances
 // add the towers that can be seen over the roofscape from the viewpoints.
-function shape(b) {
-  const ring=b.rings[0];
-  let max=0,c=1,s=0;
-  for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
-    const u=ring[i]-ring[j],v=ring[i+1]-ring[j+1],D=u*u+v*v;
-    if(D>max){max=D;c=u/Math.sqrt(D);s=v/Math.sqrt(D)}
-  }
-  let x=1e5,z=1e5,X=-1e5,Z=-1e5;
-  for(let i=0;i<ring.length;i+=2){
-    let u=ring[i]*c+ring[i+1]*s,v=ring[i+1]*c-ring[i]*s;
-    x=Math.min(x,u);X=Math.max(X,u);z=Math.min(z,v);Z=Math.max(Z,v);
-  }
-  let width=(X-x)*.936,depth=(Z-z)*.923;
-  const yaw=Math.atan2(s,c);
-  let u=(x+X)/2,v=(z+Z)/2;
-  return [u*c-v*s,u*s+v*c,width,depth,yaw];
-}
 const extra=[
   [-205,4,5.9,6.1,29,-.29],[-201,20,5.9,6.1,29,-.29],[-189,10,28,21,18,-.29],
   [302,-129,4.6,4.6,32,0],[317,-129,4.6,4.6,32,0],
@@ -128,7 +112,7 @@ export const SKYLINE_SPAN=1536;
 export const skylineCellKey=(cx,cz,pitched)=>((cx+100)*512+cz)*2+pitched;
 
 export class Skyline {
-  constructor(scene,w,low,valley=null){
+  constructor(scene,w,low,valley=null,outlines=null){
     this.scene=scene;this.w=w;
     this.blocks=[];this.cover=coverageTexture();
     this.tracked=new Map();
@@ -146,10 +130,10 @@ export class Skyline {
       if(!cells.has(key))cells.set(key,[]);
       cells.get(key).push([x,z,width,depth,a,height,stone,ground,id,roofCol]);
     };
-    for(let b of w.allBuildings){
+    for(const [i,b] of w.allBuildings.entries()){
       if(b.size<4.2||b.type===7||b.height<2.25)continue;
       if(b.size>97&&b.special)continue;
-      let [x,z,width,depth,a]=shape(b);
+      const [x,z,width,depth,a]=outlines&&outlines[i*5+2]>0?outlines.subarray(i*5,i*5+5):shape(b.rings[0]);
       if(width<2.97||depth<2.11)continue;
       const ap=appearance(w,b);
       const pitched=ap.pitched&&b.size<=34;
@@ -201,11 +185,18 @@ export class Skyline {
   sync(tiles,deadline=0,force=false){
     // Use spare time after nearby intersections. A flight or fast-travel
     // restore starts with the surrounding districts rather than one square.
-    let count=force?14:4;
+    let count=force?14:1;
     const end=force?performance.now()+19:deadline;
-    do{
-      this.air.stream();
-    }while(--count&&this.air.pending.length&&performance.now()<end);
+    // Do not stack a district rasterisation on an over-budget street
+    // rebuild. Still make progress under sustained load.
+    if(!force&&deadline&&performance.now()>=end&&(this.deferred||0)<3){
+      this.deferred=(this.deferred||0)+1;
+    }else{
+      this.deferred=0;
+      do{
+        this.air.stream();
+      }while(--count&&this.air.pending.length&&performance.now()<end);
+    }
     let changed=this.air.changed||this.tracked.size!==tiles.size;
     if(!changed)for(const [id,t] of tiles)if(this.tracked.get(id)!==t){changed=true;break}
     if(changed){
@@ -224,7 +215,7 @@ export class Skyline {
   update(x,z,low,compact=false,agl=0,view){
     const altitude=this.w.height(x,z)+agl;
     const t=smoothstep(29,98,Math.max(altitude,agl*.852)),air=smoothstep(14,101,agl);
-    const d=compact?385+2130*t+1160*air:(low?846:2450)+(low?2815:4800)*t+air*(low?712:650);
+    const d=compact?385+2130*t+1160*air:(low?715:2450)+(low?2400:4800)*t+air*(low?712:650);
     this.uniforms.skylineReach.value=d;
     for(let b of this.blocks){
       const o=b.boundingSphere;

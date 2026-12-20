@@ -22,6 +22,7 @@ HIGHWAY=21
 APRON=22
 GREEN=23
 INSET=24
+TABLE=25
 order=(ASPHALT,SETTS,GRAVEL,CONCRETE,STEPS,BIKE,PRECINCT,PAVEMENT,WOOD,PATH,SQUARE,CARPARK)
 def ring(p,scale=.1):
     return [(x*scale,z*scale) for x,z in zip(p[::2],p[1::2])]
@@ -83,6 +84,13 @@ def crosswalks(data,add):
         c,s=math.cos(angle),math.sin(angle)
         def at(u,v):
             return x+c*u-s*v,z+s*u+c*v
+        if len(surface)>2 and surface[2]:
+            # Clip a raised sett table to the existing road, including its
+            # gutter. Keep the two pavement edges at their original height.
+            run=surface[1]*.5
+            add(TABLE,Polygon([at(u,v) for u,v in
+                [(-half-.1,-run),(half+.1,-run),(half+.1,run),(-half-.1,run)]]))
+            continue
         # The fitted opening is straight across the markings and rolls
         # back gradually into the street. Keep the end of the paint and
         # the tactile slabs clear of the corner radius.
@@ -132,6 +140,8 @@ def parking_walks(data):
     # Keys and values use the city's integer decimetres. This also keeps
     # the walking graph and pavement mesh aligned across repeated builds.
     steps={
+        # Keep the school footway behind the parallel bays on Rua Irmãos Sousa.
+        (18690,8374):(18690,8369), (19048,8432):(19048,8427),
         (-14481,26834):(-14488,26826), (-14462,26826):(-14474,26813),
         (-14284,26669):(-14297,26655), (-14112,26509):(-14121,26499),
         (-14105,26496):(-14111,26490),
@@ -171,7 +181,10 @@ def contours(data,edges):
             # car parks that merely touch a row or have their own aisles.
             overlap=sum(g.intersection(bays[i][1]).area for i in bay_index.query(g))
             narrow=2*g.area<6.2*g.length
-            if narrow and overlap>g.area*.1:aprons.append(g)
+            # The Universidade strip continues south across the service drive.
+            # Keep its unassessed end as mapped car park.
+            if p[0][:2]==[26387,-13571]:add(CARPARK,g)
+            elif narrow and overlap>g.area*.1:aprons.append(g)
             else:add(CARPARK,g)
         else:add(SQUARE if k==0 else GREEN,g)
     if aprons:
@@ -271,6 +284,14 @@ def contours(data,edges):
         elif style==2:k=GRAVEL
         else:k=PATH
         base=flat_buffer(radius) if flat_buffer else line.buffer(radius,quad_segs=lod,join_style='round')
+        if name=='Rua da Universidade' and coords==[26395,-14205,26506,-14619]:
+            # The right-hand edge drains directly against the garden walls.
+            # Keep the campus kerb and the two traffic lanes in place.
+            base=base.union(substring(line,3.2,40.5).buffer(3.79,single_sided=True))
+            # Sett apron at the garage entrance, area:highway 365700621.
+            add(SETTS,Polygon([(2662.3,-1466.3),(2674.3,-1465),(2673.6,-1461.4),
+                               (2654.2,-1459.7),(2655,-1463.3),(2655.8,-1466.7),
+                               (2660.4,-1466.5),(2661.4,-1466.4)]))
         if name=='Rua Cidade do Porto':
             base=portopaving.margins(idx,line,base,add,PAVEMENT,APRON)
         if kind<=3 and k not in (GRAVEL,SETTS):
@@ -283,6 +304,24 @@ def contours(data,edges):
                 or len(crossings.query(base,predicate='intersects'))):
                 add(HIGHWAY,base)
         add(k,base)
+        if name=='Rua da Universidade' and coords[2:6]==[26212,-12795,26356,-13615]:
+            # Continue the east walk around the Rua de Barros corner to the
+            # apartment frontage and behind the two parallel spaces.
+            add(PAVEMENT,Polygon([(2641,-1380),(2647,-1383),(2648,-1398),
+                                  (2651.6,-1415.3),(2642,-1416)]))
+            # The setts continue between pairs of bays, through the trees
+            # and driveway mouths. The raised walk runs behind the whole row.
+            frontage=substring(LineString(list(line.coords)[1:3]),4.8,78.5)
+            strip=frontage.buffer(radius+5.13,single_sided=True)
+            add(SETTS,strip)
+            add(HIGHWAY,strip)
+            add(PAVEMENT,frontage.buffer(radius+7.25,single_sided=True))
+            # Keep the mapped trunks between parked cars. Without tree pits
+            # the furniture pass moves them off the setts into the footway.
+            for kind_id,x,z in zip(*[iter(data['points'])]*3):
+                if kind_id!=0 or not (26200<x<26500 and -13600<z<-12800):continue
+                tree=Point(x*.1,z*.1)
+                if strip.contains(tree):add(CUT,tree.buffer(.49,quad_segs=3))
         if kind==3 and name=='Rua do Sol Nascente' and line.bounds[0]<-1400:
             # Join the garden walls, side streets and unmarked sett bays.
             add(PAVEMENT,line.buffer(-7.12,single_sided=True,join_style='round'))
@@ -385,14 +424,23 @@ def tile(i,j,idx,shapes,kinds,precision=False):
             if k in united:a=a.difference(united[k])
         if not a.is_empty:united[PAVEMENT]=a if PAVEMENT not in united else a.union(united[PAVEMENT])
     taken=united.get(CUT)
+    # Praça Paulo Vidal has a planted centre with a perimeter walk.
+    if j==6 and i in (18,19) and PAVEMENT in united:
+        lawn=Polygon([(1786,596),(1825,596),(1826,611),(1791,620)]).buffer(1.05)
+        united[PAVEMENT]=united[PAVEMENT].difference(lawn)
     if HIGHWAY in united and PAVEMENT in united:
         # Keep the kerb cap at least a full stone wide on tighter bends.
         road=united[HIGHWAY]
         kerb=road.buffer(.209,quad_segs=2).intersection(united[PAVEMENT])
         if not kerb.is_empty:united[KERB]=kerb
         margin=road.difference(road.buffer(-.133,quad_segs=2))
+        if TABLE in united:
+            # Split the wearing course and gutter at the same vertices as
+            # the asphalt before centimetre rounding, keeping the joint closed.
+            deck=united[TABLE]
+            united[TABLE]=merge([part.intersection(deck) for part in (margin,road.difference(margin))])
         if not margin.is_empty:united[CHANNEL]=margin
-    for kind in (CHANNEL,ASPHALT,SETTS,STEPS,BIKE,CONCRETE,GRAVEL,PRECINCT,KERB,PAVEMENT,WOOD,PATH,SQUARE,CARPARK):
+    for kind in (TABLE,CHANNEL,ASPHALT,SETTS,STEPS,BIKE,CONCRETE,GRAVEL,PRECINCT,KERB,PAVEMENT,WOOD,PATH,SQUARE,CARPARK):
         if kind not in united:continue
         piece=united[kind]
         if taken is not None:piece=piece.difference(taken)
@@ -400,7 +448,7 @@ def tile(i,j,idx,shapes,kinds,precision=False):
         clipped=piece.intersection(inner)
         if not clipped.is_empty:
             for g in polys(clipped):
-                if g.area>.081:shapes_out.append((kind,g))
+                if g.area>.081:shapes_out.append((SETTS if kind==TABLE else kind,g))
         src=united[kind]
         if kind not in (CHANNEL,KERB):
             taken=src if taken is None else taken.union(src)

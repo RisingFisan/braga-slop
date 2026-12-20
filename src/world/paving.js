@@ -1,4 +1,9 @@
-import {clamp,smoothstep,extents,inside,dSegment2} from '../core/math.js';
+import earcut from 'earcut';
+import {refuge} from './sites/irmaos.js';
+import {clamp,smoothstep,extents,inside} from '../core/math.js';
+import {barrosTable} from './sites/universidade.js';
+import {celeirosTables} from './sites/celeiros.js';
+import {clipArealPaving} from './sites/areal.js';
 
 export const ASPHALT=0,SETTS=1,GRAVEL=2,PAVEMENT=3,PATH=4,BIKE=5,PRECINCT=6,
   STEPS=7,CARPARK=8,SQUARE=9,CHANNEL=10,KERB=11,CONCRETE=12,WOOD=13;
@@ -90,10 +95,13 @@ function within(a,x,z){
 // lies at a fork the first adjoining segment can be only a single lane.
 // DGT Ortofotos 2025 supply the full crossing, adjusted to the game kerbs.
 // Rows are [node X, Z, painted centre X, Z, across-road angle, half-width,
-// optional surface, optional paint length].
+// optional surface, optional length, optional raised table approach length].
 // tools/paving.py uses these same profiles to widen the junction and leave
 // room for the two lowered landings without changing the route graph.
 export const crossingProfiles=[
+  ...celeirosTables,
+  [barrosTable.x,barrosTable.z,barrosTable.x,barrosTable.z,barrosTable.dir,
+    barrosTable.half,SETTS,barrosTable.length,barrosTable.ramp],
   // São Vítor, Confiança, the cycle transition, Vilar and Peões.
   [1565.9,-535.4,1565.79,-535.96,-.043,2.421,ASPHALT,2.042],
   [1646.1,-554.8,1646.13,-554.33,1.50362,2.953],
@@ -123,7 +131,13 @@ export const crossingProfiles=[
   [-1157.1,1873.5,-1156.42,1873.13,2.126,5.454],
 ];
 const rampKey=(x,z)=>Math.round(x*10)*1e6+Math.round(z*10);
-const measured=new Map(crossingProfiles.map(([px,pz,x,z,dir,half,,length])=>[rampKey(px,pz),{x,z,dir,half,length}]));
+const measured=new Map(crossingProfiles.map(([px,pz,x,z,dir,half,,length,ramp])=>[rampKey(px,pz),{x,z,dir,half,length,ramp}]));
+
+// The raised crossing meets the existing pavement. Ordinary zebras lower
+// their kerbs instead. The mesh samples this same section along the road.
+export function tableHeight(q,along){
+  return rise[ASPHALT]+(rise[PAVEMENT]-rise[ASPHALT])*clamp((q.length/2-Math.abs(along))/q.ramp,0,1);
+}
 
 const empty={parts:[],ramps:[]};
 export function surfaceHeight(type,ground,x,z,ramps) {
@@ -135,6 +149,7 @@ export function surfaceHeight(type,ground,x,z,ramps) {
   // either side so the wheelchair ramp doesn't leave a lip in the carriageway.
   let fade=1;
   for(let r of ramps){
+    if(r.ramp)continue;
     const dx=x-r.x,dz=z-r.z;
     if(Math.abs(dx)>r.range||Math.abs(dz)>r.range)continue;
     const cross=Math.abs(dx*r.rx+dz*r.rz);
@@ -170,6 +185,7 @@ export class Paving {
       if(span){
         const ramp=ramps[ramps.length-1];
         if(span.length)ramp.length=span.length;
+        if(span.ramp)ramp.ramp=span.ramp;
         (surveyed??=[]).push(ramp);
       }
     }
@@ -184,11 +200,43 @@ export class Paving {
       if(!encoded)tile=empty;
       else{
         const parts=decode(encoded,i,j);
+        if(i>=6&&i<=14&&j>=-15&&j<=-12){
+          const clipped=[];
+          const triangulate=part=>{
+            const flat=[],holes=[];
+            for(let ri=0;ri<part.rings.length;ri++){
+              const ring=part.rings[ri];
+              if(ri)holes.push(flat.length/2);
+              for(let k=0;k<ring.length;k++)flat.push(ring[k]);
+            }
+            const tris=earcut(flat,holes),out=[];
+            for(let k=0;k<tris.length;k+=3){
+              const a=tris[k],b=tris[k+1],c=tris[k+2];
+              const ring=new Float64Array([
+                flat[a*2],flat[a*2+1],flat[b*2],flat[b*2+1],flat[c*2],flat[c*2+1]
+              ]);
+              for(const piece of clipArealPaving(ring))
+                out.push({...part,rings:[piece],...extents(piece)});
+            }
+            return out;
+          };
+          for(const p of parts){
+            if(p.maxX<620||p.minX>1360||p.maxZ<-1450||p.minZ>-1240){clipped.push(p);continue}
+            const probe=clipArealPaving(p.rings[0]);
+            if(probe.length===1&&probe[0]===p.rings[0]){clipped.push(p);continue}
+            clipped.push(...triangulate(p));
+          }
+          parts.length=0;parts.push(...clipped);
+        }
         if(i===-8&&j===6)for(const ring of cairesMouths)
           parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
         if(i===-8&&(j===4||j===5)){
           const ring=cairesThroat[j-4];
           parts.push({type:ASPHALT,rings:[ring],...extents(ring),mouth:true});
+        }
+        if(i===19&&j===9){
+          const ring=new Float64Array(refuge);
+          parts.push({type:PAVEMENT,rings:[ring],...extents(ring)});
         }
         tile={parts,ramps:null,surveyed:undefined};
         if(this.cache.size>=this.limit)this.cache.delete(this.cache.keys().next().value);
@@ -208,7 +256,13 @@ export class Paving {
     const i=Math.floor(x/TILE),j=Math.floor(z/TILE);
     const tile=this.cell(i,j,false);
     const k=this.typeAt(x,z,tile);
-    if((k===KERB||k===PAVEMENT)&&tile.ramps===null)this.fillRamps(tile,i,j);
+    if((k===KERB||k===PAVEMENT||k===SETTS)&&tile.ramps===null)this.fillRamps(tile,i,j);
+    if(k===SETTS&&tile.surveyed)for(const q of tile.surveyed){
+      if(!q.ramp)continue;
+      const dx=x-q.x,dz=z-q.z,along=dz*q.rx-dx*q.rz;
+      if(Math.abs(along)<=q.length/2+.01&&Math.abs(dx*q.rx+dz*q.rz)<=q.half+.06)
+        return h+tableHeight(q,along);
+    }
     return surfaceHeight(k,h,x,z,tile.ramps);
   }
 }

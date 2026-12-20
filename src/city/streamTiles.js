@@ -25,13 +25,12 @@ export function pack(mesh){
   return mesh;
 }
 
-function assemble(b,w,materials,tx,tz,level,mat=materials.main,front=false){
+function assemble(b,w,materials,tx,tz,level,mat=materials.main,front=false,castShadow=level<2){
   if(!b.tex.length)return null;
   w.infra.clipBases(b.p,tx,tz);
-  const mesh=pack(b.mesh(mat,level<2,level<2,front));
+  const mesh=pack(b.mesh(mat,castShadow,level<2,front));
   mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   if(b.benches)mesh.userData.benches=b.benches;
-  if(b.props)mesh.userData.props=b.props;
   return mesh;
 }
 
@@ -59,12 +58,14 @@ function partition(w,tx,tz,pitch){
 export function prepare(city,job){
   const {world:w,low,compact,view,levels}=city,{tx,tz,lod,id}=job;
   const old=city.tiles.get(id)?.userData;
-  const pitch=lod>1?TILE:compact?16:48;
+  const air=city.agl>22;
+  const pitch=lod>1||air?TILE:compact?16:48;
   const packs=old?.pitch===pitch?old.packs:partition(w,tx,tz,pitch);
   const same=old?.low===low&&old.pitch===pitch;
-  const fine=lod<2&&city.agl<65;
+  const fine=lod<2&&city.agl<(low?26:34);
   const surfaceLevel=fine?(compact&&lod===1&&old?.surfaceLevel!==0?1:0):lod<3?2:3;
-  let changed=!same||old.lod!==lod||old.surfaceLevel!==surfaceLevel;
+  const skipStreet=air&&lod>=1;
+  let changed=!same||old.lod!==lod||old.surfaceLevel!==surfaceLevel||!!old.skipStreet!==skipStreet;
   const blocks=new Map();
   for(const [key,p] of packs){
     const previous=same&&old.blocks.get(key);
@@ -78,7 +79,7 @@ export function prepare(city,job){
     else{blocks.set(key,{level,items:p.items});changed=true}
   }
   if(!changed)return false;
-  const res=lod===0?(low?640:1536):lod===1?(low?320:768):lod===2?(low?192:384):0;
+  const res=lod===0?(low?640:air?768:1536):lod===1?(low?320:air?384:768):lod===2?(low?192:384):0;
   // Keep the finest intersections across both walkable bands, swapping
   // only the map at the inner edge. The compact profile starts with a
   // lighter intermediate surface on the way in, retaining kerbs and paint.
@@ -92,8 +93,8 @@ export function prepare(city,job){
     for(const h of p.items)storeLevels.set(h,p.level);
     storeSig+=key+':'+p.level+';';
   }
-  const street=old?.lod===lod&&old.low===low&&old.storeSig===storeSig?old.street:undefined;
-  job.next={tx,tz,low,lod,blocks,packs,pitch,surfaceLevel,surface,res,street,storeLevels,storeSig,cx:view.x,cz:view.z};
+  const street=skipStreet?null:(old?.lod===lod&&old.low===low&&!old.skipStreet&&old.storeSig===storeSig?old.street:undefined);
+  job.next={tx,tz,low,lod,blocks,packs,pitch,surfaceLevel,surface,res,street,skipStreet,storeLevels,storeSig,cx:view.x,cz:view.z};
   return true;
 }
 
@@ -123,7 +124,8 @@ export function* buildSteps(city,job){
   for(const p of n.blocks.values()){
     if(!p.items)continue;
     const b=new Batch(),level=p.level;
-    let limit=5512;
+    const batchLimit=low?3000:5512;
+    let limit=batchLimit;
     for(const h of p.items){
       if(h.exteriorModel)h.exteriorModel(b,w,h,level,low,compact,house);
       else if(h.store)warehouse(b,w,h,level,low);
@@ -133,7 +135,7 @@ export function* buildSteps(city,job){
         if(level===3)distantWalls(b,start,h);
       }
       if(b.tex.length>=limit){
-        limit=b.tex.length+5512;
+        limit=b.tex.length+batchLimit;
         yield;
       }
     }
@@ -150,11 +152,13 @@ export function* buildSteps(city,job){
     const b=new Batch();
     if(w.stores){
       storefrontTile(b,w,tx,tz,lod,compact||low,n.storeLevels);
+      if(b.tex.length>1500)yield;
       wayfindingTile(b,w,tx,tz,lod,compact||low);
       streetParkingTile(b,w,tx,tz,lod,compact||low);
+      if(b.tex.length>3000)yield;
       standTile(b,w,tx,tz,lod,compact||low);
     }
-    n.street=assemble(b,w,materials,tx,tz,lod);
+    n.street=assemble(b,w,materials,tx,tz,lod,materials.main,false,lod===0);
     if(n.street)group.add(n.street);
   }
 }

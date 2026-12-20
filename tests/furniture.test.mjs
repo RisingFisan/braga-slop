@@ -63,7 +63,7 @@ test('generated trees, lights and signs leave the full lane, cycle tracks and wa
   // than the old duplicate-row baseline while still covering the city.
   assert.ok(trees>4500);
 });
-test('all TUB stop names survive, including narrow sites and all eight Line 43 boarding areas',()=>{
+test('all TUB stop names survive, including narrow sites and boarding areas on all three lines',()=>{
   const marked=new Map(stops.map(q=>[q.ref,q]));
   assert.equal(marked.size,w.stops.length);
   assert.equal(stops.length,w.stops.length);
@@ -72,10 +72,13 @@ test('all TUB stop names survive, including narrow sites and all eight Line 43 b
     const q=marked.get(p.stop);
     assert.ok(q&&dist2(q.x,q.z,p.x,p.z)<11**2,p.stop.name);
   }
-  assert.equal(w.loadingZones.length,8);
+  assert.equal(w.loadingZones.length,159);
   for(const p of w.loadingZones){
     const q=marked.get(p.platform.stop);
-    assert.ok(q.shelter&&dist2(q.x,q.z,p.tx,p.tz)<3.575**2,p.name);
+    if(p.id.startsWith('tub-43-'))assert.ok(q.shelter,p.name);
+    const reach=p.id.startsWith('tub-43-')?3.575:4.2;
+    assert.ok(dist2(q.x,q.z,p.tx,p.tz)<reach**2,p.name);
+    assert.ok((q.x-p.x)*Math.cos(p.a)+(q.z-p.z)*Math.sin(p.a)>1.5,p.name);
   }
 });
 test('mapped fixtures retain source positions and use unobstructed display positions',()=>{
@@ -117,7 +120,7 @@ test('the flower promenade keeps its named shop doors, planted beds and street-l
   sites.find(s=>s.x===229.74&&s.z===0).fn(b,w);
   assert.ok(b.lights.length>=4&&b.index.length>2500);
   assert.ok(b.p.every(Number.isFinite)&&b.uv.every(Number.isFinite));
-  for(const name of ['Zara','Normal','Wells']){
+  for(const name of ['Primor','Normal','Wells']){
     const q=w.stores.query(224,0,124).find(p=>p.s.name===name);
     assert.ok(q?.h?.fronts.has(q.s.edge),name);
     assert.equal(q.h.special,false);

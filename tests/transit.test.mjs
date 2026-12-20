@@ -1,3 +1,4 @@
+import {routes} from '../src/jobs/busRoutes.js';
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {world as w,places} from './world.mjs';
@@ -7,7 +8,7 @@ import {moveCar} from '../src/game/drive.js';
 import {fits} from '../src/vehicles/placement.js';
 import {BUS} from '../src/vehicles/models.js';
 import {poseBus} from '../src/vehicles/bus.js';
-import {line43} from '../src/jobs/transit.js';
+import {line43,busRoutes} from '../src/jobs/transit.js';
 import {distance,heading,clamp,angDif} from '../src/core/math.js';
 
 const route=line43(w);
@@ -24,7 +25,7 @@ test('43 uses the eight outbound TUB platforms and stops on the right',()=>{
   assert.ok(!route.path.some(p=>[54,212].includes(p.level)));
 });
 
-function service(t){
+function service(t,route){
   const data=profile(null),mat=new T.MeshLambertMaterial(),car=new Vehicle(mat,9,0x3377cc,false);
   t.after(()=>{disposeVehicle(car);mat.dispose()});
   const driver={car,driving:true,position:car};
@@ -33,19 +34,19 @@ function service(t){
     dispatch:p=>car.set(p.x,p.z,p.a,w),
     doors:site=>calls.push(site.name)
   });
-  jobs.start('line43');
+  jobs.start('line'+route.key);
   const first=jobs.target;
   car.set(first.x,first.z,first.a,w);
   assert.equal(jobs.canAct(driver).action,'Begin service');
   assert.ok(jobs.interact(driver));
   return {jobs,driver,car,calls,data};
 }
-test('drive all 4.3 km of the bus line, stopping to board and closing the doors before departure',t=>{
-  const {jobs,driver,car,calls,data}=service(t);
+for(const route of busRoutes(w))test('drive line '+route.key+' and board at every stop',t=>{
+  const {jobs,driver,car,calls,data}=service(t,route);
   const path=route.path;
   let index=route.stops[0].index;
   const levels=new Set();
-  for(let f=0;f<60*540&&jobs.active;f++){
+  for(let f=0;f<60*2400&&jobs.active;f++){
     const to=jobs.target.index;
     const d=distance(car,jobs.target);
     if(d<3.86&&Math.abs(car.speed)<.66&&!car.boardTime){
@@ -71,9 +72,12 @@ test('drive all 4.3 km of the bus line, stopping to board and closing the doors 
     if(Number.isInteger(car.level))levels.add(car.level);
   }
   assert.equal(jobs.active,null,'Stopped near '+car.x.toFixed(2)+', '+car.z.toFixed(2)+' / '+data.stage+' / '+index+' / '+[...levels].join(','));
-  assert.ok(levels.has(208)&&levels.has(210));
-  assert.ok(!levels.has(212));
-  assert.equal(data.done.line43,1);
+  if(route.line==='43'){
+    assert.ok(levels.has(208)&&levels.has(210));
+    assert.ok(!levels.has(212));
+  }
+  assert.equal(car.busLoad,0);
+  assert.equal(data.done['line'+route.key],1);
   assert.deepEqual(calls,route.stops.map(p=>p.name));
 });
 
@@ -84,10 +88,10 @@ import {Traffic} from '../src/vehicles/traffic.js';
 import {startBus} from '../src/vehicles/citybus.js';
 import {disposeVehicle} from '../src/game/drive.js';
 
-test('ambient 43 boards at all eight stops and waits behind a pedestrian',t=>{
+for(const route of busRoutes(w))test('ambient '+route.key+' serves every platform and yields to pedestrians',t=>{
   const mat=new T.MeshLambertMaterial(),v=new Vehicle(mat,9,0x3377cc,false);
   t.after(()=>{disposeVehicle(v);mat.dispose()});
-  const player={...route.stops[0],x:-730,z:102,y:0};
+  const player={...route.stops[0],y:0};
   const driver={car:{x:200,z:1200,y:0,spec:{}},driving:false,jump:0};
   const game={t:0};
   const traffic={w,driver,game,cars:[v],people:[]};
@@ -104,16 +108,56 @@ test('ambient 43 boards at all eight stops and waits behind a pedestrian',t=>{
   };
   assert.ok(startBus(w,v,player,true,()=>true));
   assert.equal(v.service.to,0);
+  assert.equal(v.busLine,route.line);
+  assert.equal(v.busDestination,route.destination);
   assert.equal(v.driver.visible,true);
   player.x=v.x+Math.sin(v.a)*7.3;player.z=v.z-Math.cos(v.a)*7.3;player.y=v.y;
   for(let i=0;i<24*18;i++)frame();
   assert.ok(distance(player,v)>5.18);
   player.z=1333;player.x=1121;
-  for(let i=0;i<24*770&&v.service.to<8;i++)frame();
-  assert.deepEqual([...served],[0,1,2,3,4,5,6,7]);
-  assert.ok(levels.has(208)&&levels.has(210));
-  assert.ok(!levels.has(212));
+  for(let i=0;i<24*2400&&v.service.to<route.stops.length;i++)frame();
+  assert.deepEqual([...served],route.stops.map((_,i)=>i));
+  if(route.line==='43'){
+    assert.ok(levels.has(208)&&levels.has(210));
+    assert.ok(!levels.has(212));
+  }
   assert.equal(v.busLoad,0);
   assert.equal(v.busSeated,0);
 });
 
+
+test('7 and 95 follow continuous directed roads and serve the intended platforms',()=>{
+  const [,seven,ninetyFive,back7,back95]=busRoutes(w);
+  assert.deepEqual(back7.stops.map(s=>s.platform.stop.ref).filter((_,i)=>[0,46].includes(i)),['0492','0479']);
+  assert.equal(back7.stops.length,47);
+  assert.equal(back95.stops.length,28);
+  assert.equal(back95.stops[0].platform,ninetyFive.stops.at(-1).platform);
+  assert.equal(back95.stops.at(-1).platform,ninetyFive.stops[0].platform);
+  assert.equal(back95.stops[17].name,'Biscainhos');
+  assert.equal(back7.stops[23].name,'Júlio Fragata IV');
+  assert.equal(seven.stops.length,44);
+  assert.equal(ninetyFive.stops.length,32);
+  assert.equal(seven.stops[10].road.index,13678);
+  assert.equal(ninetyFive.stops[4].name,'Porfírio Silva');
+  assert.equal(ninetyFive.stops[16].name,'Costa Gomes I');
+  for(const service of [seven,ninetyFive,back7,back95]){
+    const seen=new Set();
+    let end;
+    for(const [id,start,finish] of routes[service.key].runs){
+      const road=w.roads[id],p=road.p;
+      if(end)assert.deepEqual([p[start],p[start+1]],end);
+      if(road.flags&1)assert.ok(start<finish);
+      for(let j=start;j!==finish;j+=start<finish?2:-2){
+        const key=p[j]+','+p[j+1];
+        assert.ok(!seen.has(key),'Backtracking at '+key);
+        seen.add(key);
+      }
+      end=[p[finish],p[finish+1]];
+    }
+    for(const [i,p] of service.stops.entries()){
+      assert.ok(!i||service.stops[i-1].index<p.index,p.name);
+      assert.ok(distance(p,p.platform)<12,p.name);
+      assert.ok(fits(w,BUS,p.x,p.z,p.a,[],p.level),p.name);
+    }
+  }
+});

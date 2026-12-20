@@ -33,7 +33,7 @@ test('complete all jobs, passing through the same interaction and reward logic a
   events.penalty=p=>kicks.push(p);
   events.board=()=>passengers++;
   events.visit=p=>{assert.equal(p,jobs.step.place);jobs.advance()};
-  assert.equal(jobs.list.length,18);
+  assert.equal(jobs.list.length,22);
   let cash=0;
   for(const job of jobs.list){
     jobs.start(job.id);

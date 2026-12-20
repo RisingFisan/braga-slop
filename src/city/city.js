@@ -1,3 +1,4 @@
+import {glazingMaterial} from '../render/surfaces.js';
 import * as T from 'three';
 import {cycleStands} from '../scenery/stands.js';
 import {streetParking} from '../scenery/streetparking.js';
@@ -10,14 +11,14 @@ import {Scenery} from '../scenery/props.js';
 import {landscape} from './ground.js';
 import {dist2,clamp} from '../core/math.js';
 import {setupLandmarks} from '../landmarks/landmarks.js';
-import {StreamView,detail,ranges,cells} from './streaming.js';
+import {StreamView,detail,ranges,cells,streamBudget} from './streaming.js';
 import {prepare,buildSteps,commit,pack} from './streamTiles.js';
 import {Handover} from './streamBlend.js';
 import {StreetVisibility} from './streamVisibility.js';
 import {Debris} from './debris.js';
 
 export class City {
-  constructor(scene,world,materials,low,software=false) {
+  constructor(scene,world,materials,low,software=false,outlines=null) {
     this.software=software;
     this.scene=scene;this.world=world;this.materials=materials;this.low=low;
     this.compact=low&&software;
@@ -40,7 +41,7 @@ export class City {
     this.debris=new Debris(scene);
     this.bakedSites=new Map();
     this.dirtySites=new Set();
-    this.skyline=new Skyline(scene,world,low,this.landscape.children[0].material.map);
+    this.skyline=new Skyline(scene,world,low,this.landscape.children[0].material.map,outlines);
     scene.add(this.landscape);
     this.last=null;
   }
@@ -99,10 +100,23 @@ export class City {
     site.mesh=pack(b.mesh(site.indoor?this.materials.indoor:this.materials.main));
     site.mesh.matrixAutoUpdate=false;site.mesh.matrixWorldAutoUpdate=false;
     if(b.benches)site.mesh.userData.benches=b.benches;
-    if(b.props)site.mesh.userData.props=b.props;
     if(b.props)this.registerProps(site.mesh,false);
     const g=site.mesh.geometry;
     site.bytes=g.index.array.byteLength+Object.values(g.attributes).reduce((sum,attr)=>sum+attr.array.byteLength,0);
+    if(b.panes){
+      const glass=this.siteGlass??=glazingMaterial(this.materials.main,{color:0x82a8b7,opacity:.18,shininess:85});
+      const panes=b.panes.mesh(glass,false,false);
+      site.mesh.add(panes);
+      const geom=panes.geometry;
+      site.bytes+=geom.index.array.byteLength+Object.values(geom.attributes).reduce((s,a)=>s+a.array.byteLength,0);
+    }
+    if(b.installEquipment){
+      const equipment=b.installEquipment(site.mesh,this.world,this.materials);
+      equipment.traverse(({geometry})=>{
+        if(geometry)site.bytes+=(geometry.index?.array.byteLength||0)+
+          Object.values(geometry.attributes).reduce((sum,attr)=>sum+attr.array.byteLength,0);
+      });
+    }
     this.bytes+=site.bytes;
     this.scene.add(site.mesh);
     this.showSite(site);
@@ -125,7 +139,7 @@ export class City {
     }
     if(active)site.used=this.cycle;
     if(site.spray)site.spray.visible=active&&!this.low&&d<130;
-    mesh.castShadow=!site.indoor&&active&&d<(this.low||this.software?140:280);
+    mesh.castShadow=!site.indoor&&active&&d<(this.low||this.software?140:this.agl>24?165:195);
   }
   landmarks(pending,elevation){
     const {view,compact}=this;
@@ -133,11 +147,24 @@ export class City {
       if(site.empty)continue;
       let radius=site.r;
       if(compact&&!site.indoor&&site.r<500)radius=Math.min(radius,elevation>58?410:site.r>=480?229:127);
+      // Above the roofs use the site's own aerial silhouette for distant
+      // façades. Never hide an exterior before its replacement exists.
+      if(this.agl>20&&site.r<500){
+        if(site.indoor)radius=0;
+        else if(this.agl>24&&this.skyline.air.features.get(site)){
+          const cruise=this.agl>38||this.low&&this.agl>30||this.agl>26&&view.speed>18;
+          radius=cruise?0:Math.min(radius,this.low?75:Math.max(70,150-(this.agl-24)*3.5));
+        }
+      }
       const d=site.d=view.distance(site.x,site.z);
       const reach=view.reach(site.x,site.z,0,0,d);
-      const active=site.active=d<radius+(site.active?18:0);
-      if(site.mesh)this.showSite(site);
-      else if(active||reach<radius+19){
+      const active=site.active=radius>0&&d<radius+(site.active?18:0);
+      const wanted=active||radius>0&&this.agl<=24&&reach<radius+19;
+      if(site.mesh){
+        this.showSite(site);
+        // Keep prefetches in the working set until the route moves away.
+        if(wanted)site.used=this.cycle;
+      }else if(wanted){
         const visible=view.sees(site.x,this.world.height(site.x,site.z)+10,site.z,Math.min(126,radius*.251));
         const score=active?view.priority(d,reach,visible)-58:574+reach;
         pending.push({site,d,score});
@@ -160,9 +187,9 @@ export class City {
     const {compact,view}=this,keep=new Set(),pending=[];
     const partial=this.queue[0]?.steps?this.queue[0]:null;
     let retained=false;
-    for(const job of cells(view,this.levels,this.tiles,this.world)){
-      keep.add(job.id);
-      if(partial?.id===job.id&&partial.next.low===this.low&&partial.lod===job.lod){
+    for(const job of cells(view,this.levels,this.tiles,this.world,this.low)){
+      keep.add(job.id);job.distance=this.distance;
+      if(partial?.id===job.id&&partial.next.low===this.low&&partial.lod===job.lod&&partial.distance===this.distance){
         pending.push(partial);retained=true;
       }else if(prepare(this,job))pending.push(job);
     }
@@ -171,7 +198,7 @@ export class City {
       this.tiles.delete(id);disposeObject(t);
     }
     this.last={x,z,agl:this.agl,dx:view.dir.x,dz:view.dir.z};
-    this.scenery.update(x,z,this.low,false,compact);
+    this.scenery.update(x,z,this.low,false,compact,this.agl);
     this.cycle++;
     const elevation=this.world.height(x,z);
     this.landmarks(pending,elevation);
@@ -215,21 +242,21 @@ export class City {
     this.agl=agl||0;
     const v=this.view;
     v.sample(x,z,this.agl,camera,dt,force);
-    if(this.blend.tick(v,dt,force,this.compact))this.skyline.air.changed=true;
+    if(this.blend.tick(v,dt,force,this.low||this.compact))this.skyline.air.changed=true;
     // A partially built tile from the previous view must not delay a teleport.
     if(force&&this.queue[0]?.steps)disposeObject(this.queue.shift().group);
     let changed=false;
-    if(!this.last||dist2(x,z,this.last.x,this.last.z)>9*9||Math.abs(this.agl-this.last.agl)>9||
-       (this.agl>7)!==(this.last.agl>7)||force||
+    const step=this.agl>22?18:9;
+    if(!this.last||dist2(x,z,this.last.x,this.last.z)>step*step||Math.abs(this.agl-this.last.agl)>9||
+       (this.agl>7)!==(this.last.agl>7)||(this.agl>22)!==(this.last.agl>22)||force||
        this.queue.length&&dist2(v.dir.x,v.dir.z,this.last.dx,this.last.dz)>.728){
       this.request(x,z);
       changed=true;
     }
-    const transport=clamp((dt-.043)*54,0,4.35)*Math.min(1,v.speed/25);
-    const end=start+(this.compact?3.9:4.71)+transport;
+    const end=start+streamBudget(this.low,this.compact,this.agl,dt);
     // Finish the area immediately around a teleport before presenting it.
     // Once moving, an unfinished batch can yield without leaving a hole.
-    do{
+    if(force||!changed||performance.now()<end)do{
       const job=this.queue[0];
       if(!job)break;
       if(job.site){
@@ -246,10 +273,14 @@ export class City {
     this.skyline.sync(this.tiles,end,force);
     this.visibility.apply(this,camera);
   }
-  quality(low){
-    if(low===this.low)return;
-    this.low=low;this.compact=this.software&&low;
-    this.levels=ranges(low,this.compact);
+  quality(low,distance=low?1:3,vegetation=low?1:2){
+    if(low===this.low&&distance===this.distance&&vegetation===this.scenery.density)return;
+    this.distance=distance;
+    this.scenery.density=vegetation;
+    this.low=low;this.compact=this.software&&low||distance===0;
+    this.levels=this.compact?ranges(true,true):[
+      null,[40,87,156,259],[70,153,263,395],ranges(false,false),[124,245,404,565]
+    ][distance];
     this.last=null;this.scenery.last=null;
   }
 }

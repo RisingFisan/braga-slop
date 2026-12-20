@@ -1,6 +1,10 @@
+import {mall,ikea,nearNova,novaGrade,novaBounds,novaFloor,inNova,floorNo} from './sites/nova.js';
 import {solNascenteBounds} from './sites/solnascentePlots.js';
 import {imaculadaBounds} from './sites/imaculadaBounds.js';
-import {schoolBoundary} from './sites/irmaos.js';
+import {schoolBoundary,eastStepFloor} from './sites/irmaos.js';
+import {universityBounds,universityRoad} from './sites/universidade.js';
+import {celeirosBounds,celeirosRoad,celeirosTrees} from './sites/celeiros.js';
+import {gardenPath,circoReturn,circoFloor,primorStep,primorFloor} from './sites/liberdade.js';
 import {picotoBounds} from './sites/picoto.js';
 import {eaves} from './sites/rooftops.js';
 import {radicalDeck,radicalGround} from './sites/radical.js';
@@ -10,11 +14,13 @@ import {Paving,attributes} from './paving.js';
 import {Structures} from './infrastructure/structures.js';
 import {liberdadeDeck} from './sites/liberdadeBridge.js';
 import {smithGround,smithTrees} from './sites/robertSmith.js';
+import {arealGround,arealTrees} from './sites/areal.js';
 import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
 import {minhoCollisions,nearMinho,minhoGrade,minhoFloor,id as minhoId,GARAGE} from './sites/minhocenter.js';
 import {withMinhoTenants} from './sites/minhoRetail.js';
+import {id as parqueId,nearParque,parqueGrade,parqueFloor,parqueBounds,UPPER} from './sites/bragaParque.js';
 import {santaBarbara,pracetaFloor} from './sites/santaBarbara.js';
 import {outbound,shuttleCollisions} from './sites/shuttle.js';
 import {marketCollisions} from './sites/market.js';
@@ -85,7 +91,9 @@ export class World{
     this.streetBollards=(survey.bollards||[]).map(([X,Z])=>({x:X*.1,z:Z*.1}));
     this.streetArt=(survey.art||[]).map(([X,Z])=>({x:X*.1,z:Z*.1}));
     const busMap=new Map();
-    const platforms=data.transit?.platforms||[];
+    // OSM 9836230086 has highway=platform;bus_stop, missed by the original extract.
+    const platforms=[...(data.transit?.platforms||[])];
+    if(data.transit&&!platforms.some(p=>p[3]==='397'))platforms.push([11278,7201,'Porfírio Silva','397',8]);
     for(const [X,Z] of platforms)data.points.push(4,X,Z);
     for(const [X,Z,name,ref,flags] of (survey.stops||[]).concat(platforms)){
       busMap.set(keyFor(X/10,Z/10),{name,ref,shelter:!!(flags&1),bench:!!(flags&2),bin:!!(flags&4),lit:!!(flags&8),live:!!(flags&16)});
@@ -163,15 +171,10 @@ export class World{
         b.special=true;b.roof=false;b.height=0;b.canopy=true;
       }
       else if(id===418994277){b.special=true;this.hospitalPad=b}
-      else if(minhoCanopy||id===minhoId)b.special=true;
+      else if(id===mall||id===ikea||minhoCanopy||id===minhoId||id===parqueId)b.special=true;
       else if(plazaIds.has(id)||id===11244034&&b.size>22)b.special=true;
       else if(base){
         b.parts=base.map(poly=>poly.map(unpackRing));
-        if(id===1415223190){
-          // Recessed main doors on the western wall of Braga Parque.
-          const q=frame(1518.76,-803.7,1.48624);
-          b.parts[0][0].splice(4,0,...q(11.62,0),...q(11.62,-5.61),...q(-11.62,-5.61),...q(-11.62,0));
-        }
         b.floors=Math.max(2,b.floors);
         b.height=Math.max(b.height,7.8);
         for(let polygon of b.parts)this.collider(polygon,b.height);
@@ -193,9 +196,14 @@ export class World{
       this.points.add(pt,x,z);
     }
     for(const [kind,x,z] of smithTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
+    for(const [kind,x,z] of arealTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
+    for(const [kind,x,z] of celeirosTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     for(let [kind,width,style,flags,n,p] of data.roads){
       const road={kind,width:width*.1,style,flags,name:this.names[n],p:unpackRing(p),index:this.roads.length};
+      if(kind===6&&road.name==='Avenida da Liberdade')gardenPath(road.p);
       attributes(road,data.streets?.[road.index]);
+      universityRoad(road);
+      celeirosRoad(road);
       // The paired western approaches retain both lanes up to the loops.
       if(road.name==='Avenida Robert Smith'&&road.width===3.6&&
         (road.p[0]===1691.3||road.p[0]===1755.5))road.width=6.8;
@@ -217,6 +225,8 @@ export class World{
     this.hydro=new Hydrology(this,data.water);
     this.infra=new Structures(this);
     this.paving=new Paving(this,data.paving);
+    this.circo=circoReturn(this);
+    this.primor=primorStep(this);
     this.praceta=santaBarbara(this);
     for(let s of this.businesses){
       if(!s.compact||!s.depth)continue;
@@ -322,7 +332,7 @@ export class World{
       const n=stack.pop();
       for(let edge of n.edges){
         const {road:r}=edge;
-        if(drive?r.kind>5:r.kind===0||r.underground&&r.kind<6)continue;
+        if(r.gated||(drive?r.kind>5:r.kind===0||r.underground&&r.kind<6))continue;
         const to=n===edge.b?edge.a:edge.b;
         if(!to[tag]){to[tag]=true;stack.push(to)}
       }
@@ -377,7 +387,10 @@ export class World{
     if(x>-328&&x<-275&&z>495&&z<558)y=radicalGround(x,z,y);
     const minho=nearMinho(x,z);
     if(minho)y=minhoGrade(x,z,y);
+    if(nearNova(x,z))y=novaGrade(x,z,y);
+    if(nearParque(x,z))y=parqueGrade(x,z,y);
     if(x>1604&&x<1895&&z>800&&z<1082)return smithGround(x,z,y);
+    if(x>600&&x<1400&&z>-1430&&z<-1240)return arealGround(x,z,y);
     if(minho)return y;
     return inclineHeight(x,z,y);
   }
@@ -387,6 +400,11 @@ export class World{
   }
   // Standing height follows the switchback flights rather than the hillside.
   floor(x,z,level){
+    if((level==null&&inNova(this,x,z))||(floorNo(level)&&nearNova(x,z)))return novaFloor(x,z,level);
+    if(this.parque&&nearParque(x,z)&&(level==null||level===UPPER||level===GARAGE)){
+      const y=parqueFloor(this,x,z,level);
+      if(y!==undefined)return y;
+    }
     if(this.minho&&nearMinho(x,z)){
       const y=minhoFloor(this,x,z,level);
       if(y!==undefined)return y;
@@ -396,6 +414,18 @@ export class World{
     if(this.infra&&level!==null){
       const road=level===undefined?this.infra.visible(x,z):this.infra.pick(x,z,level,2.4,true);
       if(road)return road.y;
+    }
+    if(x>1926&&x<1935&&z>857&&z<863&&level==null){
+      const step=eastStepFloor(x,z);
+      if(step!==undefined)return step;
+    }
+    if(this.primor&&level==null&&x>208&&x<215&&z> -5&&z<2){
+      const step=primorFloor(this.primor,x,z);
+      if(step!==undefined)return step;
+    }
+    if(this.circo&&level==null&&x>223&&x<236&&z>37&&z<55){
+      const step=circoFloor(this.circo,x,z);
+      if(step!==undefined)return step;
     }
     if(this.onHospitalDeck(x,z))return this.hospitalDeck;
     if(z<-4975&&x<-3107){const deck=crossing(this,x,z);if(deck!==null)return deck}
@@ -410,13 +440,27 @@ export class World{
     if(x>1596&&x<1644&&z>-187&&z<-122)return rodoviaDeck(x,z,surface);
     return surface;
   }
+  // Landmark registration can replace estimated heights on existing bodies.
+  rebuildTops(){
+    this.tops=new Spatial();
+    for(const index of [this.colliders,this.objects]){
+      const seen=new Set();
+      for(const cell of index.cells.values())for(const c of cell){
+        if(!topHeight(Math.round(c.height*100))||seen.has(c))continue;
+        seen.add(c);
+        this.tops.add(c,c.minX,c.minZ,c.maxX,c.maxZ);
+      }
+    }
+  }
   // Highest low solid whose footprint contains the point. The foot controller
   // uses this to stand and walk on walls, planters, low roofs and similar.
   walkTop(x,z,level=null,max=2.5){
     if(level===GARAGE)return null;
     let best=null;
     const base=this.floor(x,z,level),limit=Math.round(max*100);
-    for(const c of this.tops?this.tops.query(x,z,.34):[]){
+    const tops=this.nova?.[level]??(level===UPPER?this.parque:this.tops);
+    for(const c of tops?tops.query(x,z,.34):[]){
+      if(level===UPPER&&(c.rail||c.vaultY!=null))continue;
       if(c.active===false)continue;
       const cm=Math.round(c.height*100);
       if(!topHeight(cm)||cm>limit)continue;
@@ -482,6 +526,8 @@ export class World{
   }
   addLandmarkBounds(){
     schoolBoundary(this);
+    universityBounds(this);
+    celeirosBounds(this);
     imaculadaBounds(this);
     solNascenteBounds(this);
     picotoBounds(this);
@@ -516,6 +562,8 @@ export class World{
     bridgeBounds(this);
     marketCollisions(this);
     minhoCollisions(this);
+    parqueBounds(this);
+    novaBounds(this);
     shuttleCollisions(this,outbound);
     for(let k of [-1,1]){
       this.solid(...railXY(88.2,k*3.952),144,.173,INCLINE.a,1.52);
@@ -563,7 +611,8 @@ export class World{
   /** Resolve a circle against the nearest edge of each solid, including holes. */
   pushOut(p,r,altitude=0,early=false,withObjects=true,skip=null){
     let hits=0;
-    const indexes=p.level===GARAGE&&this.minho?[this.minho]:withObjects?[this.colliders,this.objects]:[this.colliders];
+    const special=this.nova?.[p.level]??(p.level===UPPER?this.parque:p.level===GARAGE?(nearParque(p.x,p.z)?this.parque?.parking:this.minho):null);
+    const indexes=special?[special]:withObjects?[this.colliders,this.objects]:[this.colliders];
     for(let iter=0;iter<3;iter++){
       let moved=false;
       for(const index of indexes){
@@ -596,7 +645,7 @@ export class World{
   // Clip the chase camera before walls. Short samples avoid numerical issues at corners.
   clearance(x,z,X,Z,alt,level=null) {
     const n=Math.max(1,Math.ceil(Math.hypot(X-x,Z-z)/.21));
-    const index=level===GARAGE&&this.minho?this.minho:this.colliders;
+    const index=this.nova?.[level]??(level===UPPER&&this.parque?this.parque:level===GARAGE&&nearParque(x,z)&&this.parque?this.parque.parking:level===GARAGE&&this.minho?this.minho:this.colliders);
     let cols=index.query((x+X)/2,(z+Z)/2,Math.abs(X-x)*.5+.22,Math.abs(Z-z)*.5+.22);
     for(let i=1;i<=n;i++){
       const t=i/n,px=mix(x,X,t),pz=mix(z,Z,t);

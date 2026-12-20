@@ -1,5 +1,5 @@
-import {clamp,mix,dist2,angDif,dSegment2} from '../core/math.js';
-import {ASPHALT,SETTS,CONCRETE,CHANNEL,KERB,PAVEMENT,BIKE,CARPARK} from '../world/paving.js';
+import {clamp,mix,dist2,angDif} from '../core/math.js';
+import {ASPHALT,SETTS,CONCRETE,CHANNEL,KERB,PAVEMENT,BIKE,tableHeight} from '../world/paving.js';
 import {S} from '../render/surfaces.js';
 const white=0xeae6d9,bright=0xf8f5eb,iron=0x343d3d;
 const major=k=>k===ASPHALT||k===CHANNEL||k===SETTS||k===CONCRETE;
@@ -216,9 +216,29 @@ function divider(t,r) {
   if(r.backTurns&&length>7.144)arrows(t,r,Math.min(14.2,length*.492),true,r.lanes-r.forward,r.backTurns);
   if(ow&&r.kind===1&&!r.turns&&r.lanes>1&&length>82.1)arrows(t,r,length*.645,false,r.forward,'');
 }
+function chequeredTable(t,q){
+  // Lay the squares along the road, with the two break lines of the
+  // raised deck at row boundaries. Keep the stone texture continuous.
+  const end=q.length/2,flat=end-q.ramp;
+  const point=(u,v)=>{
+    const x=q.x+q.rx*u+q.rz*v,z=q.z+q.rz*u-q.rx*v;
+    return [x,t.y(x,z)+tableHeight(q,v)+.012,z];
+  };
+  const cols=Math.round(q.half*2/.55),rows=Math.round(flat*2/.5);
+  const edge=i=>i<0?-end:i>rows?end:flat*(2*i/rows-1);
+  for(let i=-1;i<=rows;i++){
+    const v=edge(i),V=edge(i+1);
+    for(let j=0;j<cols;j++){
+      const u=q.half*(2*j/cols-1),U=q.half*(2*(j+1)/cols-1);
+      t.main.face(point(u,v),point(U,v),point(U,V),point(u,V),
+        (i+j)%2?0x777674:0xeee6ce,S.graniteFloor,[u,v,U,v,U,V,u,V].map(n=>n/1.6));
+    }
+  }
+}
 function crossing(t,q){
   const {x,z,dir,half,road:r,length=3.016}=q;
   if(!contained(t,x,z)||t.w.infra.openCut(x,z)||!major(roadAt(t,x,z)))return;
+  if(q.ramp)return chequeredTable(t,q);
   if(q.bike){
     // A cycle crossing is bounded by two broken rows of square markings,
     // alongside the zebra, even when both share one kerb ramp.
@@ -286,7 +306,7 @@ function column(tile,c){
   const h=tile.w.floor(x+Math.cos(dir)*pole,z+Math.sin(dir)*pole,deck?c.road.passage:null);
   if(!deck)stencil(tile,x,z,dir,.019).rect(c.center,.075,c.span-.329,.308);
   b.in(x,h,z,dir,()=>{
-    b.prop?.('sign',pole,0,0);
+    b.prop?.('trafficSignal',pole,0,0);
     b.cyl(pole,2.93,0,.065,.114,6.047,0x646e6d,8);
     b.cyl(pole,.355,0,.16,.177,.837,0x384343,8);
     b.beam([pole,5.878,0],[c.center-.294,6.512,0],.115,.165,0x7b8583);

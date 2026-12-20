@@ -1,5 +1,8 @@
+import {mall,ikea,atNova,floorNo,concessions,units as novaUnits,fixtures as novaFixtures,counters as novaCounters,courts,runs,X as nx,Z as nz,A as na} from '../world/sites/nova.js';
 import {drawGlyph,glyphColor,placeGlyph,vehicleGlyph,targetGlyph} from './mapicons.js';
-import {dist2,clamp,distance,metres,TAU,mix,mod,inside} from '../core/math.js';
+import {dist2,clamp,distance,metres,TAU,inside} from '../core/math.js';
+import {id as parqueId,parkingWalls,parkingBays,UPPER,A as angle,X as px,Z as pz,banks,voids,inParque} from '../world/sites/bragaParque.js';
+import {fixtures as parqueFixtures,counters as parqueCounters} from '../world/sites/bragaRetail.js';
 import {GARAGE,inCentre,X,Z,A,walks,ramp,id as minhoId,columns,bays,walkWidth,walkLength} from '../world/sites/minhocenter.js';
 import {fixtures,units,counters} from '../world/sites/minhoRetail.js';
 
@@ -51,7 +54,60 @@ function minhoPlan(g,lower){
   g.fillStyle='#4296b8';g.fillRect(ramp.u-ramp.half,ramp.top,ramp.half*2,ramp.end-ramp.top);
   g.restore();
 }
-function drawMap(g,w,x,z,W,H,zoom,radar=false,lower=false){
+function parquePlan(g,upper,lower){
+  g.save();g.translate(px,pz);g.rotate(angle);
+  if(lower){
+    g.fillStyle='#283641';g.fillRect(96,-90,60,170);
+    g.fillStyle='#66868a';
+    for(const [x,z] of parkingBays)g.fillRect(x-2.5,z-1.3,5,2.6);
+    g.fillStyle=ink;
+    for(const [x,z,w,d] of parkingWalls)g.fillRect(x-w/2,z-d/2,w,d);
+    circle(g,144.5,-83.85,1.16,green);
+    g.restore();return;
+  }
+  if(upper)for(const [x,z,w,d] of voids){
+    g.fillStyle=ink;g.fillRect(x-w/2,z-d/2,w,d);
+  }
+  for(const {u,v,w,d,a,kind} of parqueFixtures[+upper]){
+    g.save();g.translate(u,v);g.rotate(a);
+    g.fillStyle=kind==='lift'?green:kind==='wall'||kind==='acoustic'?'#192a35':'#66868a';
+    g.fillRect(-w/2,-d/2,Math.max(.5,w),Math.max(.5,d));g.restore();
+  }
+  for(const {at,length} of banks){
+    stroke(g,[...at(-length/2,0),...at(length/2,0)],green,3.8);
+    stroke(g,[...at(-1,-1.3),...at(1,0),...at(-1,1.3)],ink,.55);
+  }
+  for(const {u,v,l} of parqueCounters.values())if(l===+upper)circle(g,u,v,1.16,gold);
+  g.restore();
+}
+function novaPlan(g,w,l,zoom){
+  g.save();g.translate(nx,nz);g.rotate(na);
+  if(l===2)fillPoly(g,{rings:[w.nova.deck]},'#967c5d');
+  if(l)for(const r of courts[l])fillPoly(g,{rings:[r]},ink);
+  for(const {kind,u,v,w,d,a} of novaFixtures[l]){
+    if(kind==='lintel')continue;
+    g.save();g.translate(u,v);g.rotate(a);
+    g.fillStyle=kind==='wall'?ink:'#66868a';
+    g.fillRect(-w/2,-d/2,Math.max(.5,w),Math.max(.5,d));g.restore();
+  }
+  for(const q of runs)if(q.l===l||q.l+1===l){
+    const {u,v,dir}=q;
+    stroke(g,[u-7,v,u+7,v],green,3.55);
+    stroke(g,[u-dir,v-1.3,u+dir,v,u-dir,v+1.3],ink,.52);
+  }
+  if(zoom>=4){
+    g.fillStyle='#fffbec';g.textAlign='center';g.textBaseline='middle';
+    g.font='bold '+(12/zoom)+'px Manrope';
+    for(const q of [...novaUnits[l],...concessions[l]]){
+      g.save();g.translate(q.u,q.v);g.rotate(q.a);g.translate(0,-(q.d||0)*.48);
+      g.rotate(Math.cos(na+q.a)<0?Math.PI:0);
+      g.fillText(q.name,0,0,q.w-.6);g.restore();
+    }
+  }
+  g.restore();
+  for(const p of novaCounters.values())if(floorNo(p.level)===l)circle(g,p.x,p.z,1.14,gold);
+}
+function drawMap(g,w,x,z,W,H,zoom,radar=false,lower=false,upper=false,novaFloor=0){
   const u=W/(2*zoom),v=H/(2*zoom);
   const local=zoom>.49||!!w.boundary;
   g.fillStyle='#28373e';g.fillRect(0,0,W,H);
@@ -102,6 +158,8 @@ function drawMap(g,w,x,z,W,H,zoom,radar=false,lower=false){
     }
   }
   if(w.minho&&zoom>1.3&&(lower||buildings.some(b=>b.id===minhoId)))minhoPlan(g,lower);
+  if(w.nova&&zoom>1.3&&buildings.some(b=>b.id===mall||b.id===ikea))novaPlan(g,w,novaFloor,radar?0:zoom);
+  if(w.parque&&zoom>1.3&&buildings.some(b=>b.id===parqueId))parquePlan(g,upper,lower);
   if(!radar){
     g.strokeStyle='#c7d7e6a3';g.setLineDash([8/zoom,5/zoom]);g.lineWidth=1.6/zoom;
     if(w.boundary){g.beginPath();poly(g,w.boundary);g.closePath();g.stroke()}
@@ -239,13 +297,13 @@ export class Radar{
     if(!force&&now<this.next)return;
     this.next=now+.044;
     const p=driver.position,yaw=this.north?0:driver.yaw;
-    const lower=p.level===GARAGE;
+    const lower=p.level===GARAGE,upper=p.level===UPPER,novaFloor=floorNo(p.level);
     const zoom=driver.flying||driver.driving&&p.spec?.flight?
-      (p.agl>135?.155:p.agl>38?.239:.412):lower?(driver.driving?.93:1.55):inCentre(this.w,p.x,p.z)?2.33:driver.driving?(p.spec?.bike?.81:.58):1.04;
+      (p.agl>135?.155:p.agl>38?.239:.412):lower?(driver.driving?.93:1.55):inCentre(this.w,p.x,p.z)||inParque(this.w,p.x,p.z)||atNova(this.w,p)?2.33:driver.driving?(p.spec?.bike?.81:.58):1.04;
     const scale=3,dim=this.texture.width;
-    if(!this.center||this.center.zoom!==zoom||this.center.lower!==lower||distance(p,this.center)*zoom>31){
-      this.center={x:p.x,z:p.z,zoom,lower};
-      drawMap(this.texture.getContext('2d'),this.w,p.x,p.z,dim,dim,zoom*scale,true,lower);
+    if(!this.center||this.center.zoom!==zoom||this.center.lower!==lower||this.center.upper!==upper||this.center.novaFloor!==novaFloor||distance(p,this.center)*zoom>31){
+      this.center={x:p.x,z:p.z,zoom,lower,upper,novaFloor};
+      drawMap(this.texture.getContext('2d'),this.w,p.x,p.z,dim,dim,zoom*scale,true,lower,upper,novaFloor);
     }
     const g=this.ctx;
     g.setTransform(2,0,0,2,0,0);
@@ -427,7 +485,7 @@ export class StreetMap{
       can.width=Math.round(W*px);can.height=Math.round(H*px);
     }
     const g=this.g;g.setTransform(px,0,0,px,0,0);
-    drawMap(g,this.w,this.x,this.z,W,H,this.zoom,false,this.local&&this.driver.position.level===GARAGE);
+    drawMap(g,this.w,this.x,this.z,W,H,this.zoom,false,this.local&&this.driver.position.level===GARAGE,this.local&&this.driver.position.level===UPPER,this.local?floorNo(this.driver.position.level):0);
     if(this.local)routeShape(g,this.nav.route,p=>this.project(p),this.zoom);
     if(this.focus?.sections){
       g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();

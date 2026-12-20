@@ -37,6 +37,10 @@ test('street cells are predicted along travel while free-look only reorders work
     assert.equal(jobs.find(j=>j.id===here).lod,0);
     assert.ok(jobs.length<(compact?50:138));
   }
+  v.sample(1474,2617,40,camera,.05,true);
+  const lowRange=ranges(true,false);
+  assert.equal([...cells(v,lowRange,new Map(),world,true)].find(j=>j.d===0).lod,1);
+  assert.equal([...cells(v,lowRange,new Map(),world,false)].find(j=>j.d===0).lod,0);
   v.sample(1474,2617,154,camera,.05,true);
   assert.equal(v.speed,0);
   assert.equal(v.x,v.aheadX);
@@ -203,3 +207,55 @@ test('software house shells retain roof faces above and fabric panels on both si
   assert.equal(flags,4);
 });
 
+
+import {shape,prepareFootprints} from '../src/city/footprints.js';
+
+test('skyline footprint fallback preserves centre, dimensions and orientation without a worker',()=>{
+  const ring=[10,20,20,20,20,24,10,24];
+  const [x,z,width,depth,a]=shape(ring);
+  assert.deepEqual([x,z,a],[15,22,0]);
+  assert.ok(Math.abs(width-9.36)<1e-6&&Math.abs(depth-3.692)<1e-6);
+  if(typeof Worker==='undefined')assert.equal(prepareFootprints([]),null);
+});
+
+test('flight streaming coarsens tile partitioning, paving masks and street clutter, then restores on descent',t=>{
+  const {city,job}=flatCity(t);
+  city.low=false;city.compact=false;city.levels=ranges(false,false);
+  city.agl=0;
+  const ground0=job(0,0);
+  assert.equal(ground0.next.pitch,48);
+  assert.equal(ground0.next.res,1536);
+  assert.equal(ground0.next.surfaceLevel,0);
+  assert.equal(ground0.next.skipStreet,false);
+
+  city.agl=38;
+  const air1=job(0,1);
+  assert.equal(air1.next.pitch,TILE,'flight tiles should merge into single whole-tile batches');
+  assert.equal(air1.next.res,384,'flight ground masks should halve resolution');
+  assert.equal(air1.next.surfaceLevel,2,'flight above 34 m should skip fine kerb/crosswalk surfaces');
+  assert.equal(air1.next.skipStreet,true,'flight lod >= 1 should omit street-level storefronts/clutter');
+  assert.equal(air1.next.street,null);
+});
+
+test('street clutter casts shadows only on lod 0 tiles, not distant lod 1 tiles',t=>{
+  const {city,job}=flatCity(t);
+  city.agl=0;
+  city.world.stores={at:()=>[],query:()=>[]};
+  city.world.stands={at:()=>[{x:10,z:10,a:0,i:0}]};
+  city.world.addresses={at:()=>[]};
+  city.world.furniture={at:()=>[]};
+  city.world.streetParking={at:()=>[]};
+  city.world.floor=()=>0;
+  city.world.segments={at:()=>[],query:()=>[]};
+  city.world.paving={cell:()=>({parts:[],ramps:[]}),typeAt:()=>0};
+  const run=lod=>{
+    const j=job(0,lod);
+    for(const _ of buildSteps(city,j)){}
+    return j.next.street;
+  };
+  const s0=run(0),s1=run(1);
+  assert.ok(s0,'lod 0 tile with a stand should produce a street mesh');
+  assert.ok(s1,'lod 1 tile with a stand should still render its street mesh');
+  assert.equal(s0.castShadow,true,'lod 0 street clutter should cast shadows');
+  assert.equal(s1.castShadow,false,'lod 1 street clutter (100-205 m) should not cast shadows');
+});

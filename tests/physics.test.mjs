@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {world as w,place,simulatedCar} from './world.mjs';
 import {Driver,moveCar} from '../src/game/drive.js';
+import {Visits} from '../src/game/visits.js';
 import {MODELS,CARS} from '../src/vehicles/models.js';
 import {localHill,hillPoint,HILL_ANGLE} from '../src/world/sites/hills.js';
 import {pradoXY,PRADO} from '../src/world/sites/prado.js';
@@ -15,6 +16,28 @@ function pedestrian(start) {
     p:{...start,y:w.floor(start.x,start.z)},vx:0,vz:0,jump:0,vy:0,step:0,walked:0,pitch:.1
   });
 }
+test('street and indoor footstep sounds follow the current pose on the same frame',()=>{
+  const start=place('primeiro'),input={forward:1,sprint:true};
+  for(const inside of [false,true]){
+    const d=pedestrian(start),cues=[];
+    let frame=0;
+    d.yaw=start.a;
+    d.walker.root={};
+    d.walker.pose=function(){this.footfall=frame===8||frame===26};
+    d.events.step=()=>cues.push(frame);
+    const visits=Object.assign(Object.create(Visits.prototype),{
+      g:{driver:d,audio:{cue(name){if(name==='foot')cues.push(frame)}}},
+      player:{x:0,z:0,a:0,jump:0},activities:{},vx:0,vz:0,
+      room:{move:(x,z,dx,dz)=>({x:x+dx,z:z+dz}),camera(){return true},update(){}}
+    });
+    for(;frame<40;frame++){
+      if(inside)visits.update(1/60,input);
+      else d.foot(1/60,input,start.a);
+    }
+    assert.deepEqual(cues,[8,26]);
+  }
+});
+
 test('walk, sprint and jump move naturally and land at the terrain height',()=>{
   const start=place('primeiro'),d=pedestrian(start);
   for(const sprint of [0,1]){
@@ -24,8 +47,22 @@ test('walk, sprint and jump move naturally and land at the terrain height',()=>{
   }
   let max=0;
   for(let i=0;i<90;i++){d.foot(1/60,{jump:i===0},start.a);max=Math.max(max,d.jump)}
-  assert.ok(max>.9&&max<1.2);
+  assert.ok(max>.55&&max<.8);
   assert.equal(d.jump,0);assert.equal(d.p.y,w.floor(d.p.x,d.p.z));
+});
+test('standing jumps follow the same ballistic arc across frame rates',()=>{
+  for(const fps of [15,30,60,144]){
+    const d=pedestrian(place('primeiro'));
+    let apex=0,frames=0;
+    do{
+      d.foot(1/fps,{jump:frames===0},0);
+      apex=Math.max(apex,d.jump);
+      frames++;
+    }while(d.jump&&frames<fps);
+    assert.ok(Math.abs(apex-.58)<.01);
+    assert.ok(Math.abs(frames/fps-.688)<1/fps+.003);
+    assert.equal(d.vy,0);
+  }
 });
 test('both directions of the Bom Jesus staircase are continuous across frame rates',()=>{
   for(const dir of [1,-1])for(const fps of [15,30,60,144]){

@@ -39,6 +39,34 @@ function focus(node){
   node?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
+// Follow the rendered rows, including wrapped colour palettes on small screens.
+function wardrobeMove(pane,current,dir,horizontal){
+  if(current.hasAttribute('data-category')&&horizontal&&dir>0){
+    current.click();
+    return pane.querySelector('.wardrobeFields .selected');
+  }
+  if(!current.hasAttribute('data-feature'))return;
+  const rect=current.getBoundingClientRect();
+  const options=[...pane.querySelectorAll('[data-feature]')];
+  if(horizontal){
+    const next=options[options.indexOf(current)+dir];
+    if(next?.getBoundingClientRect().top===rect.top)return next;
+    if(dir<0)return pane.querySelector('[data-category][aria-pressed=true]');
+    return;
+  }
+  if(dir<0)options.reverse();
+  let best,distance=Infinity,row;
+  for(const option of options){
+    const box=option.getBoundingClientRect();
+    if((box.top-rect.top)*dir<=0)continue;
+    if(row!==undefined&&box.top!==row)break;
+    row=box.top;
+    const dx=Math.abs(box.left+box.width/2-rect.left-rect.width/2);
+    if(dx<distance){best=option;distance=dx}
+  }
+  return best||pane.querySelector(dir>0?'[data-pose="apply"]':'[data-category][aria-pressed=true]');
+}
+
 export class Controller {
   constructor(){
     this.state={};this.buttons=0;this.direction=0;
@@ -130,7 +158,7 @@ export class Controller {
     const pane=screen==='counter'?el.counterPane:screen==='map'?el.mapPane:el.subPane;
     const current=document.activeElement;
     if(s.tilt){
-      const scroll=current?.closest('.scroll')||pane.querySelector('.scroll');
+      const scroll=screen==='character'?pane.querySelector('.wardrobeFields'):current?.closest('.scroll')||pane.querySelector('.scroll');
       if(scroll)scroll.scrollTop-=s.tilt*12;
     }
     const dir=s.buttons&((1<<13)|(1<<15))||s.y>.55||s.x>.55?1:
@@ -143,15 +171,25 @@ export class Controller {
     const nodes=items(),i=nodes.indexOf(current);
     if(!nodes.length)return;
     if(i<0){focus(nodes[dir<0?nodes.length-1:0]);return}
+    const horizontal=Math.abs(s.x)>.55||s.buttons&(3<<14);
     if(hit(0)){
       // Native select popups are not usable with a gamepad; left and right change the value.
       if(current.tagName!=='SELECT')current.click();
       if(game.hud.screen!==screen)return;
+      if(current.hasAttribute('data-category')){
+        focus(pane.querySelector('.wardrobeFields .selected'));return;
+      }
+      if(current.hasAttribute('data-section')){
+        const section=pane.querySelectorAll('.settingsSection,.settingsSub')[current.dataset.section];
+        focus(section.querySelector('button:enabled,select:enabled'));return;
+      }
       const target=current.dataset.place?'#placeCard [data-action="route"],#placeCard [data-action="unpin"],#placeCard [data-action="travel"]':
         current.dataset.job?'[data-action="takeJob"]':current.dataset.model!==undefined?'[data-action="takeCar"]':null;
       const updated=items();
       focus((target&&pane.querySelector(target))||updated[i]||updated[0]);
-    }else if((current.type==='range'||current.tagName==='SELECT')&&(Math.abs(s.x)>.55||s.buttons&(3<<14))){
+    }else if(screen==='character'){
+      focus(wardrobeMove(pane,current,dir,horizontal)||nodes[(i+dir+nodes.length)%nodes.length]);
+    }else if((current.type==='range'||current.tagName==='SELECT')&&horizontal){
       if(current.tagName==='SELECT'){
         const count=current.options.length;
         current.selectedIndex=Math.max(0,Math.min(count-1,current.selectedIndex+(dir>0?1:-1)));

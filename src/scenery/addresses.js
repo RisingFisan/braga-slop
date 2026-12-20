@@ -1,4 +1,4 @@
-import {line43} from '../jobs/transit.js';
+import {busRoutes} from '../jobs/transit.js';
 import {avenue} from './avenues.js';
 import {trace,roadPoint} from './roadpaint.js';
 import {ASPHALT,SETTS,GRAVEL,CONCRETE,CHANNEL,BIKE,PATH,WOOD,STEPS,PAVEMENT,KERB,SQUARE,PRECINCT} from '../world/paving.js';
@@ -15,6 +15,9 @@ function put(index,kind,x,z,a,ref,scale=1){
 }
 function centreBlocked(x,z){
   return x>-406&&x<-324&&z>-41&&z<-9||
+    // The studium driveway and the opposite pavement have no avenue
+    // planting or freestanding street-name board at the junction.
+    x>2646&&x<2662&&z>-1470&&z<-1463||
     x>3851&&x<4040&&z>-584&&z<-382||
     x>60&&x<221&&z>-181&&z<-73;
 }
@@ -121,6 +124,8 @@ function signStreet(w,r,start,group){
   }
 }
 function busStop(w,o){
+  const boarding=w.loadingZones?.find(p=>p.platform===o);
+  if(boarding)o={...o,x:boarding.tx,z:boarding.tz};
   const near=w.nearestRoad(o.x,o.z,{maxKind:4,limit:25});
   if(!near)return;
   // Keep the mapped position along the kerb. At the end of a segment a
@@ -549,7 +554,7 @@ export function addresses(w){
   if(pv&&prevLimit!==undefined)pv.limit=16384;
   try{
   w.furniture=new Spatial();w.addresses=new Spatial();
-  if(w.transit?.ways)w.loadingZones=line43(w).stops;
+  if(w.transit?.ways)w.loadingZones=busRoutes(w).flatMap(route=>route.stops);
   centralTrees(w);
   parqueTrees(w);
   mappedStreetFurniture(w);

@@ -128,7 +128,7 @@ for(const k of [-1,1]){
   fixture('basins',-23.7,wc[1]+k*3.91,5.64,.72,.92,k>0?pi:0);
   fixture('stalls',-31.83,wc[1]+k*2.23,2.54,4.24,2.21);
 }
-for(const u of [-12,-10,-8])fixture('atm',u,-50.97,1.32,.93,2.27);
+for(const u of [-12,-10,-8])fixture('atm',u,-50.97,1.31,.913,2.25);
 
 // Checkouts face the long second gallery. The wider breaks are the two
 // trolley gates and the middle cross-aisle. Keep a loop behind the endcaps.

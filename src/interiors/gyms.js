@@ -1,3 +1,4 @@
+import {layout} from '../world/sites/gymLayout.js';
 // An original studio for Braga's gyms. These are playable layouts, not
 // architect's plans of the individual clubs. Local forward is negative Z.
 import * as T from 'three';
@@ -339,7 +340,7 @@ function run(m,p,angle,e){
     const swing=Math.sin(air*pi);
     const z=air?contact*.5*beltTravel*Math.cos(air*pi)+.052*Math.sin(air*TAU):
       beltTravel*(t-contact*.5);
-    const lift=swing*swing*(.163+e*.237);
+    const lift=swing*swing*(.163+e*.117);
     const pitch=p.ankle[i]=-swing*swing*(.277+e*.522)*(1.14-air);
     p.feet[i].set(s*.106,beltY+.003+lift,z-.097);
     // Keep the planted ankle within the leg's reach at heel strike and
@@ -382,7 +383,9 @@ function stroke(m,p,angle){
   m.seat.position.z=p.hip.z;
   m.flywheel.rotation.x=-6*angle;
   const z=p.hip.z-.406*Math.sin(p.lean)-.504+pull*.287;
-  const y=.807+pull*.036-(drive?0:.086*Math.sin(pi*u));
+  // Carry the handle over the knees on recovery, including when a long
+  // skirt drapes across them. The chain and both hands share this path.
+  const y=.807+pull*.036+.044*(1-slide)-(drive?0:.018*Math.sin(pi*u));
   m.grip.position.set(0,y,z);
   const dy=y-m.chain.position.y,dz=z-m.chain.position.z;
   m.chain.rotation.x=-Math.atan2(dy,dz);
@@ -422,11 +425,11 @@ function train(m,actor,dt){
   if(press){
     // Slide the padded back support to clear a worn backpack. Wardrobe
     // meshes already contain its actual depth for the selected body shape.
-    const torso=actor.torso.geometry;
+    const torso=(actor.bag||actor.torso).geometry;
     if(!torso.boundingBox)torso.computeBoundingBox();
     m.backrest.position.z=clamp(torso.boundingBox.max.z*chest.scale.z-.108,0,.207);
   }
-  actor.time+=dt;
+  actor.advanceFace(dt);
   actor.place(m.cx,0,m.cz,m.a);
   actor.pivot.position.set(0,0,0);
   actor.pivot.rotation.set(0,0,0);
@@ -449,8 +452,11 @@ function train(m,actor,dt){
     solve(thigh,shin,foot,s*(press?.154:.067),0,-1);
     if(run){
       const swing=s*Math.cos(p.phase-.274);
-      arm.rotation.set(-.423+swing*(.559+p.effort*.163),0,s*(.168+.041*swing));
-      elbow.rotation.set(1.165+p.effort*.213+.117*swing,0,-s*.128);
+      // The torso twists through the swing. Keep the forearm outside
+      // the moving side panel instead of swinging back through the hip.
+      const clearance=actor.hemClearance||0;
+      arm.rotation.set(-.423+swing*(.559+p.effort*.163),0,s*(.168+.041*swing+clearance));
+      elbow.rotation.set(1.165+p.effort*.213+.117*swing,0,s*(clearance?.24+clearance:-.128));
     }else{
       target.copy(p.hands[i]).applyMatrix4(torsoInv);
       solve(arm,elbow,null,s*(press?.846:rowing?.432:.559),press?-.417:rowing?-.428:-.862,.73);
@@ -936,14 +942,8 @@ function idle(p,player,dt){
   }
 }
 
-const layout=[
-  ['treadmill','Treadmill','PASSADEIRA',-2.968,2.053,0,-1.914,-.234,.986,2.229,1.502],
-  ['bike','Exercise bike','BICICLETA',-2.968,-2.411,0,-1.237,-.218,.831,1.544,1.409],
-  ['rower','Rowing machine','REMO',2.968,-2.411,pi,1.265,-.292,.841,2.638,1.246],
-  ['press','Chest press','PEITORAL',2.968,2.053,pi,-.486,-.21,1.567,1.418,2.039],
-];
 export class Gym{
-  constructor(materials,s){
+  constructor(materials,s,studio=null){
     this.s=s;this.style=style(s);
     this.daylight=materials.uniforms?.daylight?.value??1;
     this.width=17.8;this.depth=16.8;this.height=5.04;
@@ -951,11 +951,8 @@ export class Gym{
     this.spawn={x:0,z:5.753,a:0};this.exit={x:0,z:this.sizeZ-.671};
     this.parts=[];this.people=[];this.machines=[];this.lights=[];
     this.active=null;this.actor=null;
-    this.scene=new T.Scene();
-    this.scene.background=new T.Color(0x9ccadc).multiplyScalar(.164+.891*this.daylight);
-    this.scene.fog=new T.FogExp2(0xccc6a9,.007);
     this.root=new T.Group();
-    this.scene.add(this.root);
+    this.studio=studio;
     const b=new Fittings(),q=this.style;
     for(const [id,name,label,cx,cz,a,yaw,pitch,w,d,h] of layout){
       const group=new T.Group();
@@ -971,6 +968,20 @@ export class Gym{
       animate(m,0,0);
     }
     this.counter=this.machines[0];
+    if(studio){
+      this.root.position.set(studio.x,studio.y,studio.z);
+      this.root.rotation.y=-studio.a;
+      for(const [kind,x,z,w,d,a] of studio.furniture){
+        this.add(kind,x,z,w,d,2.4,a);
+        b.in(x,0,z,a,()=>({lockers,bench,rack,weightsRack,freeBench,kettles})[kind](b,q));
+      }
+      b.finish(this.root,materials.main);
+      return;
+    }
+    this.scene=new T.Scene();
+    this.scene.background=new T.Color(0x9ccadc).multiplyScalar(.164+.891*this.daylight);
+    this.scene.fog=new T.FogExp2(0xccc6a9,.007);
+    this.scene.add(this.root);
     roomShell(this,b);furnish(this,b);floorLight(this);
     b.finish(this.root,materials.main);
     person(this,materials.main,4.563,6.977,0,false,(q.seed>>>0)%951+34);
@@ -1014,6 +1025,10 @@ export class Gym{
     }
     animate(m,phase,effort);
     train(m,walker,dt);
+    if(this.studio){
+      const p=this.studio.position(m.cx,m.cz);
+      walker.place(p.x,this.studio.y,p.z,m.a+this.studio.a);
+    }
     const hip=m.pose.hip,c=Math.cos(m.a),s=Math.sin(m.a);
     Object.assign(localPlayer,{x:m.cx+c*hip.x-s*hip.z,z:m.cz+s*hip.x+c*hip.z,a:m.a,v:0,jump:0});
   }
@@ -1027,7 +1042,7 @@ export class Gym{
     if(first){
       const eye=camera.position.set(0,.154,-.118);
       this.actor.head.localToWorld(eye);
-      camera.rotation.set(pitch,-yaw,0,'YXZ');
+      camera.rotation.set(pitch,-yaw-(this.studio?.a||0),0,'YXZ');
       return false;
     }
     const distance=2.908*zoom*Math.max(1,.803/Math.max(.487,camera.aspect));
@@ -1044,6 +1059,10 @@ export class Gym{
     const Y=clamp(y-Math.sin(pitch)*distance*f,.312,this.height-.556);
     camera.position.set(x+f*dx,Y,z+f*dz);
     camera.lookAt(x,y,z);
+    if(this.studio){
+      this.root.localToWorld(camera.position);
+      camera.quaternion.premultiply(this.root.quaternion);
+    }
     return true;
   }
   map(ctx){

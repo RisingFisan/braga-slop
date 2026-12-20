@@ -3,8 +3,22 @@ import assert from 'node:assert/strict';
 import {world as w} from './world.mjs';
 import {setupLandmarks} from '../src/landmarks/landmarks.js';
 import {Batch} from '../src/render/geometry.js';
+import {blossom} from '../src/scenery/foliage.js';
 import {S} from '../src/render/surfaces.js';
 import {islandBoundary,islandCap,palmTree,flowerDrift,hedgeArc} from '../src/landmarks/roundabouts.js';
+
+test('garden and island blossoms have shared rims, upward faces and bounded geometry',()=>{
+  const b=new Batch();
+  b.in(1,.2,-4,.56,()=>blossom(b,.3,.2,0,.15,0xeca42d,.83));
+  check(b,'blossom');
+  assert.equal(b.tex.length,11);
+  assert.equal(b.index.length,30);
+  for(let i=0;i<30;i+=3){
+    const [a,c,d]=b.index.slice(i,i+3).map(k=>k*3);
+    const y=(b.p[c+2]-b.p[a+2])*(b.p[d]-b.p[a])-(b.p[c]-b.p[a])*(b.p[d+2]-b.p[a+2]);
+    assert.ok(y>0);
+  }
+});
 
 const sites=setupLandmarks(w);
 const site=(x,z)=>sites.find(s=>Math.abs(s.x-x)<.01&&Math.abs(s.z-z)<.01);

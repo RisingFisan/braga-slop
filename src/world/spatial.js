@@ -5,8 +5,11 @@ export const cellKey=(i,j)=>(i+1024)*2048+j+1024;
 export const nodeKey=(x,z)=>x*200000+z;
 export const keyFor=(x,z)=>nodeKey(Math.round(x*10),Math.round(z*10));
 
+// One collider can belong to both the blocking and walkable indexes.
+// Query marks must be unique across all indexes sharing the same records.
+let queryId=0;
 export class Spatial {
-  constructor(){this.cells=new Map();this.i=1}
+  constructor(){this.cells=new Map()}
   at(i,j) {
     return this.cells.get(cellKey(i,j))||[];
   }
@@ -20,7 +23,7 @@ export class Spatial {
     }
   }
   query(x,z,w,h=w){
-    let out=[],id=++this.i;
+    let out=[],id=++queryId;
     for(let i=Math.floor((x-w)/TILE);i<=Math.floor((x+w)/TILE);i++){
       for(let j=Math.floor((z-h)/TILE);j<=Math.floor((z+h)/TILE);j++){
         let v=this.cells.get(cellKey(i,j));

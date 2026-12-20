@@ -1,15 +1,20 @@
+import {surfaceArrays,SURFACE_SPLIT} from './surfaceMipmaps.js';
+import {layerUploads} from './context.js';
 import * as T from 'three';
+import {gunzipSync} from 'fflate';
+import {decode} from './scans.js';
 import {TAU,rng,choose} from '../core/math.js';
+import {groceryTexture,displayTexture} from './groceryTexture.js';
 import {makeFinishes} from './finishes.js';
 import {makeFoliage} from './foliageTexture.js';
-import {LAMP_GRID_GLSL,lampGridGLSL,updateLampGrid} from './lampGrid.js';
+import {outdoorLights,LAMP_GRID_GLSL,lampGridGLSL,updateLampGrid} from './lampGrid.js';
 
 export const S=Object.freeze({
   mirrorGlass:100,leaves:letterLayers+8,sprig:letterLayers+9,
   hexPavers:letterLayers,limestone:letterLayers+1,ceramic:letterLayers+2,
   blind:letterLayers+3,ribbed:letterLayers+4,interlock:letterLayers+5,solar:letterLayers+6,underpass:letterLayers+7,
   kerb:letterLayers+10,woodDeck:letterLayers+11,thinBrick:letterLayers+12,creamBrick:letterLayers+13,
-  boardConcrete:letterLayers+14,
+  boardConcrete:letterLayers+14,groceries:letterLayers+15,display:letterLayers+16,
   plain:0, stucco:1, granite:2, roof:3, blue:4, rust:5, window:6, door:7, glass:8, lamp:9,
   asphalt:10, graniteFloor:11, slabs:12, grass:13, earth:14, ashlar:15, shop:16,
   sign:17, clock:18, water:19, crivos:20, darkWindow:21, flag:22, brick:23, calçada:24,
@@ -41,9 +46,9 @@ export const labelLayer=atlas=>atlas<3?S.labels+atlas:S.labels4+atlas-3;
 export const SKY_COLOR_GLSL=`
 vec3 skyEval(vec3 ray, vec3 sun, float daylight, float amber) {
   float h = clamp(ray.y, 0.0, 1.0);
-  vec3 zenithDay = vec3(0.014, 0.128, 0.54);
-  vec3 midDay    = vec3(0.070, 0.345, 0.79);
-  vec3 horizDay  = vec3(0.50, 0.74, 0.94);
+  vec3 zenithDay = vec3(0.037, 0.143, 0.39);
+  vec3 midDay    = vec3(0.155, 0.361, 0.63);
+  vec3 horizDay  = vec3(0.61, 0.735, 0.84);
   vec3 daySky = mix(horizDay, midDay, smoothstep(0.0, 0.40, pow(h, 0.58)));
   daySky = mix(daySky, zenithDay, smoothstep(0.16, 0.94, h));
 
@@ -104,7 +109,8 @@ float cloudShadow(vec3 worldPos, vec3 sun, float gameTime, float daylight){
   float vapor = 0.65 * csNoise(cp) + 0.35 * csNoise(rot * cp);
   float shade = smoothstep(0.50, 0.75, vapor);
   float sunFade = smoothstep(0.05, 0.25, sun.y) * daylight;
-  return mix(1.0, 0.70, shade * sunFade);
+  float wisps=csNoise(cp*4.2+rot*cp*.45);
+  return mix(1.0, .66, shade * sunFade * (.68+.32*wisps));
 }
 `;
 export const atmoUniforms=u=>({
@@ -158,7 +164,7 @@ const BUMP_CONFIG=[
   [S.calçada, 2.45, 1.60], [S.graniteFloor, 2.35, 1.55], [S.roof, 2.55, 1.55],
   [S.hexPavers, 2.15, 1.35], [S.interlock, 2.10, 1.35], [S.stone, 1.95, 1.15],
   [S.slabs, 2.05, 1.35], [S.sidewalk, 1.95, 1.30], [S.crivos, 2.20, 1.30],
-  [S.kerb, 2.20, 1.35], [S.woodDeck, 2.15, 1.30],
+  [S.boardConcrete, 1.58, 1.03], [S.kerb, 2.20, 1.35], [S.woodDeck, 2.15, 1.30],
   [S.thinBrick, 1.90, 1.55], [S.creamBrick, 2.00, 1.62],
   [S.door, 2.25, 1.30], [S.blind, 2.20, 1.25], [S.ribbed, 2.25, 1.25],
   [S.blue, 1.65, 1.10], [S.rust, 1.65, 1.10], [S.ceramic, 1.65, 1.10],
@@ -192,7 +198,7 @@ function makeTileNoise(seed){
   return {val,fbm};
 }
 function generate(software,maxAniso) {
-  const count=S.boardConcrete+1,BN=256,mask=BN-1,cStep=1;
+  const count=S.display+1,BN=256,mask=BN-1,cStep=1;
   const data=new Uint8Array(N*N*count*4),can=document.createElement('canvas');
   const hCan=document.createElement('canvas');
   const normalData=software?null:new Uint8Array(BN*BN*BUMP_CONFIG.length*2);
@@ -1233,15 +1239,9 @@ function generate(software,maxAniso) {
   makeAlphabets(g,finish);
   makeFinishes({g,hg,S,box,fleck,grad,line,masonry,paveCourses,finish,R,N,hRoundBox,wrapDraw,grey});
   makeFoliage(g,S,finish);
+  groceryTexture(g);finish(S.groceries);
+  displayTexture(g);finish(S.display);
   const aniso=software?1:Math.min(16,maxAniso||16);
-  const a=new T.DataArrayTexture(data,N,N,count);
-  a.format=T.RGBAFormat;
-  a.magFilter=T.LinearFilter;a.minFilter=T.LinearMipmapLinearFilter;
-  a.wrapS=a.wrapT=T.RepeatWrapping;
-  a.generateMipmaps=true;
-  a.colorSpace=T.SRGBColorSpace;
-  a.anisotropy=aniso;
-  a.needsUpdate=true;
   const nTex=software
     ?new T.DataArrayTexture(new Uint8Array([128,128]),1,1,1)
     :new T.DataArrayTexture(normalData,BN,BN,BUMP_CONFIG.length);
@@ -1252,7 +1252,7 @@ function generate(software,maxAniso) {
   nTex.generateMipmaps=!software;
   nTex.anisotropy=software?1:Math.min(8,aniso);
   nTex.needsUpdate=true;
-  return {tiles:a,normals:nTex};
+  return {...surfaceArrays(data,N,count,aniso),normals:layerUploads(nTex)};
 }
 
 const patchedShadowPars=T.ShaderChunk.shadowmap_pars_fragment.replace(
@@ -1361,7 +1361,7 @@ const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
     '\t\t\t\t\t}',
     '\t\t\t\t\tdirectLight.color *= mix( _csmS1, _csmS0, _csmF0 );',
     '\t\t\t\t}',
-    '\t\t\t\tif ( outdoor > 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
+    '\t\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
     '\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
     '\t\t\t#elif ( UNROLLED_LOOP_INDEX != 1 )',
     '\t\t\t\tdirectionalLight = directionalLights[ i ];',
@@ -1372,7 +1372,7 @@ const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
     '\t\t\tdirectionalLight = directionalLights[ i ];',
     '\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
     '\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
-    '\t\t\tif ( outdoor > 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
+    '\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
     '\t\t\t#endif',
     '\t\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )',
     '\t\t\tdirectionalLightShadow = directionalLightShadows[ i ];',
@@ -1411,7 +1411,10 @@ const enhancedLambertPars=(isVehicle)=>[
   '    float denom = nh * nh * ( a2 - 1.0 ) + 1.0;',
   '    float D = a2 / ( PI * denom * denom + 1e-5 );',
   '    float fres = material.f0 + ( 1.0 - material.f0 ) * vh5;',
-  '    float spec = min( D * fres * 0.25, 7.0 ) * material.specStrength;',
+  '    float nv = max(.035,dot(geometryNormal,geometryViewDir));',
+  '    float k = r2*.5;',
+  '    float vis = .25/max(.045,mix(nv,1.,k)*mix(dotNL,1.,k));',
+  '    float spec = min(D*fres*mix(.25,vis,.55), 5.0)*material.specStrength;',
   ...(isVehicle?[
     '    if ( material.clearcoat > 0.01 ) {',
     '      float cA2 = 0.00018;',
@@ -1433,14 +1436,20 @@ const enhancedLambertPars=(isVehicle)=>[
 
 const vertexExtra = 'varying vec3 vSurfacePosition;\nvarying vec3 vSurfaceNormal;\n';
 const fragHeader = (tiles, follow, extra = []) => [
-  ...(tiles ? ['uniform highp sampler2DArray tiles;'] : []),
+  ...(tiles ? [
+    'uniform highp sampler2DArray tiles, tilesHigh;',
+    'vec4 sampleTile(vec3 uv, vec2 dx, vec2 dy){',
+    `  if(uv.z<${SURFACE_SPLIT-.5})return textureGrad(tiles,uv,dx,dy);`,
+    `  return textureGrad(tilesHigh,vec3(uv.xy,uv.z-${SURFACE_SPLIT}.0),dx,dy);`,
+    '}',
+  ] : []),
   'uniform float daylight; uniform float amber; uniform float gameTime; uniform float outdoor;',
   'uniform vec3 sunDirection; uniform vec4 weather; uniform vec4 headlights; uniform vec3 travelDir;',
   ...(follow ? ['uniform vec4 followTarget;'] : []),
   LAMP_GRID_GLSL, 'varying vec3 vSurfacePosition;', ...extra, AERIAL_FOG_GLSL, CLOUD_SHADOW_GLSL,
 ].join('\n') + '\n';
 const slimTexFragmentExtra = fragHeader(true, true);
-const actorFragmentExtra = fragHeader(false, false);
+const actorFragmentExtra = 'varying vec3 vSurfaceNormal; varying vec4 actorRest;\n'+fragHeader(false, false);
 const cutawayGLSL = [
   'if(kind>=128.0){',
     'kind-=128.0;',
@@ -1449,8 +1458,8 @@ const cutawayGLSL = [
     'float length2=dot(ray,ray);',
     'if(followTarget.w>0.0 && length2<730.0 && length2>.04){',
       'float t=dot(ray,offset)/length2;',
-      'if(t>0.0 && t<1.014){',
-        'float radius=followTarget.w*mix(.32,1.,smoothstep(.0,.71,t));',
+      'if(t>-.06 && t<1.014){',
+        'float radius=followTarget.w*mix(.60,1.,smoothstep(.0,.71,t));',
         'float inner=length(offset-ray*t)/radius;',
         'float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));',
         'if(noise>smoothstep(.81,1.34,inner))discard;',
@@ -1471,15 +1480,15 @@ const leafBarkGLSL = (guard) => [
       'if(density<.149)discard;',
     '#endif',
     'matLeaf=blade;',
-    'float leafShade=smoothstep(.122,.951,blade);',
-    'pix=mix(vec3(.38,.47,.42),vec3(1.38,1.34,1.08),leafShade);',
+    'float leafShade=smoothstep(.16,.986,blade);',
+    'pix=mix(vec3(.38,.47,.42),vec3(1.18,1.15,1.12),leafShade);',
     'matRough=.58;matSpec=.14;',
     '#if NUM_DIR_LIGHTS > 0',
       'float direct=max(0.,-dot(normalize(vViewPosition),directionalLights[0].direction));',
       'float backSun=pow(max(0.,dot(-vv,sunN)),2.6);',
       'float rimSun=pow(max(0.,dot(-vv,sunN)),6.0);',
-      'vec3 glow=directionalLights[0].color*(.022+.18*direct*direct*direct+(.17*backSun+.18*rimSun)*daylight)*(0.6+0.4*leafShade);',
-      'totalEmissiveRadiance+=vColor.rgb*pix*glow*vec3(1.22,1.06,.52);',
+      'vec3 glow=directionalLights[0].color*(.009+.093*direct*direct*direct+(.11*backSun+.12*rimSun)*daylight)*(0.6+0.4*leafShade);',
+      'totalEmissiveRadiance+=vColor.rgb*pix*glow*vec3(1.08,1.02,.79);',
     '#endif',
   '}',
 ].join('\n');
@@ -1490,7 +1499,7 @@ const foliageSample = [
   cutawayGLSL,
   'vec2 uvv = vLayer.xy; vec3 pix = vec3(1.0);',
   'if(kind=='+S.leaves+'.0 || kind=='+S.sprig+'.0){',
-    'pix = textureGrad(tiles,vec3(uvv,kind),dFdx(uvv),dFdy(uvv)).rgb;',
+    'pix = sampleTile(vec3(uvv,kind),dFdx(uvv),dFdy(uvv)).rgb;',
     leafBarkGLSL(false),
   '}',
   'diffuseColor.rgb *= pix;',
@@ -1503,12 +1512,12 @@ const propSample = [
   'if(kind>0.5){',
     'vec2 uvv = vLayer.xy; vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
     'if(kind==19.0)uvv += vec2(gameTime*.021,gameTime*.013);',
-    'vec4 texSample = textureGrad(tiles,vec3(uvv,kind),duvX,duvY);',
+    'vec4 texSample = sampleTile(vec3(uvv,kind),duvX,duvY);',
     'pix = texSample.rgb; matCav = texSample.a;',
     'if(kind==2.0){matRough=.52;matSpec=.30;}',
     'else if(kind==9.0){totalEmissiveRadiance+=vColor.rgb*mix(1.9,2.5-daylight*1.9,outdoor);matRough=.2;matSpec=.4;}',
     'else if(kind==19.0){',
-      'vec3 w2=textureGrad(tiles,vec3(uvv*1.47-vec2(gameTime*.017,gameTime*.023),19.0),duvX*1.47,duvY*1.47).rgb;',
+      'vec3 w2=sampleTile(vec3(uvv*1.47-vec2(gameTime*.017,gameTime*.023),19.0),duvX*1.47,duvY*1.47).rgb;',
       'pix=mix(pix,w2,.45);totalEmissiveRadiance+=vec3(.04,.12,.16)*daylight;matRough=.14;matSpec=.75;matF0=.03;',
     '}',
   '}else{',
@@ -1521,7 +1530,38 @@ const propSample = [
   '}',
   'diffuseColor.rgb *= pix * mix(0.68, 1.0, matCav);',
 ].join('\n');
-const actorSample = 'float matRough = 0.80, matSpec = 0.08, matF0 = 0.04, matCav = 1.0, matCoat = 0.0;\nvec3 sunN = normalize(sunDirection); float viewDist = length(vViewPosition);';
+const actorSample = `
+  vec3 restPosition=actorRest.xyz;
+  float finishId=-actorRest.w;
+  float warmSurface=step(1.5,finishId)*(1.-step(2.5,finishId));
+  float matRough=mix(.85,.59,warmSurface), matSpec=mix(.09,.19,warmSurface), matF0=.036, matCav=1., matCoat=0.;
+  vec3 sunN=normalize(sunDirection); float viewDist=length(vViewPosition);
+  // Keep the weave on the garment in bind pose as the wearer moves.
+  float dye=dot(vColor.rgb,vec3(.213,.715,.072));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dye),.13-.08*warmSurface);
+  if(economy<.5&&viewDist<8.){
+    vec2 weaveUV=restPosition.xy+restPosition.z*vec2(.79,.48);
+    float warp=csNoise(weaveUV*vec2(105.,24.))-.5;
+    float weft=csNoise(weaveUV*vec2(22.,148.))-.5;
+    float cloth=(1.-smoothstep(2.,8.,viewDist))*(1.-step(1.5,finishId));
+    diffuseColor.rgb*=1.+(warp+weft)*.145*cloth;
+    matRough+=warp*.11*cloth;
+    float fold=sin(weaveUV.y*99.+sin(weaveUV.x*32.)*1.4+weft*1.3);
+    float seam=pow(max(0.,fold),5.)*smoothstep(.2,.8,csNoise(weaveUV*12.));
+    diffuseColor.rgb*=1.-.145*seam*cloth;
+    float skinGrain=csNoise(weaveUV*235.)-.5;
+    diffuseColor.rgb*=1.+skinGrain*.105*warmSurface;
+    if(finishId>3.5){
+      vec3 lensRay=reflect(normalize(vSurfacePosition-cameraPosition),normalize(vSurfaceNormal));
+      float sky=smoothstep(-.1,.22,lensRay.y);
+      totalEmissiveRadiance+=vec3(.065,.098,.135)*sky*daylight;
+      matRough=.17; matSpec=.65;
+    }else if(finishId>2.5){
+      float strand=csNoise(vec2(weaveUV.x*405.,weaveUV.y*47.));
+      diffuseColor.rgb*=.71+.62*strand;
+      matRough=.53+.18*strand; matSpec=.17;
+    }
+  }`;
 const normalHelpersGLSL = [
   'vec3 safeFaceNormal(vec3 p, vec3 fallback){ vec3 c = cross(dFdx(p), dFdy(p)); float l2 = dot(c, c); return l2 > 1e-12 ? c * inversesqrt(l2) : fallback; }',
   // Interpolated vertex normals stay stable at large world coordinates where
@@ -1537,7 +1577,12 @@ const normalHelpersGLSL = [
 ].join('\n');
 const richHeader = ({follow=false, normals=true, lut=true, puddles=false, bumpHelpers=true, macro=false}={}) => fragHeader(true, follow, [
   ...(normals ? ['uniform highp sampler2DArray normals;'] : []),
-  ...(lut ? ['uniform highp sampler2D matLut;'] : []),
+  ...(lut ? [
+    'uniform highp uvec4 matLut[128];',
+    'vec4 materialBytes(highp uint word){',
+    '  return vec4((uvec4(word) >> uvec4(0u,8u,16u,24u)) & 255u) / 255.0;',
+    '}',
+  ] : []),
   'uniform samplerCube envCube; uniform float envStrength; varying vec3 vSurfaceNormal;',
 ]) + [
   ...(puddles ? [PUDDLE_GLSL] : []),
@@ -1565,13 +1610,14 @@ const MAT_PROPS = [
   [S.sidewalk,.80,.70,.16],[S.marble,.56,.28,.50],[S.stone,.80,.50,.30],[S.tunnel,.78,.40,.38],
   [S.bore,.76,.76,.12],[S.hexPavers,.88,.68,.18],[S.limestone,.68,.36,.42],[S.ceramic,.76,.20,.64,.06],
   [S.blind,.82,.36,.40],[S.ribbed,.92,.32,.48,.08],[S.interlock,.88,.72,.16],[S.solar,.58,.14,.78,.075],
-  [S.underpass,.72,.24,.56],[S.kerb,.92,.62,.22],[S.woodDeck,.80,.76,.14],
+  [S.boardConcrete,.72,.81,.13],[S.underpass,.72,.24,.56],[S.kerb,.92,.62,.22],[S.woodDeck,.80,.76,.14],
   [S.thinBrick,.88,.58,.20],[S.creamBrick,.86,.52,.24],
   [S.window,.72],[S.darkWindow,.72],[S.sash,.72],
   [S.shop,.62],[S.cafe,.62],[S.bakery,.62],[S.gallery,.62],[S.shopDoor,.62],
 ];
 // Pack per-surface material, macro-variation, and wetness metadata into a
-// 128x4 RGBA8 LUT so fragment shaders avoid 50+ scalar branch comparisons.
+// four RGBA8 words per surface. A single uniform lookup replaces the
+// metadata sampler without changing the original byte quantization.
 // Row 0: [bumpIdx+1, matBump, matRough, matSpec]
 // Row 1: [matF0*1000, freq1*1000, freq2*1000, flags]
 //   flags: 1=isPave, 2=isWetStone, 4=useYAxis, 8=hasMacro, 16=hasRoughDelta, 32=isAsphalt
@@ -1620,17 +1666,16 @@ function makeMatLut(){
   }
   for (const id of WET_PAVE) data[(W + id) * 4 + 3] |= 1;
   for (const id of WET_STONE) data[(W + id) * 4 + 3] |= 2;
-  const tex = new T.DataTexture(data, W, 4, T.RGBAFormat);
-  tex.minFilter = T.NearestFilter;
-  tex.magFilter = T.NearestFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
+  const bytes=new DataView(data.buffer),words=new Uint32Array(W*4);
+  for(let k=0;k<W;k++)for(let row=0;row<4;row++){
+    words[4*k+row]=bytes.getUint32((row*W+k)*4,true);
+  }
+  return words;
 }
 const matLutGLSL = (withBump) => [
-  'int _mk = clamp(int(kind), 0, 127);',
-  'vec4 _ml0 = texelFetch(matLut, ivec2(_mk, 0), 0);',
-  'vec4 _ml1 = texelFetch(matLut, ivec2(_mk, 1), 0);',
+  'highp uvec4 _material = matLut[clamp(int(kind), 0, 127)];',
+  'vec4 _ml0 = materialBytes(_material.x);',
+  'vec4 _ml1 = materialBytes(_material.y);',
   ...(withBump ? ['bumpIdx = int(_ml0.r * 255.0 + 0.5) - 1; matBump = _ml0.g;'] : []),
   'matRough = _ml0.b; matSpec = _ml0.a; matF0 = _ml1.r * 0.255;',
   'int _mf = int(_ml1.a * 255.0 + 0.5);',
@@ -1638,8 +1683,8 @@ const matLutGLSL = (withBump) => [
 const macroWetGLSL = (withCracks, withPuddles, withBump) => [
   'if(outdoor>.5){',
   '  if((_mf & 8) != 0){',
-  '    vec4 _ml2 = texelFetch(matLut, ivec2(_mk, 2), 0);',
-  '    vec4 _ml3 = texelFetch(matLut, ivec2(_mk, 3), 0);',
+  '    vec4 _ml2 = materialBytes(_material.z);',
+  '    vec4 _ml3 = materialBytes(_material.w);',
   '    vec2 _p1 = vSurfacePosition.xz * (_ml1.g * 0.255);',
   '    vec2 _p2 = vSurfacePosition.xz * (_ml1.b * 0.255);',
   '    if((_mf & 4) != 0){ _p1 += vSurfacePosition.y * .045; _p2 -= vSurfacePosition.y * .019; }',
@@ -1648,9 +1693,18 @@ const macroWetGLSL = (withCracks, withPuddles, withBump) => [
   '    if(_ml3.a > 0.001) _mp += macroNoise(_p2) * _ml3.a;',
   '    if((_mf & 32) != 0){ _mp += macroNoise(vSurfacePosition.xz * .38) * .17; matSpec += (0.5 - _mp) * 0.04; }',
   '    pix *= mix(_ml2.rgb * 1.275, _ml3.rgb * 1.275, _mp);',
+  '    if(economy<.5&&viewDist<48.&&(_mf & 4)!=0){',
+  '      vec2 wall=vec2(vSurfacePosition.x+vSurfacePosition.z,vSurfacePosition.y);',
+  '      float streak=macroNoise(wall*vec2(2.6,.21))*.72+macroNoise(wall*vec2(10.,.79))*.28;',
+  '      float patina=(1.-smoothstep(.15,.55,streak))*(1.-smoothstep(22.,48.,viewDist));',
+  '      pix*=1.-vec3(.115,.108,.096)*patina; matRough+=.041*patina;',
+  '    }',
   '    if((_mf & 16) != 0) matRough = clamp(matRough + (_mp - 0.5) * ((_mf & 32) != 0 ? 0.12 : 0.10), 0.28, 0.94);',
   ...(withCracks ? [
     '    if((_mf & 32) != 0 && viewDist < 24.0){',
+    '      float repair = macroNoise(vSurfacePosition.xz*.79+vec2(5.3,-1.7));',
+    '      float asphaltPatch = smoothstep(.72,.78,repair)*(1.-smoothstep(14.,24.,viewDist));',
+    '      pix *= 1.-asphaltPatch*.135; matRough=mix(matRough,.72,asphaltPatch);',
     '      float cN = macroNoise(vSurfacePosition.xz * .28 + vec2(macroNoise(vSurfacePosition.xz * .85) * 1.4));',
     '      float seam = 1.0 - smoothstep(0.0, 0.028, abs(cN - 0.5));',
     '      float fade = 1.0 - smoothstep(10.0, 24.0, viewDist);',
@@ -1798,7 +1852,7 @@ const emissiveWaterGLSL = [
   '  totalEmissiveRadiance+=vColor.rgb*activeLens*2.8;pix=vec3(.11+.84*activeLens);',
   '}',
   'if(kind==19.0){',
-  '  vec3 w2=textureGrad(tiles,vec3(uvv*1.47-vec2(gameTime*.017,gameTime*.023),19.0),duvX*1.47,duvY*1.47).rgb;',
+  '  vec3 w2=sampleTile(vec3(uvv*1.47-vec2(gameTime*.017,gameTime*.023),19.0),duvX*1.47,duvY*1.47).rgb;',
   '  pix=mix(pix,w2,.45);',
   '  totalEmissiveRadiance+=vec3(.04,.12,.16)*daylight;',
   '  matRough=.14;matSpec=.75;matF0=.03;',
@@ -1835,7 +1889,7 @@ const solidSample = (software) => [
   'vec3 sunN = normalize(sunDirection); float viewDist = length(vViewPosition);',
   'float kind = floor(vLayer.z + 0.5);',
   'vec2 uvv = vLayer.xy; vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
-  'vec4 texSample = textureGrad(tiles, vec3(uvv, kind), duvX, duvY);',
+  'vec4 texSample = sampleTile(vec3(uvv, kind), duvX, duvY);',
   'vec3 pix = texSample.rgb; matCav = kind == 0.0 ? 1.0 : texSample.a;',
   matLutGLSL(true),
   'bumpUV = uvv; bumpDx = duvX; bumpDy = duvY;',
@@ -1856,7 +1910,7 @@ const richSample = (software) => [
   'float kind = floor(vLayer.z + 0.5);',
   'vec2 uvv = vLayer.xy; vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
   'if(kind==19.0)uvv += vec2(gameTime*.021,gameTime*.013);',
-  'vec4 texSample = textureGrad(tiles, vec3(uvv, kind==100.0?0.0:kind), duvX, duvY);',
+  'vec4 texSample = sampleTile(vec3(uvv, kind==100.0?0.0:kind), duvX, duvY);',
   'vec3 pix = texSample.rgb; matCav = kind==100.0?1.0:texSample.a;',
   matLutGLSL(true),
   'bumpUV = uvv; bumpDx = duvX; bumpDy = duvY;',
@@ -1872,7 +1926,7 @@ const farSample = [
   'vec3 sunN = normalize(sunDirection); float viewDist = length(vViewPosition);',
   'float kind = floor(vLayer.z + 0.5);',
   'vec2 uvv = vLayer.xy; vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
-  'vec4 texSample = textureGrad(tiles, vec3(uvv, kind==100.0?0.0:kind), duvX, duvY);',
+  'vec4 texSample = sampleTile(vec3(uvv, kind==100.0?0.0:kind), duvX, duvY);',
   'vec3 pix = texSample.rgb; matCav = (kind==0.0||kind==100.0)?1.0:texSample.a;',
   matLutGLSL(false),
   'if(kind==0.0){',
@@ -1911,9 +1965,15 @@ const vehicleSample = [
   'vec3 pix = vec3(1.0);',
   plainSurfaceGLSL(true),
   'else {',
-  '  vec4 texSample = textureGrad(tiles, vec3(uvv, kind), duvX, duvY);',
+  '  vec4 texSample = sampleTile(vec3(uvv, kind), duvX, duvY);',
   '  pix = texSample.rgb; matCav = texSample.a;',
-  '  if(kind==8.0){ pix*=mix(.18,.12,outdoor); matRough=.09; matSpec=.52; matF0=.05; }',
+  '  if(kind==8.0){ pix*=mix(.28,.22,outdoor); matRough=.115; matSpec=.54; matF0=.05;',
+  '    vec3 eyeRay=normalize(vSurfacePosition-cameraPosition);',
+  '    vec3 windowN=normalize(vSurfaceNormal);',
+  '    float facing=abs(dot(eyeRay,windowN));',
+  '    vec3 skyRay=reflect(eyeRay,windowN);',
+  '    vec3 tintSky=mix(vec3(.045,.062,.075),vec3(.31,.44,.60),smoothstep(-.1,.64,skyRay.y));',
+  '    totalEmissiveRadiance+=outdoor*daylight*tintSky*(.19+.57*pow(1.-facing,4.)); }',
   '  else if(kind==9.0){ totalEmissiveRadiance+=vColor.rgb*mix(1.9,2.5-daylight*1.9,outdoor); matRough=.2; matSpec=.4; }',
   '  else ' + letteringGLSL,
   '}',
@@ -1931,7 +1991,7 @@ const materialSample = (software) => [
   'vec2 uvv = vLayer.xy;',
   'vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
   'if(kind==19.0)uvv += vec2(gameTime*.021,gameTime*.013);',
-  'vec4 texSample = textureGrad(tiles,vec3(uvv,kind==100.0?0.0:kind),duvX,duvY);',
+  'vec4 texSample = sampleTile(vec3(uvv,kind==100.0?0.0:kind),duvX,duvY);',
   'vec3 pix = texSample.rgb;',
   'matCav = (kind==0.0||kind==100.0)?1.0:texSample.a;',
   matLutGLSL(true),
@@ -1971,13 +2031,14 @@ const terrainSample = [
   'else if(base.r>base.g+.042){layer=12.;scale=3.15;bumpIdx='+slotOf(S.slabs)+';matBump=.86;matRough=.66;matSpec=.19;}',
   'else if(base.g>.65){layer=29.;scale=1.85;bumpIdx='+slotOf(S.sidewalk)+';matBump=.80;matRough=.70;matSpec=.16;}',
   'bumpUV = uvv/scale; bumpDx = dFdx(vSurfacePosition.xz)/scale; bumpDy = dFdy(vSurfacePosition.xz)/scale;',
+  // Terrain uses layers 10–29, all in the first array.
   'vec4 texSample = textureGrad(tiles,vec3(bumpUV,layer),bumpDx,bumpDy);',
   'vec3 texel = texSample.rgb; matCav = texSample.a;',
   'float mNoise = macroNoise(vSurfacePosition.xz*.065);',
   'vec3 tSurfN = safeFaceNormal(vSurfacePosition, vec3(0.,1.,0.));',
   'vec3 macroTint = vec3(1.0);',
-  'if(layer==13.){ float m2 = mNoise*.50 + macroNoise(vSurfacePosition.xz*.017)*.32 + macroNoise(vSurfacePosition.xz*.24)*.18; macroTint = mix(vec3(.86,.95,.82),vec3(1.13,1.08,.85),m2); float slope = smoothstep(.08, .38, 1. - abs(tSurfN.y)); macroTint = mix(macroTint, vec3(.86,.82,.72), slope * .42); }',
-  'else if(layer==10.){ float mPatch = macroNoise(vSurfacePosition.xz*.022)*.50+macroNoise(vSurfacePosition.xz*.085)*.33+macroNoise(vSurfacePosition.xz*.38)*.17; macroTint = mix(vec3(.87,.87,.89),vec3(1.10,1.08,1.05),mPatch); matRough = clamp(matRough + (mPatch - 0.5) * 0.12, 0.72, 0.93); matSpec += (0.5 - mPatch) * 0.04; }',
+  'if(layer==13.){ float m2 = mNoise*.50 + macroNoise(vSurfacePosition.xz*.017)*.32 + macroNoise(vSurfacePosition.xz*.24)*.18; macroTint = mix(vec3(.72,.60,.77),vec3(1.15,.88,1.18),m2); float slope = smoothstep(.08, .38, 1. - abs(tSurfN.y)); macroTint = mix(macroTint, vec3(.86,.82,.72), slope * .42); }',
+  'else if(layer==10.){ float mPatch = macroNoise(vSurfacePosition.xz*.022)*.50+macroNoise(vSurfacePosition.xz*.085)*.33+macroNoise(vSurfacePosition.xz*.38)*.17; macroTint = mix(vec3(.76,.77,.79),vec3(1.19,1.16,1.13),mPatch); matRough = clamp(matRough + (mPatch - 0.5) * 0.12, 0.72, 0.93); matSpec += (0.5 - mPatch) * 0.04; }',
   'else if(layer==11.||layer==12.||layer==24.||layer==29.){ float mStone = macroNoise(vSurfacePosition.xz*.032)*.55+macroNoise(vSurfacePosition.xz*.11+vec2(3.7))*.45; macroTint = mix(vec3(.92,.91,.89),vec3(1.07,1.06,1.03),mStone); }',
   'else if(layer==14.) macroTint = vec3(.91+.18*mNoise);',
   'else if(layer!=19.) macroTint = vec3(.95+.10*mNoise);',
@@ -2049,6 +2110,16 @@ const lightsEnd = ({isVehicle=false, slim=false}={}) => [
     'float sunClear = daylight * (1.0 - weather.x * 0.75);',
     'float awaySun = saturate(dot(worldN, -sunN) * 0.55 + 0.45);',
     'float wallMask = 1.0 - abs(worldN.y) * 0.62;',
+    // Ray-baked sky visibility attenuates the hemisphere between buildings.
+    // Nearby stone redirects some warm sunlight to shaded faces.
+    'if(economy<.5 && viewDist<310.){',
+      'vec2 lookup=(vSurfacePosition.xz+worldN.xz*1.65)/6144.+.5;',
+      'vec2 horizon=textureLod(skyOcclusion,lookup,0.).rg;',
+      'float heightFade=1.-smoothstep(2.,16.,vSurfacePosition.y-(510.*horizon.g-160.));',
+      'float shade=horizon.r*heightFade*(1.-smoothstep(180.,310.,viewDist));',
+      'reflectedLight.indirectDiffuse*=1.-shade*vec3(.39,.45,.48);',
+      'reflectedLight.indirectDiffuse+=diffuseColor.rgb*shade*sunClear*awaySun*vec3(.114,.077,.046);',
+    '}',
     'vec3 warmBounce = mix(vec3(0.11, 0.072, 0.042), vec3(0.18, 0.075, 0.032), amber) * awaySun * wallMask * sunClear;',
     'vec3 skyFill = mix(vec3(0.032, 0.055, 0.095), vec3(0.065, 0.052, 0.078), amber) * saturate(worldN.y) * sunClear;',
     'reflectedLight.indirectDiffuse += diffuseColor.rgb * (warmBounce + skyFill)' + (slim ? ';' : ' * matCav;'),
@@ -2082,50 +2153,7 @@ const lightsEnd = ({isVehicle=false, slim=false}={}) => [
       ...(isVehicle?['if(matCoat > 0.01) reflectedLight.indirectDiffuse += coatCol * (0.04 + 0.96 * ndv4 * ndv) * matCoat * 0.85;']:[]),
     '}',
   ] : []),
-  'if(outdoor > .5){',
-    'if(daylight < .998){',
-      'vec3 lampDiff = vec3(0.0);',
-      ...(!slim ? ['vec3 lampSpecAcc = vec3(0.0); float specP = mix(12.0, 96.0, 1.0 - matRoughAA), doSpec = step(0.12, matSpec);'] : []),
-      'ivec2 lamps = lampsNear(vSurfacePosition.xz);',
-      'for(int j=lamps.x;j<lamps.y;j++){',
-        'vec3 toL = lampAt(j) - vSurfacePosition; float d2 = dot(toL, toL);',
-        'if(d2 < 225.0){',
-          'vec3 lDir = toL * inversesqrt(max(d2, 0.05));',
-          'float down = mix(0.18, 1.0, smoothstep(-0.30, 0.38, lDir.y));',
-          'float ndl = max(0.0, dot(worldN, lDir) * 0.72 + 0.28);',
-          'lampDiff += diffuseColor.rgb * ndl * max(0.0, 1.0 - d2 * 0.0045) * 11.0 / (d2 + 5.5) * down;',
-          ...(!slim ? ['if(doSpec > 0.5) lampSpecAcc += vec3(pow(max(0.0, dot(worldN, normalize(lDir + worldV))), specP) * 2.6 / (d2 + 4.0) * down);'] : []),
-        '}',
-      '}',
-      'reflectedLight.directDiffuse += lampDiff * vec3(1.0, 0.62, 0.27) * (1.0 - daylight);',
-      ...(!slim ? ['reflectedLight.directDiffuse += lampSpecAcc * matSpec * vec3(1.0, 0.68, 0.32) * (1.0 - daylight) * (1.0 + weather.y * 0.85);'] : []),
-    '}',
-    ...(!slim ? [
-      'if(headlights.w < 0.0){',
-        'vec3 ray = vSurfacePosition - headlights.xyz; float drop = -ray.y;',
-        'if(drop > 0.0 && drop < 118.0){',
-          'float q = length(ray.xz - travelDir.xz * (.59 + drop * .334)) / (1.11 + .244 * drop);',
-          'float edge = (1.0 - smoothstep(.38, 1.0, q)) * (1.0 - smoothstep(19.0, 118.0, drop));',
-          'reflectedLight.directDiffuse -= headlights.w * edge * (diffuseColor.rgb + .074) * vec3(.854, .915, 1.0);',
-        '}',
-      '}else ',
-    ] : []),
-    'if(headlights.w > 0.0){',
-      'vec3 ray = vSurfacePosition - headlights.xyz;',
-      'float f = dot(ray.xz, travelDir.xz), u = abs(dot(ray.xz, vec2(-travelDir.z, travelDir.x)));',
-      'float heightAbove = ray.y - f * travelDir.y;',
-      'if(f > 0.0 && f < 40.0 && u < 13.0){',
-        'float side = abs(u - .62 - f * .063) / (.53 + .257 * f), vertical = abs(heightAbove + f * .092) / (.83 + .151 * f);',
-        'float lit = (1.0 - smoothstep(.24, 1.0, side)) * (1.0 - smoothstep(.51, 1.22, vertical));',
-        'float falloff = smoothstep(.01, .324, f) * (1.0 - smoothstep(8.0, 40.0, f));',
-        'reflectedLight.directDiffuse += vec3(1.0, .915, .66) * lit * falloff * headlights.w * (diffuseColor.rgb + .015);',
-      ...(!slim ? [
-        '}else if(f < -4.1 && f > -7.9 && u < 2.1){',
-          'reflectedLight.directDiffuse.r += .084 * (1.0 - daylight) * (1.0 - smoothstep(.06, 1.79, abs(u - .61))) * (1.0 - smoothstep(4.4, 7.9, -f));',
-      ] : []),
-      '}',
-    '}',
-  '}',
+  outdoorLights(slim),
 ].join('\n');
 const leafBarkNormalGLSL = [
   'if(matBark >= 0.0 && viewDist < 48.0){',
@@ -2183,22 +2211,33 @@ export function glazingMaterial(baseMat,opts={}){
   return m;
 }
 
+export function bakedSky(){
+  if(typeof BRAGA_LIGHT==='undefined')return null;
+  const bytes=decode(BRAGA_LIGHT);
+  const map=new T.DataTexture(gunzipSync(bytes),2048,2048,T.RGFormat);
+  map.minFilter=map.magFilter=T.LinearFilter;
+  map.needsUpdate=true;
+  return map;
+}
+
 export function makeMaterials(software=false,maxAniso=16){
-  const {tiles,normals}=generate(software,maxAniso);
+  const {tiles,tilesHigh,normals}=generate(software,maxAniso);
   const matLut=makeMatLut();
   const dummyCube=makeDummyCube();
   const uniforms={
+    skyOcclusion:{value:null},
+    economy:{value:0},scanned:{value:0},hdTerrain:{value:null},streetScan:{value:null},
     followTarget:{value:new T.Vector4()},
     headlights:{value:new T.Vector4(0,0,0,0)},travelDir:{value:new T.Vector3()},
     lampGrid:{value:null},
     sunDirection:{value:new T.Vector3(-0.6,0.64,0.4)},
-    tiles:{value:tiles},normals:{value:normals},matLut:{value:matLut},
+    tiles:{value:tiles},tilesHigh:{value:tilesHigh},normals:{value:normals},matLut:{value:matLut},
     envCube:{value:dummyCube},envStrength:{value:0},
     daylight:{value:1},amber:{value:0},gameTime:{value:0},outdoor:{value:1},
     weather:{value:new T.Vector4(0,0,0,0)},
   };
   const bumpGLSL=[
-    'if(bumpIdx >= 0 && matBump > 0.0 && viewDist < 118.0){',
+    'if(bumpIdx >= 0 && matBump > 0.0 && viewDist < mix(118.,22.,economy)){',
     '  float bFade = (1.0 - smoothstep(54.0, 118.0, viewDist)) * matBump;',
     '  vec2 mapN = (textureGrad(normals, vec3(bumpUV, float(bumpIdx)), bumpDx, bumpDy).rg * 2.0 - 1.0 - vec2(1.0/255.0)) * bFade;',
     '  normal = perturbBumpNormal(-vViewPosition, normal, mapN, bumpDx, bumpDy);',
@@ -2230,8 +2269,9 @@ export function makeMaterials(software=false,maxAniso=16){
         shader.uniforms.lampGrid=roomGrid;
       }
       if(isMain)shader.uniforms.cellPhase={value:0};
-      shader.vertexShader=vertexExtra+(hasLayer?'attribute float surface; varying vec3 vLayer; uniform float gameTime; uniform vec4 weather;\n':'')+
+      shader.vertexShader=vertexExtra+(isActor?'varying vec4 actorRest;\n':'')+(hasLayer?'attribute float surface; varying vec3 vLayer; uniform float gameTime; uniform vec4 weather;\n':'')+
         shader.vertexShader.replace('#include <project_vertex>',[
+          isActor?'actorRest=vec4(position,uv.x);':'',
           hasFlag?'if(surface==22.){float gust=1.0+weather.x*.45+weather.z*.85;float wave=sin(gameTime*3.1*gust+uv.x*6.28+uv.y*1.4);transformed.xz+=vec2(.082,-.042)*uv.x*wave*gust;transformed.y+=.036*uv.x*sin(gameTime*3.7*gust+uv.x*4.)*gust;}':'',
           hasSway?'if(surface=='+S.sprig+'.0||surface=='+(128+S.sprig)+'.0||((surface=='+S.leaves+'.0||surface=='+(128+S.leaves)+'.0)&&uv.y>=-1.0)){':'',
           hasSway?'  vec3 leaf=transformed;':'',
@@ -2267,21 +2307,86 @@ export function makeMaterials(software=false,maxAniso=16){
         :isRich?'#include <normal_fragment_maps>\n'+bumpGLSL
         :isSolid?'#include <normal_fragment_maps>\n'+bumpGLSL+'\n'+plainBumpGLSL
         :'#include <normal_fragment_maps>\n'+bumpGLSL+'\n'+plainBumpGLSL+'\nelse '+leafBarkNormalGLSL;
-      shader.fragmentShader=header+(hasLayer?'varying vec3 vLayer;\n':'')+(isMain?'uniform float cellPhase;\n':'')+
+      const detail=!software&&(isLand||isMain||isSolid||isIndoor||isRich);
+      let surfaceSample=sample;
+      if(detail){
+        // Keep authored joints, wall colour and wetness. Modulate by the
+        // linearised albedo relative to the average of each scanned map.
+        const layer=isLand?'layer':'kind',colour=isLand?'texel':'pix';
+        const marker=isLand?'float tWet =':'bumpUV = uvv; bumpDx = duvX; bumpDy = duvY;';
+        const maps=`
+          vec2 hdSlope=vec2(0.);
+          if(scanned>.5 && viewDist<74.){
+            float hdKind=${layer};
+            float slot=hdKind==10.?0.:hdKind==13.?2.:hdKind==1.?4.:
+              (hdKind==12.||hdKind==29.||hdKind==${S.boardConcrete}.||hdKind==${S.kerb}.||hdKind==44.)?6.:-1.;
+            if(slot>=0.){
+              float fade=1.-smoothstep(24.,74.,viewDist);
+              vec3 albedo=textureGrad(hdTerrain,vec3(bumpUV,slot),bumpDx,bumpDy).rgb;
+              vec4 relief=textureGrad(hdTerrain,vec3(bumpUV,slot+1.),bumpDx,bumpDy);
+              vec3 meanColor=slot==0.?vec3(.27):slot==2.?vec3(.31,.38,.21):slot==4.?vec3(.85,.835,.824):vec3(.72);
+              vec3 grain=albedo/meanColor;
+              ${colour}*=mix(vec3(1.),clamp(grain*grain,vec3(.52),vec3(1.55)),fade*(slot==2.?.55:.72));
+              matRough=mix(matRough,clamp(relief.a,.32,.96),fade*.65);
+              hdSlope=(relief.rg*2.-1.)*fade*(slot==4.?.52:.74);
+            }
+            float scan=hdKind==24.?0.:hdKind==3.?2.:
+              (hdKind==2.||hdKind==11.||hdKind==15.||hdKind==31.||hdKind==29.||hdKind==12.)?4.:
+              hdKind==${S.woodDeck}.?8.:hdKind==23.?10.:hdKind==14.?12.:
+              hdKind==${S.ribbed}.?14.:-1.;
+            if(scan>=0.){
+              float fade=1.-smoothstep(27.,74.,viewDist);
+              vec4 tex=textureGrad(streetScan,vec3(bumpUV,scan),bumpDx,bumpDy);
+              vec2 slope=textureGrad(streetScan,vec3(bumpUV,scan+1.),bumpDx,bumpDy).ag*2.-1.;
+              vec3 avg=scan==0.?vec3(.51,.48,.40):scan==2.?vec3(.57,.31,.17):
+                scan==4.?vec3(.31):scan==8.?vec3(.5,.44,.40):scan==10.?vec3(.53,.42,.33):
+                scan==12.?vec3(.32,.31,.11):vec3(.68,.56,.36);
+              vec3 stone=clamp(tex.rgb/avg,vec3(.27),vec3(1.64));
+              vec3 grain=mix(vec3(dot(stone,vec3(.255,.62,.125))),stone,.48);
+              // Leave the surveyed paving motifs intact. On the plain granite
+              // courses fade out the repetitive procedural joint grid.
+              if(hdKind==11.||hdKind==29.||hdKind==12.){
+                ${colour}=mix(${colour},vec3(.73)*grain*grain,.68*fade);
+                matCav=mix(matCav,clamp(grain.g,.58,1.),.47*fade);
+              }else ${colour}*=mix(vec3(1.),grain*grain,fade*(scan==4.?.44:.64));
+              matRough=mix(matRough,clamp(tex.a,.28,.96),.71*fade);
+              hdSlope+=slope*fade*(scan==2.?1.18:.82);
+            }
+          }
+        `;
+        surfaceSample=sample.replace(marker,isLand?maps+marker:marker+maps);
+      }
+      if(!software&&(isFoliage||isProp)){
+        const finish=isFoliage?
+          'kind=='+S.leaves+'.0&&uvv.y< -1.':'kind=='+S.woodDeck+'.0';
+        const end='diffuseColor.rgb *= pix';
+        surfaceSample=surfaceSample.replace(end,`
+          if(scanned>.5&&viewDist<44.&&${finish}){
+            vec2 uv=vLayer.xy;
+            vec4 scan=texture(streetScan,vec3(uv,${isFoliage?'6.':'8.'}));
+            vec3 tone=clamp(scan.rgb/${isFoliage?'vec3(.34,.28,.24)':'vec3(.5,.44,.40)'},vec3(.38),vec3(1.72));
+            float fade=(1.-smoothstep(21.,44.,viewDist))*.8;
+            pix=mix(pix,tone*tone,fade);
+            matRough=mix(matRough,scan.a,fade);
+            ${isFoliage?'matBark=mix(matBark,scan.g,fade);':''}
+          }`+end);
+      }
+      const scanHeader=detail||!software&&(isFoliage||isProp)?'uniform float scanned; uniform highp sampler2DArray streetScan;\n':'';
+      shader.fragmentShader='uniform sampler2D skyOcclusion;\n'+scanHeader+'uniform float economy;\n'+(detail?'uniform highp sampler2DArray hdTerrain;\n':'')+header+(hasLayer?'varying vec3 vLayer;\n':'')+(isMain?'uniform float cellPhase;\n':'')+
         shader.fragmentShader
           .replace('#include <clipping_planes_fragment>',isMain?CELL_PHASE_GLSL:'#include <clipping_planes_fragment>')
           .replace('#include <shadowmap_pars_fragment>',patchedShadowPars)
           .replace('#include <lights_lambert_pars_fragment>',enhancedLambertPars(isVehicle))
           .replace('#include <lights_fragment_begin>',isIndoor?'':patchedLightsBegin)
           .replace('#include <lights_fragment_maps>',isIndoor?'':'#include <lights_fragment_maps>')
-          .replace('#include <map_fragment>',sample)
-          .replace('#include <normal_fragment_maps>',normalMaps)
+          .replace('#include <map_fragment>',surfaceSample)
+          .replace('#include <normal_fragment_maps>',detail?normalMaps.replace('normal, mapN,','normal, mapN+hdSlope*bFade,'):normalMaps)
           .replace('#include <lights_lambert_fragment>',[
             'vec3 _gDndu = dFdx( normal ), _gDndv = dFdy( normal );',
             'float _gVar = clamp( 0.55 * max( dot( _gDndu, _gDndu ), dot( _gDndv, _gDndv ) ), 0.0, 0.32 );',
             'float matRoughAA = sqrt( clamp( matRough * matRough + _gVar, 0.0025, 1.0 ) );',
             ...(hasRipples?[
-              'if(outdoor > 0.5 && weather.z > 0.02 && viewDist < 42.0 && matPuddle > 0.04){',
+              'if(economy<.5 && outdoor > 0.5 && weather.z > 0.02 && viewDist < 42.0 && matPuddle > 0.04){',
               '  if(inverseTransformDirection(normal, viewMatrix).y > 0.86){',
               '    vec2 rg = rainRippleGrad(vSurfacePosition.xz, gameTime, weather.z) * (1.0 - smoothstep(20.0, 42.0, viewDist)) * matPuddle * 0.82;',
               '    normal = normalize(normal + (viewMatrix * vec4(rg.x, 0.0, rg.y, 0.0)).xyz);',
@@ -2315,7 +2420,7 @@ export function makeMaterials(software=false,maxAniso=16){
   const actor=lambert('actor'),vehicle=lambert('vehicle');
   Object.assign(main,{
     _instanced:lambert('prop'),_foliage:lambert('foliage',true),_far:lambert('far'),
-    _skinned:actor,_uniforms:uniforms,_hasPhase:true,
+    _actor:actor,_skinned:actor,_uniforms:uniforms,_hasPhase:true,
     _split:{fn:surfaceBucket,mats:[solid,rich,main],front:[solidFront,richFront,main]},
   });
   vehicle._uniforms=uniforms;

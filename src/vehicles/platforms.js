@@ -4,7 +4,7 @@ import {PROFILES} from './vehicles.js';
 import {MODELS} from './models.js';
 import {clamp,mix,dist2,angDif} from '../core/math.js';
 
-export const GRAVITY=15.9;
+export const GRAVITY=9.81;
 export function localXZ(v,x,z){
   const co=Math.cos(v.a),si=Math.sin(v.a),dx=x-v.x,dz=z-v.z;
   return {u:dx*co+dz*si,s:dz*co-dx*si};
@@ -37,7 +37,7 @@ export function vehicleTop(v,x,z){
 // standing jump away from a vehicle retains the shorter street trajectory.
 export function jumpVelocity(d,a,speed){
   const {p}=d;
-  let height=5.95**2/(2*GRAVITY);
+  let height=.58+.18*clamp(speed/7,0,1);
   const range=speed>4?4.6:2.55;
   for(const v of [d.car,...d.external]){
     if(!v.root.visible||v===d.support||dist2(v.x,v.z,p.x,p.z)>(range+3)**2)continue;

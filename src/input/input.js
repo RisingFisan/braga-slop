@@ -2,14 +2,13 @@ import {Controller} from './controller.js';
 
 const bindings = {
   KeyY:'toggleFlight',KeyN:'mouseLook',KeyK:'character',KeyU:'hud',KeyM:'map',KeyJ:'jobs',KeyG:'garage',Escape:'pause',Backquote:'pause',KeyF:'vehicle',
-  KeyO:'doors',KeyE:'use',KeyC:'camera',KeyV:'camera',KeyH:'horn',KeyR:'recover',KeyP:'postcard',KeyB:'sound',
+  KeyO:'doors',KeyE:'use',KeyC:'camera',KeyV:'camera',KeyH:'horn',KeyR:'recover',KeyP:'postcard',KeyB:'sound',KeyT:'radio',
   Slash:'help',KeyI:'help',F1:'help',Enter:'context',KeyX:'lookback',KeyL:'lights'
 };
 export class Input {
   constructor(game){
     this.game=game;this.keys=new Set();this.bufferJump=false;
     this.controller=new Controller();this.usingController=false;
-    this.taps=new WeakSet();
     this.touch=matchMedia('(pointer:coarse)').matches;
     this.joy={x:0,z:0};this.drag=null;this.pad=null;
     this.locked=false;this.relock=false;this.lookUntil=0;
@@ -74,7 +73,6 @@ export class Input {
       // buttons normally wait for. Fire the touch HUD action on the press.
       const tap=e.target.closest?.('#touchBtns [data-action]');
       if(tap){
-        this.taps.add(tap);
         e.preventDefault();
         game.command(tap.dataset.action);
         return;
@@ -114,11 +112,11 @@ export class Input {
       if(btn)this.keys.delete(btn.dataset.hold);
     };
     addEventListener('pointerup',up);addEventListener('pointercancel',up);
-    // Swallow the compatibility click for a touch-HUD action already fired on
-    // pointerdown, so toggles such as the camera do not run twice.
+    // Pointer actions ran on press. The HUD may have replaced the button
+    // before click arrives. Keep keyboard and assistive clicks (detail 0).
     addEventListener('click',e=>{
       const tap=e.target.closest?.('#touchBtns [data-action]');
-      if(tap&&this.taps.delete(tap)){e.preventDefault();e.stopPropagation()}
+      if(tap&&e.detail>0){e.preventDefault();e.stopPropagation()}
     },true);
     game.canvas.oncontextmenu=e=>e.preventDefault();
     game.canvas.addEventListener('wheel',e=>{

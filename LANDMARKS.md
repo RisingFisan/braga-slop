@@ -92,10 +92,10 @@ Press M and type a few letters of a place name. Accents are optional. The map sh
 | Mosteiro de São Martinho de Tibães | Sanctuary | A Benedictine monastery west of Braga, with a church, cloisters and extensive grounds. |
 | Santa Maria Madalena da Falperra | Sanctuary | A richly carved sanctuary on the wooded road over the Falperra ridge. |
 | Santuário do Sameiro | Sanctuary | A dome and twin towers crown the ridge south of Bom Jesus. The long forecourt faces Braga. |
-| Braga Parque | Shopping | The west entrance faces Avenida Padre Júlio Fragata. A pedestrian bridge spans the ring road just north of these doors. |
+| Braga Parque | Shopping | Enter from Avenida Padre Júlio Fragata for the shops and Pingo Doce on Piso 1. Take the escalators up to the food court and Cinemas NOS, or enter Piso 2 from the north. Drive into P -1 on the south side. Use the lift at the northeast end of the garage for Piso 1 and the opposite doors for Piso 2. |
 | BragaShopping | Shopping | Find the recessed galleries and tall hanging sign on Avenida Central. The Pingo Doce entrance faces Rua de Santo André. |
 | Minho Center | Shopping | Walk through either covered entrance to the food court and Continente. The lower car park opens onto Avenida Robert Smith, with two pairs of inclined walkways up to the shops. |
-| Nova Arcada | Shopping | The main entrance faces the open car park. Look for the curved steel walls, coloured panels and the IKEA wing. |
+| Nova Arcada | Shopping | Walk in from the open car park. Take the stairs beside the round atrium or the escalators along the gallery to the food court, cinema and outdoor terrace on Piso 2. |
 | Circuito Vasco Sameiro | Sport | Braga’s motor racing circuit runs counterclockwise around the runway at Palmeira. Start a flying lap from the Jobs menu. |
 | Complexo Desportivo da Rodovia | Sport | The climbing tower and skate park stand beside the river. The municipal pools and tennis courts are west of the road bridge. |
 | Estádio 1.º de Maio | Sport | Braga’s older stadium has a running track and broad concrete terraces. |
@@ -145,6 +145,10 @@ Press J to choose a job. Open the map from its card to find the start. The amoun
 | Braga from the air | Take off from Palmeira, fly through five gold rings and land on the hospital pad. The arrows beside each ring show how far to climb or descend. | €460 |
 | Along the Este | Ride a loan bicycle along the riverside path. To ride a scooter instead, choose one in the garage before starting. Cross both bridges and use the underpass. | €270 |
 | The university bus | Drive the electric minibus from the station to Gualtar. Pull over for each of the eight stops. Open the doors and wait for boarding before setting off. | €410 |
+| Line 7 · S. Lourenço II → Pregal I | Drive from S. Lourenço II to Pregal I. Serve all 44 stops. | €1360 |
+| Line 95 · Minho Center → Nova Arcada | Drive from Robert Smith I to Nova Arcada. Serve all 32 stops. | €1020 |
+| Line 7 · Pregal I → S. Lourenço II | Drive from Pregal I to S Lourenço II. Serve all 47 stops. | €1360 |
+| Line 95 · Nova Arcada → Minho Center | Drive from Nova Arcada to Robert Smith I. Serve all 28 stops. | €1020 |
 | Northbound | Start a timed drive outside Praça Municipal, pass the market and the stadium, then finish at the airfield. Beat the target for a bonus. | €220 |
 | Palmeira hot lap | Take any car to the timing line at Circuito Vasco Sameiro. After the countdown, follow the circuit counterclockwise for one timed lap. Leaving the track costs five seconds. | €285 |
 | Two grounds, two goals | Score from the spot at 1.º de Maio and at A Pedreira. Walk to each ball, aim either side of the keeper and take your shot. You can retry any miss. | €205 |

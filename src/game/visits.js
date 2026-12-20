@@ -1,6 +1,6 @@
 import {Gym} from '../interiors/gyms.js';
 import {Hotel} from '../interiors/hotels/hotels.js';
-import {Activities} from './activities.js';
+import {Activities,nearestMachine} from './activities.js';
 import {Interior} from '../interiors/interiors.js';
 import {design} from '../interiors/interiorLayout.js';
 import {cityDirectory,approach,atOrderScreen} from '../world/food.js';
@@ -39,19 +39,30 @@ export class Visits{
   constructor(game){
     this.g=game;this.food=cityDirectory(game.w,game.places);
     this.activities=new Activities(this);
+    this.walkInGym=this.food.stops.find(s=>s.walkInGym);
     this.seen=new Set(game.data.venues);
     this.room=null;this.near=null;this.player=null;this.preferred=null;
-    this.nextDoor=0;this.nextStep=0;
+    this.nextDoor=0;
   }
-  get active(){return !!this.room}
+  get active(){return !!this.room&&!this.room.studio}
+  get station(){
+    const room=this.g.w.nova?.gym,p=this.g.driver.p;
+    if(!room||!this.walkInGym||p.level!==this.walkInGym.level)return null;
+    return nearestMachine(room,room.studio.local(p));
+  }
   updateDoor(force=false){
     const g=this.g,d=g.driver;
-    if(this.active||d.driving||d.ride||d.flying||g.football.active||g.jobs.locked){this.near=null;return}
+    if(this.room||d.driving||d.ride||d.flying||g.football.active||g.jobs.locked){this.near=null;return}
     if(!force&&this.nextDoor>g.t)return;
     this.nextDoor=g.t+.098;
     const goal=g.jobs.target;
     if(goal?.business)this.preferred=goal.id;
-    this.near=approach(g.w,this.food,d,this.preferred);
+    const stop=approach(g.w,this.food,d,this.preferred);
+    if(stop?.walkInGym&&distance(d.p,stop)<2.9&&!this.seen.has(stop.source)){
+      this.seen.add(stop.source);
+      g.data.venues=Array.from(this.seen);
+    }
+    this.near=this.station&&!d.jump&&!d.support?this.walkInGym:stop?.walkInGym?null:stop;
     if(this.preferred){
       const p=this.food.byId.get(this.preferred);
       if(!p||distance(d.p,p)>15&&!goal?.business)this.preferred=null;
@@ -59,8 +70,10 @@ export class Visits{
   }
   get prompt(){
     const l=this.g.hud.lang;
+    if(this.activities.work)return this.activities.prompt;
     if(!this.active){
       const v=this.near;
+      if(v?.walkInGym)return this.station?l.text('Use')+' · '+l.text(this.station.name):null;
       if(!v)return null;
       if(v.inWorld){
         const label=this.atKiosk?'Order at kiosk':this.collecting?'Collect order':v.kind==='supermarket'?'Check out':'Order food';
@@ -174,6 +187,17 @@ export class Visits{
   enter(stop,stored=null){
     if(!stop||stop.kind==='fuel'||this.room||this.g.driver.driving)return;
     const g=this.g,d=g.driver;
+    if(stop.walkInGym){
+      if(stored||!this.station)return;
+      this.room=g.w.nova.gym;
+      this.stop=stop;
+      this.player=this.room.studio.local(d.p);
+      this.outside={yaw:d.yaw,pitch:d.pitch,mode:d.mode,zoom:d.zoom};
+      d.vx=d.vz=d.p.v=0;
+      this.near=null;
+      this.activities.interact();
+      return;
+    }
     if(stop.inWorld){
       if(stored||approach(g.w,this.food,d,stop.id)!==stop)return;
       this.near=stop;
@@ -209,7 +233,8 @@ export class Visits{
     const g=this.g,d=g.driver,p=d.p;
     this.activities.end(true);
     g.scene.add(d.walker.root);
-    this.room.dispose();this.room=this.player=this.stop=null;
+    if(!this.room.studio)this.room.dispose();
+    this.room=this.player=this.stop=null;
     Object.assign(d,this.outside);
     d.walker.root.visible=true;d.walker.place(p.x,p.y,p.z,p.a);
     d.walker.pose(0,0);d.updateCamera(0,{},true);
@@ -241,6 +266,7 @@ export class Visits{
         this.update(0,{},true);break;
       case 'lookback':d.yaw+=Math.PI;break;
       case 'recover':
+        if(this.room.studio){this.leave(true);break}
         this.activities.end(true);g.hud.renderHints();
         this.player={...this.room.spawn,v:0,jump:0};
         d.yaw=this.player.a;d.pitch=-.121;
@@ -266,10 +292,8 @@ export class Visits{
     }
     const next=r.move(p.x,p.z,this.vx*dt,this.vz*dt);
     p.v=dt?distance(next,p)/dt:0;p.x=next.x;p.z=next.z;
-    if(p.v>.7&&!p.jump&&g.t>this.nextStep){
-      g.audio.cue('foot',p.v);this.nextStep=g.t+(p.v>3?.273:.378);
-    }
     d.walker.place(p.x,0,p.z,p.a);d.walker.pose(dt,p.v,p.jump>.01,p.jump);
+    if(d.walker.footfall&&!p.jump)g.audio.cue('foot',p.v);
     d.walker.root.visible=r.camera(g.camera,p,d.yaw,d.pitch,d.mode,d.zoom,dt,snap);
     r.update(dt,p);
   }

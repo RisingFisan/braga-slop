@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Real-time 360-degree environment cubemap probe for clearcoat vehicles, shop glass, granite, and indoor floors.
-// Uses full 6-face capture on initial frame, teleports, and indoor entry, then amortizes outdoor refreshes 1 face/frame.
+// Indoor entry uses a full capture. All outdoor updates draw at most one face per frame.
 export class EnvProbe{
   constructor(renderer,materials){
     this.renderer=renderer;
@@ -22,36 +22,36 @@ export class EnvProbe{
     const r=this.renderer;
     const gl=r.getContext?.();
     const hf=!!(r.capabilities?.isWebGL2&&(gl?.getExtension?.('EXT_color_buffer_float')||gl?.getExtension?.('EXT_color_buffer_half_float')));
-    this.target=new T.WebGLCubeRenderTarget(128,{
+    this.target=new T.WebGLCubeRenderTarget(this.size||128,{
       type:hf?T.HalfFloatType:T.UnsignedByteType,
       generateMipmaps:true,
       minFilter:T.LinearMipmapLinearFilter,
       magFilter:T.LinearFilter,
     });
     this.target.texture.name='Braga env probe';
-    this.cubeCam=new T.CubeCamera(.25,1400,this.target);
+    this.cubeCam=new T.CubeCamera(.25,this.size===256?365:245,this.target);
     for(const c of this.cubeCam.children)c.layers.enable(2);
     return true;
   }
-  setEnabled(on){
+  setEnabled(on,fine=false){
+    const size=fine?256:128;
     const next=!!on&&!this.materials.software;
-    if(next===this.enabled)return;
-    this.enabled=next;
+    if(next===this.enabled&&this.size===size)return;
     const u=this.materials.uniforms;
-    if(!next){
+    if(this.enabled){
       if(u.envCube&&this.materials.dummyCube)u.envCube.value=this.materials.dummyCube;
       if(u.envStrength)u.envStrength.value=0;
       if(this.lastRoom?.floorMesh?.material&&this.materials.dummyCube){
         this.lastRoom.floorMesh.material.envMap=this.materials.dummyCube;
         this.lastRoom.floorMesh.material.reflectivity=0;
       }
-      this.reset();
       this.target?.dispose();
       this.target=null;
       this.cubeCam=null;
-    }else{
-      this.reset();
     }
+    this.size=size;
+    this.enabled=next;
+    this.reset();
   }
   reset(){
     this.hasCaptured=false;
@@ -81,7 +81,13 @@ export class EnvProbe{
     for(const o of [game.markers?.group,game.guide?.mesh,game.weather?.rainMesh,game.pigeons?.bodies,game.pigeons?.wings])hide(o);
     if(!room){
       for(const p of game.traffic?.people||[])hide(p?.root);
+      for(const c of game.traffic?.cars||[])hide(c?.root);
       hide(game.traffic?.crowd?.group);
+      hide(game.city?.scenery?.grass?.mesh);
+      // The cubemap is sampled through rough reflections. Keep the sky,
+      // buildings and vehicles, skipping distant detail and shop interiors.
+      for(const site of game.city?.sites||[])if(site.indoor||site.d>Math.max(145,site.r*.55))hide(site.mesh);
+      for(const tile of game.city?.tiles?.values()||[])if(tile.userData.lod>=2)hide(tile);
       const types=game.city?.scenery?.types;
       if(types)for(const k in types)hide(types[k]?.detail?.mesh);
     }
@@ -154,27 +160,30 @@ export class EnvProbe{
       }
       return;
     }
-    this.lastRoom=null;
+    if(this.lastRoom)this.reset();
+    // Above the roofs the surrounding sky supplies the reflection. The street
+    // cube becomes obsolete faster than a sweep can complete in fast flight.
+    if(game.city?.agl>25){
+      if(this.hasCaptured||this.sweepFace>=0)this.reset();
+      if(this.materials.uniforms.envStrength)this.materials.uniforms.envStrength.value=0;
+      return;
+    }
     const pos=game.camera.position;
     const clock=game.data?.clock??720;
     const d2=pos.distanceToSquared(this.lastPos);
     const clockDelta=Math.abs(clock-this.lastClock);
     const queueBusy=(game.city?.queue?.length??0)>0;
 
-    if(!this.hasCaptured||d2>85*85||clockDelta>30){
+    if(d2>85*85||clockDelta>30){
       this.sweepFace=-1;
+      this.hasCaptured=false;
+      if(this.materials.uniforms.envStrength)this.materials.uniforms.envStrength.value=0;
+    }
+    if(this.sweepFace<0&&(!this.hasCaptured||d2>44*44||(!queueBusy&&(d2>28*28||clockDelta>=8)))){
+      this.sweepFace=0;
+      this.sweepPos.copy(pos);
       this.lastPos.copy(pos);
       this.lastClock=clock;
-      this.capture(game.scene,pos,game,null,'all');
-      return;
-    }
-    if(this.sweepFace<0){
-      if(d2>44*44||(!queueBusy&&(d2>28*28||clockDelta>=8))){
-        this.sweepFace=0;
-        this.sweepPos.copy(pos);
-        this.lastPos.copy(pos);
-        this.lastClock=clock;
-      }
     }
     if(this.sweepFace>=0){
       const f=this.sweepFace;

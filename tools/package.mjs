@@ -23,7 +23,7 @@ function collect(path){
     else if(entry.isFile())add(file);
   }
 }
-for(const path of ['src','tools','tests','verification','assets','licenses'])collect(path);
+for(const path of ['src','tools','tests','verification','assets','hd','licenses'])collect(path);
 for(const file of ['index.html','.gitignore','package.json','package-lock.json',...readdirSync('.').filter(s=>s.endsWith('.md')&&s!=='AGENTS.md')])add(file);
 const archive=zipSync(files),check=unzipSync(archive);
 for(const [path,[bytes]] of Object.entries(files)){

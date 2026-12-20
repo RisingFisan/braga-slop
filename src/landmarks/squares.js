@@ -1,7 +1,7 @@
 import {words} from '../render/lettering.js';
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
-import {clump} from '../scenery/foliage.js';
+import {blossom,clump} from '../scenery/foliage.js';
 import {flag,balcony,sign} from '../scenery/houses.js';
 import {classicLamp,orangeTree,parasol,bollard,bench,planter} from '../scenery/props.js';
 import {TAU,DEG,clamp,dist2,rng,mix,choose,frame} from '../core/math.js';
@@ -245,19 +245,25 @@ export function bed(b,points,seed,col,density=1,hedge=.28,base=0){
     }
     const l=Math.hypot(X-u,Z-v);
     b.in((u+X)*.5,base,(v+Z)*.5,Math.atan2(Z-v,X-u),()=>{
-      b.box(0,hedge*.44,0,l+.095,hedge+.094,.304,0x457123,S.grass,1.42);
-      b.box(0,hedge+.026,0,l+.066,.102,.244,0x638d2d,S.grass,1);
+      b.moulding(0,hedge*.47,0,l+.095,hedge+.094,.304,0x526d32,.058,S.grass);
+      // A dense clipped hedge keeps a level top, with small shoots escaping
+      // along the silhouette. Use a separate seed to preserve flower layout.
+      const leaves=rng(seed+i*97),segments=Math.ceil(l/.27);
+      for(let j=0;j<segments;j++){
+        const along=((j+.5)/segments-.5)*l;
+        clump(b,along,hedge+.017,(leaves()-.5)*.045,.24,.103+leaves()*.045,.177,
+          j%2?0x698346:0x5c773b,seed+j*79,6,3);
+      }
     });
     let count=(Math.abs((u-x)*(Z-z)-(X-x)*(v-z))*2.2*density)|0;
     for(let k=0;k<count;k++){
       let t=Math.sqrt(r())*.91,f=r(),px=mix(x,mix(u,X,f),t),pz=mix(z,mix(v,Z,f),t);
       let color=t<.552?col:t>.795?0xf9de50:0xa7cf68;
       if(r()<.132)color=0xffeed9;
-      let d=.064+r()*.117,h=y+.146+r()*.175;
-      b.tri([px-d,y,pz],[px-d*.52,h,pz],[px+d*.68,y,pz+d],0x50852d);
-      b.tri([px-d,h,pz-.062],[px,h+.063,pz+d],[px+d,h,pz],color);
-      b.tri([px-d*.89,h,pz+.042],[px+d*.9,h+.091,pz-.066],[px,h-d*.943,pz+.036],tint(color,.92));
-      b.tri([px,h+d*.466,pz-d],[px+.08,h-.104,pz],[px+.02,h+d*.46,pz+d],color);
+      let d=.055+r()*.071,h=y+.138+r()*.139;
+      const phase=f*TAU;
+      b.tri([px-d*.45,y,pz],[px,h,pz],[px+d*.45,y,pz+d*.25],[0x436127,0x829346,0x517431]);
+      blossom(b,px,h,pz,d,color,phase);
     }
   }
 }
@@ -278,13 +284,13 @@ function garden(b,w) {
       let r=rng(8783+s*561+f*21);
       for(let j=0;j<58;j++){
         let a=r()*TAU,d=.39+r()*1.97;
-        b.ell(u+d*Math.sin(a),.502+r()*.101,v+d*Math.cos(a),.183,.149,.143,d<1.6?(j%2?rose:0xe791ce):yellow,5,3);
+        blossom(b,u+d*Math.sin(a),.502+r()*.101,v+d*Math.cos(a),.183,d<1.6?(j%2?rose:0xe791ce):yellow,a);
       }
-      b.cyl(u,.96,v,.12,.476,1.413,0x416822,8);
+      clump(b,u,1.036,v,.423,.744,.423,0x41632e,Math.round(u*61+v*91),10,6);
       clump(b,u,1.722,v,.56,.56,.56,0x658d30,Math.round(u*17+v*31),7,5);
       for(let [U,V] of [[2.129,5.763],[5.304,1.895],[19.688,1.739],[21.914,14.148],[1.952,14.401]]){
         let X=s*U,Z=f*V;
-        b.box(X,.372,Z,.687,.734,.697,0x689126,S.grass);
+        clump(b,X,.414,Z,.408,.568,.409,0x507332,Math.round(X*51+Z*17),9,5);
         clump(b,X,.905,Z,.35,.41,.36,0x456b2c,Math.round(X*13+Z*29),7,5);
         clump(b,X,1.213,Z,.20,.20,.20,0x648e34,Math.round(X*23+Z*17),7,5);
       }

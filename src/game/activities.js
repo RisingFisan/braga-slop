@@ -145,6 +145,10 @@ export class Activities{
     v.room.exercise(null,d.walker,v.player,0,0,0);
     this.work=null;d.pitch=-.173;d.yaw=v.player.a;
     v.vx=v.vy=v.vz=0;d.walker.root.visible=true;
+    if(v.room.studio&&!silent){
+      v.leave(true);g.audio.cue('click');g.save();
+      return;
+    }
     if(!silent){g.input.clear();v.update(0,{},true);g.hud.refresh();g.audio.cue('click');g.save()}
   }
   get stats(){

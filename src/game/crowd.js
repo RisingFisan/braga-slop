@@ -1,127 +1,179 @@
 import * as T from 'three';
-import {Batch,tint} from '../render/geometry.js';
+import {Batch} from '../render/geometry.js';
+import {LAMP_GRID_GLSL,outdoorLights} from '../render/lampGrid.js';
+import {TAU} from '../core/math.js';
 
-// A distant pedestrian is still simulated by the same walker object, but the
-// articulated mesh and its shadow stop drawing beyond the proxy distance. A
-// handful of shared instanced silhouettes keep the street populated without
-// paying for a skeleton per person. Each outfit pairs colours with a
-// hairstyle, a sleeve length and a bag, so the silhouette still resembles the
-// walker it stands in for.
-const OUTFITS=[
-  {shirt:0xe76a54,pants:0x48424a,skin:0xe0a47c,hair:0x382520,shoe:0x342e2b,bag:0x243b52,cut:0},
-  {shirt:0x3e7791,pants:0x45556a,skin:0xa56947,hair:0x302423,shoe:0x4f3832,cut:2},
-  {shirt:0xdfb363,pants:0x364755,skin:0xf1ba8c,hair:0x8a583e,shoe:0xe4ddca,bag:0x5d6b3f,cut:1},
-  {shirt:0x39918c,pants:0xbeb195,skin:0xb5774f,hair:0x312c29,shoe:0x342e2b,cut:7,short:true},
-  {shirt:0x5e6592,pants:0x52474a,skin:0xcb8d66,hair:0x917451,shoe:0x4f3832,cut:4},
-  {shirt:0x508558,pants:0x5a5770,skin:0x894f37,hair:0x373433,shoe:0x342e2b,bag:0x353942,cut:5},
-  {shirt:0xf5ebd7,pants:0x283649,skin:0xe9a876,hair:0x19191b,shoe:0xf7edd9,cut:12,short:true},
-  {shirt:0xda383b,pants:0x8c8f98,skin:0xad6d49,hair:0x412822,shoe:0x282932,cut:11,short:true},
-  {shirt:0x2f6b3a,pants:0xb7a177,skin:0x60392b,hair:0x19191b,shoe:0x923f31,cut:9},
-  {shirt:0x3374b6,pants:0x1f2227,skin:0xf2caaa,hair:0xd4a466,shoe:0xe4ddca,cut:13,short:true},
-  {shirt:0xf88f9f,pants:0x36554f,skin:0xcb8d66,hair:0xc64778,shoe:0xcc6c96,cut:8,short:true},
-  {shirt:0x292c37,pants:0x4a6fa5,skin:0x875338,hair:0x917451,shoe:0x6a4830,cut:3,bag:0x1d1f23},
-  {shirt:0xd6a11c,pants:0x793537,skin:0xb5774f,hair:0x2f4f7a,shoe:0x1f6f8c,cut:6,short:true,bag:0xd98fa0},
-  {shirt:0x986bc6,pants:0x2d7a4a,skin:0xe0a47c,hair:0xa34b2c,shoe:0x355292,cut:10,short:true},
-  {shirt:0x829e70,pants:0xe7d8c0,skin:0x412822,hair:0x19191b,shoe:0xf98b35,cut:4,bag:0xd7a53a},
-  {shirt:0xef7f6a,pants:0x52565f,skin:0xf1ba8c,hair:0xf2f0eb,shoe:0x282932,cut:2,short:true},
-];
-const POSES=2;
+// Distant pedestrians stay simulated by the same walker object, while their
+// articulated skeleton and shadow pause beyond the proxy distance. Four shared
+// instanced silhouettes (separates/skirt x compact/long hair) pack each
+// walker's exact 24-bit dyes, cut flags, optional backpack, stride animation
+// and horizon dither fade into three vec4 instance attributes (11 vertex
+// attribute slots total, safely inside WebGL2's 16-slot floor).
 const sides=[-1,1];
 const dummy=new T.Object3D();
+const LONG_CUTS=new Set([1,4,5,7,8,9,11,12]);
+const VARIANTS=[
+  {dress:false,longHair:false},
+  {dress:false,longHair:true},
+  {dress:true,longHair:false},
+  {dress:true,longHair:true},
+];
+const FRAME_WIDTH=[1,.93,1.07];
 
-// The same hairstyles as the wardrobe, reduced to a few rounded forms.
-function hair(b,o){
-  const h=o.hair,cap=()=>b.ell(0,1.622,.004,.092,.064,.099,h,8,4);
-  switch(o.cut){
-    case 3: // Cap
-      b.ell(0,1.588,-.002,.098,.074,.104,tint(o.shirt,.85),10,5);
-      b.ell(0,1.567,-.086,.094,.01,.07,tint(o.shirt,.8),8,3);
-      break;
-    case 6:b.ell(0,1.6,-.002,.088,.054,.098,tint(o.skin,.9),8,4);break; // Shaved
-    case 0: // Tousled
-      cap();
-      for(let i=0;i<6;i++){
-        const a=i*2.39;
-        b.ell(Math.cos(a)*.058,1.652+(i%3)*.008,Math.sin(a)*.058-.012,.04,.034,.042,tint(h,.9+(i%3)*.14),6,4);
-      }
-      break;
-    case 1:cap();b.ell(0,1.6,.112,.054,.05,.052,h,7,4);break; // Bun
-    case 4:cap();b.ell(0,1.43,.062,.1,.19,.072,h,8,5);break; // Long
-    case 5: // Curls
-      for(let i=0;i<14;i++){
-        const a=i*2.4,f=(i+.5)/14*1.72;
-        b.ell(Math.cos(a)*Math.sin(f)*.1,1.628+Math.cos(f)*.076,Math.sin(a)*Math.sin(f)*.102+.018,.036,.036,.038,tint(h,.85+.12*(i%3)),6,4);
-      }
-      break;
-    case 7: // Ponytail
-      cap();b.tube([[0,1.59,.096],[.004,1.5,.134],[0,1.4,.128],[0,1.33,.108]],[.022,.03,.026,.01],h,6);
-      break;
-    case 8: // Braids
-      cap();
-      for(const s of sides)b.tube([[s*.075,1.585,.05],[s*.09,1.47,.078],[s*.084,1.36,.078]],[.02,.021,.011],h,5);
-      break;
-    case 9:b.ell(0,1.648,.012,.116,.108,.12,h,10,6);break; // Afro
-    case 10: // Mohawk
-      b.ell(0,1.6,-.002,.088,.054,.098,tint(o.skin,.85),8,4);
-      for(const [y,z,hh] of [[1.658,-.062,.04],[1.7,0,.058],[1.672,.06,.044]])b.ell(0,y,z,.021,hh,.036,h,6,4);
-      break;
-    case 11: // Pigtails
-      cap();
-      for(const s of sides)b.tube([[s*.09,1.6,.012],[s*.132,1.5,.042],[s*.142,1.4,.044]],[.022,.03,.011],h,5);
-      break;
-    case 12: // Bob: a curtain that opens around the face
-      cap();
-      b.loft([[1.39,.101,.104,.014],[1.49,.103,.106,.012],[1.575,.096,.102,.01]],h,10,.9,
-        a=>Math.abs(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)))<.95);
-      break;
-    default:cap();b.ell(-.022,1.655,-.018,.082,.034,.084,tint(h,1.14),8,4); // Side part and short
-  }
-}
-function body(b,o,pose){
-  const step=pose?1:-1,{skin,shirt,pants,shoe,bag}=o,arm=o.short?skin:shirt;
-  // Contact shadow, then a soft tapered body in the proportions of the rig.
-  b.ell(0,.012,0,.27,.006,.17,0x1c2226,10,3);
+// Part IDs packed in limb.w:
+// 0 skin, 1 upper cloth/dress, 2 lower sleeve, 3 pelvis/thigh/skirt,
+// 4 lower leg, 5 hair/hat, 6 shoe, 7 contact shadow, 8 optional backpack, 9 upper arm.
+function buildSilhouette({dress,longHair}){
+  const b=new Batch();
+  const limbs=[];
+  const mark=(fn,part,pivotY=0,side=0,kind=0)=>{
+    const start=b.tex.length;
+    fn();
+    for(let i=start;i<b.tex.length;i++)limbs.push(pivotY,side,kind,part);
+  };
+  const W=0xffffff,M=0xebebeb,D=0xd4d4d4;
+  // Soft contact shadow ellipse at foot level.
+  mark(()=>b.ell(0,.012,0,.26,.005,.165,W,10,3),7,0,0,0);
+  // Legs and shoes. Pivot around the hip (y = 0.90) in the vertex shader.
   for(const s of sides){
-    const z=-s*.11*step;
-    b.tube([[s*.085,.87,0],[s*.096,.47,.012],[s*.105,.1,z]],[.09,.074,.058],pants,8);
-    b.ell(s*.105,.052,z-.045,.058,.045,.108,shoe,8,4);
-    b.ell(s*.105,.018,z-.05,.062,.012,.112,tint(shoe,.78),8,3);
-    // Each arm swings opposite to the leg on the same side.
-    const w=s*.1*step;
-    b.tube([[s*.192,1.36,0],[s*.214,1.12,w*.6],[s*.234,.9,w]],[.074,.06,.047],arm,8);
-    if(o.short)b.tube([[s*.192,1.365,0],[s*.204,1.22,w*.36]],[.082,.069],shirt,8);
-    b.ell(s*.237,.868,w,.035,.047,.031,skin,6,4);
+    if(!dress){
+      mark(()=>b.tube([[s*.082,.905,0],[s*.085,.70,.003],[s*.086,.50,.005]],[.082,.072,.058],M,8),3,.90,s,1);
+    }
+    mark(()=>b.tube([[s*.086,.52,.005],[s*.087,.30,.008],[s*.086,.09,.004]],[.056,.048,.038],W,8),4,.90,s,1);
+    mark(()=>{
+      b.ell(s*.086,.048,-.034,.048,.044,.11,W,8,4);
+      b.ell(s*.086,.016,-.036,.05,.012,.114,D,8,3);
+    },6,.90,s,1);
+    // Arms hanging naturally beside the torso, pivoting at the shoulder (y = 1.38).
+    mark(()=>{
+      b.ell(s*.174,1.365,0,.05,.048,.052,W,8,5);
+      b.tube([[s*.18,1.365,0],[s*.192,1.14,.005]],[.048,.040],M,8);
+    },9,1.38,s,2);
+    mark(()=>b.tube([[s*.192,1.14,.005],[s*.202,.87,-.012]],[.039,.031],W,7),2,1.38,s,2);
+    mark(()=>b.ell(s*.203,.815,-.018,.024,.052,.029,M,6,4),0,1.38,s,2);
   }
-  b.loft([
-    [.83,.172,.116,.004],[.95,.192,.122,.004],[1.08,.18,.12,.01],[1.24,.2,.13,.012],
-    [1.35,.215,.13,.01],[1.41,.196,.118,.012],[1.455,.108,.088,.012]
-  ],shirt,12,.86);
-  if(bag){
-    b.ell(0,1.14,.172,.108,.138,.058,bag,8,5);
-    b.ell(0,1.07,.212,.096,.072,.02,tint(bag,1.2),7,4);
+  // Torso matching people.js proportions (pelvis ~0.90, shoulders ~1.38, collar ~1.47).
+  mark(()=>b.loft([
+    [.88,.168,.108,.004,D],[.98,.158,.103,.005,M],[1.14,.172,.114,.008,W],
+    [1.31,.184,.114,.008,W],[1.39,.176,.106,.009,W],[1.45,.106,.080,.009,M],[1.47,.062,.062,.009,D]
+  ],W,12,.86),1,.92,0,0);
+  if(dress){
+    mark(()=>b.loft([
+      [.45,.226,.162,.002,D],[.66,.202,.144,.003,M],[.86,.178,.120,.004,W],[.98,.160,.105,.005,W]
+    ],W,12,.88),3,.92,0,3);
+  }else{
+    mark(()=>b.ell(0,.89,.004,.166,.095,.104,D,10,5),3,.92,0,0);
   }
-  b.cyl(0,1.465,0,.043,.049,.08,skin,8);
-  b.ell(0,1.555,-.004,.089,.108,.088,skin,10,6);
-  hair(b,o);
+  // Neck and head (total height ~1.74 m matching people.bin.gz).
+  mark(()=>{
+    b.cyl(0,1.505,.004,.044,.049,.092,D,8);
+    b.ell(0,1.615,-.003,.086,.106,.094,W,10,6);
+  },0,.92,0,0);
+  // Hair or headwear silhouette.
+  mark(()=>{
+    b.ell(0,1.648,.006,.094,.095,.102,W,10,6);
+    if(longHair){
+      b.ell(0,1.495,.054,.106,.168,.076,M,10,5);
+    }
+  },5,.92,0,0);
+  // Optional backpack collapsed to zero in the vertex shader when bit 5 is clear.
+  mark(()=>{
+    b.ell(0,1.19,.145,.118,.156,.068,W,8,5);
+    b.ell(0,1.13,.192,.094,.082,.024,M,7,4);
+  },8,.92,0,0);
+
+  const geo=b.build();
+  geo.deleteAttribute('uv');
+  geo.deleteAttribute('surface');
+  geo.setAttribute('limb',new T.Float32BufferAttribute(limbs,4));
+  return geo;
 }
 
-function tone(a,b){
-  const ar=a>>16&255,ag=a>>8&255,ab=a&255;
-  const br=b>>16&255,bg=b>>8&255,bb=b&255;
-  return (ar-br)**2+(ag-bg)**2+(ab-bb)**2;
-}
-// The closest outfit by clothing colours. A different hairstyle costs about
-// as much as a clearly different shirt, so the cut usually wins.
-function outfitFor(colors){
-  if(!colors)return 0;
-  let best=0,score=Infinity;
-  for(let i=0;i<OUTFITS.length;i++){
-    const o=OUTFITS[i];
-    const s=tone(colors.shirt,o.shirt)*2.2+tone(colors.pants,o.pants)+
-      tone(colors.hair,o.hair)*.3+tone(colors.skin,o.skin)*.25+(o.cut===colors.cut?0:6000);
-    if(s<score){score=s;best=i}
-  }
-  return best;
+function crowdMaterial(lights){
+  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.84,metalness:0,fog:true});
+  m.onBeforeCompile=shader=>{
+    const vertAttrs=[
+      'attribute vec4 limb, iDyeA, iDyeB, iAnim;',
+      'varying float vFade;',
+      'vec3 crowdLin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}',
+      'vec3 crowdHex(float h){',
+      '  float r=floor(h/65536.);',
+      '  float g=floor((h-r*65536.)/256.);',
+      '  float b=h-r*65536.-g*256.;',
+      '  return crowdLin(vec3(r,g,b)/255.);',
+      '}',
+      'float crowdBit(float f,float n){return mod(floor(f/n),2.);}',
+    ].join('\n')+'\n';
+    shader.vertexShader=vertAttrs+shader.vertexShader
+      .replace('#include <color_vertex>',`#include <color_vertex>
+        vFade=iAnim.z;
+        float _f=iDyeB.w;
+        float _short=crowdBit(_f,1.),_bare=crowdBit(_f,2.),_dress=crowdBit(_f,4.);
+        float _hat=crowdBit(_f,8.),_socks=crowdBit(_f,16.),_bag=crowdBit(_f,32.),_bareArm=crowdBit(_f,64.);
+        vec3 dye=vec3(1.);
+        float id=floor(limb.w+.5);
+        if(id<.5)dye=crowdHex(iDyeA.x)*.72;
+        else if(id<1.5)dye=crowdHex(iDyeA.y)*(_dress>.5?.45:.42);
+        else if(id<2.5)dye=_short>.5?crowdHex(iDyeA.x)*.72:crowdHex(iDyeA.y)*.42;
+        else if(id<3.5)dye=_dress>.5?crowdHex(iDyeA.y)*.45:crowdHex(iDyeA.z)*.44;
+        else if(id<4.5)dye=_bare>.5?(crowdHex(iDyeA.w)*(_socks>.5?.58:.72)):crowdHex(iDyeA.z)*.44;
+        else if(id<5.5)dye=crowdHex(iDyeB.x)*(_hat>.5?.72:.38);
+        else if(id<6.5)dye=crowdHex(iDyeB.y)*.52;
+        else if(id<7.5)dye=vec3(.018,.020,.024);
+        else if(id<8.5)dye=crowdHex(iDyeB.z)*.72;
+        else dye=_bareArm>.5?crowdHex(iDyeA.x)*.72:crowdHex(iDyeA.y)*.42;
+        vColor.rgb*=dye;`)
+      .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+        float _k=floor(limb.z+.5),_ph=iAnim.x,_amp=iAnim.y;
+        float _ang=_k==1.?limb.y*sin(_ph)*_amp:_k==2.?-limb.y*sin(_ph)*_amp*.85:0.;
+        if(_ang!=0.){
+          float _ca=cos(_ang),_sa=sin(_ang);
+          objectNormal.yz=vec2(objectNormal.y*_ca-objectNormal.z*_sa,objectNormal.y*_sa+objectNormal.z*_ca);
+        }`)
+      .replace('#include <begin_vertex>',`#include <begin_vertex>
+        if(id>7.5&&id<8.5&&_bag<.5)transformed=vec3(0.,1.15,0.);
+        else{
+          if(_ang!=0.){
+            float _ca=cos(_ang),_sa=sin(_ang),_dy=transformed.y-limb.x,_dz=transformed.z;
+            transformed.y=limb.x+_dy*_ca-_dz*_sa;
+            transformed.z=_dy*_sa+_dz*_ca;
+          }else if(_k==3.){
+            float _sw=max(0.,.92-transformed.y)*abs(sin(_ph))*_amp*.28;
+            transformed.z+=(transformed.z<0.?-_sw:_sw);
+          }
+          if(limb.x>.05)transformed.y+=abs(cos(_ph))*iAnim.w;
+        }`);
+    shader.fragmentShader='varying float vFade;\n'+shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+        if(vFade<.999){
+          float _cf=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          if(_cf>=vFade)discard;
+        }`);
+    if(lights){
+      Object.assign(shader.uniforms,{
+        lampGrid:lights.lampGrid,daylight:lights.daylight,outdoor:lights.outdoor,
+        headlights:lights.headlights,travelDir:lights.travelDir,
+      });
+      const position='varying vec3 vSurfacePosition;\n';
+      shader.vertexShader=position+shader.vertexShader.replace('#include <project_vertex>',`
+        vec4 _sp=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+        _sp=instanceMatrix*_sp;
+        #endif
+        vSurfacePosition=(modelMatrix*_sp).xyz;
+        #include <project_vertex>`);
+      shader.fragmentShader=position+LAMP_GRID_GLSL+`
+        uniform float daylight,outdoor;
+        uniform vec4 headlights;
+        uniform vec3 travelDir;
+      `+shader.fragmentShader.replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        vec3 worldN=inverseTransformDirection(normal,viewMatrix);
+        ${outdoorLights(true)}`);
+    }
+  };
+  m.customProgramCacheKey=()=>lights?'crowd-street-v3':'crowd-plain-v3';
+  return m;
 }
 
 export class Crowd{
@@ -131,11 +183,21 @@ export class Crowd{
     this.group.name='crowd-proxies';
     this.group.visible=false;
     this.meshes=[];
-    const mat=material?._instanced||material;
-    for(const o of OUTFITS)for(let pose=0;pose<POSES;pose++){
-      const b=new Batch();
-      body(b,o,pose);
-      const mesh=new T.InstancedMesh(b.build(),mat,this.capacity);
+    const lights=material?._uniforms?.lampGrid?material._uniforms:null;
+    this.material=crowdMaterial(lights);
+    for(const spec of VARIANTS){
+      const geo=buildSilhouette(spec);
+      const attrs={
+        iDyeA:new T.InstancedBufferAttribute(new Float32Array(this.capacity*4),4),
+        iDyeB:new T.InstancedBufferAttribute(new Float32Array(this.capacity*4),4),
+        iAnim:new T.InstancedBufferAttribute(new Float32Array(this.capacity*4),4),
+      };
+      for(const [name,attr] of Object.entries(attrs)){
+        attr.setUsage(T.DynamicDrawUsage);
+        geo.setAttribute(name,attr);
+      }
+      const mesh=new T.InstancedMesh(geo,this.material,this.capacity);
+      mesh.userData.attrs=attrs;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.frustumCulled=false;
       mesh.castShadow=false;
@@ -147,7 +209,10 @@ export class Crowd{
     }
   }
   variant(walker){
-    return outfitFor(walker.colors)*POSES+(walker.phase<.5?0:1);
+    const c=walker?.colors;
+    const dress=!!(c?.dress||c?.skirt);
+    const longHair=!!(c&&LONG_CUTS.has(c.cut)&&c.hat==null);
+    return (dress?2:0)+(longHair?1:0);
   }
   update(people){
     for(const mesh of this.meshes)mesh.count=0;
@@ -155,17 +220,51 @@ export class Crowd{
     for(const p of people){
       if(!p.root.visible||!p.far||p.proxyVariant===undefined)continue;
       const mesh=this.meshes[p.proxyVariant];
-      if(mesh.count>=this.capacity)continue;
+      if(!mesh||mesh.count>=this.capacity)continue;
+      const slot=mesh.count++;
+      const body=p.body,c=body?.colors||{};
+      const scale=body?.root?.scale?.x??1;
+      const width=FRAME_WIDTH[c.frame??0]??1;
       dummy.position.set(p.x,p.proxyY||0,p.z);
       dummy.rotation.set(0,-p.a,0);
-      dummy.scale.setScalar(p.body.root.scale.x);
+      dummy.scale.set(scale*width,scale,scale*(1+(width-1)*.75));
       dummy.updateMatrix();
-      mesh.setMatrixAt(mesh.count++,dummy.matrix);
+      mesh.setMatrixAt(slot,dummy.matrix);
+      const {iDyeA,iDyeB,iAnim}=mesh.userData.attrs;
+      const skin=(c.skin??0xe0a47c)&0xffffff;
+      const shirt=(c.shirt??0x3e7791)&0xffffff;
+      const pants=(c.pants??0x45556a)&0xffffff;
+      const hair=(c.hat??c.hair??0x382520)&0xffffff;
+      const shoe=(c.shoe??0x342e2b)&0xffffff;
+      const bareLegs=!!(c.dress||c.skirt||c.shorts);
+      const leg=(c.socks??skin)&0xffffff;
+      const hasBag=c.bag!=null;
+      const flags=(c.short?1:0)|(bareLegs?2:0)|(c.dress?4:0)|(c.hat!=null?8:0)|(c.socks!=null?16:0)|(hasBag?32:0)|(c.bare||c.dress?64:0);
+      const k=slot*4;
+      iDyeA.array[k]=skin;
+      iDyeA.array[k+1]=shirt;
+      iDyeA.array[k+2]=pants;
+      iDyeA.array[k+3]=leg;
+      iDyeB.array[k]=hair;
+      iDyeB.array[k+1]=shoe;
+      iDyeB.array[k+2]=hasBag?(c.bag&0xffffff):0;
+      iDyeB.array[k+3]=flags;
+      const blend=p.stationary?0:(body?.blend??(p.speed>.05?1:0));
+      const phase=(body?.phase??0)*TAU;
+      const stride=blend*Math.min(.48,.22+(p.speed||0)*.14);
+      const fade=p.fade??1;
+      iAnim.array[k]=phase;
+      iAnim.array[k+1]=stride;
+      iAnim.array[k+2]=fade;
+      iAnim.array[k+3]=blend*.018;
       any=true;
     }
     for(const mesh of this.meshes){
       mesh.visible=mesh.count>0;
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
+      if(mesh.visible){
+        mesh.instanceMatrix.needsUpdate=true;
+        for(const attr of Object.values(mesh.userData.attrs))attr.needsUpdate=true;
+      }
     }
     this.group.visible=any;
   }

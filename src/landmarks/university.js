@@ -2,8 +2,10 @@ import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {TAU,frame,mix} from '../core/math.js';
 import {tree,planter,bench,bollard} from '../scenery/props.js';
-import {stone,white,slate,both,plaque} from '../scenery/architecture.js';
-import {building,curtain,letters,slidingDoors,roofServices,streetLight,railing,glass,metal,black,concrete} from '../scenery/modernkit.js';
+import {stone,slate,both,plaque} from '../scenery/architecture.js';
+import {building,curtain,letters,slidingDoors,roofServices,streetLight,glass,metal,black,concrete} from '../scenery/modernkit.js';
+import {setupUniversidade} from '../streets/universidade.js';
+import {sportsTowers,sportsArms,towerAngle} from '../world/sites/universidade.js';
 import {jet} from './squares.js';
 
 // Campus de Gualtar. Footprints and ground levels from OSM; building names,
@@ -474,7 +476,7 @@ function pitch(b,w){
 }
 
 function pylon(b,w,x,z){
-  b.in(x,w.height(x,z),z,.2,()=>{
+  b.in(x,w.height(x,z),z,towerAngle,()=>{
     const leg=(s,t,y1,y2,r1,r2)=>b.beam([s*r1,y1,t*r1],[s*r2,y2,t*r2],.22,.22,0x6a7076);
     for(let s of both)for(let t of both){
       leg(s,t,0,13,3.4,2.0);leg(s,t,13,26,2.0,1.1);leg(s,t,26,31,1.1,.7);
@@ -490,16 +492,16 @@ function pylon(b,w,x,z){
       b.beam([-r,y,-r],[r,y,-r],.09,.09,0x6a7076);b.beam([-r,y,r],[r,y,r],.09,.09,0x6a7076);
       b.beam([-r,y,-r],[-r,y,r],.09,.09,0x6a7076);b.beam([r,y,-r],[r,y,r],.09,.09,0x6a7076);
     }
-    for(const [y,len] of [[24.5,15],[28,18],[31.2,12]]){
+    for(const [y,len] of sportsArms){
       b.box(0,y,0,len,.5,.55,0x767c82);
       b.beam([-len/2,y,0],[-1.1,y-2.4,0],.09,.09,0x6a7076);
       b.beam([len/2,y,0],[1.1,y-2.4,0],.09,.09,0x6a7076);
       for(let s of both)b.box(s*(len/2-.4),y-.55,0,.22,.7,.22,0x6a7076);
     }
     b.box(0,33.2,0,.55,4.2,.55,0x767c82);
-    // Conductors run along the line (local Z), away from the tower.
-    for(const [y,len] of [[24.5,15],[28,18],[31.2,12]])for(let s of both)for(let d of both)
-      b.beam([s*(len/2-.4),y-.9,0],[s*(len/2-.4),y-2.6,d*85],.035,.035,0x2e3236);
+    // The full northern span is drawn with the Rua da Universidade towers.
+    for(const [y,len] of sportsArms)for(let s of both)
+      b.beam([s*(len/2-.4),y-.9,0],[s*(len/2-.4),y-2.6,85],.035,.035,0x2e3236);
   });
 }
 
@@ -571,8 +573,7 @@ function desportivo(b,w){
     b.in(cafe.x,y+3.6,cafe.z,a,()=>b.box(0,.14,0,10.5,.28,8.5,0xdcd8ce));
   }
   pitch(b,w);
-  pylon(b,w,2568,-1107);
-  pylon(b,w,2554,-1121);
+  for(const [x,z] of sportsTowers)pylon(b,w,x,z);
 }
 
 // Servicos Tecnicos (10): long low workshops at the north-east corner.
@@ -645,6 +646,7 @@ function substation(b,w){
 }
 
 export function registerUniversity(w,site,remove){
+  setupUniversidade(w,site);
   const extra=[[463220716,5,2],[53267014,4,1],
     [448741474,2,1],[448741478,2,1],[448741479,1,1],[53267013,2,1]];
   remove(464189772,6854887,463825513,11336430,6651308,6651307,447935420,447937171,447937172,448580564,

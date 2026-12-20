@@ -1,3 +1,4 @@
+import {eastSteps} from '../world/sites/irmaos.js';
 import {S} from '../render/surfaces.js';
 import {tint} from '../render/geometry.js';
 import {TAU,clamp,dist2,rng,mix,frame} from '../core/math.js';
@@ -11,7 +12,31 @@ const cx=1920.73,cz=873.07;
 
 // The elliptical office tower joins a lower, rounded commercial building
 // under one thin canopy. Model its outer screen separately from the lobby.
+function entranceSteps(b){
+  const {front,back,north,south,count,tread,rise,base}=eastSteps;
+  const z=(north+south)/2,width=south-north,top=base+count*rise;
+  for(let i=0;i<count;i++){
+    const end=front-i*tread,start=i===count-1?back:end-tread;
+    const y=base+(i+1)*rise,low=base-.65;
+    b.box((start+end)/2,(y+low)/2,z,end-start,y-low,width,0xb7aa96,S.stone,2.1);
+    b.box(end-.038,y-.022,z,.081,.044,width+.01,0xd7cfba);
+    for(let j=1;j<5;j++)b.box(end-.004,y-rise*.5,north+j*width/5,.013,rise-.046,.015,0x897e70);
+  }
+  for(const edge of [north,south]){
+    const landing=front-count*tread;
+    for(const [a,y,c,h] of [[back,top,landing,top],[landing,top,front-tread,base+rise]]){
+      const A=[a,y+.85,edge],C=[c,h+.85,edge],B=[a,y+.01,edge],D=[c,h+.01,edge];
+      b.face(A,B,D,C,0x94b6b8,S.glass);
+      b.face(C,D,B,A,0x94b6b8,S.glass);
+      b.beam(A,C,.049,.048,steel);
+      b.beam(B,D,.096,.112,steel);
+      b.beam(C,D,.053,.051,steel);
+    }
+  }
+}
+
 function primavera(b,w){
+  entranceSteps(b);
   const floor=w.floor(cx,cz+17.9),cantilever=12.88,ledge=13.748;
   const height=40.11;
   const skin=0x7094b8;
@@ -27,15 +52,46 @@ function primavera(b,w){
       const n=Math.max(2,Math.ceil(L/1.716));
       // On the north side a curved concrete skirt faces the school. The
       // row of smaller, recessed high windows starts near the corner.
-      if(i>=4&&i<=12){
+      if(i>=2&&i<=12){
         const grey=0xc4c1b9,high=i<=7?6.017:6.784;
-        b.panel(0,(high+base-1.6)*.5,.137,L+.123,high-base+1.6,grey,S.limestone,L/5.31,(high-base+1.6)/4.539);
+        b.panel(0,(high+base-1.6)*.5,.137,L+.123,high-base+1.6,grey,i<=8||i===12?S.stucco:S.limestone,L/5.31,(high-base+1.6)/4.539);
+        if(i<=8){
+          for(let y=high-2;y>base;y-=2)b.panel(0,y,.153,L,.024,0x99978f);
+          if(i===6||i===8){
+            const width=i===8?5.1:3.3;
+            b.box(0,base+1.44,.19,width,2.94,.13,0x898983);
+            for(const s of both){
+              b.panel(s*width*.24,base+1.41,.271,width*.47,2.82,i===8?0x595b5e:0xd9d8d1);
+              if(i===8)for(let k=1;k<22;k++)b.panel(s*width*.24,base+k*.126,.28,width*.47,.019,0x404346);
+            }
+          }
+        }
         b.box(0,high,.071,L+.126,.246,.352,0xd1d2cd);
         for(let j=1;j<n;j++){
           b.panel(L*(j/n-.5),high*.5,.151,.02,high,0x888883);
         }
         curtain(b,0,high+.169,.153,L-.015,9.43-high,n,1,0x788589,0x335361);
         if(i===12){
+          // School-facing garage mouth. The small copy on the green board
+          // is obscured in the August 2021 view. Keep only the parking symbol.
+          const y=w.floor(1875.8,849.75,null)-(cantilever-9.69);
+          b.in(5.8,y,0,0,()=>{
+            for(const side of both){
+              b.box(side*4.86,1.31,.2,3.04,3.27,.09,0x646b6b);
+              for(let j=0;j<25;j++)b.box(side*4.86,j*.13-.21,.263,3,.081,.081,0xb7b9b6);
+              b.box(side*3.13,1.41,.295,.397,3.56,.31,0xd1d2cd);
+            }
+            b.panel(0,1.43,.228,5.94,3.37,0x182225);
+            b.box(0,3.15,.297,6.65,.34,.33,0xe0ded8);
+            b.panel(-.61,1.3,.248,4.14,3.13,0x174535);
+            b.panel(-.61,1.25,.269,4.14,.36,0xc0c3be);
+            b.panel(-.61,2.1,.274,1.08,.121,0xb53034);
+            b.panel(-1.92,2.14,.285,.799,.923,white);
+            b.panel(-1.92,2.14,.294,.73,.856,0x20447c);
+            words(b,-1.92,2.185,.31,.479,.568,'P',white,1);
+            b.box(.98,.766,.382,.43,1.534,.196,0x486598);
+            b.box(1.47,.05,.402,2.31,.158,.22,0xe3b143);
+          });
           b.box(-L*.367,high-.978,.243,6.873,1.719,.25,0xad302c);
           words(b,-L*.365,high-.791,.391,6.479,.671,'SUPERCOR',white,1);
           words(b,-L*.365,high-1.409,.389,5.454,.236,'SUPERMERCADOS',white,1,3.546);

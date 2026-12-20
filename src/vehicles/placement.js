@@ -1,4 +1,6 @@
+import {atNova,inNova,point as novaPoint} from '../world/sites/nova.js';
 import {onSteps} from '../world/sites/hills.js';
+import {inParque,parkingAt,parkingBays,A as parqueAngle,point as parquePoint} from '../world/sites/bragaParque.js';
 import {A,xy,local,bays,deckBays,GARAGE,inCentre} from '../world/sites/minhocenter.js';
 import {flightSurface,findLanding} from './flight.js';
 import {MODELS,gentleRide} from './models.js';
@@ -271,11 +273,20 @@ export function impacts(w,car,x,z,a,obstacles,check=false,layer=null) {
   return {x:x+offsetX,z:z+offsetZ,hit,depth:Math.hypot(offsetX,offsetZ)};
 }
 export function fits(w,spec,x,z,a,vehicles=[],level=null){
+  if(inNova(w,x,z)||inParque(w,x,z)&&!(level===GARAGE&&parkingAt(x,z,level)))return false;
   if(spec.flight)return flightSurface(w,x,z,a,vehicles).landable;
   const y=vehicles.length?w.floor(x,z,level):undefined;
   return !onSteps(x,z,2)&&!impacts(w,{spec,level,y},x,z,a,vehicles,true)&&!w.water(x,z);
 }
 export function findParking(w,pos,spec=MODELS[0],vehicles=[],offRoad=false,clearView=false) {
+  if(atNova(w,pos))pos=novaPoint(8,27);
+  if(pos.level===GARAGE&&parkingAt(pos.x,pos.z,pos.level)&&!spec.flight&&spec.len<=5.2){
+    const a=parqueAngle+Math.PI/2;
+    const slots=parkingBays.map(([u,v])=>({...parquePoint(u,v,GARAGE),a}));
+    const spot=slots.sort((p,q)=>distance(pos,p)-distance(pos,q)).find(p=>fits(w,spec,p.x,p.z,a,vehicles,GARAGE));
+    if(spot)return spot;
+  }
+  if(inParque(w,pos.x,pos.z))pos=parquePoint(-19,12);
   if(spec.flight)return findLanding(w,pos,vehicles);
   // Recover or exchange a parked car on its own level. Fast travel to a
   // retail counter leaves the car in a marked space outside the nearer door.

@@ -1,3 +1,4 @@
+import {floorNo} from '../world/sites/nova.js';
 import {credit} from '../progress/balance.js';
 import {contracts,delivery} from './contracts.js';
 import {settle} from './rewards.js';
@@ -6,6 +7,7 @@ import {CircuitLap} from './circuit.js';
 import {distance,heading,angDif} from '../core/math.js';
 import {gentleRide} from '../vehicles/models.js';
 import {GARAGE} from '../world/sites/minhocenter.js';
+import {UPPER} from '../world/sites/bragaParque.js';
 
 function stepMessage(kind,timed){
   switch(kind){
@@ -44,7 +46,7 @@ export class Jobs{
   // Contracts belong to Braga. Keep their saved stage while the player
   // explores another map, but don't route to or trigger a distant objective.
   get step(){return this.world.region==='tecmaia'?null:this.active?.steps[this.data.stage]||null}
-  get locked(){return this.data.stage>0&&!!(this.active?.par||this.step?.kind==='drive'||this.active?.id==='sky'||this.active?.id==='line43')}
+  get locked(){return this.data.stage>0&&!!(this.active?.par||this.step?.kind==='drive'||this.active?.id==='sky'||this.active?.route)}
   get target(){return this.pin||this.step?.point||null}
   start(id){
     if(id===this.data.active){this.pin=null;this.events.changed?.();return}
@@ -69,6 +71,8 @@ export class Jobs{
     this.events.changed?.();
   }
   onLevel(p,goal){
+    if(floorNo(p.level)||floorNo(goal?.level))return p.level===goal?.level;
+    if(p.level===UPPER||goal?.level===UPPER)return p.level===goal?.level;
     if(p.spec?.flight&&p.airborne&&p.agl>12&&!goal?.flight)return false;
     if(!Number.isInteger(p.level)||p.level===goal?.level)return true;
     if(p.level===GARAGE)return false;
@@ -123,7 +127,7 @@ export class Jobs{
     }
     if(step.kind==='depot'||step.kind==='bus'){
       driver.car.boardTime=2.18;
-      driver.car.busLoad=step.point.number===8?0:step.point.number;
+      driver.car.busLoad=step.point.number===this.active.steps.length?0:step.point.number;
       driver.car.speed=0;driver.car.doorsOpen=true;
       this.events.doors?.(step.point);
     }

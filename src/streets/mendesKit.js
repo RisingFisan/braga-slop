@@ -1266,24 +1266,30 @@ export function mendesColliders(w){
   };
   // raised terrace platform (walkable garden top) and retaining walls
   const [tx,tz]=fp(8.85,1.5);
-  solid(tx,tz,25.2,2.96,aS,8.67-w.floor(tx,tz,null),8.67);
+  const terrace=solid(tx,tz,25.2,2.96,aS,8.67-w.floor(tx,tz,null),8.67);
+  terrace.raisedDeck=true;
+  // Measure the rail from the surface the player approaches it from.
+  function rail(x,z,length,width,a,top){
+    const c=solid(x,z,length,width,a,top-w.floor(x,z,null),top);
+    c.rail=true;c.vaultY=top;c.terrace=terrace;
+  }
   for(const [u0,u1,v] of [[-4,9,3.1],[9,20.6,3.1],[20.6,21.3,3.1]]){
     const [x0,z0]=fp(u0,v),[x1,z1]=fp(u1,v);
     const len=Math.hypot(x1-x0,z1-z0),ang=Math.atan2(z1-z0,x1-x0);
     const mx=(x0+x1)/2,mz=(z0+z1)/2;
-    solid(mx,mz,len+.1,.34,ang,wallTop-w.floor(mx,mz,null),wallTop);
+    rail(mx,mz,len+.1,.24,ang,wallTop+.97);
   }
   {
     const [x0,z0]=fp(21.3,3.1),[x1,z1]=fp(21.3,-.08);
     const len=Math.hypot(x1-x0,z1-z0),ang=Math.atan2(z1-z0,x1-x0);
     const mx=(x0+x1)/2,mz=(z0+z1)/2;
-    solid(mx,mz,len+.06,.34,ang,wallTop-w.floor(mx,mz,null),wallTop);
+    rail(mx,mz,len+.06,.24,ang,wallTop+.97);
   }
   // stair parapet along the west part of the terrace
   for(let k=0;k<5;k++){
     const [x,z]=fp(1.4+(k+.5)*1.66,2.2);
-    const topY=8.98+k*.17+.09;
-    solid(x,z,1.72,.3,aS,topY-w.floor(x,z,null),topY);
+    const topY=8.98+k*.17+.085+.77;
+    rail(x,z,1.72,.2,aS,topY);
   }
   // white utility cabinet
   {

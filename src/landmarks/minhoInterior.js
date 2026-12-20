@@ -1,5 +1,9 @@
+import {electronics} from '../scenery/homeRetail.js';
+import {aisle,register,continente} from '../scenery/supermarket.js';
 import {TAU,rect,rng} from '../core/math.js';
 import {tint} from '../render/geometry.js';
+import {retailProfile,retailSign,foodSign} from '../scenery/retailAssets.js';
+import {merchandise,merchandiseProfile,wallBay,stock} from '../scenery/merchandise.js';
 import {words} from '../render/lettering.js';
 import {S} from '../render/surfaces.js';
 import {horizontal} from '../scenery/modernkit.js';
@@ -292,7 +296,11 @@ function shopfront(b,{name,kind,color,ink,u,v,w,d,a}){
     }else if(name==='VECCHIO'){
       words(b,0,3.917,.204,sw,.503,name,ink,2);
       words(b,0,3.529,.204,sw,.136,'RELOJOARIA E JOALHARIA',ink,1);
-    }else if(name!=='NOS')words(b,0,3.804,.202,sw,large?.78:.507,name,ink,kind==='fashion'?2:1);
+    }else if(name!=='NOS'){
+      const profile=retailProfile(name),height=large?.78:.507;
+      if(profile)retailSign(b,profile,w,3.804,.202,{width:sw,height,ink,text:name,singleLine:true});
+      else words(b,0,3.804,.202,sw,height,name,ink,kind==='fashion'?2:1);
+    }
     for(const k of both){
       if(name==='SEPHORA'){
         for(let i=0;i<10;i++){
@@ -317,30 +325,15 @@ function shopfront(b,{name,kind,color,ink,u,v,w,d,a}){
     b.panel(0,2.47,-d+.089,w-.42,1.45,color);
   });
 }
-function clothes(b,w,h,color){
-  for(const k of both)b.box(k*(w/2-.045),h/2,0,.056,h,.056,metal);
-  b.box(0,h,0,w,.056,.056,metal);
-  for(let i=0;i<Math.floor(w/.32);i++){
-    const x=.21+i*.32-w/2,c=i%4===0?color:packs[(i+2)%packs.length];
-    b.box(x,h-.41,0,.25,.679,.41,c);
-    b.box(x,h-.17,0,.276,.138,.52,tint(c,.87));
-  }
-}
-function display(b,f){
+function display(b,f,rand){
   const {w,d,h,kind,style:q}=f;
   if(kind==='wall'){common(b,f);return}
+  const profile=merchandiseProfile(q.name,q.kind,q.color);
   if(kind==='window'){
-    const fashion=q.kind==='fashion'||q.kind==='sport',width=Math.min(w*.8,1.92);
+    const width=Math.min(w*.8,1.92);
     b.box(0,.176,-.49,width,.32,.798,0xd4cdc0);
-    if(fashion){
-      const c=f.u>q.u?0x985248:0x47586d;
-      for(const k of both){
-        b.box(k*.105,.688,-.486,.148,.706,.179,0x494654);
-        b.beam([k*.219,1.462,-.49],[k*.307,1.071,-.445],.106,.126,c);
-      }
-      b.box(0,1.28,-.48,.41,.581,.247,c);
-      b.cyl(0,1.611,-.49,.082,.084,.144,plaster,7);
-      b.ell(0,1.798,-.49,.142,.181,.144,plaster,8,4);
+    if(profile){
+      b.in(0,0,-.49,0,()=>merchandise(b,{profile,w:width,d:.79},rand));
     }else{
       b.box(0,1.384,-.542,width*.78,2.12,.121,black);
       b.panel(0,1.384,-.476,width*.73,2,white,q.kind==='books'?S.gallery:S.shop);
@@ -355,6 +348,19 @@ function display(b,f){
     return;
   }
   const wall=kind==='display',s=wall?Math.sign((f.u-q.u)*Math.cos(q.a)+(f.v-q.v)*Math.sin(q.a)):1;
+  if(q.kind==='electrical'&&!wall){
+    const row=Math.round((-f.v-64)/5);
+    electronics(b,w,d,['devices','tv','washer','oven','fridge'][row%5],rand);
+    return;
+  }
+  if(profile&&!wall){
+    stock(b,{profile,w,d},rand);
+    return;
+  }
+  if(profile&&q.kind!=='electrical'){
+    b.in(0,0,0,s*half,()=>wallBay(b,profile,d,w,rand));
+    return;
+  }
   b.in(0,0,0,s*half,()=>{
     if(q.kind==='salon'||q.kind==='travel'){
       const hair=q.kind==='salon';
@@ -372,18 +378,14 @@ function display(b,f){
       }
       return;
     }
-    if(q.kind==='fashion'||q.kind==='sport'){
-      clothes(b,d,h,q.color);
-      return;
-    }
-    if(q.kind==='phones'||q.kind==='electrical'){
+    if(q.kind==='electrical'){
       b.box(0,.465,0,d,.93,w,white);
-      const count=Math.floor(d/(q.kind==='phones'?.54:1.04));
+      const count=Math.floor(d/1.04);
       for(let j=0;j<count;j++){
-        const x=d*((j+.5)/count-.5),small=q.kind==='phones',width=small?.168:.878,height=small?.325:.57;
+        const x=d*((j+.5)/count-.5),width=.878,height=.57;
         b.box(x,1.051,0,.054,.21,.115,metal);
         b.box(x,1.144+height/2,0,width,height,.078,black);
-        for(const k of both)b.panel(x,1.144+height/2,k*.045,width-.047,height-.078,packs[(j*3+2)%packs.length],S.screen);
+        for(const k of both)b.panel(x,1.144+height/2,k*.045,width-.047,height-.078,white,S.display);
       }
       return;
     }
@@ -394,18 +396,8 @@ function display(b,f){
       b.panel(0,y-h*.45/rows,k*(w/2+.011),d,.05,q.color);
       for(let i=0;i<n;i++){
         const x=d*((i+.5)/n-.5),color=packs[(i+3*j)%packs.length];
-        if(q.kind==='shoes'){
-          b.ell(x,y-.07,k*(w/2+.033),.134,.063,.089,color,6,3);
-          b.panel(x,y-.114,k*(w/2+.12),.269,.032,white);
-        }else if(q.kind==='jewellery'){
-          b.panel(x,y,k*(w/2+.021),.244,.238,0x393136);
-          b.arc(x,y+.017,k*(w/2+.029),.083,.014,.012,0xf8d979,8,.079,Math.PI,TAU);
-        }else if(q.kind==='optics'){
-          for(const l of both)b.panel(x+l*.052,y,k*(w/2+.02),.086,.072,black);
-        }else{
-          b.panel(x,y,k*(w/2+.021),d/n*.83,h*(.45+(i%3)*.116)/rows,color);
-          if(q.kind==='beauty'||q.kind==='pets'||q.kind==='toys')b.panel(x,y+.015,k*(w/2+.029),d/n*.58,.07,0xf7e4c4);
-        }
+        b.panel(x,y,k*(w/2+.021),d/n*.83,h*(.45+(i%3)*.116)/rows,color);
+        if(q.kind==='pets'||q.kind==='toys')b.panel(x,y+.015,k*(w/2+.029),d/n*.58,.07,0xf7e4c4);
       }
     }
   });
@@ -457,7 +449,8 @@ function foodCounter(b,q){
     b.box(0,3.71,.318,w,1.13,.207,fascia);
     b.box(0,3.114,.144,w,.065,.69,light,S.lamp);
     fitting(b,0,3.06,.53,4.6);
-    words(b,q.kiosks?.55:0,3.74,.44,q.kiosks?3.53:4.85,.472,name,ink,1);
+    if(name==='Pizza Hut')foodSign(b,name,w,3.74,.44,{width:4.85,height:.472,ink});
+    else words(b,q.kiosks?.55:0,3.74,.44,q.kiosks?3.53:4.85,.472,name,ink,1);
     if(q.kiosks)for(const k of both)b.arc(-1.833+k*.21,3.41,.478,.189,.055,.054,ink,10,.613);
     for(const k of both){
       b.box(k*w/2,1.75,0,.392,3.51,1.76,white);
@@ -656,10 +649,11 @@ export function gallery(b,w){
     for(const q of units)shopfront(b,q);
     for(const q of counters)if(!q.checkouts)foodCounter(b,q);
     for(const [i,t] of tables.entries())table(b,...t,i);
+    const rand=rng(41680183);
     for(const f of fixtures){
       if(f.v< -51&&!f.style||f.kind==='counter'||f.kind==='fresh')continue;
       b.in(f.u,0,f.v,f.a,()=>{
-        if(f.style)display(b,f);
+        if(f.style)display(b,f,rand);
         else if(f.kind==='palm')palm(b);
         else if(['tree','readingLamp','lounge'].includes(f.kind))lounge(b,f.kind);
         else if(f.kind==='kiosk')kiosk(b);
@@ -673,18 +667,8 @@ export function gallery(b,w){
 
 function checkout(b,u,i){
   b.in(u,0,-53.9,0,()=>{
-    b.box(0,.519,0,1.41,.992,4.46,0x939699);
-    b.box(0,.179,0,1.48,.28,4.49,black);
-    b.box(0,1,0,1.56,.127,4.52,metal);
-    strip(b,0,-.8,1.25,2.597,black,1.071);
-    b.box(0,.852,2.24,1.386,.177,.052,red);
-    b.box(-.55,1.88,.67,.092,2.56,.094,black);
-    b.box(-.55,3.27,.67,.866,.773,.129,red);
-    words(b,-.55,3.28,.742,.63,.4,''+(i+1),white,1);
-    b.box(-.55,3.693,.67,.806,.051,.137,i%3?0x88fa95:0xff7c73,S.lamp);
-    terminal(b,-.31,1.073,.821);
-    b.box(.194,1.588,.29,.464,1.083,.272,black);
-    b.panel(.194,1.82,.434,.397,.38,0x81bcc3,S.screen);
+    register(b,1.56,4.52,continente,!!(i%3));
+    words(b,-.446,2.97,.872,.49,.32,''+(i+1),white,1);
     b.cyl(-1.254,.543,0,.284,.272,.096,black,8);
     b.cyl(-1.254,.255,0,.059,.067,.485,metal,6);
   });
@@ -699,50 +683,6 @@ function trolleys(b){
       b.beam([x+s*.252,.34,z+.23],[x+s*.272,.98,z+.464],.039,.044,metal);
     }
     b.box(x,.984,z+.464,.594,.057,.063,red);
-  }
-}
-function gondola(b,f,rand){
-  const {w,d,h}=f,fridge=f.kind==='cold';
-  b.box(0,h/2,0,w,h,d,fridge?0x3d4d56:0x766e60);
-  const rows=fridge?4:5;
-  const count=Math.ceil(d/.87);
-  for(const k of both){
-    b.in(k*w/2,0,0,-k*half,()=>{
-      for(let row=0;row<rows;row++){
-        const y=.18+row*(h-.17)/rows;
-        b.panel(0,y,.048,d,.066,white);
-        for(let i=0;i<count;i++){
-          const x=d*((i+.5)/count-.5);
-          b.panel(x,y+(h-.14)/rows*.51,.027,d/count-.019,(h-.17)/rows*(.57+rand()*.28),packs[Math.floor(rand()*packs.length)]);
-          if((i+row)%3===0)b.panel(x,y,.057,.206,.075,0xffd654);
-        }
-      }
-      if(fridge){
-        b.panel(0,h+.016,.02,d,.086,light,S.lamp);
-        for(let i=-4;i<=4;i++)b.panel(i,h/2,.11,.047,h,metal);
-      }
-    });
-    b.in(0,0,k*(d/2+.012),k===1?0:Math.PI,()=>{
-      b.panel(0,h/2,0,w-.06,h-.13,white,S.shop);
-      b.panel(0,h-.34,.012,w-.1,.396,red);
-      words(b,0,h-.347,.026,1.34,.21,'POUPE',white);
-    });
-  }
-}
-function produce(b,rand){
-  for(const k of both)for(const l of both)b.box(k*1.14,.322,l*1.36,.137,.644,.137,metal);
-  b.box(0,.648,0,2.53,.338,2.93,wood,S.woodDeck);
-  b.box(0,.816,0,2.64,.113,3.05,0x633f2c);
-  const fruit=[0xe7b445,0xa2b540,0xd64431,0xec852a,0x6a9839];
-  for(const k of both)for(const l of both){
-    const x=.62*k,z=.707*l,c=fruit[Math.floor(rand()*fruit.length)];
-    b.box(x,.917,z,1.174,.2,1.344,0x41482f);
-    for(let j=0;j<12;j++)b.ell(x+(j%3-1)*.349,1.034+rand()*.052,z+((j/3|0)-1.5)*.303,.188,.161,.169,tint(c,.87+rand()*.21),5,3);
-    b.in(x,1.142,z+l*.636,l>0?0:Math.PI,()=>{
-      b.box(0,0,0,.453,.236,.028,white);
-      b.panel(0,.084,.034,.452,.053,red);
-      words(b,0,-.013,.036,.386,.092,rand()<.5?'1,49 €':'2,39 €',black,1);
-    });
   }
 }
 export function hypermarket(b){
@@ -784,8 +724,14 @@ export function hypermarket(b){
       if(f.v>=-51||f.kind==='checkout'||f.style&&f.kind!=='fresh')continue;
       b.in(f.u,0,f.v,f.a,()=>{
         if(f.kind==='trolleys')trolleys(b);
-        else if(f.kind==='produce')produce(b,rand);
-        else if(f.kind==='gondola'||f.kind==='cold')gondola(b,f,rand);
+        else if(['produce','gondola','cold'].includes(f.kind)){
+          const kind=f.kind!=='gondola'?f.kind:f.u>=36&&f.u<53?'drinks':f.v===-86?'cans':'cartons';
+          aisle(b,f,kind,continente,rand);
+          if(kind!=='produce')for(const k of both)b.in(0,f.h-.34,k*f.d/2,k===1?0:Math.PI,()=>{
+            b.panel(0,0,.012,f.w-.1,.396,red);
+            words(b,0,-.007,.026,1.34,.21,'POUPE',white);
+          });
+        }
         else if(f.kind==='fresh'){
           const name=f.style.name;
           b.box(0,.6,0,f.w,1.2,f.d,metal);

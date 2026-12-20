@@ -16,7 +16,7 @@ const fixedHeights=new Map([
   [20123877,19],[269246992,14],[108390206,21],[108153358,18],[121590117,33],
   [121590141,29],[363528976,26],[109149780,26],[160393061,28],[283614112,27],
   [137954053,21],[121022498,32],[2271296,29],[131049722,23],[185016732,29],
-  [570465035,29],[14291979,16],[827832124,24],[827832125,24],[1415223190,22],
+  [570465035,29],[14291979,16],[1330426025,45],[827832124,24],[827832125,24],[1415223190,22],
   [144906925,25],[144906691,21],[144906591,25],[144906778,17],[144905877,14],
   [144906012,27],[144906452,27],[144910697,27],[144910700,27],[464189772,19],
   [11336430,20],[170673515,18],[473728998,18],[276002401,20],[163831189,14],
@@ -111,6 +111,22 @@ function intersects(b,x,z,r){
   }
   return false;
 }
+function buildingHeight(w,h){
+  return h.id===418994277?padHeight(w):
+      h.ground+Math.max(fixedHeights.get(h.id)||0,h.height+Math.max(h.roof?2.54:.33,h.block?.attic?.[5]||0,h.block?.upper||0));
+}
+
+// Only architecture provides footing. Trees and street furniture in the
+// clearance grid must never become landing pads.
+export function buildingRoof(w,x,z){
+  let best=null;
+  for(const c of w.buildings.query(x,z,.01)){
+    if(!inside(x,z,c.rings))continue;
+    const y=buildingHeight(w,c);
+    if(!best||y>best.y)best={y,c};
+  }
+  return best;
+}
 function roof(w,x,z,r,ground,cache){
   const grid=cache?.grid;
   let top=ground;
@@ -138,8 +154,7 @@ function roof(w,x,z,r,ground,cache){
   // Footprint roofs span a street's arcades. Ground-only colliders also
   // account for retaining walls, the stadium stands and station platforms.
   for(const h of w.buildings.query(x,z,r)){
-    const y=h.id===418994277?padHeight(w):
-      h.ground+Math.max(fixedHeights.get(h.id)||0,h.height+Math.max(h.roof?2.54:.33,h.block?.attic?.[5]||0,h.block?.upper||0));
+    const y=buildingHeight(w,h);
     if(y>top&&intersects(h,x,z,r))top=y;
   }
   for(const h of w.colliders.query(x,z,r)){

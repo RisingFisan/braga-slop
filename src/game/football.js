@@ -191,8 +191,10 @@ export class Football{
       leg.shin.rotation.x=mix(-1.45,-.04,swing)*release;
       leg.foot.rotation.x=-.37*release;
       walker.chest.rotation.z=.281*release;
-      walker.arms[0].arm.rotation.z=-1.24*release;
-      walker.arms[1].arm.rotation.z=.672*release;
+      // Return to the walker's actual resting arm spread as the leg
+      // comes down so neither hand cuts through a wide skirt.
+      walker.arms[0].arm.rotation.z=mix(walker.arms[0].arm.rotation.z,-1.24,release);
+      walker.arms[1].arm.rotation.z=mix(walker.arms[1].arm.rotation.z,.672,release);
     }
     if(t>=.403&&!this.shot){
       audio.cue('kick');
