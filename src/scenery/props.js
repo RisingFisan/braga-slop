@@ -349,6 +349,10 @@ export class Scenery {
         [x,.013,z+.028],i%2?0x927342:0x897645);
     }
     this.grass={geo:grass.build(),instances:[]};
+    // Rotation about the patch origin can swing any blade towards the kerb.
+    this.grass.radius=0;
+    for(let i=0;i<grass.p.length;i+=3)
+      this.grass.radius=Math.max(this.grass.radius,Math.hypot(grass.p[i],grass.p[i+2]));
     for(const [name,fn] of [
       ['lamp',lamp],['classic',classicLamp],['wallLamp',wallLantern],['bench',b=>bench(b,0,0,0)],
       ['bin',bin],['recycling',recycling],['postBox',postBox],['charger',charger],
@@ -366,7 +370,7 @@ export class Scenery {
       t.farGeo=far.build();
     }
   }
-  add(name,x,z,scale=1,a=0){
+  add(name,x,z,scale=1,a=0,crownScale=scale){
     const t=this.tmp,group=this.types[name];
     if(group.detail){
       // A stand of trees can lie inside more than one land-cover polygon.
@@ -383,7 +387,7 @@ export class Scenery {
     this.world.addPropObject?.(name,x,floor,z,{a,scale});
     if(name==='bench')this.benches.push({x,y:floor,z,c:Math.cos(a),s:Math.sin(a),key});
     t.position.set(x,floor,z);
-    t.rotation.y=-a;t.scale.setScalar(scale);t.updateMatrix();
+    t.rotation.y=-a;t.scale.set(crownScale,scale,crownScale);t.updateMatrix();
     const matrix=t.matrix.clone();
     group.instances.push(matrix);
     (group.keys??=[]).push(key);
@@ -432,6 +436,7 @@ export class Scenery {
             const id=hash(i,j),random=rng(id);
             const u=(i+random())*1.6,v=(j+random())*1.6;
             if(samples.has(id)||!inside(u,v,area.rings)||w.paving.typeAt(u,v)!==-1||!hasPropGround(w,u,v))continue;
+            if(this.grassAllowed&&!this.grassAllowed(u,v,this.grass.radius))continue;
             const road=w.nearestRoad(u,v,{maxKind:11,limit:8});
             if(road&&road.dist<road.road.width/2+.92||w.blocked(u,v,.72))continue;
             samples.add(id);
@@ -458,7 +463,7 @@ export class Scenery {
       const {x:X,z:Z}=p.display||p;
       if(p.kind===0||p.kind===1) {
         const tree=pointTree(p);
-        if(tree)this.add(tree.name,X,Z,tree.scale,tree.a);
+        if(tree)this.add(tree.name,X,Z,tree.scale,tree.a,p.crownScale);
       }else if(p.kind===2){
         this.add(inCentre(X,Z)?'classic':'lamp',X,Z,1,lampAngle(w,X,Z));
       }else if(p.kind===7){

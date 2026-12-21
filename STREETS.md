@@ -23,6 +23,7 @@ node tools/street-progress.mjs
 node tools/street-progress.mjs 2846
 node tools/street-progress.mjs "Sol Nascente"
 node tools/street-progress.mjs --unnamed
+node tools/street-progress.mjs --tecmaia
 node tools/street-progress.mjs --all
 ```
 
@@ -32,6 +33,11 @@ Include paths, alleys, private and service roads, rural tracks, estates and
 dead ends. Preserve real access restrictions. Search names can span multiple
 records. The report lists start coordinates in game metres. Use the full
 polyline to inspect coverage. Count a road once, even at shared junctions.
+
+TecMaia has a [separate campus checklist](streets/tecmaia.md) under
+`tecmaia.records`. Its lane IDs and endpoints use the park frame, with the
+pine at local (0, 0). Use `--inventory --tecmaia` after a layout change.
+Check both tracks and apply the same approval rules as for Braga.
 
 ## Rollout
 

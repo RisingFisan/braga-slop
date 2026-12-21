@@ -15,6 +15,7 @@ import {Structures} from './infrastructure/structures.js';
 import {liberdadeDeck} from './sites/liberdadeBridge.js';
 import {smithGround,smithTrees} from './sites/robertSmith.js';
 import {arealGround,arealTrees} from './sites/areal.js';
+import {rodoviaTrees} from './sites/rodovia.js';
 import {Hydrology} from './hydrology.js';
 import {bridgeBounds,crossing,pradoWaterline,onBridge} from './sites/prado.js';
 import {inclineHeight,railXY,INCLINE} from './sites/incline.js';
@@ -155,8 +156,14 @@ export class World{
         b.exterior={shape,roof,colour,material};
         if(shape)b.roof=!['flat','skillion'].includes(shape);
       }
-      this.buildings.add(b,b.minX,b.minZ,b.maxX,b.maxZ);
       this.allBuildings.push(b);
+      // The João Paulo II flyover was also detected as a house on the
+      // roundabout. Retain its packed index for level and business lookups.
+      if(!id&&dist2(x,z,1532.8,-292.45)<.12){
+        b.special=true;b.roof=false;b.height=0;
+        continue;
+      }
+      this.buildings.add(b,b.minX,b.minZ,b.maxX,b.maxZ);
       const minhoCanopy=!id&&x>1945&&x<1996&&z>909&&z<1101&&[
         [1984.35,1084.9],[1980.2,1055.35],[1971.5,976.65],[1962.8,937.9],
       ].some(([u,v])=>dist2(x,z,u,v)<.17);
@@ -197,6 +204,8 @@ export class World{
     }
     for(const [kind,x,z] of smithTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     for(const [kind,x,z] of arealTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
+    for(const [x,z,treeScale,crownScale] of rodoviaTrees)
+      this.points.add({kind:crownScale?1:0,x,z,treeScale,crownScale,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     for(const [kind,x,z] of celeirosTrees)this.points.add({kind,x,z,minX:x,minZ:z,maxX:x,maxZ:z},x,z);
     for(let [kind,width,style,flags,n,p] of data.roads){
       const road={kind,width:width*.1,style,flags,name:this.names[n],p:unpackRing(p),index:this.roads.length};

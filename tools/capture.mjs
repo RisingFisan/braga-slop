@@ -39,6 +39,7 @@ View:
   --time <HH:MM>        Time of day. Default: 13:00.
   --size <WxH>          Screenshot size, default ${DEFAULT_SIZE}. Use at least
                         1280x720 for map validation captures.
+  --tecmaia             Use the TecMaia campus coordinate frame.
   --aerial <span>       Top-down aerial centred on --at. span is the view span
                         in metres. Cannot be combined with --orbit.
   --orbit <radius>      Orbit camera <radius> m from --at at the compass
@@ -128,6 +129,7 @@ export function parseArgs(argv=[]){
       case '--preset':i=take(i,'preset');if(!Object.hasOwn(PRESETS,opts.preset))throw Error('Unknown preset');break;
       case '--weather':i=take(i,'weather');if(!WEATHER_ORDER.includes(opts.weather))throw Error('Unknown weather');break;
       case '--size':i=take(i,'size');break;
+      case '--tecmaia':opts.region='tecmaia';break;
       case '--aerial':i=take(i,'aerial');break;
       case '--orbit':i=take(i,'orbit');break;
       case '--out':i=take(i,'out');break;
@@ -169,6 +171,9 @@ export function parseArgs(argv=[]){
   if(opts.aerial!==null){
     opts.aerial=numberOpt('--aerial',opts.aerial);
     if(opts.aerial<5||opts.aerial>1200)throw new Error('--aerial span must be between 5 and 1200 metres.');
+    // At altitude the walking camera's near plane loses enough depth
+    // precision for millimetres of kerb underlay to show through asphalt.
+    opts.aerialNear=opts.aerial*.04;
   }
   if(opts.orbit!==null){
     opts.orbit=numberOpt('--orbit',opts.orbit);
@@ -235,7 +240,7 @@ export async function capture(opts,{cwd=process.cwd()}={}){
       const g=debugGame;
       g.setTimeOfDay(opts.timeMinutes);
       g.setWeather(opts.weather||'clear');
-      const pos={x:opts.x,z:opts.z,a:headingRad,level:opts.level};
+      const pos={region:opts.region,x:opts.x,z:opts.z,a:headingRad,level:opts.level};
       if(!g.jumpTo(pos))throw new Error('The game refused to jump to the requested spot.');
       const clean=!opts.hud;
       const hide=(g,during)=>{
@@ -284,6 +289,7 @@ export async function capture(opts,{cwd=process.cwd()}={}){
         const cam=g.camera.clone();
         cam.aspect=opts.sizeWidth/opts.sizeHeight;
         cam.fov=2*Math.atan(Math.tan(opts.fov*Math.PI/360)/cam.aspect)*180/Math.PI;
+        if(opts.mode==='aerial')cam.near=opts.aerialNear;
         cam.updateProjectionMatrix();
         const floorY=w.floor(opts.x,opts.z,null);
         if(opts.mode==='aerial'){

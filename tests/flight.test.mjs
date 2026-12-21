@@ -4,7 +4,7 @@ import * as T from 'three';
 import {world as w,places,place} from './world.mjs';
 import {heading,angDif,clamp,distance} from '../src/core/math.js';
 import {HELICOPTER as spec} from '../src/vehicles/models.js';
-import {AIRFIELD,HELIPAD,FLIGHT_CEILING,canExitFlight,flightCamera,flightSurface,findLanding,moveHelicopter,setFlight} from '../src/vehicles/flight.js';
+import {AIRFIELD,HELIPAD,FLIGHT_CEILING,canExitFlight,flightCamera,flightFloor,flightSurface,findLanding,moveHelicopter,setFlight} from '../src/vehicles/flight.js';
 import {PRADO,deckY} from '../src/world/sites/prado.js';
 
 const at=(p=AIRFIELD,y)=>setFlight({spec,occupied:true},w,p.x,p.z,p.a,y);
@@ -195,5 +195,18 @@ test('a close wall pulls the chase camera above the tail without pushing through
   camera.updateMatrixWorld(true);
   const point=new T.Vector3(c.x,c.y+1.6,c.z).project(camera);
   assert.ok(Math.abs(point.x)<.1&&Math.abs(point.y)<.2);
+  geometry.dispose();
+});
+
+test('flight sweeps retain the full landmark radius and retry a late mesh inside the cached area',()=>{
+  const {x,z}=AIRFIELD,temp=Object.create(w);
+  const landmark={x:x+260,z,r:130,mesh:null};
+  temp.flightSites=[landmark];
+  flightFloor(temp,x,z);
+  const probe=x+120;
+  const before=flightFloor(temp,probe,z);
+  const geometry=new T.BoxGeometry(6,1,6).translate(probe,before+32,z);
+  landmark.mesh={geometry};
+  assert.ok(flightFloor(temp,probe,z)>before+31);
   geometry.dispose();
 });

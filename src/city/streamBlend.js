@@ -46,6 +46,7 @@ function patchPhase(shader,phase){
 // Early-Z/Hi-Z). Only clones used during an active handover inject `cellPhase`.
 function phaseMaterial(base,phase){
   const mat=base.clone();
+  base._trackCoverage?.(mat);
   mat.customProgramCacheKey=()=>base.customProgramCacheKey()+(base._hasPhase?'':'-phase');
   mat.onBeforeCompile=(shader,renderer)=>{base.onBeforeCompile(shader,renderer);patchPhase(shader,phase);};
   return mat;
@@ -131,6 +132,7 @@ export class Handover{
     delete m.userData.changing;
     if(t.retire)disposeObject(m);
     else if(t.out)m.visible=false;
+    else this.onFinish?.(m);
   }
   paint(m,t){
     const k=clamp(Math.round(t.time*steps),1,steps-1)*(t.out?-1:1);

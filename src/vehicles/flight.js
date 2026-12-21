@@ -27,7 +27,7 @@ const fixedHeights=new Map([
 // above it. Cache the roofline from the same streamed landmark mesh the
 // player sees. This also covers cable roofs, plane wings and other overhangs.
 // The compact height cells survive eviction of the original mesh.
-const caches=new WeakMap(),CELL=2.36;
+const caches=new WeakMap(),CELL=2.36,noSites=[];
 const key=(x,z)=>Math.floor(x/CELL)*16384+Math.floor(z/CELL);
 function sampleMesh(grid,g){
   const p=g.attributes.position.array;
@@ -84,16 +84,24 @@ function sceneryIndex(cache,scenery){
   cache.props=cells;
 }
 function obstacles(w,x,z){
-  const sites=w.flightSites||[];
+  const sites=w.flightSites||noSites;
   if(!sites.length&&!w.flightScenery)return null;
   let cache=caches.get(w);
   if(!cache){
     cache={grid:new Map(),seen:new WeakSet(),x:Infinity,z:Infinity};
     caches.set(w,cache);
   }
+  // The boom and look-ahead samples can alternate by 80 m every frame.
+  // Cache a conservative neighbourhood, still testing the exact original
+  // radius and retrying unloaded meshes on every pending sweep.
+  if(cache.sites!==sites||cache.size!==sites.length||dist2(cache.cx,cache.cz,x,z)>128*128){
+    cache.sites=sites;cache.size=sites.length;cache.cx=x;cache.cz=z;
+    cache.nearby=sites.filter(s=>!cache.seen.has(s)&&dist2(x,z,s.x,s.z)<=(Math.max(145,s.r*.72)+128)**2);
+    cache.pending=true;
+  }
   if(dist2(cache.x,cache.z,x,z)>64||cache.pending){
     cache.x=x;cache.z=z;cache.pending=false;
-    for(const s of sites){
+    for(const s of cache.nearby){
       if(cache.seen.has(s)||dist2(x,z,s.x,s.z)>Math.max(145,s.r*.72)**2)continue;
       if(!s.mesh){cache.pending=true;continue}
       sampleMesh(cache.grid,s.mesh.geometry);

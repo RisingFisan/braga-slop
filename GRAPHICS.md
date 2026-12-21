@@ -28,6 +28,20 @@ The camera chooses the order of work. Movement predicts which cells will be need
 
 Detail levels overlap on the way out of a district. This prevents repeated switching near a boundary. When moving, visible replacements share a dither pattern for about a quarter of a second. Each screen pixel takes one of the two models and writes normal opaque depth. The renderer caps the triangle count in these handovers and skips the fade for slow frames, teleports and large replacements. Distant façades retain simplified window patterns. In flight, district maps, tree cover and landmark silhouettes take priority over shop fittings. At street height, software rendering and Low with shadows and reflections off can skip a whole batch hidden behind one solid building wall.
 
+## Indoor visibility
+
+Office and shopping centre cameras share the outdoor scene. The renderer
+tests whole object bounds against opaque wall, floor and ceiling panels
+from the finished rooms. Windows and doors stay open. Each camera selects
+its own furniture instances, including the orthographic room shadow camera.
+Outdoor shadow updates retain their casters and reflection captures see the
+full scene. Separate hotel and shop scenes use the same furniture selection.
+
+Run `npm run profile -- --critical --target --seconds=6` for the exterior,
+reception, kitchen, workspace and lower floor at the High target resolution.
+Compare median and 95th-percentile triangle counts separately because the
+periodic shadow refreshes add draws to the latter.
+
 ## Texture quality
 
 The city surface atlas uses two sRGB texture arrays with 49 and 48 layers.
@@ -39,7 +53,9 @@ exceptions in `amdxx64.dll`. Keep both arrays within the tested size.
 The GPU generates all ten levels and decodes sRGB before filtering. The split
 keeps the peak at ten texture units. Terrain samples only the first array,
 and other surface shaders read material properties from packed integer
-uniforms. No mip copies are kept on the CPU.
+uniforms. After upload, the renderer releases the procedural colour and
+normal pixels (102.25 MiB on hardware). It regenerates them on context
+restoration, so recovery includes the cost of drawing the atlas again.
 Run `node tests/browser.mjs --context` after rebuilding to check the actual
 storage format on startup and restoration.
 

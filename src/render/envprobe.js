@@ -15,6 +15,7 @@ export class EnvProbe{
     this.lastRoom=null;
     this.lastClock=-1e9;
     this.sweepFace=-1;
+    this.faceDelay=0;
     this.hasCaptured=false;
   }
   ensureResources(){
@@ -29,7 +30,7 @@ export class EnvProbe{
       magFilter:T.LinearFilter,
     });
     this.target.texture.name='Braga env probe';
-    this.cubeCam=new T.CubeCamera(.25,this.size===256?365:245,this.target);
+    this.cubeCam=new T.CubeCamera(.25,this.size===256?240:165,this.target);
     for(const c of this.cubeCam.children)c.layers.enable(2);
     return true;
   }
@@ -56,6 +57,7 @@ export class EnvProbe{
   reset(){
     this.hasCaptured=false;
     this.sweepFace=-1;
+    this.faceDelay=0;
     this.lastPos.set(1e9,1e9,1e9);
     this.lastRoom=null;
     this.lastClock=-1e9;
@@ -76,18 +78,36 @@ export class EnvProbe{
     const prevStrength=u.envStrength?.value??0;
     const prevFollowW=u.followTarget?.value?.w??0;
     const prevOutdoor=u.outdoor.value;
+    const prevEconomy=u.economy?.value;
+    const prevScanned=u.scanned?.value;
     const hidden=[];
     const hide=o=>{if(o?.visible){o.visible=false;hidden.push(o)}};
     for(const o of [game.markers?.group,game.guide?.mesh,game.weather?.rainMesh,game.pigeons?.bodies,game.pigeons?.wings])hide(o);
     if(!room){
       for(const p of game.traffic?.people||[])hide(p?.root);
       for(const c of game.traffic?.cars||[])hide(c?.root);
+      hide(game.traffic?.carBatch?.group);
       hide(game.traffic?.crowd?.group);
       hide(game.city?.scenery?.grass?.mesh);
+      hide(game.city?.farBatch?.group);
+      hide(game.city?.landscape);
+      for(const m of game.city?.skyline?.blocks||[])hide(m);
+      const air=game.city?.skyline?.air;
+      if(air){
+        for(const t of air.tiles?.values()||[]){hide(t.ground);hide(t.roofs);hide(t.forest);hide(t.water);}
+        for(const m of air.features?.values()||[])hide(m);
+      }
       // The cubemap is sampled through rough reflections. Keep the sky,
-      // buildings and vehicles, skipping distant detail and shop interiors.
-      for(const site of game.city?.sites||[])if(site.indoor||site.d>Math.max(145,site.r*.55))hide(site.mesh);
-      for(const tile of game.city?.tiles?.values()||[])if(tile.userData.lod>=2)hide(tile);
+      // nearby buildings and ground, skipping distant detail, micro street
+      // clutter and shop interiors.
+      for(const site of game.city?.sites||[])if(site.indoor||site.d>Math.max(125,site.r*.45))hide(site.mesh);
+      for(const tile of game.city?.tiles?.values()||[]){
+        if(tile.userData.lod>=2)hide(tile);
+        else{
+          hide(tile.userData.street);
+          if(tile.userData.lod>=1)hide(tile.userData.surface);
+        }
+      }
       const types=game.city?.scenery?.types;
       if(types)for(const k in types)hide(types[k]?.detail?.mesh);
     }
@@ -103,6 +123,10 @@ export class EnvProbe{
     if(u.envStrength)u.envStrength.value=0;
     if(u.followTarget?.value)u.followTarget.value.w=0;
     u.outdoor.value=room?0:1;
+    if(!room){
+      if(u.economy)u.economy.value=1;
+      if(u.scanned)u.scanned.value=0;
+    }
     if(floor&&this.materials.dummyCube){floor.envMap=this.materials.dummyCube;floor.reflectivity=0;}
 
     const tex=this.target.texture;
@@ -121,7 +145,7 @@ export class EnvProbe{
         tex.mipmapsAutoUpdate=(faces===5)&&prevMipAuto;
         r.setRenderTarget(this.target,faces,0);
         r.render(scene,this.cubeCam.children[faces]);
-        if(faces===5){tex.needsPMREMUpdate=true;this.hasCaptured=true;}
+        if(faces===5)this.hasCaptured=true;
       }
     }finally{
       tex.mipmapsAutoUpdate=prevMipAuto;
@@ -133,6 +157,8 @@ export class EnvProbe{
       if(sky)sky.position.copy(this.tmpSkyPos);
       for(let i=0;i<hidden.length;i++)hidden[i].visible=true;
       u.outdoor.value=prevOutdoor;
+      if(u.economy&&prevEconomy!==undefined)u.economy.value=prevEconomy;
+      if(u.scanned&&prevScanned!==undefined)u.scanned.value=prevScanned;
       if(floor){
         floor.envMap=prevFloorEnv;
         floor.reflectivity=prevFloorRefl;
@@ -181,14 +207,22 @@ export class EnvProbe{
     }
     if(this.sweepFace<0&&(!this.hasCaptured||d2>44*44||(!queueBusy&&(d2>28*28||clockDelta>=8)))){
       this.sweepFace=0;
+      this.faceDelay=0;
       this.sweepPos.copy(pos);
       this.lastPos.copy(pos);
       this.lastClock=clock;
     }
     if(this.sweepFace>=0){
+      // After the initial cubemap exists, pace subsequent outdoor sweeps by
+      // one breathing frame and avoid stacking on a heavy streaming frame.
+      if(this.hasCaptured){
+        if(game.city?.lastUpdateMs>4)return;
+        if(this.faceDelay>0){this.faceDelay--;return;}
+      }
       const f=this.sweepFace;
       this.capture(game.scene,this.sweepPos,game,null,f);
       this.sweepFace=f===5?-1:f+1;
+      if(this.hasCaptured)this.faceDelay=1;
     }
   }
   dispose(){

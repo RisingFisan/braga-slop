@@ -17,7 +17,7 @@ const launch=async()=>{
   throw Error('Install Chrome, Edge or Chromium, or set BROWSER_PATH to its executable.');
 };
 const browser=await launch();
-const url=html.href+'?test';
+const url=html.href+'?test&shaderCheck';
 async function create(options={},init){
   const page=await browser.newPage({offline:true,viewport:{width:1250,height:740},...options});
   page.setDefaultTimeout(15000);
@@ -714,6 +714,62 @@ async function campus(){
     return g.w.region==='tecmaia'&&!g.jobs.target&&!g.nav.route.length&&g.hud.radar.w===g.w&&
       g.info().triangles>5000&&g.w.contains(g.driver.car.x,g.driver.car.z);
   }));
+  // Hold time and camera fixed. Both the local lights and the furniture
+  // shadow map must contribute to actual pixels, even without post effects.
+  const lighting=await p.evaluate(()=>{
+    const g=debugGame,d=g.driver,prev={...d.p},cam=g.camera.clone(),gl=g.renderer.getContext();
+    const fixtures=g.city.sites.flatMap(s=>s.indoorLights||[]);
+    const {drawingBufferWidth:w,drawingBufferHeight:h}=gl;
+    const read=()=>{
+      g.renderer.render(g.scene,cam);
+      const pixels=new Uint8Array(w*h*4);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      return pixels;
+    };
+    const darker=(a,b)=>{
+      let n=0;
+      for(let i=1;i<a.length;i+=4)if(a[i]+8<b[i])n++;
+      return n/(w*h);
+    };
+    const cars=g.traffic.carBatch;
+    const checkParking=(x,y,z,heading)=>{
+      cam.position.set(x,y,z);
+      cam.lookAt(x+Math.sin(heading),y,z-Math.cos(heading));
+      cam.updateMatrixWorld();
+      const count=()=>Array.from(cars.far.values()).reduce((sum,m)=>sum+m.count,0);
+      const before=count(),full=read();
+      try{
+        cars.selectView(cam);
+        const culled=read();
+        if(count()>=before)return false;
+        for(let i=0;i<full.length;i++)if(full[i]!==culled[i])return false;
+      }finally{cars.restoreView()}
+      return count()===before;
+    };
+    try{
+      d.travel(8136.084,6.869,Math.PI,false);
+      d.walker.root.visible=false;
+      cam.position.set(d.p.x,d.p.y+1.57,d.p.z);
+      cam.lookAt(d.p.x,d.p.y+1.36,d.p.z+1);
+      cam.fov=63;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+      g.renderView(g.scene,cam);
+      const lit=read();
+      g.mat.uniforms.roomStrength.value=0;
+      const unshaded=read();
+      g.mat.indoor.setFixtures([]);
+      const result={shaded:darker(lit,unshaded),lit:darker(read(),unshaded)};
+      g.mat.indoor.setFixtures(fixtures);
+      // The view out of the lower office and back towards the building
+      // must both match rendering every parked car, down to the pixel.
+      result.parking=checkParking(8146.654,8.42,5.309,1.871)&&checkParking(8143.381,8.97,1.354,2.342);
+      return result;
+    }finally{
+      g.mat.indoor.setFixtures(fixtures);
+      d.travel(prev.x,prev.z,prev.a,false,prev.level);
+    }
+  });
+  assert.ok(lighting.shaded>.002&&lighting.lit>.03,'office lighting '+JSON.stringify(lighting));
+  assert.ok(lighting.parking,'campus parking must remain visible through windows and from outside');
   await key('m');await click('[data-place="patio"]');await click('#placeCard [data-action="route"]');
   assert.ok(await p.evaluate(()=>debugGame.nav.target.id==='patio'&&debugGame.nav.route.length>2));
   await key('m');await click('[data-place="patio"]');await travel();

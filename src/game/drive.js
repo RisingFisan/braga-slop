@@ -17,6 +17,7 @@ import {impacts,carOutline,findParking,strikeProps} from '../vehicles/placement.
 
 export const HOME={x:-383,z:-23.5,a:1.425};
 export const HOME_CAR={x:-380.22,z:-20.58,a:1.257};
+const WALK_RADIUS=.307;
 
 function carDynamics(car,input,dt){
   const spec=car.spec,brake=input.back>0&&car.speed>.7,handbrake=input.brake>0;
@@ -157,12 +158,12 @@ export class Driver {
     const p=this.p;
     let best=null,range=1.45**2;
     for(const b of this.w.benches||[]){
-      if(this.w.propDestroyed?.('bench',b.x,b.z))continue;
-      if(Math.abs(p.y-b.y)>.48)continue;
+      if(b.checkWalls&&(p.level??null)!==b.level||Math.abs(p.y-b.y)>.48)continue;
       const dx=p.x-b.x,dz=p.z-b.z;
       const u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s;
       const offset=b.chair?0:clamp(u,-.67,.67),d=(u-offset)**2+v*v;
       if(d>=range)continue;
+      if(b.checkWalls?this.w.infra.camera(p,b.x,b.z,1.3)<1:this.w.propDestroyed?.('bench',b.x,b.z))continue;
       range=d;
       best={x:b.x+b.c*offset-b.s*.055,y:b.y,z:b.z+b.s*offset+b.c*.055,a:Math.atan2(-b.s,-b.c),chair:b.chair,cinema:b.cinema};
     }
@@ -288,7 +289,9 @@ export class Driver {
     this.climb=null;this.camGrace=0;this.top=null;
     if(this.driving)this.exit(true);
     const lane=this.w.infra.spawn(x,z,level);
-    let pos=lane!==null?{x,z}:this.w.openAt(x,z,.5);
+    // A valid walking position tight against furniture must survive a
+    // reload. Keep the extra clearance for arrivals with a vehicle.
+    const pos=lane!==null?{x,z}:this.w.openAt(x,z,withCar?.5:WALK_RADIUS);
     this.p={...pos,a,y:this.w.floor(pos.x,pos.z,lane),level:lane,v:0};
     this.vx=this.vz=this.jump=this.vy=0;
     this.walker.place(pos.x,this.p.y,pos.z,a);
@@ -408,7 +411,7 @@ export class Driver {
     const skipTop=this.top||exitRim||(solidNext&&high>=solidNext.y-.03?solidNext.c:null);
     // Bent knees give the soles extra clearance over low obstacles.
     const tuck=air?.36*smoothstep(0,.44,this.jump):0;
-    if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,.307,Math.max(0,feet+tuck-w.floor(next.x,next.z,layer?.level??null)+.002),false,true,skipTop);
+    if(!layer||layer.level===null||Math.abs(layer.delta)<1.02)w.pushOut(next,WALK_RADIUS,Math.max(0,feet+tuck-w.floor(next.x,next.z,layer?.level??null)+.002),false,true,skipTop);
     w.keepInBounds(next);
     const water=layer?.q?false:w.water(next.x,next.z),body=w.hydro.swimmable(next.x,next.z);
     const enterWater=body&&(water||this.swimming||this.wading);
@@ -464,6 +467,7 @@ export class Driver {
       stepOnVehicle(this,solid?Math.max(base,solid.y):base,feet,previous,(air&&!leaving)||off);
       if(this.support)this.top=null;
       else this.top=solid&&(this.jump===0||solid.c.floors)?solid.c:null;
+      if(w.lower&&p.level!=null)this.jump=Math.min(this.jump,Math.max(0,w.infra.ceiling(p.x,p.z,p.level,p.y)-p.y-1.8));
       if(layer?.q?.s.bore||p.level===GARAGE||parque||floorNo(p.level)){
         const max=p.level===GARAGE||parque||floorNo(p.level)?Math.max(0,w.infra.ceiling(p.x,p.z,p.level,p.y)-p.y-1.8):
           (layer.q.route.walk?2.54:4.513)-1.86;
@@ -645,7 +649,7 @@ export class Driver {
       const want=driving?mix(y,p.y+up-Math.sin(this.pitch+.146)*d,this.collisionD):y-slope*D;
       const road=Number.isInteger(p.level)&&w.infra.pick(x,z,p.level,.45,true);
       const level=w.minho?cameraLevel(p,x,z):p.level;
-      const ground=road?road.y:this.swimming?w.hydro.surface(x,z,w.floor(x,z,null)):w.floor(x,z,level===GARAGE||level===UPPER||floorNo(level)?level:null);
+      const ground=road?road.y:this.swimming?w.hydro.surface(x,z,w.floor(x,z,null)):w.floor(x,z,w.lower||level===GARAGE||level===UPPER||floorNo(level)?level:null);
       const roof=road?w.infra.tunnelLimit(road):Infinity;
       let ceiling=this.top?.floors||this.flying&&!this.indoorFlight?Infinity:Math.min(roof,w.infra.ceiling(x,z,level,ground));
       if(this.swimming||this.wading){

@@ -348,8 +348,46 @@ function shell(b,color,model,detail) {
 }
 function ivoryColor(){return 0xf3eddd}
 
+// Build and cache a shared paint-masked ambient car geometry per model (0..3).
+// Vertices whose colour depends on the body paint carry the high bit (128) in
+// `surface` so the vehicle shader tints only painted body panels via
+// `instanceColor`, keeping tires, trim, glass, plates and lamps unchanged.
+const ambientCarCache=new Map();
+export function ambientCarGeometry(model){
+  let geo=ambientCarCache.get(model);
+  if(geo)return geo;
+  const spec=MODELS[model];
+  const build=col=>{
+    const b=new Batch();
+    shell(b,col,model,false);
+    for(const s of [-1,1])for(const front of [true,false]){
+      const x=s*(spec.w/2-.078),y=spec.tyre,z=front?-spec.front:spec.rear;
+      b.in(x,y,z,0,()=>wheel(b,y,s,false));
+    }
+    return b;
+  };
+  const base=build(0xffffff),ref=build(0x000000);
+  const c0=base.c,c1=ref.c,n=base.tex.length;
+  for(let i=0;i<n;i++){
+    const o=i*3;
+    if(c0[o]!==c1[o]||c0[o+1]!==c1[o+1]||c0[o+2]!==c1[o+2]){
+      base.tex[i]|=128;
+    }
+  }
+  geo=base.build();
+  const cAttr=geo.attributes.color;
+  if(cAttr?.itemSize===3&&cAttr.array instanceof Float32Array){
+    const src=cAttr.array,out=new Uint8Array(src.length);
+    for(let i=0;i<out.length;i++)out[i]=Math.min(255,src[i]*255+.5);
+    geo.setAttribute('color',new T.BufferAttribute(out,3,true));
+  }
+  geo.computeBoundingSphere();
+  ambientCarCache.set(model,geo);
+  return geo;
+}
+
 export class Vehicle {
-  constructor(mat,model=0,color=0xe83225,detail=true) {
+  constructor(mat,model=0,color=0xe83225,detail=true,instanced=false) {
     this.root=new T.Group();
     this.body=new T.Group();
     this.root.add(this.body);
@@ -360,6 +398,12 @@ export class Vehicle {
     if(this.spec.bus){buildBus(this,mat,detail);return}
     if(this.spec.flight){buildHelicopter(this,mat,detail);return}
     if(this.spec.bike){buildCycle(this,mat,detail);return}
+    if(instanced&&!detail){
+      this.instancedCar=true;
+      this.shadow=shadowBlob(this.spec.w*1.76,this.spec.len*1.39,.94);
+      this.root.add(this.shadow);
+      return;
+    }
     const b=new Batch();shell(b,color,model,detail);
     for(let s of [-1,1])for(let front of [true,false]){
       const x=s*(this.spec.w/2-.078),y=this.spec.tyre,z=front?-this.spec.front:this.spec.rear;

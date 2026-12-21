@@ -1,0 +1,64 @@
+# Braga Open City remake
+
+Proposed plan for a new implementation alongside the playable original. The goal is a recognisable, living Braga where people can explore freely or build a life through work, travel and relationships. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
+
+## Platform decision
+
+Start with a desktop browser build. Preserve offline play as a release goal. Allow multiple files and a local development server. Test a downloadable offline package early, and keep direct single-file launch as a packaging experiment. Decide explicitly before dropping any existing launch option.
+
+Use strict TypeScript, Three.js with WebGL 2 and workers for the first prototype. Start with standard materials, instancing and static batches. Add custom rendering only for measured bottlenecks or visible art requirements. Defer WebGPU, WebAssembly and a second engine until there is evidence for them.
+
+The existing local High profile on a Radeon RX 6900 XT at 1440p recorded 139.5 FPS in flight with a 28.3 FPS 1% low, 13.47 seconds to game loop start and 1,078 MB of JS heap after boot. This is one historical run, not a hardware baseline. The reported inflate and JSON parse took just 41 ms. Instrument the remaining startup work before investing in a binary format.
+
+### First milestone — earn the engine choice
+
+1. Keep the current game runnable. Create an isolated remake workspace with its own build output, storage keys and tests. Record the original revision, local changes and asset hashes for reproducible comparisons. Never overwrite an original save.
+2. Record the original using `npm run profile -- --preset=balanced --target --seconds=30 --out=.cache/remake/original`. Repeat with busy activity and the Critical office scenario. Capture matching views at 1280×720 or larger. Record hardware, browser, internal resolution, shadows, actor counts and visible detail.
+3. Extract a representative district from existing data. Load a coarse city backdrop and a bounded set of detailed cells. Include a dense historic street, a grade-separated road and an interior as separate fixtures. Use existing assets and temporary controls to get moving quickly.
+4. Replay the same camera paths in both builds. Walk through a crowded square, drive across cell boundaries, fly rapidly, turn around, teleport and enter an interior. Test collision separately using a controllable character and car. Check that the prototype renders equivalent detail and updates equivalent actor counts before comparing performance.
+5. Run three cold starts and three warm route runs on the current desktop and a named integrated-GPU laptop. Record per-run results, worst stalls, CPU/GPU timings where available, worker queues, resident cells, heap and estimated GPU allocations. Repeat the route for 20 minutes to expose leaks. Mark untested hardware explicitly.
+
+Provisional acceptance targets, to be calibrated once the machines are selected
+
+| Test | Target |
+| --- | --- |
+| Desktop Balanced, 1080p | Average ≥60 FPS, p95 frame ≤20 ms, p99 ≤33 ms |
+| Integrated GPU Low, 720p | Average ≥30 FPS, p95 ≤40 ms, p99 ≤60 ms |
+| Cold local launch on desktop | Move safely in the spawn area within 5 seconds |
+| Streaming | No missing ground, collision gaps or blank frames. No traversal stall over 100 ms after warm-up |
+| Residency | After warm-up, repeated loops return to within 10% of the same resident resource budget. Explain any sustained growth |
+| Authoring | Edit a façade and a kerb, preview the affected cells and verify collision without rebuilding the city |
+
+If these pass, commit to the browser. If a target fails, isolate the cost with actor, shading, streaming and physics toggles. Fix the largest measured issue and rerun. If a browser-specific constraint still blocks a core experience, build only the failing scenario in **native Godot** using the same assets, workload, hardware and camera path. Switch only if it resolves the blocker at comparable quality and the benefit justifies losing browser access and rewriting runtime code. If both builds struggle, revise scene budgets or algorithms. Record the results and decision here before scaling production.
+
+## Architecture
+
+- **Authoring** — Preserve source IDs, survey dates where known, local corrections and reference provenance separately. Store editable records with stable IDs, explicit units, coordinate conventions and versioned schemas. Keep photos and tokens local.
+- **City compiler** — Combine imported data with reviewed overrides. Derive meshes, terrain cuts, collision, lane and pedestrian graphs, entrances, map symbols and levels of detail from shared records. Build only affected cells and neighbours. Check seams and cross-cell links. Start with files and a spatial index. Add a database if editing demands it.
+- **Runtime** — Keep a lightweight city graph resident. Prioritise ground and collision before decoration. Load, cancel and evict detail by predicted travel, with bounded uploads and a fallback for fast travel. Use local coordinates for rendering. Keep engine-specific objects out of source data.
+- **Simulation** — Fixed ticks, seeded randomness, recorded inputs and interpolated presentation. Simulate nearby actors individually and distant trips by schedule. Preserve identity and avoid duplicate passengers, jobs or payments at transitions.
+- **Editor** — Start with picking, source inspection, reference alignment, undo, validation and live reload. Add road profiles, façade kits, prop placement and interior plans as the slice needs them. Keep bespoke models for distinctive landmarks.
+- **Persistence** — Version saves independently of world builds. Use stable IDs for places, jobs, vehicles and paints. Test migrations on copies. Decide how to handle removed content before offering import.
+
+## Production sequence
+
+| Milestone | Build | Exit check |
+| --- | --- | --- |
+| 1. Platform prototype | Benchmarks, small compiler, streaming, basic inspector | Record the platform decision above |
+| 2. City tools | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
+| 3. Playable centre | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
+| 4. Living district | One bus line, commuters, opening hours, demand and traffic | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
+| 5. City expansion | Import remaining Braga districts, landmarks, transport and interiors in connected batches | Each batch passes route, visual, performance and reference checks. Rehearse a full-city flight and return trip |
+| 6. Game and release | Restore remaining activities, TecMaia, controls, localisation, accessibility, graphics, audio and offline packaging | Complete feature inventory, save compatibility decision, licences, clean install, offline and long-session tests |
+
+Before milestone 3, inventory the original's features and classify each as retained, redesigned, deferred or retired with a reason. Include flight, climbing, swimming where supported, races, trains, garage, character customisation, radio, photography, cheats, touch and controller support. Track each against a playable test. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
+
+## What survives the rewrite
+
+Reuse verified geographical corrections, original artwork, licensed assets, translations, reference indexes, capture tooling and regression scenarios after checking compatibility. Rebuild runtime systems around the new data contracts. Port a representative example of each unusual asset type before estimating bulk conversion effort. Keep the original available until release acceptance.
+
+For street work follow [STREETS.md](STREETS.md), including the progress report before and after each batch, missing-view requests and explicit user approval. Track remake verification separately from original approvals. Follow [AGENTS.md](AGENTS.md) for lettering, capture and bug regression requirements. Use [DEVELOPMENT.md](DEVELOPMENT.md) and [GRAPHICS.md](GRAPHICS.md) for the original comparison workflow.
+
+## First playable proof
+
+The first demo ends when a player can collect an order, recognise the destination from the street, park nearby, walk inside, get paid and reload the save. Then change that café's entrance in the editor and repeat the job. The player, pedestrians, map and delivery prompt must all find the new door without hand-editing gameplay code.

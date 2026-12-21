@@ -35,7 +35,11 @@ export class Fittings extends Batch {
     set.list.push(transform);
   }
   finish(root,material){
-    root.add(this.mesh(material,false,false));
+    const shell=this.mesh(material,false,false);
+    shell.userData.roomShell=true;
+    // Let opaque room surfaces populate depth before exterior scenery.
+    shell.renderOrder=-2;
+    root.add(shell);
     if(this.glass.index.length){
       const glass=new T.MeshPhongMaterial({color:0xabdaef,shininess:85,specular:0x9ec3ce,
         transparent:true,opacity:.123,depthWrite:false,side:T.DoubleSide});
@@ -44,8 +48,10 @@ export class Fittings extends Batch {
       m.userData.ownMat=true;
       root.add(m);
     }
-    for(const {shape,list} of this.copies.values()){
-      const m=new T.InstancedMesh(shape.build(),material,list.length);
+    for(const {shape,list,front} of this.copies.values()){
+      const m=new T.InstancedMesh(shape.build(),front&&material._front||material,list.length);
+      m.userData.roomCopies=true;
+      m.renderOrder=-1;
       for(let i=0;i<list.length;i++)m.setMatrixAt(i,list[i]);
       m.computeBoundingSphere();
       root.add(m);

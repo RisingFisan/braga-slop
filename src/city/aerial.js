@@ -178,7 +178,12 @@ function pitch(g,field){
   g.restore();
 }
 
-function landscapeInk(w,x,z,n,areas,list,water){
+function formOffset(g,p,ox,oz){
+  g.moveTo(p[0]+ox,p[1]+oz);
+  for(let i=2;i<p.length;i+=2)g.lineTo(p[i]+ox,p[i+1]+oz);
+}
+
+function* landscapeInkSteps(w,x,z,n,areas,list,water,over){
   const can=document.createElement('canvas'),s=n/SPAN;
   const margin=2;can.width=can.height=n+margin*2;
   const g=can.getContext('2d',{alpha:true});
@@ -191,6 +196,7 @@ function landscapeInk(w,x,z,n,areas,list,water){
     g.fillStyle=palette[kind];
     for(const a of areas)if(a.kind===kind)fill(g,a.rings);
   }
+  if(over?.())yield;
   const midX=x+SPAN*.5,midZ=z+SPAN*.5,marginW=SPAN*.5+17;
   const ways=new Set();
   for(const {road} of w.segments.query(midX,midZ,marginW)){
@@ -216,16 +222,26 @@ function landscapeInk(w,x,z,n,areas,list,water){
   }
   roads(g,ways);
   for(const field of [MUNICIPAL,MAIO])if(Math.abs(midX-field.x)<308&&Math.abs(midZ-field.z)<308)pitch(g,field);
+  if(over?.())yield;
   // Broad contact shade and a small projected footprint keep roofs rooted to
   // the terrain, even beyond the game's moving shadow camera.
   g.globalCompositeOperation='source-atop';
   const buildings=w.buildings.query(midX,midZ,marginW);
   g.fillStyle='rgba(53,45,49,.215)';
-  for(const b of buildings){
-    if(b.type===7||b.height<1.53)continue;
-    const d=Math.min(11.25,b.height*.524);
-    g.translate(d*.68,-d*.744);fill(g,b.rings);g.translate(-d*.68,d*.744);
+  const chunk=96;
+  for(let i=0;i<buildings.length;i+=chunk){
+    const end=Math.min(buildings.length,i+chunk);
+    g.beginPath();
+    for(let j=i;j<end;j++){
+      const b=buildings[j];
+      if(b.type===7||b.height<1.53)continue;
+      const d=Math.min(11.25,b.height*.524),ox=d*.68,oz=-d*.744;
+      for(const p of b.rings){formOffset(g,p,ox,oz);g.closePath();}
+    }
+    g.fill('evenodd');
+    if(end<buildings.length&&over?.())yield;
   }
+  if(over?.())yield;
   g.beginPath();
   for(const b of buildings)for(const p of b.rings){form(g,p);g.closePath()}
   g.strokeStyle='rgba(40,35,34,.146)';g.lineWidth=2.534;g.stroke();
@@ -335,9 +351,10 @@ function surfaceMaterial(uniforms,water){
 // and irregular façades. Farther away only the instanced blocks remain.
 // UV.x stores which streamed tile owns the footprint. Its edges can cross
 // several district boundaries, so sampling at each vertex would tear it.
-function roofscape(w,i,j,material){
+function* roofscapeSteps(w,i,j,material,over){
   const b=new Batch(),fronts=[];
   const x=(i+.5)*SPAN,z=(j+.5)*SPAN;
+  let checked=0;
   for(let h of w.buildings.query(x,z,SPAN*.5)){
     if(h.special||Math.floor(h.x/SPAN)!==i||Math.floor(h.z/SPAN)!==j)continue;
     const owner=coverageIndex(Math.floor(h.x/TILE),Math.floor(h.z/TILE));
@@ -353,8 +370,10 @@ function roofscape(w,i,j,material){
       b.uv[k*2+1]=(b.p[k*3+1]-h.ground)*h.floors/Math.max(1.48,h.height);
       if((h.type===3||h.type===4)&&h.floors<2)b.uv[k*2+1]=0;
     }
+    if(++checked>=12&&over()){checked=0;yield;}
   }
   if(!b.index.length)return null;
+  if(over())yield;
   const g=b.build();
   g.setAttribute('color',new T.Uint8BufferAttribute(Uint8Array.from(b.c,x=>Math.round(x*255)),3,true));
   const mesh=new T.Mesh(g,material);
@@ -666,6 +685,7 @@ export class Aerial {
     this.coarse=compact?99:low?112:144;
     this.fine=compact?448:low?480:512;
     this.pending=pending.sort((a,b)=>b.d-a.d);
+    if(this._activeJob&&this._activeJob.id!==undefined&&!keep.has(this._activeJob.id))this._activeJob=null;
   }
   mark(data,tiles){
     for(const [i,site] of this.sites.entries()){
@@ -688,16 +708,8 @@ export class Aerial {
     this.prevQuality=this.quality;
     this.changed=false;
   }
-  stream(){
-    if(this.flying&&this.uniforms.airBlend.value>.01&&this.uniforms.daylight.value<.93){
-      if(!this.lamps){
-        this.lamps=streetLights(this.w,this.uniforms);
-        this.scene.add(this.lamps);return;
-      }
-      this.lamps.visible=true;
-    }else if(this.lamps)this.lamps.visible=false;
-    if(!this.pending.length)return;
-    const {i,j,id,precise,roofs,detailed,site,far}=this.pending.pop();
+  *buildTileSteps(item,over){
+    const {i,j,id,precise,roofs,detailed,site,far}=item;
     if(site){
       const proxy=landmark(this.w,site,this.monumentMaterial);
       this.features.set(site,proxy);
@@ -708,10 +720,13 @@ export class Aerial {
     const old=this.tiles.get(id);
     if(roofs){
       if(!old)return;
-      old.detailed=detailed;
-      if(old.roofs){old.roofs.removeFromParent();old.roofs.geometry.dispose()}
-      old.roofs=detailed?roofscape(this.w,i,j,this.facadeMaterial):null;
-      if(old.roofs)this.scene.add(old.roofs);
+      const mesh=detailed?(yield* roofscapeSteps(this.w,i,j,this.facadeMaterial,over)):null;
+      const cur=this.tiles.get(id);
+      if(!cur){if(mesh)mesh.geometry.dispose();return;}
+      cur.detailed=detailed;
+      if(cur.roofs){cur.roofs.removeFromParent();cur.roofs.geometry.dispose()}
+      cur.roofs=mesh;
+      if(cur.roofs)this.scene.add(cur.roofs);
       this.changed=true;
       return;
     }
@@ -722,24 +737,49 @@ export class Aerial {
       if(parts)water.push(...parts);
     }
     const list=trees(w,x,z,areas,far);
-    const texture=landscapeInk(w,x,z,precise?this.fine:far?this.coarse:this.res,areas,list,water);
-    if(old){
-      old.ground.material.map.dispose();old.ground.material.map=texture;old.precise=precise;old.quality=this.quality;
-      if(old.far===far)return;
-      old.ground.geometry.dispose();old.ground.geometry=relief(w,x,z,far);
-      if(old.forest){old.forest.removeFromParent();old.forest.dispose();old.forest=null}
+    if(over())yield;
+    const texture=yield* landscapeInkSteps(w,x,z,precise?this.fine:far?this.coarse:this.res,areas,list,water,over);
+    if(over())yield;
+    const cur=this.tiles.get(id);
+    if(cur){
+      cur.ground.material.map.dispose();cur.ground.material.map=texture;cur.precise=precise;cur.quality=this.quality;
+      if(cur.far===far)return;
+      cur.ground.geometry.dispose();cur.ground.geometry=relief(w,x,z,far);
+      if(cur.forest){cur.forest.removeFromParent();cur.forest.dispose();cur.forest=null}
     }
-    const t=old||{ground:new T.Mesh(relief(w,x,z,far),aerialMaterial(texture,this.uniforms)),precise,i,j};
+    const t=cur||{ground:new T.Mesh(relief(w,x,z,far),aerialMaterial(texture,this.uniforms)),precise,i,j};
     t.far=far;t.quality=this.quality;
-    if(!old){t.ground.matrixAutoUpdate=false;t.ground.matrixWorldAutoUpdate=false;this.scene.add(t.ground)}
+    if(!cur){t.ground.matrixAutoUpdate=false;t.ground.matrixWorldAutoUpdate=false;this.scene.add(t.ground)}
     if(list.length){
       t.forest=vegetation(list,far?this.crowns:this.treeModel,this.treeMaterial);
       this.scene.add(t.forest);
     }
-    if(!old&&water.length){
+    if(!cur&&water.length){
       t.water=waterBody(w,water,this.waterMaterial);this.scene.add(t.water);
     }
     this.tiles.set(id,t);
+  }
+  stream(deadline=0){
+    if(this.flying&&this.uniforms.airBlend.value>.01&&this.uniforms.daylight.value<.93){
+      if(!this.lamps){
+        this.lamps=streetLights(this.w,this.uniforms);
+        this.scene.add(this.lamps);return;
+      }
+      this.lamps.visible=true;
+    }else if(this.lamps)this.lamps.visible=false;
+    this._deadline=deadline;
+    if(!this._activeJob){
+      if(!this.pending.length)return;
+      const item=this.pending.pop();
+      const over=()=>this._deadline>0&&performance.now()>=this._deadline;
+      this._activeJob={id:item.id,steps:this.buildTileSteps(item,over)};
+    }
+    if(!deadline){
+      while(!this._activeJob.steps.next().done){}
+      this._activeJob=null;
+      return;
+    }
+    if(this._activeJob.steps.next().done)this._activeJob=null;
   }
 }
 

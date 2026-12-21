@@ -13,6 +13,7 @@
 //   node tools/profile.mjs --ablate --still   # same, from a fixed viewpoint
 //   node tools/profile.mjs --activity=busy    # choose the street activity level
 //   node tools/profile.mjs --activity-ablate  # A/B quiet, standard and busy
+//   node tools/profile.mjs --critical --target  # TecMaia exterior and four indoor views
 //   node tools/profile.mjs --seconds=12 --out=.cache/perf
 //
 // Results are written to .cache/perf/report.json and report.md.
@@ -23,13 +24,38 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {compile} from './build.mjs';
 
+import {PRESETS,BENCHMARKS} from '../src/settings/graphics.js';
+import {SAVE_KEY} from '../src/progress/profile.js';
+import {lowerOffice} from '../src/world/sites/critical.js';
+
+export const DRIVE_START={x:750,z:-1299.9,a:1.4423};
+// First-person positions on each floor. Keep the outside control in the same
+// streamed region, facing the windows of the furnished office.
+export const CRITICAL_VIEWS={
+  exterior:{x:8143.381,z:1.354,a:2.342,pitch:.16},
+  reception:{x:8132.355,z:5.821,a:1.958,pitch:-.034},
+  kitchen:{x:8146.363,z:9.070,a:1.417,pitch:-.027},
+  workspace:{x:8121.771,z:10.950,a:3.023,pitch:.024},
+  downstairs:{x:8146.654,z:5.309,a:1.871,pitch:-.08,level:lowerOffice},
+};
+
+// Drop the first frame (which carries setup->loop delta) and the initial 25%
+// warm-up window proportionally so short or low-FPS ablation runs never slice
+// past the end of the sample buffer.
+export function warmSamples(samples){
+  const list=samples.slice(1);
+  if(list.length<=1)return list;
+  return list.slice(Math.floor(list.length*0.25));
+}
+
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2);
 const flag=n=>args.includes('--'+n);
 const activityAblate=flag('activity-ablate');
+const critical=flag('critical');
+if(critical&&(flag('ablate')||activityAblate||flag('cpu')))
+  throw Error('Run --critical separately from Braga ablation and CPU profiles.');
 const opt=(n,d)=>{const a=args.find(v=>v.startsWith('--'+n+'='));return a?a.slice(n.length+3):d};
-import {PRESETS,BENCHMARKS} from '../src/settings/graphics.js';
-import {SAVE_KEY} from '../src/progress/profile.js';
 const preset=opt('preset','high');
 if(!Object.hasOwn(PRESETS,preset))throw Error('Unknown graphics preset');
 const seconds=+opt('seconds',8);
@@ -81,12 +107,13 @@ const summarize=samples=>{
 async function instrument(page){
   await page.addInitScript(()=>{
     const m=window.__perf={nav:performance.now(),atob:[],parse:[],long:[],marks:{},frames:[]};
-    const atob0=window.atob.bind(window);
-    window.atob=function(s){
-      const t0=performance.now(),r=atob0(s),t1=performance.now();
+    const timeDecode=fn=>function(s,...args){
+      const t0=performance.now(),r=fn(s,...args),t1=performance.now();
       if(s.length>100000)m.atob.push({start:+(t0-m.nav).toFixed(1),end:+(t1-m.nav).toFixed(1),mb:+(s.length/1048576).toFixed(2)});
       return r;
     };
+    window.atob=timeDecode(window.atob.bind(window));
+    if(Uint8Array.fromBase64)Uint8Array.fromBase64=timeDecode(Uint8Array.fromBase64.bind(Uint8Array));
     const parse0=JSON.parse;
     JSON.parse=function(text,...rest){
       const t0=performance.now(),r=parse0.call(this,text,...rest);
@@ -129,14 +156,14 @@ async function startFrames(page){
     window.__samples=[];
     const g=debugGame,old=g.loop;
     if(!window.__loopWrapped){
-      window.__loopWrapped=1;
       // Timer queries are asynchronous. Never block the frame for a result,
       // and discard the whole pending interval on a GPU clock discontinuity.
       const gl=g.renderer.getContext(),timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
       const pending=[];
       // Record expensive stream work without wrapping per-object functions.
       let work;
-      for(const [object,key] of [[g.city,'install'],[g.city,'request'],[g.city.skyline.air,'stream'],
+      // TecMaia doesn't load the Braga skyline streaming layer.
+      for(const [object,key] of [[g.city,'install'],[g.city,'request'],[g.city.skyline?.air,'stream'],
         [g.city,'update'],[g.envProbe,'update'],[g,'renderView']]){
         if(!object?.[key])continue;
         const fn=object[key];
@@ -180,6 +207,7 @@ async function startFrames(page){
           }else if(query)gl.deleteQuery(query);
         }
       };
+      window.__loopWrapped=1;
     }
   });
 }
@@ -199,13 +227,15 @@ async function scenario(page,{setup,hold,release}){
   const before=await where();
   await page.evaluate(()=>{window.__samples=[];window.__lastLoop=0});
   await startFrames(page);
-  await hold(page);
+  await hold?.(page);
   await page.waitForTimeout(seconds*1000);
-  await release(page);
+  await release?.(page);
   const samples=await stopFrames(page);
   const after=await where();
-  if(before.mode==='drive'&&Math.hypot(after.x-before.x,after.z-before.z)<Math.min(50,seconds*seconds*2))throw Error('Driving route obstructed');
-  const warm=samples.filter((s,i)=>i>0).slice(Math.floor(samples.length*0.25));
+  const moved=Math.hypot(after.x-before.x,after.z-before.z);
+  if(before.mode==='drive'&&moved<Math.min(50,seconds*seconds*2))throw Error(`Driving route obstructed (moved ${moved.toFixed(1)} m, speed ${after.speed?.toFixed?.(1)??after.speed}, ${samples.length} samples)`);
+  const warm=warmSamples(samples);
+  if(!warm.length)throw Error('No frames recorded after warm-up');
   return {
     ...summarize(warm),
     slowFrames:warm.filter(s=>s.cpu>16).sort((a,b)=>b.cpu-a.cpu).slice(0,5).map(s=>({cpu:+s.cpu.toFixed(1),...s.work})),
@@ -252,6 +282,7 @@ async function readStartup(page,htmlPath){
 
 // ---------------------------------------------------------------------------
 
+async function main(){
 mkdirSync(outDir,{recursive:true});
 const browser=await launch();
 const errors=[];
@@ -336,14 +367,26 @@ try{
       await p.keyboard.press('g');
       await p.locator('[data-action="takeCar"]:visible').first().click();
       await p.waitForFunction(()=>debugGame.driver.driving);
-      await p.evaluate(()=>{
-        const g=debugGame;
-        // Straight eastbound stretch with enough room for a sustained run.
-        g.driver.car.set(750,-1299.9,1.447,g.w);
+      await p.evaluate(start=>{
+        const g=debugGame,c=g.driver.car;
+        if(g.hud.screen)g.resume();
+        g.input.clear();
+        // Straight eastbound stretch along Av. Padre Júlio Fragata.
+        c.set(start.x,start.z,start.a,g.w);
+        g.driver.yaw=start.a;
+        g.driver.pitch=-.139;
         g.driver.updateCamera(0,{},true);
-        g.city.update(750,-1299.9,true);
+        g.city.update(start.x,start.z,true);
         g.traffic.reset();
-      });
+        const dx=Math.sin(start.a),dz=-Math.cos(start.a);
+        for(const v of g.traffic.cars){
+          if(!v.root.visible||Math.abs(v.y-c.y)>3)continue;
+          const rx=v.x-c.x,rz=v.z-c.z;
+          const ahead=rx*dx+rz*dz,side=Math.abs(-rx*dz+rz*dx);
+          if(ahead>-8&&ahead<180&&side<4)v.root.visible=false;
+        }
+        g.canvas.focus();
+      },DRIVE_START);
     },
     hold:async p=>{await p.keyboard.down('w')},
     release:async p=>{await p.keyboard.up('w')},
@@ -364,12 +407,33 @@ try{
   };
   // Each scenario gets a fresh page so drag from the previous one (a rolling
   // car, an active flight) cannot change the workload being measured.
-  if(!flag('ablate')&&!activityAblate){
+  if(critical){
+    // Keep the live game loop, including shadows and moving traffic. Allow
+    // the campus to finish streaming before the normal scenario warm-up.
+    for(const [name,view] of Object.entries(CRITICAL_VIEWS)){
+      await attempt(page,name,{
+        setup:async p=>{
+          await p.evaluate(view=>{
+            const g=debugGame;
+            g.jobs.start(null);
+            g.jumpTo({...view,region:'tecmaia'});
+            g.setTimeOfDay(780);g.setWeather('clear');
+            g.driver.mode=1;
+            g.driver.updateCamera(0,{},true);
+            const {x,z,level}=g.driver.p;
+            if(g.w.region!=='tecmaia'||Math.hypot(view.x-x,view.z-z)>.1||level!==(view.level??null))
+              throw Error('Critical Manufacturing profile position is no longer accessible');
+          },view);
+          await ready(p);
+        },
+      });
+    }
+  }else if(!flag('ablate')&&!activityAblate){
     await attempt(page,'foot',foot);
   }
   await page.close();
 
-  if(!flag('ablate')&&!activityAblate){
+  if(!critical&&!flag('ablate')&&!activityAblate){
     page=await newPage(prodHtml);
     await readyForScenario(page);await settle(page);
     await attempt(page,'fly',fly);
@@ -389,7 +453,7 @@ try{
       g.data.shadows=o.shadows;g.data.effects=o.effects;g.data.renderScale=o.scale;g.applyGraphics();
       if(o.people!==undefined)for(const p of g.traffic.people)
         p.root.traverse(v=>{if(v.isMesh)v.castShadow=o.people});
-      if(o.throttle){s.autoUpdate=false;s.needsUpdate=true}
+      if(o.throttle){g.atmo.low=true;s.autoUpdate=false;g.atmo.shadowAt=null;s.needsUpdate=true}
     },o);
     const conditions=[
       {name:'high',o:{shadows:true,effects:true,scale:1,people:true}},
@@ -407,7 +471,7 @@ try{
       // into this one, then apply the switch under test.
       await page.evaluate(()=>{const g=debugGame;g.data.shadows=true;g.data.effects=true;g.data.renderScale=1;g.applyGraphics();
         for(const p of g.traffic.people)p.root.traverse(o=>{if(o.isMesh)o.castShadow=true});
-        const s=g.atmo.sun.shadow;s.autoUpdate=true;s.needsUpdate=true});
+        g.atmo.shadowAt=null;g.atmo.sun.shadow.needsUpdate=true});
       await page.waitForTimeout(300);
       await set(c.o);
       await page.waitForTimeout(400);
@@ -416,7 +480,7 @@ try{
       if(!flag('still')){await page.keyboard.down('Shift');await page.keyboard.down('w')}
       await page.waitForTimeout(seconds*1000);
       if(!flag('still')){await page.keyboard.up('w');await page.keyboard.up('Shift')}
-      const s=(await stopFrames(page)).slice(Math.ceil(seconds*1000/16/4));
+      const s=warmSamples(await stopFrames(page));
       const programs=await page.evaluate(()=>debugGame.renderer.info.programs.length);
       report.ablate.push({name:c.name,programs,...summarize(s),
         cpuMs:{p50:pct(s.map(x=>x.cpu),.5),p95:pct(s.map(x=>x.cpu),.95)}});
@@ -445,7 +509,7 @@ try{
       await page.evaluate(()=>{window.__samples=[];window.__lastLoop=0});
       await startFrames(page);
       await page.waitForTimeout(seconds*1000);
-      const s=(await stopFrames(page)).slice(Math.ceil(seconds*1000/16/4));
+      const s=warmSamples(await stopFrames(page));
       report.activityAblate.push({level,pool,...summarize(s),
         cpuMs:{p50:pct(s.map(x=>x.cpu),.5),p95:pct(s.map(x=>x.cpu),.95)}});
       console.log('activity '+level,JSON.stringify(report.activityAblate.at(-1)));
@@ -535,7 +599,7 @@ if(report.activityAblate){
   lines.push('','## Street activity (same page and viewpoint)','',
     '| Activity | pool | proxies | fps | 1% low | frame p50 | frame p95 | CPU p50 | calls p50 | triangles p50 |',
     '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
-    ...report.activityAblate.map(a=>`| ${a.level} | ${a.pool.visiblePeople}/${a.pool.people} people · ${a.pool.visibleCars}/${a.pool.cars} vehicles | ${a.pool.proxies} | ${a.fps} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} |`));
+    ...report.activityAblate.map(a=>`| ${a.level} | ${a.pool.visiblePeople}/${a.pool.people} people · ${a.pool.visibleCars}/${a.pool.cars} vehicles | ${a.pool.proxies} | ${a.fps} | ${a.onePercentLow} | ${a.frameMs.p50} | ${a.frameMs.p95} | ${a.cpuMs.p50} | ${a.calls.p50} | ${a.triangles.p50} |`));
 }
 if(report.bootCpu){
   lines.push('',`## CPU self time during startup (unminified build, ${report.bootSampledMs} ms sampled)`,'',
@@ -551,3 +615,8 @@ lines.push('',`Errors: ${errors.length?errors.join('; '):'none'}`,'');
 writeFileSync(join(outDir,'report.md'),lines.join('\n'));
 console.log(lines.join('\n'));
 if(errors.length)process.exitCode=1;
+}
+
+const invokedDirectly=process.argv[1]&&
+  resolve(process.argv[1]).toLowerCase()===fileURLToPath(import.meta.url).toLowerCase();
+if(invokedDirectly)await main();

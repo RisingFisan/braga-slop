@@ -14,6 +14,7 @@ export function foliageRanges(low,software){
 function fadeMaterial(main,prop=false){
   const base=(prop?main?._instanced:main?._foliage)||main;
   const mat=base.clone(),range={value:new T.Vector2()};
+  base._trackCoverage?.(mat);
   mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-fade';
   mat.onBeforeCompile=(shader,renderer)=>{
     base.onBeforeCompile(shader,renderer);
@@ -109,7 +110,10 @@ export function uploadInstances(scene,t,material,fine=false,opts=null){
     else far.push(matrix);
   }
   t.mesh=syncMesh(scene,t.mesh,t.geo,mat,near,cast,fine);
-  t.farMesh=syncMesh(scene,t.farMesh,t.farGeo||t.geo,mat,far,false,fine);
+  // The distant furniture templates use closed boxes, beams and capped
+  // cylinders. Trees, grass and the mixed nearby props retain both sides.
+  const farMat=t.farGeo&&material._propFront||mat;
+  t.farMesh=syncMesh(scene,t.farMesh,t.farGeo||t.geo,farMat,far,false,fine);
   if(quads){
     const qm=t.quadMeshes??=[null,null,null,null];
     for(let i=0;i<4;i++)qm[i]=syncMesh(scene,qm[i],t.geo,mat,quads[i],true,fine);

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical Manufacturing · Office planner</title>
+<style>
+*{box-sizing:border-box}
+:root{font:14px "Segoe UI",system-ui,sans-serif;color:#172840;--muted:#60748b;--line:#dce4ec;--blue:#245bda}
+body{margin:0;display:grid;grid-template:70px minmax(0,1fr)/260px minmax(0,1fr);height:100dvh;background:white}
+header,button,.row,.float,.group,label.check,#saved{display:flex;align-items:center;gap:8px}
+header{grid-column:1/-1;border-bottom:1px solid var(--line);padding:0 22px;gap:12px}
+h1{font-size:17px;letter-spacing:-.4px;margin:0 0 2px}
+small,#saved,p,#hint{color:var(--muted);font-size:12px;line-height:1.55}
+p{margin:8px 0}
+#saved{margin-left:auto;margin-right:8px}
+#saved svg{color:#148365}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#logo{background:var(--blue);color:white;width:38px;height:38px;border-radius:11px;padding:7px;stroke-width:1.5}
+button,select,input,textarea{font:inherit;font-size:13px;border:1px solid #d5dfea;border-radius:8px;background:white;color:inherit;padding:9px 11px}
+button,select,.check{cursor:pointer;font-weight:550}
+button{justify-content:center;height:36px;white-space:nowrap;transition:background .12s}
+button:hover:enabled,select:hover{background:#f2f6fb}
+button:disabled{opacity:.34;cursor:default}
+button[aria-pressed=true]{color:var(--blue);background:#eaf1ff;border-color:#aac6ff}
+button[aria-pressed=true]:hover{background:#dce9ff}
+#export{background:var(--blue);color:white;border-color:transparent;padding:0 15px}
+#export:hover{background:#1648c2}
+.group{gap:0}
+.group button{border:0;width:34px;background:transparent;padding:0}
+aside{border-right:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+section{padding:18px;border-bottom:1px solid var(--line)}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;margin:0 0 13px;color:var(--muted)}
+h2 span{float:right;letter-spacing:0}
+#tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#tools button{justify-content:flex-start;padding:0 9px;height:39px;font-size:13px;border-color:#e0e6ef}
+#tools button[aria-pressed=true]{border-color:#97b9ff}
+#tools svg{color:var(--ink,#45617f)}
+label{display:block;color:#475c73;font-size:12px;font-weight:550}
+input:not([type=checkbox]),textarea{margin-top:5px;width:100%;font-weight:400;color:#172840}
+textarea{resize:vertical;min-height:70px;line-height:1.5}
+input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin:0}
+#properties .row,#properties label+label:not(.row label),#properties .check,#angleRow{margin-top:12px}
+#properties .row label{min-width:0}
+#delete,#deleteMany{color:#bd3951}
+#multiple .row{flex-wrap:wrap;margin:12px 0}
+#clear{width:100%}
+#multiple .angles{flex-wrap:nowrap;align-items:end}
+.angles label{min-width:0;flex:1}
+#spin{position:absolute;width:27px;height:27px;padding:0;border-radius:50%;border:2px solid white;
+  background:#245bda;color:white;box-shadow:0 1px 5px #16356142;touch-action:none;cursor:grab;
+  transform:translate(-50%,-50%) rotate(var(--angle))}
+#spin:active{cursor:grabbing}
+#spin:after{content:"";position:absolute;top:100%;height:24px;width:1.5px;background:#245bda;pointer-events:none}
+#reading{position:absolute;pointer-events:none;color:white;background:#193664;border-radius:6px;padding:4px 8px;font-size:12px}
+#items{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#items button{width:100%;justify-content:start;overflow:hidden;border:0}
+#items span{overflow:hidden;text-overflow:ellipsis}
+#items b{margin-left:auto;color:var(--muted);font-size:11px}
+main{position:relative;overflow:hidden;background:#f4f7fb;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.float{position:absolute;background:white;border-radius:10px;padding:4px;box-shadow:0 2px 6px #1c365112,0 0 0 1px #13375e16}
+.float button,.float select{border:0;height:32px}
+#levels{top:18px;left:18px;gap:4px;padding-left:13px}
+#levels select{max-width:170px;padding:0 4px}
+#area{border-left:1px solid var(--line);border-radius:0;color:#2658c2}
+#restore{width:100%;margin-top:10px;color:var(--blue)}
+#layers{top:18px;right:18px;gap:4px}
+#zoom{bottom:18px;right:18px}
+#zoom output{min-width:53px;text-align:center;font-size:12px;font-weight:600}
+#hint{position:absolute;bottom:26px;left:145px;pointer-events:none;background:#f4f7fbea;border-radius:5px;padding:2px 5px}
+#scale{position:absolute;bottom:30px;left:22px;border:solid #516981;border-width:0 1px 2px;height:7px;line-height:0;
+  color:#334b65;font-size:11px;text-align:center;pointer-events:none;white-space:nowrap}
+#scale span{position:relative;bottom:8px}
+#levels span{display:flex}
+@media(min-width:931px) and (max-height:750px){
+  section{padding:14px 18px}
+  #tools button{height:36px}
+  #properties textarea{height:72px}
+}
+#notice{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:#172840;color:white;padding:11px 16px;border-radius:8px;pointer-events:none;font-size:13px}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid #5b8ef3;outline-offset:1px}
+@media(max-width:1050px){
+  #layers span{display:none}
+}
+@media(max-width:930px){
+  body{grid-template-columns:222px minmax(0,1fr)}
+  section{padding:12px}#tools button{font-size:12px;padding:0 6px;gap:5px}
+  header{padding:0 10px;gap:6px}#saved{font-size:0;gap:0}
+  #hint{bottom:70px;left:15px;max-width:80%}
+  #levels select{max-width:108px}
+  #levels{gap:0;left:8px;padding-left:4px}#layers{right:8px;gap:0}
+  #levels button,#layers button{width:32px}
+}
+@media(max-width:630px){
+  body{grid-template:55px minmax(0,1fr) minmax(175px,34dvh)/100%}
+  main{grid-row:2}
+  aside{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+  section{padding:10px}#itemsPanel{grid-column:1/-1}
+  #tools button{font-size:10px;gap:3px;height:32px;padding:0 3px}
+  #tools svg{width:14px}#tools{gap:3px}
+  header small,#logo,header button span,#saved svg{display:none}
+  h1{font-size:14px}#export{padding:0 9px}
+  #levels{top:8px}#levels select{max-width:99px}#layers{top:8px;right:8px}
+  #levels span{display:none}
+  #levels #area{position:absolute;top:46px;left:0;max-width:135px;border-radius:8px;border:1px solid var(--line)}
+  #hint{bottom:52px;left:8px;font-size:10px}#zoom{right:8px;bottom:8px}
+  #scale{bottom:17px}
+  #properties .row{flex-wrap:wrap}
+  #properties .row label{flex:1}
+  #duplicate{width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg id="logo" viewBox="0 0 24 24"><path d="M2 5 12 1l10 4v14l-10 4-10-4Z M2 5l10 4 10-4M12 9v14M2 12l5 2V7m5 9 10-4"/></svg>
+  <div><h1>Critical Manufacturing</h1><small>Braga Open City &nbsp; / &nbsp; Office planner</small></div>
+  <div id="saved" role="status"></div>
+  <div class="group">
+    <button id="undo" data-icon="undo" title="Undo (Ctrl+Z)"></button>
+    <button id="redo" data-icon="redo" title="Redo (Ctrl+Y)"></button>
+  </div>
+  <button id="open" data-icon="open" title="Open a JSON reference"><span>Open</span></button>
+  <input hidden type="file" id="file" accept=".json,application/json">
+  <button id="export" data-icon="save" title="Download all floors as a JSON reference"><span>Export reference</span></button>
+</header>
+<aside>
+  <section>
+    <h2>Drawing tools</h2>
+    <div id="tools"></div>
+  </section>
+  <section id="multiple" hidden>
+    <h2 id="selectionCount" aria-live="polite"></h2>
+    <p>Drag any selected object or use the arrow keys to move them together. Shift-click to add or remove objects.</p>
+    <div class="row angles">
+      <label>Rotate by (°)<input id="degreesMany" type="number" step="any" placeholder="0"></label>
+      <button id="rotateMany" title="Rotate selection 90° clockwise (R)" data-icon="rotate">90° (R)</button>
+    </div>
+    <div class="row">
+      <button id="duplicateMany" data-icon="copy">Duplicate</button>
+      <button id="deleteMany" data-icon="delete">Delete</button>
+    </div>
+    <button id="clear">Clear selection</button>
+  </section>
+  <section id="properties" hidden>
+    <h2 id="kind"></h2>
+    <label>Label<input id="label" maxlength="80"></label>
+    <div class="row" id="size">
+      <label>Width (m)<input id="w" type="number" step=".1" min=".1" max="500"></label>
+      <label>Depth (m)<input id="d" type="number" step=".1" min=".1" max="500"></label>
+    </div>
+    <label id="angleRow">Angle (°)<input id="degrees" type="number" step="any"></label>
+    <label class="check"><input id="approx" type="checkbox"> Approximate</label>
+    <label class="check" id="alignRow"><input id="align" type="checkbox"> Align with angled wings</label>
+    <label>Details<textarea id="notes" rows="3" maxlength="5000" placeholder="Colours, materials, what needs to change…"></textarea></label>
+    <div class="row">
+      <button id="duplicate" title="Duplicate (Ctrl+D)" data-icon="copy">Duplicate</button>
+      <button id="rotate" title="Rotate 90° (R)" data-icon="rotate"></button>
+      <button id="delete" title="Delete" data-icon="delete"></button>
+    </div>
+    <button id="restore" data-icon="undo">Restore original</button>
+  </section>
+  <section id="overview">
+    <div id="legacy" hidden>
+      <p>This sketch uses the earlier layout. Export it to keep a copy before starting over.</p>
+      <button id="latest">Start with updated layout</button>
+    </div>
+    <h2>Floor notes</h2>
+    <textarea id="floorNotes" rows="4" maxlength="5000" aria-label="Floor notes" placeholder="What do you remember about this floor? Rough distances and directions are fine."></textarea>
+    <p><strong>Shift-click</strong> objects or drag from empty space to select several. Use <strong>Box select</strong> to start anywhere. Hold <strong>Alt</strong> to reach through a sketch.</p>
+  </section>
+  <section id="itemsPanel">
+    <h2>Your sketch <span id="count"></span></h2>
+    <div id="items"></div>
+    <p id="empty">Pick <strong>Room</strong> and drag a box to begin. Use <strong>Note</strong> to mark a detail.</p>
+  </section>
+</aside>
+<main>
+  <canvas aria-label="Office sketch area"></canvas>
+  <button id="spin" hidden data-icon="rotate" title="Drag to rotate freely · Shift for 15° steps"></button>
+  <output id="reading" hidden></output>
+  <div class="float" id="levels">
+    <span data-icon="layers"></span><select id="floor" aria-label="Floor"></select>
+    <button id="add" data-icon="plus" title="New blank floor"></button>
+    <select id="area" aria-label="Zoom to area">
+      <option value="building">Building</option>
+      <option value="patio">Large patio</option>
+      <option value="office">Office</option>
+      <option value="all">All wings</option>
+    </select>
+  </div>
+  <div class="float" id="layers">
+    <button id="guide" title="Show the current game layout" data-icon="eye" aria-pressed="true"><span>Game layout</span></button>
+    <button id="lock" title="Lock unchanged game objects" data-icon="lock" aria-pressed="false"><span>Lock</span></button>
+    <button id="snap" title="Snap to quarter metres" data-icon="grid" aria-pressed="true"><span>Snap</span></button>
+  </div>
+  <div id="hint"></div>
+  <div id="scale"><span></span></div>
+  <div class="float group" id="zoom">
+    <button id="out" data-icon="minus" title="Zoom out"></button>
+    <output id="percent"></output>
+    <button id="in" data-icon="plus" title="Zoom in"></button>
+    <button id="fit" data-icon="fit" title="Fit floor (F)"></button>
+  </div>
+  <div id="notice" role="status" hidden></div>
+</main>
+<script>/*editor*/</script>
+</body>
+</html>

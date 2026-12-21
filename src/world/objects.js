@@ -72,7 +72,7 @@ export function pointTree(p){
   if(Math.abs(X-3910)<80&&Math.abs(Z+510)<14)return null;
   const r=rng(hash(p.x*7,p.z*17));
   const name=p.kind===1?'pine':'tree'+Math.floor(r()*4);
-  return {name,scale:.78+r()*.59,a:r()*TAU};
+  return {name,scale:p.treeScale??(.78+r()*.59),a:r()*TAU};
 }
 
 const treeNames=new Set(['pine','cypress']);

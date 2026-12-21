@@ -194,8 +194,8 @@ export class Skyline {
     }else{
       this.deferred=0;
       do{
-        this.air.stream();
-      }while(--count&&this.air.pending.length&&performance.now()<end);
+        this.air.stream(force?0:end);
+      }while(--count&&(this.air._activeJob||this.air.pending.length)&&performance.now()<end);
     }
     let changed=this.air.changed||this.tracked.size!==tiles.size;
     if(!changed)for(const [id,t] of tiles)if(this.tracked.get(id)!==t){changed=true;break}

@@ -1,5 +1,6 @@
 import earcut from 'earcut';
 import {Batch,tint} from '../render/geometry.js';
+import {StreamBatch} from '../city/streamBatch.js';
 import {S} from '../render/surfaces.js';
 import {clamp,dist2,mix,inside,smoothstep} from '../core/math.js';
 import {ASPHALT,SETTS,GRAVEL,PAVEMENT,PATH,BIKE,PRECINCT,STEPS,CARPARK,SQUARE,CHANNEL,KERB,CONCRETE,WOOD,STEP_RISE,surfaceHeight} from '../world/paving.js';
@@ -129,7 +130,7 @@ export function gridCut(p,k,step,emit){
 }
 
 export class PavedTile {
-  constructor(w,tx,tz,floor,lod){
+  constructor(w,tx,tz,floor,lod,Builder=Batch){
     this.w=w;this.tx=tx;this.tz=tz;this.lod=lod;
     this.x=tx*TILE;this.z=tz*TILE;
     this.cx=this.x+TILE*.5;this.cz=this.z+TILE*.5;
@@ -138,7 +139,7 @@ export class PavedTile {
     const position=floor.geometry.attributes.position;
     this.side=Math.round(Math.sqrt(position.count));
     this.ground=position.array;this.step=TILE/(this.side-1);
-    this.main=new Batch();this.decor=new Batch();
+    this.main=new Builder();this.decor=new Builder();
     this.paving=w.paving;
   }
   y(x,z){
@@ -246,7 +247,7 @@ export class PavedTile {
   surface(part){
     for(const _ of this.surfaceSteps(part)){ /* synchronous use */ }
   }
-  *surfaceSteps(part){
+  *surfaceSteps(part,over=null){
     const type=part.type,original=styles[type];
     const styled=this.pavers&&(type===PAVEMENT||type===PATH||type===PRECINCT||this.pavers===solPavers&&type===SETTS||this.pavers===santaPavers&&type===CARPARK);
     const deco=type===CARPARK&&this.pavers!==santaPavers||type===SQUARE||type===PRECINCT&&Math.abs(part.x)<653&&Math.abs(part.z)<480;
@@ -312,7 +313,7 @@ export class PavedTile {
       const a=vertices[tris[i]],v=vertices[tris[i+1]],c=vertices[tris[i+2]];
       if(Math.abs((v[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(v[1]-a[1]))<1e-6)continue;
       gridCut([a,v,c],0,this.step,fn);
-      if(b.tex.length>=limit){
+      if(b.tex.length>=limit||over?.()){
         limit=b.tex.length+3072;
         yield;
       }
@@ -321,13 +322,13 @@ export class PavedTile {
 }
 // The street streamer can yield within a large intersection. These partial
 // batches are private until the complete cell replaces its predecessor.
-export function* pavingSteps(w,materials,group,tx,tz,lod,floor){
-  const tile=new PavedTile(w,tx,tz,floor,lod);
+export function* pavingSteps(w,materials,group,tx,tz,lod,floor,over=null){
+  const tile=new PavedTile(w,tx,tz,floor,lod,StreamBatch);
   if(!tile.cell.parts.length)return;
   let limit=2048;
   for(const p of tile.cell.parts){
-    yield* tile.surfaceSteps(p);
-    if(tile.main.tex.length+tile.decor.tex.length>=limit){
+    yield* tile.surfaceSteps(p,over);
+    if(tile.main.tex.length+tile.decor.tex.length>=limit||over?.()){
       limit=tile.main.tex.length+tile.decor.tex.length+2048;
       yield;
     }

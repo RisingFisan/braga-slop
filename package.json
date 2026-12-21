@@ -25,8 +25,8 @@
     "test:browser": "node tools/build.mjs && node tests/browser.mjs",
     "test:tour": "node tools/build.mjs && node tests/browser.mjs --tour",
     "capture": "node tools/capture.mjs",
+    "office:plan": "node tools/office-plan/build.mjs",
     "refs": "node tools/mapillary.mjs",
-    "compare": "node tools/compare.mjs",
     "test:graphics": "node tools/graphics-check.mjs",
     "profile": "node tools/profile.mjs"
   },

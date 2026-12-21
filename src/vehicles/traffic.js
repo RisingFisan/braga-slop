@@ -8,6 +8,7 @@ import {Walker} from '../game/actors.js';
 import {Crowd} from '../game/crowd.js';
 import {activityFactor} from '../settings/activity.js';
 import {Vehicle} from './vehicles.js';
+import {CarBatch} from './carBatch.js';
 import {gentleRide} from './models.js';
 import {fits,collideVehicles,constrainVehicle,impacts,strikeProps,vehicleMass} from './placement.js';
 import {disposeVehicle} from '../game/drive.js';
@@ -28,6 +29,8 @@ export function distantWalker(walker,distanceSquared,threshold){
 
 const trafficColors=[0xf1eddf,0x243b52,0x8e3540,0x1a7281,0x494e58,0xb7c0c6,0xdfb865,0x4168a7,0xa9aea2,0x6a735d,0x353942,0xf0f0ef];
 const carRoad=r=>!r.gated&&!r.track&&r.kind<=4&&r.style!==2&&r.width>2.91;
+export const majorRoad=r=>carRoad(r)&&r.width>=6&&
+  (r.kind<=2||r.lanes>=3||/^Avenida /i.test(r.name));
 const walkRoad=r=>!r.gated&&!r.track&&!r.underground&&r.kind>=2&&r.kind<=9&&r.kind!==5;
 const driveSpeed=[18.2,12.36,9.3,7.36,4.87];
 function walkLane(edge,from,bias=1){
@@ -61,7 +64,9 @@ function pickNext(obj,walker){
     let angle=Math.abs(angDif(obj.a,a));
     if(angle>(walker?2.846:2.069))continue;
     const bonus=road===d.road||road.name&&road.name===d.road.name?.91:0;
-    let score=2.24-angle+bonus+r()*1.477;
+    // At a roundabout the usual straight-ahead bonus can outweigh every
+    // possible random draw for the exit, trapping traffic on the ring.
+    let score=!walker&&d.road.roundabout?r():2.24-angle+bonus+r()*1.477;
     if(walker&&road.kind>=6)score+=1.51;
     if(score>best){best=score;next=edge}
   }
@@ -195,6 +200,21 @@ export function setCastShadow(entry,root,on){
   entry._castShadow=next;
   for(const m of entry._shadowMeshes)m.castShadow=next;
 }
+export function walkerSimInterval(far,d){
+  return far?1/15:d>15?1/30:1/60;
+}
+function steerAround(v,ax,az,r,du,dv,state){
+  const x=v.x-ax,z=v.z-az;
+  if(x>=r||x<=-r||z>=r||z<=-r)return;
+  const ds=x*x+z*z;
+  if(ds>=r*r||ds<.0001)return;
+  if(x*du+z*dv<.038){
+    const side=x*(-dv)+z*du>0?1:-1;
+    state.dir+=side*Math.max(.27,1-Math.sqrt(ds)/r)*1.97;
+    if(ds<.719)state.speed=0;
+  }
+}
+const _steer={dir:0,speed:0};
 export function effectiveProxyAt(base,agl=0,driveSpeed=0){
   const airScale=agl>16?1-smoothstep(16,32,agl):1;
   const driveScale=driveSpeed>10?1-smoothstep(10,24,driveSpeed)*.35:1;
@@ -207,59 +227,83 @@ export class Traffic{
   constructor(game){
     this.game=game;
     this.w=game.w;this.scene=game.scene;this.mat=game.mat.main;
-    this.cars=[];this.people=[];
+    this.cityCars=[];this.campusCars=[];this.avenueCars=[];this.cars=this.cityCars;this.people=[];
     this.r=rng(646078);
     this.driver=game.driver;
     this.impactCooldown=0;
     this.crowd=new Crowd(this.game.mat.main);
     this.scene.add(this.crowd.group);
+    this.carBatch=new CarBatch(this.game.mat.vehicle||this.mat);
+    this.scene.add(this.carBatch.group);
     this.reset();
   }
   reset(){
     for(let v of [...this.people,...this.cars])v.root.visible=false;
     this.crowd.clear();
+    this.carBatch.clear();
     const low=this.game.data.low;
     const compact=low&&(this.game.software||this.game.data.distance===0);
     const activity=activityFactor(this.game.data.activity);
     const base=compact?{cars:14,people:10}:low?{cars:24,people:20}:{cars:40,people:48};
     this.activity=activity;
-    this.countCars=Math.round(base.cars*activity);
+    // Keep the campus fleet separate from Braga's bikes, buses and trade-ins.
+    // Standard has 96 marked-bay cars and four drivers across the whole park.
+    const campus=this.w.region==='tecmaia';
+    this.cars=campus?this.campusCars:this.cityCars;
+    this.countCars=Math.round((campus?100:base.cars)*activity);
+    this.extraCount=campus?0:Math.round(base.cars*.5*activity);
     this.countPeople=Math.round(base.people*activity);
-    this.streetCars=Math.max(0,this.countCars-Math.min(8,Math.round(this.countCars*.28)));
+    this.streetCars=campus?this.countCars:Math.max(0,this.countCars-Math.min(8,Math.round(this.countCars*.28)));
     // Pedestrians are rendered as full skeletons nearby and instanced
     // silhouettes beyond the proxy distance. Low-detail profiles keep a
     // shorter ring so streaming and skinning stay within their budget.
     this.walkFar=compact?76:low?96:125;
     this.walkHide=this.walkFar+(compact?12:low?16:25);
     this.walkQuery=this.walkHide+8;
-    this.proxyAt=compact?17:low?22:52;
+    this.proxyAt=compact?17:low?22:30;
     this.last=null;this.cooldown=0;this.impactCooldown=0;
-    for(const p of this.people){
-      p.poseTime=0;p.needPose=false;p.far=false;p.fade=1;p.spawnFade=1;p.body.pivot.visible=true;p.body.shadow.visible=true;
+    for(let i=0;i<this.people.length;i++){
+      const p=this.people[i];
+      p.poseTime=0;p.needPose=false;p.far=false;p.fade=1;p.spawnFade=1;p.simDt=(i%8)*.008;
+      p.body.pivot.visible=true;p.body.shadow.visible=true;
+      if(p.body.root){p.body.root.matrixAutoUpdate=true;p.body.root.matrixWorldAutoUpdate=true;p.body.root.matrixWorldNeedsUpdate=true;}
     }
     if(!this.activity){this.driver.external=[];return}
     const carModels=[1,2,1,1,3,2,0,1,2,1,1,2,3,1,2,1,0,1,1,2,2];
     const specialModels=[6,7,5,8,9,6,7,5];
     while(this.cars.length<this.countCars){
       const i=this.cars.length;
-      const model=i<this.streetCars?carModels[i%carModels.length]:specialModels[(i-this.streetCars)%specialModels.length];
-      const v=new Vehicle(this.game.mat.vehicle||this.mat,model,trafficColors[(i*5+2)%trafficColors.length],false);
-      v.r=rng(1337+i*563);v.traffic=true;v.parked=i%2===0||i>=this.streetCars;
+      const model=campus?i%4:i<this.streetCars?carModels[i%carModels.length]:specialModels[(i-this.streetCars)%specialModels.length];
+      const instanced=i<this.streetCars&&model>=0&&model<=3;
+      const v=new Vehicle(this.game.mat.vehicle||this.mat,model,trafficColors[(i*5+2)%trafficColors.length],false,instanced);
+      v.r=rng(1337+i*563);v.traffic=true;v.parked=campus?i%25!==0:i%2===0||i>=this.streetCars;
       v.root.visible=false;this.scene.add(v.root);this.cars.push(v);
+    }
+    // Keep the normal neighbourhood pool intact. Extra cars only spawn on
+    // major roads and in their mapped parking rows.
+    if(this.extraCount){
+      while(this.avenueCars.length<this.extraCount){
+        const i=this.avenueCars.length;
+        const v=new Vehicle(this.game.mat.vehicle||this.mat,i%4,trafficColors[(i*7+1)%trafficColors.length],false,true);
+        v.r=rng(73129+i*563);v.traffic=true;v.parked=i%5>=3;
+        v.root.visible=false;this.scene.add(v.root);this.avenueCars.push(v);
+      }
+      this.cars=this.cityCars.slice(0,this.countCars).concat(this.avenueCars.slice(0,this.extraCount));
     }
     while(this.people.length<this.countPeople){
       let i=this.people.length;
       const body=new Walker(this.mat,false,63371+i*323);
       const root=body.root;
       root.visible=false;this.scene.add(root);
-      const person={body,root,r:rng(i*617+932)};
+      const person={body,root,r:rng(i*617+932),simDt:(i%8)*.008};
       person.proxyVariant=this.crowd.variant(body);
       this.people.push(person);
     }
-    this.driver.external=this.cars.slice(0,this.countCars);
+    this.driver.external=this.cars.slice(0,this.countCars+this.extraCount);
     const p=this.driver.position;
     if(atHome(p))this.archCrowd();
     this.fill(p,true);
+    this.carBatch.update(this.cars,p.x,p.z,(this.game.city?.agl||0)<=20);
   }
   archCrowd(){
     const poses=[
@@ -292,6 +336,10 @@ export class Traffic{
     if(index<0)return;
     old.r=v.r;old.parked=true;old.traffic=true;old.wait=0;old.stuck=0;old.knocked=0;old.needsRejoin=false;
     this.cars[index]=old;
+    if(this.extraCount){
+      if(index<this.countCars)this.cityCars[index]=old;
+      else this.avenueCars[index-this.countCars]=old;
+    }
     disposeVehicle(v);
   }
   cycleBay(v,p,initial){
@@ -323,7 +371,7 @@ export class Traffic{
     const dx=x-view.x,dz=z-view.z,len=Math.hypot(dx,dz);
     return len>1e-3&&(dx*view.fx+dz*view.fz)/len>.42;
   }
-  spawnCar(v,edges,p,initial,view=null){
+  spawnCar(v,edges,p,initial,view=null,avenues=null){
     const r=v.r,w=this.w;
     if(v.spec.bus){
       if(this.driver.car.spec.bus)return;
@@ -344,13 +392,15 @@ export class Traffic{
       }
     }
     if(v.parked&&(initial||agl<=24)){
-      const space=parkingBay(w,p,v,[this.driver.car,...this.cars]);
+      const space=parkingBay(w,p,v,[this.driver.car,...this.cars],avenues);
       if(space&&(initial||distance(p,space)>(this.inFront(view,space.x,space.z)?88:41.5))){
         v.set(space.x,space.z,space.a,w,space.level);v.root.visible=true;
         v.stuck=0;v.wait=0;v.passive=0;v.speed=0;v.knocked=0;v.needsRejoin=false;
         return;
       }
     }
+    // Full campus rows should never spill onto pavements or crossings.
+    if((avenues||w.region==='tecmaia')&&v.parked)return;
     let fallback=null;
     for(let m=0;m<18&&edges.length;m++){
       let s=choose(r,edges),road=s.road;
@@ -360,11 +410,14 @@ export class Traffic{
       let q=pathPoint(s,from,.13+r()*.735,offset);
       let d=distance(p,q);
       if(d<(initial?(v.parked?13:19):54)||d>171.5||avoidSite(q.x,q.z,true))continue;
-      if(nearAny(this.cars,q.x,q.z,v.parked?7.46:12.42)||distance(q,this.driver.car)<7.96)continue;
+      if(distance(q,this.driver.car)<7.96)continue;
+      if(avenues){
+        if(this.cars.some(c=>c.root.visible&&dist2(c.x,c.z,q.x,q.z)<(c.parked?3.2:10)**2))continue;
+      }else if(nearAny(this.cars,q.x,q.z,v.parked?7.46:12.42))continue;
       const crossing=w.infra.routes[road.passage];
       const layer=crossing&&w.infra.pick(q.x,q.z,road.passage);
       if(!layer){
-        if(!fits(w,v.spec,q.x,q.z,q.a)||w.infra.openCut(q.x,q.z))continue;
+        if(!fits(w,v.spec,q.x,q.z,q.a,avenues?this.cars:[])||w.infra.openCut(q.x,q.z))continue;
         if(w.blocked(q.x+Math.sin(q.a)*3.558,q.z-Math.cos(q.a)*3.558,.985))continue;
       }
       const pick={s,road,from,q,layer,d};
@@ -439,6 +492,14 @@ export class Traffic{
       if(!v||v.root.visible)continue;
       const pool=initial&&closeDrive.length>4&&i<6?closeDrive:driving;
       this.spawnCar(v,pool,p,initial,view);
+    }
+    if(this.extraCount){
+      const major=driving.filter(s=>majorRoad(s.road));
+      const avenues=new Set(major.map(s=>s.road.name).filter(Boolean));
+      for(let i=0;i<this.extraCount&&major.length;i++){
+        const v=this.cars[this.countCars+i];
+        if(!v.root.visible)this.spawnCar(v,major,p,initial,view,avenues);
+      }
     }
     const mall=this.w.minho&&nearMinho(p.x,p.z)&&distance(p,{x:2002,z:1017})<124;
     const parque=this.w.parque&&nearParque(p.x,p.z);
@@ -553,6 +614,16 @@ export class Traffic{
     if(nearPlayer)gap(p.x,p.z,1.812,3.803);
     for(let v2 of this.people)if(v2.root.visible&&Math.abs(v2.root.position.y-v.y)<2.12)gap(v2.x,v2.z,1.328,3.074);
     let signalWait=false;
+    if(!bus&&!road.roundabout&&v.to.giveWay&&d<14&&d>3.5){
+      for(const other of this.cars){
+        if(!other.root.visible||other.parked||!other.segment?.road.roundabout)continue;
+        const x=v.to.x-other.x,z=v.to.z-other.z;
+        if(x*x+z*z>10**2||x*Math.sin(other.a)-z*Math.cos(other.a)<-2)continue;
+        target=Math.min(target,Math.max(0,(d-5.8)*1.5));
+        signalWait=true;
+        break;
+      }
+    }
     for(const light of streetSignals(w)){
       if(dist2(v.x,v.z,light.x,light.z)>30**2||light.sin*dx-light.cos*dz<.894)continue;
       if(road!==light.road&&(!light.road.name||light.road.name!==road.name))continue;
@@ -727,7 +798,7 @@ export class Traffic{
       if(c.root?.visible&&(c.speed||c.kx||c.kz||c.spin))this.coast(c,dt,false);
     }
     for(let a of this.cars)if(a.root.visible){
-      if(dist2(p.x,p.z,a.x,a.z)>199*199)a.root.visible=false;
+      if(!(a.parked&&this.w.region==='tecmaia')&&dist2(p.x,p.z,a.x,a.z)>199*199)a.root.visible=false;
       else this.drive(a,p,dt,false);
     }
     this.resolveContacts(dt,false);
@@ -749,6 +820,13 @@ export class Traffic{
     v.far=next;
     v.body.pivot.visible=!next;
     v.body.shadow.visible=!next;
+    // Freeze scene-graph matrix traversal for hidden far-pedestrian skeletons;
+    // instanced crowd proxies render them instead.
+    if(v.body.root){
+      v.body.root.matrixAutoUpdate=!next;
+      v.body.root.matrixWorldAutoUpdate=!next;
+      if(!next)v.body.root.matrixWorldNeedsUpdate=true;
+    }
   }
   walk(v,p,dt,t){
     const w=this.w,d=distance(v,p);
@@ -756,43 +834,57 @@ export class Traffic{
     v.spawnFade=Math.min(1,(v.spawnFade??1)+dt*2.4);
     v.fade=v.spawnFade*(1-smoothstep(this.walkFar-8,this.walkHide,d));
     if(!v.stationary){
-      if(distance(v,v.target)<.334){
-        if(!pickNext(v,true))v.idle=1.717;
-        else if(v.r()<.047)v.idle=1.272+v.r()*3.88;
-      }
-      v.idle=Math.max(0,v.idle-dt);
-      let dx=v.target.x-v.x,dz=v.target.z-v.z,dir=heading(dx,dz);
-      let speed=v.idle>0?0:v.cruise;
-      const avoid=(a,r)=>{
-        let x=v.x-a.x,z=v.z-a.z,ds=x*x+z*z;
-        if(ds>=r*r||ds<.0001)return;
-        let du=Math.sin(dir),dv=-Math.cos(dir);
-        if(x*du+z*dv<.038){
-          let side=x*(-dv)+z*du>0?1:-1;
-          dir+=side*Math.max(.27,1-Math.sqrt(ds)/r)*1.97;
-          if(ds<.719)speed=0;
+      const simStep=walkerSimInterval(v.far,d);
+      v.simDt=(v.simDt||0)+dt;
+      if(v.simDt>=simStep){
+        const stepDt=Math.min(v.simDt,.12);
+        v.simDt=0;
+        if(distance(v,v.target)<.334){
+          if(!pickNext(v,true))v.idle=1.717;
+          else if(v.r()<.047)v.idle=1.272+v.r()*3.88;
         }
-      };
-      avoid(p,2.163);
-      for(let a of this.people)if(a!==v&&a.root.visible)avoid(a,1.154);
-      for(let a of this.cars)if(a.root.visible)avoid(a,3.361);
-      avoid(this.driver.car,3.575);
-      v.a=angDamp(v.a,dir,6.343,dt);
-      v.speed=damp(v.speed,speed,8,dt);
-      let q={x:v.x+Math.sin(v.a)*dt*v.speed,z:v.z-Math.cos(v.a)*dt*v.speed};
-      q=w.infra.move(v,q.x,q.z,.32);
-      if(!(Math.abs(q.delta)>1.05))w.pushOut(q,.324);
-      if(!avoidSite(q.x,q.z)&&!w.water(q.x,q.z)&&!this.driver.intersectsCar(q.x,q.z,.394)&&distance(q,p)>.721){
-        v.x=q.x;v.z=q.z;v.level=q.level;
-      }else v.speed=0;
-      v.stuck=v.speed<.22&&v.idle<=0?v.stuck+dt:Math.max(0,v.stuck-dt*.3);
-      v.seen+=dt;
-      if(v.stuck>1.3||v.seen>14&&distance(v,v.target)>12){
-        nextLeg(v,v.segment,v.to,true);
-        v.stuck=0;v.seen=0;
+        v.idle=Math.max(0,v.idle-stepDt);
+        const dx=v.target.x-v.x,dz=v.target.z-v.z;
+        const dir0=heading(dx,dz);
+        const du=Math.sin(dir0),dv=-Math.cos(dir0);
+        _steer.dir=dir0;
+        _steer.speed=v.idle>0?0:v.cruise;
+        steerAround(v,p.x,p.z,2.163,du,dv,_steer);
+        const people=this.people,cars=this.cars;
+        for(let i=0;i<people.length;i++){
+          const a=people[i];
+          if(a!==v&&a.root.visible)steerAround(v,a.x,a.z,1.154,du,dv,_steer);
+        }
+        for(let i=0;i<cars.length;i++){
+          const a=cars[i];
+          if(a.root.visible)steerAround(v,a.x,a.z,3.361,du,dv,_steer);
+        }
+        const dc=this.driver.car;
+        steerAround(v,dc.x,dc.z,3.575,du,dv,_steer);
+        v.a=angDamp(v.a,_steer.dir,6.343,stepDt);
+        v.speed=damp(v.speed,_steer.speed,8,stepDt);
+        const step=stepDt*v.speed;
+        let q={x:v.x+Math.sin(v.a)*step,z:v.z-Math.cos(v.a)*step};
+        q=w.infra.move(v,q.x,q.z,.32);
+        if(!(Math.abs(q.delta)>1.05))w.pushOut(q,.324);
+        if(!avoidSite(q.x,q.z)&&!w.water(q.x,q.z)&&!this.driver.intersectsCar(q.x,q.z,.394)&&distance(q,p)>.721){
+          v.x=q.x;v.z=q.z;v.level=q.level;
+        }else v.speed=0;
+        v.stuck=v.speed<.22&&v.idle<=0?v.stuck+stepDt:Math.max(0,v.stuck-stepDt*.3);
+        v.seen+=stepDt;
+        if(v.stuck>1.3||v.seen>14&&distance(v,v.target)>12){
+          nextLeg(v,v.segment,v.to,true);
+          v.stuck=0;v.seen=0;
+        }
+        v.proxyY=w.floor(v.x,v.z,v.level)+.025;
+      }else if(v.speed>.01){
+        // Keep motion visually smooth between staggered spatial-query ticks.
+        v.x+=Math.sin(v.a)*dt*v.speed;
+        v.z-=Math.cos(v.a)*dt*v.speed;
       }
+    }else if(v.proxyY===undefined){
+      v.proxyY=w.floor(v.x,v.z,v.level)+.025;
     }
-    v.proxyY=w.floor(v.x,v.z,v.level)+.025;
     if(v.far){
       const body=v.body;
       if(v.stationary){
@@ -805,9 +897,9 @@ export class Traffic{
       }
     }else{
       v.body.place(v.x,v.proxyY,v.z,v.a);
-      // Movement, collisions and placement still run at full simulation rate.
-      // Distant joints can reuse their pose between animation samples.
-      const interval=this.game.data.low&&d>11?1/30:0;
+      // Movement, collisions and placement still run smoothly.
+      // Mid-range joints can reuse their pose at 30 Hz without visible stepping.
+      const interval=(this.game.data.low?d>11:d>14)?1/30:0;
       v.poseTime=(v.poseTime||0)+dt;
       if(!v.needPose&&v.poseTime<interval)return;
       v.needPose=false;
@@ -835,8 +927,19 @@ export class Traffic{
     const elevation=this.game.data.low?Math.max(0,agl):0;
     const groundShadows=agl<=20;
     for(let a of this.cars)if(a.root.visible){
-      setCastShadow(a,a.root,groundShadows&&dist2(cam.x,cam.z,a.x,a.z)<52*52);
+      const d2=dist2(cam.x,cam.z,a.x,a.z);
+      if(!a.instancedCar)setCastShadow(a,a.root,groundShadows&&d2<42*42);
+      const showBlob=groundShadows&&d2<48*48;
+      if(a.shadow&&!a.spec.flight)a.shadow.visible=showBlob;
+      if(a.instancedCar){
+        // Distant instanced cars have no visible child meshes under root; skip
+        // scene-graph matrixWorld traversal when their shadow blob is hidden.
+        a.root.matrixAutoUpdate=showBlob;
+        a.root.matrixWorldAutoUpdate=showBlob;
+        if(showBlob)a.root.matrixWorldNeedsUpdate=true;
+      }
     }
+    this.carBatch.update(this.cars,cam.x,cam.z,groundShadows);
     // In flight or fast driving, hand distant pedestrians to the 4-draw-call
     // instanced crowd proxies instead of skinning dozens of shadow meshes.
     const driveSpeed=this.driver.driving?Math.abs(this.driver.car?.speed||0):0;
@@ -845,7 +948,7 @@ export class Traffic{
       const dy=cam.y-(a.proxyY??a.body.root.position.y);
       const d=dist2(cam.x,cam.z,a.x,a.z)+Math.max(dy*dy,elevation*elevation);
       this.setFar(a,distantWalker(a,d,proxyAt));
-      if(!a.far)setCastShadow(a,a.body.pivot,groundShadows&&d<28*28);
+      if(!a.far)setCastShadow(a,a.body.pivot,groundShadows&&d<18*18);
       a.body.detail?.(a.far?Infinity:d,this.game.data.low);
       this.walk(a,p,dt,t);
     }

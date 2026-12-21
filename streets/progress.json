@@ -1,6 +1,358 @@
 {
-  "next": "Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
+  "tecmaia": {
+    "street": "TecMaia, separate campus graph. Local lanes 0–32 including all walking and parking links.",
+    "visual": "active",
+    "behaviour": "active",
+    "evidence": "2026-12-20. User aerial shows both crossings and photo 4 shows paired approach arrows. Image dates unknown. Exact placement inferred. Moved east stripes from z=61 to 55 and added west stripes. Isolated build checked with npm run capture -- --tecmaia --at 8013.9,45 --aerial 45 --size 1280x720. Shared build subsequently started successfully. TecMaia and capture suites passed including both walks from -16,55 to 20,55 and paint checks. 2026-12-20 Shared build captures at 1280x720 with npm run capture -- --tecmaia --at 7997.51,34.27 --heading 163 and --at 8033.52,66.04 --heading 343. Photo 4 supports removing continuous edge paint and one-way operation on the Business Center side. Opposite direction and matching edge treatment inferred for Génesis. Two lanes each way on separate carriageways, two-way gate retained. Car and van passed both lanes west z32 to 68 and east z73 to 36. 17 tests passed. 2026-12-20 Removed grass clipping on both sides using campus paving outlines and the full rotated patch radius. Repeated both ground captures above and npm run capture -- --tecmaia --at 8038.29,86.55 --aerial 48 --size 1280x720. Pavements clear. Lanes 0, 1 and gate link 3 at local 11,94 passed route and clearance checks from -11,60 to 11,120 and 11,120 to 11,60. 19 tests passed. 2026-12-20 Repeated --at 8038.29,86.55 --aerial 48 after scaling the capture camera near plane with span. Pale asphalt patches gone. In-browser traffic simulation at 60 Hz recorded two lane 1 to 3 departures in 60 seconds from 8047,84 and two lane 3 to 0 arrivals in 180 seconds from 8021,70. No reversed one-way targets within 22 m of the merge. Small sample only. 20 focused tests passed. Remaining junctions unaudited. 2026-12-20 Campus-wide traffic pass on the separate TecMaia graph. Standard activity spawned four drivers and 96 cars in marked bays on arrival at each of 12 destinations. Braga retained 16 driver slots on return. Checked npm run capture -- --tecmaia --at 8050,-70 --aerial 80 --size 1280x720. Counts requested by user, individual occupancy simulated. 53 focused tests and lint passed.",
+    "notes": "2026-12-20. Checked all 33 links in streets/tecmaia.md. Owner supplied the aerial and avenue, Génesis and Business Center photos. For both directions on Conhecimento and north from Saber into the parking aisle, the owner had no more images and requested an online search. DGT, the park plan, visitor guide and public views support the revised layout. Gate operation, one-way limits and the annex threshold remain uncertain. User approved only Rotunda Cidade da Maia (2).",
+    "records": [
+      {
+        "id": 0,
+        "fingerprint": "a7fc8ec9bf64722f",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (11, 94) to (10.16, 4.21). East carriageway. Paired arrows and yield to 2, checked 3 merge and links 17/18.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 1,
+        "fingerprint": "6c466022f91b5c05",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-10.16, 4.21) to (11, 94). Business Center carriageway. Checked both crossings, parking and exit from 2 through the merge with 3. Checked the Business Center plinth, sign and hydrants from the approach.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 2,
+        "fingerprint": "164ade4e32939794",
+        "visual": "done",
+        "behaviour": "done",
+        "userApproval": {
+          "approved": true,
+          "date": "2026-12-20",
+          "decision": "User approved the complete Rotunda Cidade da Maia (TecMaia lane 2) after reviewing the campus pass and requested continued work on the rest."
+        },
+        "notes": "2026-12-20. (11, 0) to (11, 0). Rotunda Cidade da Maia. Both circulating lanes, all three entries and all three exits checked. Exact sign placement is inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Rotunda Cidade da Maia"
+      },
+      {
+        "id": 3,
+        "fingerprint": "9c5bc4c3486fade3",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (11, 140) to (11, 94). Portaria, shuttle and avenue merge with 0/1 and 7. Rebuilt booth, slab, arms and outward-facing wall from KartaView 1838749785 and JN. Gate is a fixed game boundary.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 4,
+        "fingerprint": "a79d87b39072e144",
+        "visual": "active",
+        "behaviour": "active",
+        "notes": "2026-12-20. (0, -11) to (-5, -106). Northbound avenue. Checked both junctions, splitter planting, crossing and north turn. Published gate hours do not apply to the fixed game boundary.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 5,
+        "fingerprint": "a48fe8e0bfdbaeea",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-116, -60) to (-0.5, -60). West Rua da Ciência. Checked both ends, Evolutis fins and nameplate, Matchpoint, walks 11/19 and split avenue. Access beyond park inferred. Added the shaded benches, recycling bank, trees and crossing sign at the west end. Rechecked Evolutis and the west end from the revised in-game camera.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 6,
+        "fingerprint": "d8622754abefa0c9",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (11, 0) to (175, 52.5). Rua do Saber. Checked ring, single parking entrance 8, Critical crossing and eastern bend into 7. Removed false connection through the lawn north of Infineon. Paint and parked vehicles approximate. Checked the Génesis desk rows through six bays facing CM parking and the reverse view from the office across Rua do Saber. The owner confirmed both rooms are on the ground floor of the white Génesis wing across Rua do Saber.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 7,
+        "fingerprint": "ff40161b424c0589",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (11, 132) to (175, 52.5). Rua do Conhecimento. Gate zebra, workshop parking, service yard, bend and single Infineon approach at (156, 108). Confirmed parking signs from directory images. Added pale and red roofs south of the bend from the owner aerial and DGT 2025, including solid footprints. Height, finish, apron and exact paint inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 8,
+        "fingerprint": "e66f4e0cbf85e960",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (52, 0.75) to (52, -19). Saber parking entrance. DGT 2025 and visitor guide show one connection to 9, no through link to 28. Checked both turns and full bays.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Saber parking entrance"
+      },
+      {
+        "id": 9,
+        "fingerprint": "270309170cea9c07",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (16, -19) to (126, -19). Parking aisle. Checked both dead ends, grade, bay spacing, walk clearance and routing back through 8. No other road connection. Internal circulation inferred. Both aerials show two additional roof outlines at the eastern end. Their use and heights are unknown. Parking is simplified, including the small east-side island.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Saber parking aisle"
+      },
+      {
+        "id": 10,
+        "fingerprint": "aba60256f149293a",
+        "visual": "review",
+        "behaviour": "active",
+        "notes": "2026-12-20. (156, 108) to (274.2, 95.35). Infineon access from 7 to east aisle end. Checked parking signs, both approaches to paths 26 and 32, occupied rows and return. Added the long grey roof behind the parking row from the 2025 aerial. Use, height and walls unknown. Checked the straight-ahead sign beside the recessed frontage. Extent of any one-way section unresolved, game permits both directions.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Infineon access"
+      },
+      {
+        "id": 11,
+        "fingerprint": "351770970b684b59",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-103, -60) to (-107, 51). West garden route. Evolutis to tennis through 12. Walk now ends at open gate clear of court.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "West garden path"
+      },
+      {
+        "id": 12,
+        "fingerprint": "a8e0f9f78fef0817",
+        "visual": "active",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-149, -10) to (-0.5, -32). Garden traverse. Pitch, both path branches and north zebras. Canopy hides some paving.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Garden traverse"
+      },
+      {
+        "id": 13,
+        "fingerprint": "ff2f0270d82392ee",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-135, -10) to (-135, 30.5). Tennis approach. Extended to gate, checked access to both sides of nets, padel and pitch.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Tennis and padel approach"
+      },
+      {
+        "id": 14,
+        "fingerprint": "977d3b13723955cb",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-19, -32) to (-11, 19). Gardens to Business Center. Checked connections to 12 and 15 and avenue. Shelter shape inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Business Center approach"
+      },
+      {
+        "id": 15,
+        "fingerprint": "dab83ae173134465",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-19, 19) to (-11, 30). Conference forecourt. Checked two links and six new treads to closed threshold. Rebuilt the recessed landing and high opening from image 4. Tested the soffit, landing and stair heights against the mesh.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Conference entrance"
+      },
+      {
+        "id": 16,
+        "fingerprint": "5d85f475da6ad782",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-19, 30) to (-64, 46). Business Center court. Praceta photo supports open gallery, pale joints, two window bands and grilles opposite. Checked flags, terraces, shaded walk and thresholds. Terrace chairs now have individual collision and seating checks. Rechecked the gallery piers, lower vents and two levels of windows against the Praceta view.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Business Center courtyard"
+      },
+      {
+        "id": 17,
+        "fingerprint": "3c7b82b550650642",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-11, 55) to (79, 92). Génesis traverse. Both zebras, bust, planting, path lights, lab bend and workshop end checked. Rechecked the two-storey court, pale paving, planted edges, low lights and bronze profile against image 3. Checked the Génesis courtyard door, parking entrance and glazed office from both sides. The owner confirmed that the open office and connected tiered conference room shown in the December 2025 IPMAIA photos are on the ground floor of Génesis. The office faces Critical Manufacturing parking across Rua do Saber. Walked both entrances, door, steps and all four rows at 15, 60 and 144 fps. Verified 16 window openings, 78 seats and a clear route back from each row. The position along the façade, doorway placement and room dimensions remain inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Génesis traverse"
+      },
+      {
+        "id": 18,
+        "fingerprint": "9401ddee7d90ec7c",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (11, 36) to (20, 55). Génesis spur. Checked both approaches between avenue and 17. Exact alignment inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Génesis spur"
+      },
+      {
+        "id": 19,
+        "fingerprint": "ef257f76c10a2d49",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (-55, -60) to (-55, -72). Matchpoint entrance. Checked crossing, steps-free walk, planting and closed doors. Rechecked end façades, flags and rooftop equipment from both approaches.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Matchpoint entrance"
+      },
+      {
+        "id": 20,
+        "fingerprint": "28a88105a4750eaf",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (42, -60) to (42, -72). Tecnologias entrance. Checked 28/29 crossing and entry between beds. Checked the roof enclosure, entrance and repeated sunshades from the office loop.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Tecnologias entrance"
+      },
+      {
+        "id": 21,
+        "fingerprint": "28fbd772d6ed85dc",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (126, -60) to (126, -72). Nonius entrance. Checked 28/30 crossing and entry between beds. Checked the roof enclosure, glazed front and horizontal ledges from the office loop.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Nonius entrance"
+      },
+      {
+        "id": 22,
+        "fingerprint": "ca9fc82168b6316e",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (103, 20) to (96, 55). Critical approach from Saber. Checked crossing, junctions with 23 and 25, gables, glazing and entrance sight lines.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Critical approach"
+      },
+      {
+        "id": 23,
+        "fingerprint": "a2ffedc8c5ee3f76",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (96, 55) to (107.06, 83). Pátio walk. Checked both directions under cover, rear café and path end. New lightwell finishes follow Living Offices. Planting approximate. The rear office door now connects to the paved garden path. The exact doorway position is inferred.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Pátio walk"
+      },
+      {
+        "id": 24,
+        "fingerprint": "e80a7a2c7f6628f3",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (131.65, 22.57) to (126.22, 35.15). Critical reception. Checked road crossing, stair foot, turning stair, open threshold and return from reception at four frame rates. Reception on the right, both garden doors and usable seating. User photos CM_ARQ_003, 007 and 033 and corrections supersede earlier layout assumptions. Checked the square dark vestibule with doors on adjacent sides, reception on the right, sofa at the outside wall, chairs by the garden and touchscreen. Both flights are beyond the waiting area on the left of the screen. The kitchen rises and the lower office descends. Both extend straight to the end wall. Walked the garden circuit at reception height, both long aisles and both exits. Rechecked the desk and vestibule against ISCAP April 2025, the workspace and lounge against TecMaia and IPMAIA, and the teaching desk and round windows against the April and May 2026 visits. Moved the double doors beside reception, fitted the yellow corner sofa against the exterior and return, and revised the kitchen windows and appliances. The meeting room is tentatively placed beside the left garden aisle per the owner. Walked both platform steps. Checked 40 glazed bays, two round windows, six roof strips, 170 Critical seats, 32 terrace seats and saved positions. The owner confirmed the dark-ceiling workspace and connected tiered conference room are on the ground floor of Génesis across Rua do Saber. See 17 for those rooms. Dimensions, exact room placement, equipment and camera alignment remain approximate.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Critical reception"
+      },
+      {
+        "id": 25,
+        "fingerprint": "7f5a1dc800bded6f",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (126.79, 33.81) to (101.57, 23.95). Critical pavement. Checked stair cheeks, motorcycle bay and passage to 22 in both directions.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Critical pavement"
+      },
+      {
+        "id": 26,
+        "fingerprint": "14c2ea114e01e0bc",
+        "visual": "blocked",
+        "behaviour": "review",
+        "notes": "2026-12-20. (189.14, 108.15) to (193.15, 98.88). Annex walk. Both ends checked, including gap beside new bays. Owner has no closer image. Ground-level search did not confirm the exact door position.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Annex walk"
+      },
+      {
+        "id": 27,
+        "fingerprint": "2669c53456318934",
+        "visual": "active",
+        "behaviour": "active",
+        "notes": "2026-12-20. (-5, -106) to (-7.78, -7.78). Southbound north avenue. Checked gate turn, 5, median, crossing, bus bay and ring. Gate is static and no scheduled local bus service is simulated.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 28,
+        "fingerprint": "2fa14f70fc482c71",
+        "visual": "review",
+        "behaviour": "active",
+        "notes": "2026-12-20. (-0.5, -38) to (-0.5, -60). East Rua da Ciência loop. Checked both bends, north and south runs, painted stops at the no-entry end, zebra crossings and divider. Verify full one-way extent. Checked the bank beside the two roof outlines and parking grades. Rechecked office elevations and roof outlines from above, and the parking walks on the ground.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality"
+      },
+      {
+        "id": 29,
+        "fingerprint": "8826e220ead819e0",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (42, -38) to (42, -60). Tecnologias parking walk. Both zebras and clear parking gap checked.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Tecnologias parking walk"
+      },
+      {
+        "id": 30,
+        "fingerprint": "e0e80dad63914dd8",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (126, -38) to (126, -60). Nonius parking walk. Both zebras and clear parking gap checked.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Nonius parking walk"
+      },
+      {
+        "id": 31,
+        "fingerprint": "e159d3686804c236",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (90, -38) to (90, -60). Middle parking walk. Cleared bays on both sides, checked both zebras.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Middle parking walk"
+      },
+      {
+        "id": 32,
+        "fingerprint": "5bc9327447bd4272",
+        "visual": "review",
+        "behaviour": "review",
+        "notes": "2026-12-20. (230.45, 126.01) to (235.84, 113.52). Infineon main walk. Added approach through the gap in the parking row to the glazed entrance. Checked both directions, doorway clearance and destination with all bays filled.",
+        "visualEvidence": "streets/tecmaia.md#visual-audit",
+        "behaviourEvidence": "streets/tecmaia.md#movement-and-quality",
+        "label": "Infineon main walk"
+      }
+    ]
+  },
+  "next": "Braga traffic — follow 6926 north from 831,180 to 802,116.9 and check queueing and turns at the junction, then repeat on 3147 at 1280,-160. TecMaia — from local (156, 108) on 7 follow 10 east past walks 26 and 32. Check the end of the signed section and annex door against any newer ground views. On walk 24 review the reception, corner sofa, kitchen and garden-side meeting room with the user. Confirm the room position and which way the teaching desk faces. For 6 and 17, start at the parking-facing Génesis entrance at local (56, 29.5) and follow the ground-floor aisle to the conference room. Compare the doorway, steps and room proportions against the two IPMAIA views. Review 6 and 7 independently with the user. Check crossings and traffic island kerbs on 53 and 61 from 1541,-352 facing 157 degrees against user view 4. Check under the João Paulo II flyover (5004) from 1502.4,-300.1 along 12323 and 5360 against a surface-level view, then drive the remaining ring (20494, 18291, 18293, 5366, 18294). Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
   "records": [
+    {
+      "id": 6926,
+      "fingerprint": "b52196f657d94d24",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20. Traffic sample only on Avenida 31 de Janeiro at 831,180. Added a shared major-road pool with parking restricted to mapped rows. Counts tuned for gameplay. Full audit pending.",
+      "visualEvidence": "2026-12-20 npm run capture -- --at 831,180 --aerial 78 --size 1280x720. Cars in lane and parallel bays. No reference comparison.",
+      "behaviourEvidence": "2026-12-20. Standard full detail on arrival at 831,180. Active vehicles nearby 39 to 53, drivers assigned to Avenida 31 de Janeiro 0 to 3. Median frame interval 16.7 ms both runs. 64 focused tests passed. Junction throughput pending."
+    },
+    {
+      "id": 3147,
+      "fingerprint": "d69d3697f4631af3",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-20. Shared traffic sample near Avenida João Paulo II only. Street audit pending.",
+      "behaviourEvidence": "2026-12-20. Jump to 1280,-160 at standard full detail. Nearby active vehicles 39 to 51. Counts include adjacent streets. Check circulation next."
+    },
     {
       "id": 8731,
       "fingerprint": "bec1bb0dc64d4232",
@@ -1168,6 +1520,213 @@
       "notes": "2026-12-19: Full 1174.64 m checked from (-3075.5,6219.5) to (-2539.1,5207.6) including Celeirós southern parish boundary (~z=5411.3) using 2019-08-15 Mapillary south/, boundary/, 6226-mid/ and 6226-south/ refs. Implemented arrow-free 1 NB + 2 SB markings, W-beam guardrails with evidenced rock-cutting gaps, conifer cutting backdrop, and tree suppression. Open gap: generic streetlamps persist south of z~5300 and granite rock-cut slopes are not yet sculpted. Pending coordinator post-build capture comparison; fresher post-2019 imagery requested.",
       "visualEvidence": "streets/celeiros-trezeste.md (2019-08-15 south/00,06 + boundary/00,01 + 6226-mid/00,02,03 + 6226-south/00,05; post-build capture commands recorded)",
       "behaviourEvidence": "tests/celeiros-trezeste.test.mjs (carriageway clearance, solid guardrail checks, tile-boundary lane markings across south/boundary/6226, bidirectional foot/car routing)"
+    },
+    {
+      "id": 5004,
+      "fingerprint": "4c263d246524d58b",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed. 62 focused crossing and street tests passed including solid ends, clear sidewalks and bidirectional deck driving. tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout). 2026-12-20 Retaining panels and blue rails compared against user views 1-4. Inferred spacing and abutment stations. Ground captures at 1564,-238 heading 331, 1510,-333 heading 150, 1578,-305 heading 16 and 1556.8,-320.7 heading 152 pitch -12. User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only."
+    },
+    {
+      "id": 5360,
+      "fingerprint": "7dd45dd29840d58e",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 5366,
+      "fingerprint": "914cbbeee49245d6",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 12323,
+      "fingerprint": "46af6c96cdd8be76",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 18291,
+      "fingerprint": "0072914decac0975",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 18293,
+      "fingerprint": "7ec2da3369fe3887",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 18294,
+      "fingerprint": "fe3c00170ab608fc",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 20494,
+      "fingerprint": "3f014789ea416bb7",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout)."
+    },
+    {
+      "id": 10219,
+      "fingerprint": "3c2acba827d44e0c",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout). User Google Street View images in submission order, study only. September 2026 approach (1), March 2024 Padre Júlio Fragata approaches (2–3), August 2024 across the ring (4). View 4 shows an open street-level walk by the abutment. View 2 shows the separate vehicle underpass with blue railings. Deck appears continuous. Exact slope and paving joints unresolved. 2026-12-20 Retaining panels and blue rails compared against user views 1-4. Inferred spacing and abutment stations. Ground captures at 1564,-238 heading 331, 1510,-333 heading 150, 1578,-305 heading 16 and 1556.8,-320.7 heading 152 pitch -12. User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed. 62 focused crossing and street tests passed including solid ends, clear sidewalks and bidirectional deck driving. tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 10222,
+      "fingerprint": "428a72f3747f2cb5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 10223,
+      "fingerprint": "e75af415c1e4d404",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 10224,
+      "fingerprint": "2d5844e1dfe8ce7f",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout). 2026-12-20 Retaining panels and blue rails compared against user views 1-4. Inferred spacing and abutment stations. Ground captures at 1564,-238 heading 331, 1510,-333 heading 150, 1578,-305 heading 16 and 1556.8,-320.7 heading 152 pitch -12.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed. 62 focused crossing and street tests passed including solid ends, clear sidewalks and bidirectional deck driving."
+    },
+    {
+      "id": 17093,
+      "fingerprint": "2496da4cefa04011",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 17094,
+      "fingerprint": "84ce6163b4fd444d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 17095,
+      "fingerprint": "c012916c34717270",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 17096,
+      "fingerprint": "bdfe8a1eeb221a9a",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout). User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only.",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed. tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 17099,
+      "fingerprint": "67f37fd0c2e6f73f",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 João Paulo II roundabout only. Removed duplicate building, carried the deck grade over the island, restored ground footway 10219 and unified pedestrian islands. User screenshots and Mapillary 3177785762359952 (2024-11-01, approach only). Grade inferred from clearance. Received four user Street View images. See 10219 for coverage. Full street audit pending.",
+      "visualEvidence": "npm run capture -- --at 1564,-238 --heading 331 (deck), --at 1554,-329 --heading 315 --pitch -17 (island), --at 1556.8,-320.7 --heading 152 --pitch -12 (walk), --at 1555,-309 --aerial 105 (layout).",
+      "behaviourEvidence": "tests/crossings.test.mjs checks duplicate walls, grade and two models driving both ways on 5004. tests/streets-and-rail.test.mjs samples surface, cuts and collision on 10219 and 10224 and paving on the islands. Remaining turns and full approaches unassessed."
+    },
+    {
+      "id": 1619,
+      "fingerprint": "5567a90f05ffa31e",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 Vehicle underpass at the roundabout only. Blue guardrails from user views 1, 2 and 4 (see 10219). Full approach audit pending.",
+      "visualEvidence": " 2026-12-20 Retaining panels and blue rails compared against user views 1-4. Inferred spacing and abutment stations. Ground captures at 1564,-238 heading 331, 1510,-333 heading 150, 1578,-305 heading 16 and 1556.8,-320.7 heading 152 pitch -12.",
+      "behaviourEvidence": " 62 focused crossing and street tests passed including solid ends, clear sidewalks and bidirectional deck driving."
+    },
+    {
+      "id": 7227,
+      "fingerprint": "bb800404c9bb2b22",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-20 Vehicle underpass at the roundabout only. Blue guardrails from user views 1, 2 and 4 (see 10219). Full approach audit pending.",
+      "visualEvidence": " 2026-12-20 Retaining panels and blue rails compared against user views 1-4. Inferred spacing and abutment stations. Ground captures at 1564,-238 heading 331, 1510,-333 heading 150, 1578,-305 heading 16 and 1556.8,-320.7 heading 152 pitch -12.",
+      "behaviourEvidence": " 62 focused crossing and street tests passed including solid ends, clear sidewalks and bidirectional deck driving."
+    },
+    {
+      "id": 53,
+      "fingerprint": "38e16eac85bd2b90",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Roundabout verge only. Full approaches and driving checks remain open. 2026-12-20 Low shrubs on the grass splitter near 1544,-343. Plant positions and heights inferred.",
+      "visualEvidence": " User Street View view 4 (August 2024). Game capture --at 1541,-352 --heading 157 --pitch -13. Study only.",
+      "behaviourEvidence": " tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 61,
+      "fingerprint": "1f83a741b3028d83",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Roundabout verge only. Full approaches and driving checks remain open. 2026-12-20 Low shrubs on the grass splitter near 1544,-343. Plant positions and heights inferred.",
+      "visualEvidence": " User Street View view 4 (August 2024). Game capture --at 1541,-352 --heading 157 --pitch -13. Study only.",
+      "behaviourEvidence": " tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 58,
+      "fingerprint": "294a05a8144e8ed9",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Roundabout verge only. Full approaches and driving checks remain open. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
+      "visualEvidence": " User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only.",
+      "behaviourEvidence": " tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 62,
+      "fingerprint": "7ef27c4679dea92d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Roundabout verge only. Full approaches and driving checks remain open. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
+      "visualEvidence": " User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only.",
+      "behaviourEvidence": " tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
     }
   ]
 }

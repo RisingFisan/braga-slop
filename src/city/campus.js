@@ -1,3 +1,5 @@
+import {criticalOffice} from '../interiors/criticalOffice.js';
+import {genesisOffice} from '../interiors/genesisOffice.js';
 import {Batch} from '../render/geometry.js';
 import {Scenery} from '../scenery/props.js';
 import {grounds,surroundings} from '../scenery/tecmaia.js';
@@ -25,8 +27,10 @@ export class Campus{
       scene.add(mesh);
       return mesh;
     };
+    this.office=criticalOffice(scene,mat.indoor,this.sites);
+    this.genesis=genesisOffice(scene,mat.indoor,this.sites);
     add(surroundings,false);
-    add(grounds);
+    add(b=>{this.scenery.grassAllowed=grounds(b)});
     for(const block of blocks){
       const {x,z}=world.byId.get(block.id);
       const mesh=add(b=>campusBuilding(b,block));
@@ -39,8 +43,13 @@ export class Campus{
     this.debris.spawn(obj,context?.impact);
   }
   update(x,z,force=false,agl,camera,dt=.016){
+    this.office(x,z,dt);
+    this.genesis(x,z);
     this.debris.update(dt);
     this.scenery.update(x,z,this.low,force,this.low&&this.software);
-    this.world.benches=this.scenery.benches;
+    if(this.lastBenches!==this.scenery.benches){
+      this.lastBenches=this.scenery.benches;
+      this.world.benches=this.world.fixedSeats.concat(this.lastBenches);
+    }
   }
 }

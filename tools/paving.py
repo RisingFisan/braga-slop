@@ -280,7 +280,8 @@ def contours(data,edges):
         elif kind==7:k=BIKE
         elif kind==6:k=GRAVEL if style==2 else PRECINCT
         elif surface==7:k=WOOD
-        elif tag&36:k=PAVEMENT
+        # Untagged continuations of the João Paulo II sidewalk under the deck.
+        elif tag&36 or coords[:4] in ([15647,-3022,15636,-3063],[15568,-3207,15547,-3231]):k=PAVEMENT
         elif style==2:k=GRAVEL
         else:k=PATH
         base=flat_buffer(radius) if flat_buffer else line.buffer(radius,quad_segs=lod,join_style='round')
@@ -378,6 +379,17 @@ def contours(data,edges):
             for side,w in [(-1,left),(1,right)]:
                 if w>0:add(PAVEMENT,line.buffer(side*(radius+w),quad_segs=lod,single_sided=True))
     portopaving.forecourts(add,APRON,CARPARK,CONCRETE,bay_index)
+    # Close the taper between the ring's kerbside strip and the separately
+    # mapped footway at the north end of the João Paulo II crossing.
+    add(PAVEMENT,Polygon([(1553.5,-321.4),(1554.9,-322.1),(1556.8,-320.7),
+                          (1560,-316.3),(1559.3,-315),(1556,-318)]))
+    # A mapped pedestrian island and its footways describe one raised slab.
+    # Resolve before tiling so a cell boundary cannot split the material.
+    walks=STRtree([g for g,k in zip(shapes,kinds) if k==PAVEMENT])
+    for i,(g,k) in enumerate(zip(shapes,kinds)):
+        if k!=SQUARE or g.area>250:continue
+        if any(g.intersection(walks.geometries[j]).area>1 for j in walks.query(g)):
+            kinds[i]=PAVEMENT
     return shapes,kinds
 
 def encode_part(store,k,g,x,z):

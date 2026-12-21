@@ -24,7 +24,7 @@ try{
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-  await page.goto(pathToFileURL('index.html').href+'?test',{timeout:90000});
+  await page.goto(pathToFileURL('index.html').href+'?test&shaderCheck',{timeout:90000});
   await waitForGame(page);
   assert.ok(await page.evaluate(()=>debugGame.preparedFootprints),'offline worker should build skyline outlines');
   // Check UI events, preset persistence and fractional temporal reconstruction.
@@ -81,8 +81,9 @@ try{
         const gl=g.renderer.getContext();
         const samplerTypes=new Set([gl.SAMPLER_2D,gl.SAMPLER_CUBE,gl.SAMPLER_3D,gl.SAMPLER_2D_ARRAY,
           gl.SAMPLER_2D_SHADOW,gl.SAMPLER_CUBE_SHADOW,gl.SAMPLER_2D_ARRAY_SHADOW]);
-        let surfaceUnits=0;
+        let surfaceUnits=0,unlinked=0;
         for(const {program} of g.renderer.info.programs){
+          if(!gl.getProgramParameter(program,gl.LINK_STATUS))unlinked++;
           if(gl.getUniformLocation(program,'tiles')===null)continue;
           let units=0;
           const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);
@@ -92,7 +93,7 @@ try{
           }
           surfaceUnits=Math.max(surfaceUnits,units);
         }
-        return {settings:Object.fromEntries(keys.map(k=>[k,g.data[k]])),calls,triangles,geometries,textures,surfaceUnits,
+        return {settings:Object.fromEntries(keys.map(k=>[k,g.data[k]])),calls,triangles,geometries,textures,surfaceUnits,unlinked,
           fps:24000/frames.reduce((sum,ms)=>sum+ms,0),max:Math.max(...frames),
           p95:frames.sort((a,b)=>a-b)[22],heap:performance.memory?.usedJSHeapSize,
           temporal:!!g.post.history,post:g.post.enabled,software:g.software};
@@ -100,6 +101,7 @@ try{
       assert.deepEqual(stats.settings,preset);
       assert.equal(stats.temporal,stats.post&&id==='ultra');
       assert.ok(stats.calls>0&&stats.triangles>0);
+      assert.equal(stats.unlinked,0,`${name} ${id} had ${stats.unlinked} unlinked shader program(s)`);
       assert.ok(stats.surfaceUnits>0&&stats.surfaceUnits<=10,
         `${name} ${id} used ${stats.surfaceUnits} surface texture units`);
       assert.deepEqual(errors,[]);

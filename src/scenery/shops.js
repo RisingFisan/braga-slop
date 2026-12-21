@@ -326,8 +326,9 @@ export function warehouse(b,w,h,lod,low){
   });
   if(lod<2&&inside(h.x,h.z,h.rings))roofServices(b,h.x,g+height+.042,h.z,s.a,small?2:4);
 }
-export function storefrontTile(b,w,tx,tz,lod,low=false,levels=null){
+export function* storefrontTileSteps(b,w,tx,tz,lod,low=false,levels=null,over=null){
   if(!w.stores)return;
+  let done=0;
   for(let form of w.stores.at(tx,tz)){
     const {s,h,style}=form;
     if(h?.modelledDoor===s||s.extra&&h?.modelledOutlet===s.name)continue;
@@ -342,6 +343,10 @@ export function storefrontTile(b,w,tx,tz,lod,low=false,levels=null){
       if(d<2)install(b,w,h,s,style,d===0,low);
       if(h?.store?.s===s)storeBrand(b,w,s,h,style,d,low);
     });
+    if(++done>=4&&over?.()){done=0;yield;}
   }
+}
+export function storefrontTile(b,w,tx,tz,lod,low=false,levels=null){
+  for(const _ of storefrontTileSteps(b,w,tx,tz,lod,low,levels)){}
 }
 

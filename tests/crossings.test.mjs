@@ -11,6 +11,15 @@ import {crossingTile} from '../src/scenery/crossings.js';
 import {MODELS} from '../src/vehicles/models.js';
 
 const byOsm=id=>w.infra.byOsm.get(id);
+test('João Paulo II flyover casts no building footprint or walls on the roundabout',()=>{
+  const x=1532.8,z=-292.45;
+  const phantom=b=>!b.id&&Math.hypot(b.x-x,b.z-z)<.35;
+  assert.ok(byOsm(220809989));
+  assert.ok(!w.allBuildings.some(b=>phantom(b)&&(!b.special||b.height||b.roof)));
+  for(const index of [w.buildings,w.colliders,w.tops])
+    assert.ok(!index.query(x,z,25).some(phantom));
+});
+
 test('Robert Smith climbs to a shared street and pavement grade above the lower avenue',()=>{
   assert.ok(w.height(1755,945)-w.height(1691,951)>2);
   // From the southwest loop the grass climbs to the street without a wall.
@@ -170,6 +179,30 @@ for(let [id,name] of [
     testDrive(id,3);
   });
 }
+
+test('João Paulo II retaining walls stop before both surface footways',()=>{
+  const deck=byOsm(220809989);
+  const ends=deck.segments.filter(s=>s.abutment);
+  assert.equal(ends.length,2);
+  for(const s of ends){
+    assert.ok(w.blocked(s.x,s.z,.3));
+    const p=s.abutment,sign=p===s.b?1:-1;
+    assert.ok(!w.blocked(p.x+sign*s.dx,p.z+sign*s.dz,.3));
+  }
+  for(const s of deck.segments)if(s.a.s>78&&s.b.s<154)
+    assert.ok(!s.retained);
+});
+
+test('João Paulo II descends continuously across the island in both driving lanes',()=>{
+  const span=byOsm(220809989).points.filter(q=>q.s>=90&&q.s<=150);
+  assert.ok(span.length>=15);
+  for(let i=1;i<span.length;i++){
+    const a=span[i-1],b=span[i],grade=(b.h-a.h)/(b.s-a.s);
+    assert.ok(grade<=0&&grade>-.04,'unexpected deck grade at '+b.s);
+  }
+  testDrive(220809989,0,true);
+  testDrive(220809989,3,true);
+});
 
 test('the Caires underpass remains covered beneath the roundabout',()=>{
   for(const id of [235607452,570488988]){

@@ -130,11 +130,27 @@ function decorate(g,cx,cz){
     g.restore();
   }
 }
-export function drawMask(w,tx,tz,res,software=false) {
+function maskTexture(can,software=false){
+  const texture=new T.CanvasTexture(can);
+  texture.generateMipmaps=true;
+  texture.minFilter=T.LinearMipmapLinearFilter;
+  texture.anisotropy=software?1:16;
+  return texture;
+}
+function copyCanvas(src){
+  const c=document.createElement('canvas');
+  c.width=src.width;c.height=src.height;
+  c.getContext('2d',{alpha:true}).drawImage(src,0,0);
+  return c;
+}
+export function* drawMaskSteps(w,tx,tz,res,software=false,over=null,target=null) {
   const x=tx*TILE,z=tz*TILE,h=TILE*.5,cx=x+h,cz=z+h,margin=15;
-  const can=document.createElement('canvas');
-  can.width=can.height=res;
+  const can=target||document.createElement('canvas');
+  if(can.width!==res||can.height!==res){can.width=can.height=res;}
   const g=can.getContext('2d',{alpha:true});
+  g.globalCompositeOperation='source-over';
+  g.setTransform(1,0,0,1,0,0);
+  if(target)g.clearRect(0,0,res,res);
   const sc=res/TILE;
   g.setTransform(sc,0,0,sc,-x*sc,-z*sc);
   g.lineJoin='round';g.lineCap='round';
@@ -151,6 +167,7 @@ export function drawMask(w,tx,tz,res,software=false) {
       if(a.kind===k)fillArea(g,a,surfaces[k]);
     }
   }
+  if(over?.())yield;
   if(Math.abs(cx+1570)<230&&Math.abs(cz+4233)<165){
     g.save();g.translate(-1574,-4234);g.rotate(-.488);
     g.fillStyle='#959493';g.fillRect(-97,-18,178,42);
@@ -208,22 +225,38 @@ export function drawMask(w,tx,tz,res,software=false) {
       stroke(g,r.p,1.58,'#bfc4be');stroke(g,r.p,1.28,'#665949');
     }else if(r.kind===6&&center)stroke(g,r.p,r.width,'#cec2b2');
   }
+  if(over?.())yield;
   decorate(g,cx,cz);
   drawParking(g,cx,cz);
+  if(over?.())yield;
   if(res>=192){
     // Soft contact shading around objects is baked into the surface, even on low graphics.
-    for(let b of buildings){
-      for(let r of b.rings){
-        const p=[...r,r[0],r[1]];
-        stroke(g,p,3.3,'rgba(49,33,23,0.062)');
-        stroke(g,p,1.5,'rgba(30,25,26,0.084)');
-        stroke(g,p,.55,'rgba(26,22,25,.15)');
+    // Batch rings per stroke width instead of calling beginPath/stroke per building.
+    const styles=[[3.3,'rgba(49,33,23,0.062)'],[1.5,'rgba(30,25,26,0.084)'],[.55,'rgba(26,22,25,.15)']];
+    const chunk=80;
+    for(let i=0;i<buildings.length;i+=chunk){
+      const end=Math.min(buildings.length,i+chunk);
+      for(const [lw,col] of styles){
+        g.beginPath();
+        for(let j=i;j<end;j++)for(const r of buildings[j].rings){
+          if(r.length<2)continue;
+          trace(g,r);g.closePath();
+        }
+        g.lineWidth=lw;g.strokeStyle=col;g.stroke();
+      }
+      if(end<buildings.length&&over?.())yield;
+    }
+    let hasProps=false;
+    for(let p of props)if(p.kind<=1){hasProps=true;break;}
+    if(hasProps){
+      for(const [rad,col] of [[1.28,'#26201a1e'],[.59,'#695137']]){
+        g.beginPath();
+        for(let p of props)if(p.kind<=1){g.moveTo(p.x+rad,p.z);g.arc(p.x,p.z,rad,0,TAU);}
+        g.fillStyle=col;g.fill();
       }
     }
-    for(let p of props)if(p.kind<=1){
-      point(g,p.x,p.z,1.28,'#26201a1e');point(g,p.x,p.z,.59,'#695137');
-    }
   }
+  if(over?.())yield;
   // Cut the land open. The water surface, its height,
   // movement and reflections are all handled by the separate water mesh.
   const bodies=w.hydro.cell(tx,tz);
@@ -233,13 +266,15 @@ export function drawMask(w,tx,tz,res,software=false) {
     g.globalCompositeOperation='source-over';
   }
   w.infra.drawCuts(g,tx,tz);
-  let texture=new T.CanvasTexture(can);
-  texture.generateMipmaps=true;
-  texture.minFilter=T.LinearMipmapLinearFilter;
-  texture.anisotropy=software?1:16;
-  return texture;
+  return can;
 }
-export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
+export function drawMask(w,tx,tz,res,software=false) {
+  const gen=drawMaskSteps(w,tx,tz,res,software);
+  let r;
+  while(!(r=gen.next()).done){}
+  return maskTexture(r.value,software);
+}
+function groundGeometry(w,tx,tz,res,step=res>=512?3:6) {
   const baseX=tx*TILE,baseZ=tz*TILE;
   if(baseX>3600&&baseX<4100&&baseZ<-380&&baseZ>-740)step=1.5;
   const garage=w.minho&&baseX+TILE>1830&&baseX<2020&&baseZ+TILE>928&&baseZ<1130;
@@ -275,11 +310,32 @@ export function ground(w,mat,tx,tz,res,step=res>=512?3:6) {
     pos.setXYZ(i,u,y,v);
   }
   geom.computeVertexNormals();
-  const mesh=new T.Mesh(geom,mat.terrain(drawMask(w,tx,tz,res,mat.software)));
+  return geom;
+}
+export function* groundSteps(w,mat,tx,tz,res,step=res>=512?3:6,over=null,atlas=null) {
+  const geom=groundGeometry(w,tx,tz,res,step);
+  if(over?.())yield;
+  const useAtlas=!!atlas?.supports(res);
+  const scratch=useAtlas?atlas.scratchCanvas(res):null;
+  const can=yield* drawMaskSteps(w,tx,tz,res,mat.software,over,scratch);
+  const entry=useAtlas?atlas.assign(res,can):null;
+  let mesh;
+  if(entry){
+    mesh=new T.Mesh(geom,entry.material);
+    mesh.userData.atlasEntry=entry;
+  }else{
+    mesh=new T.Mesh(geom,mat.terrain(maskTexture(scratch?copyCanvas(can):can,mat.software)));
+    mesh.userData.ownMat=true;
+  }
   mesh.receiveShadow=true;
-  mesh.userData.ownMat=true;
   mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   return mesh;
+}
+export function ground(w,mat,tx,tz,res,step=res>=512?3:6,atlas=null) {
+  const gen=groundSteps(w,mat,tx,tz,res,step,null,atlas);
+  let r;
+  while(!(r=gen.next()).done){}
+  return r.value;
 }
 // A single coarsely rasterized city layer for the hills across the valley.
 // The full road textures stream in only around the camera.

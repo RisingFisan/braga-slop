@@ -2,6 +2,7 @@ import * as T from 'three';
 import {rng,hash,TAU} from '../core/math.js';
 import {tint} from '../render/geometry.js';
 import {S} from '../render/surfaces.js';
+import {roomFloorMaterial} from '../render/roomShadows.js';
 import {brand,words} from '../render/lettering.js';
 import {steel,ivory,gold,chrome,frame,panorama,potPlant,bottleShelf,bottle,pendant} from './interiorObjects.js';
 import {chalk} from './interiorFood.js';
@@ -120,7 +121,7 @@ export function floorSurface(room,materials){
     floorMat.combine=T.MixOperation;
     floorMat.reflectivity=0;
   }
-  const floor=new T.Mesh(paving(room),floorMat);
+  const floor=new T.Mesh(paving(room),roomFloorMaterial(floorMat,materials?.uniforms));
   floor.userData.ownMat=true;
   room.floorMesh=floor;
   room.floorReflectivity=refl;

@@ -39,6 +39,9 @@ test('over-budget frames yield district generation without starving it',()=>{
   for(const low of [false,true]){
     const ground=streamBudget(low,false,0,.016),flight=streamBudget(low,false,45,.016);
     assert.ok(ground>flight&&flight>streamBudget(low,false,45,.08));
+    const fast=streamBudget(low,false,45,.007);
+    assert.ok(fast<flight&&fast>flight*.7);
+    assert.equal(streamBudget(low,false,45,.007,true),flight);
   }
 });
 

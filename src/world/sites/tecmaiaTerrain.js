@@ -1,6 +1,8 @@
+import {inLink} from './criticalLink.js';
 import {clamp,mix} from '../../core/math.js';
-import {angle,blocks,courts,origin} from './tecmaia.js';
-import {criticalAngle,criticalFrame,stairFoot,stairHeight} from './critical.js';
+import {angle,blocks,courts,origin,infineonFrame,infineonAngle,conferenceDoor} from './tecmaia.js';
+import {inSuite,suite,tierRise,wing} from './genesisOffice.js';
+import {criticalAngle,criticalFrame,criticalLocal,stairFoot,stairHeight,officeHeight,gardenHeight,kitchenHeight,trainingRise,receptionLevel,lowerDrop,longRooms,gardenOffice,flights} from './critical.js';
 
 // Simplified spot heights in the park frame, from DGT's mainland Portugal
 // terrain model via Mapterhorn. Follow the street grades rather than the
@@ -25,9 +27,10 @@ const levels=[
 ];
 const pads={
   evolutis:107.7,adidas:108.9,tecnologias:109.7,nonius:110.6,
+  eastShed:114.2,northShed:113.8,
   business:115.3,conference:115.3,auditorium:115.3,
   genesis:116.35,labs:118.39,link:118.54,labReturn:119.4,rearWing:120.9,workshops:119.6,
-  annex:121.7,infineon:122,porter:119.9
+  annex:121.7,infineon:122,infineonWest:122,infineonEast:122,porter:119.9
 };
 export const step=4,left=east[0],right=east.at(-1),back=south[0],front=south.at(-1);
 const cols=(right-left)/step+1,rows=(front-back)/step+1;
@@ -61,6 +64,14 @@ function terrain(){
   }
   for(const {id,x,z,width,depth,a,hall} of blocks){
     if(hall)continue;
+    // The small southern outbuildings have plinths on the existing bank.
+    if(id.endsWith('Shed')&&pads[id]===undefined)continue;
+    // Let the bank rise around the sheds. Flattening the whole footprint
+    // here pitches the occupied bays on the far side of Rua da Ciência.
+    if(id.endsWith('Shed')){
+      pad(x,z,width-8,depth-8,a,pads[id]);
+      continue;
+    }
     pad(x,z,width+2,depth+2,a,pads[id]);
     if(['evolutis','adidas','tecnologias','nonius'].includes(id)){
       pad(x,z+12,width+6,16,0,pads[id]);
@@ -78,16 +89,17 @@ function terrain(){
   pad(-59,-54,79,6,0,108.98,.008);
   pad(-96,-35,42,14,across,110.4,.093);
   pad(160,-48,20,12,across,111.1,.045);
-  pad(61,-24,48,11,across,112.17,.075);
+  pad(66,-19,136,18,0,112.58,.014);
+  pad(52,-6,16,14,across,113.1,.08);
   pad(34,0,38,10,0,112.98,.036);
   pad(82,12,64,19,.408,115.64,.072);
   pad(...criticalFrame(2,32),81,24,criticalAngle,118.70,-.023);
   pad(...criticalFrame(41.8,31),24,24,criticalAngle,117.38,-.068);
-  pad(232,69,82,12,.408,121.15,.035);
+  pad(...infineonFrame(36,7),53,18,infineonAngle+across,122,.009);
   pad(135,115,48,12,0,121.4,.016);
   pad(167,82,49,11,-1.16,120.6,-.042);
   pad(63,132,73,17,0,120.47,.019);
-  pad(209,129,71,16,.408,121.86,.014);
+  pad(...infineonFrame(-8,33),91,19,infineonAngle,122,.009);
   pad(254,139,32,12,0,122.4,.009);
   pad(20,44,28,9,across,115.46,.063);
   // Level approaches, planted setbacks, rear deck and gate apron.
@@ -99,7 +111,8 @@ function terrain(){
   pad(...criticalFrame(-2,8),25,63,criticalAngle+across,120,-.086);
   pad(...criticalFrame(-13,21),33,11,criticalAngle,119.01,-.008);
   pad(...criticalFrame(17,21),27,10,criticalAngle,118.39,-.023);
-  pad(...criticalFrame(13,24),14,12,criticalAngle,118.45);
+  const entranceDatum=118.45;
+  pad(...criticalFrame(13,24),14,12,criticalAngle,entranceDatum);
   pad(...criticalFrame(31.3,-1),33,9,criticalAngle+across,119.01,-.063);
   pad(...criticalFrame(24,-16),18,9,criticalAngle,120.23,-.067);
   pad(96,44,28,8,across,117.99,.064);
@@ -110,8 +123,8 @@ function terrain(){
   pad(56,30,20,13,0,pads.genesis);
   pad(49,88,20,16,0,pads.labs);
   pad(59,117,20,17,0,pads.workshops);
-  pad(246.5,81,18,14,criticalAngle,pads.infineon);
-  pad(190,106,16,12,.408,pads.annex);
+  pad(...infineonFrame(4,21),44,14,infineonAngle,pads.infineon);
+  pad(...infineonFrame(-37,21),20,12,infineonAngle,pads.annex);
   // Pin just the grid vertices supporting the playing surfaces and bus.
   // Extending the pitch one more cell east would cut across the ramp.
   function level(x,z,w,d,y){
@@ -124,6 +137,9 @@ function terrain(){
   }
   for(const [x,z,w,d] of courts)level(x,z,w,d,z<0?112.1:113.3);
   level(28,141.5,16,13,pads.porter);
+  level(-25.5,29,4,6,115.1);
+  // The Génesis through hall and parking office share a flat slab.
+  level(wing.x+(suite.left+suite.right)/2,wing.z,suite.right-suite.left,wing.depth,pads.genesis);
   const tmp=field.slice();
   for(let pass=0;pass<28;pass++){
     const movable=pass<24?0:1;
@@ -132,6 +148,26 @@ function terrain(){
       if(fixed[n]<=movable)tmp[n]=field[n]*.5+(field[n-1]+field[n+1]+field[n-cols]+field[n+cols])*.125;
     }
     field.set(tmp);
+  }
+  // Keep the hillside and its paving below the lower workspace. Include
+  // the four corners of each terrain cell intersecting the floor slab.
+  const edge=step*(Math.abs(Math.cos(criticalAngle))+Math.abs(Math.sin(criticalAngle)));
+  const base=entranceDatum-datum+receptionLevel;
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const u=left+i*step,v=back+j*step,k=j*cols+i;
+    const [x,z]=criticalLocal(u,v);
+    // Allow headroom under the level bridge, blending back into the café path.
+    const distance=Math.max(0,26-x,x-40,-16-z,z+5);
+    field[k]=Math.min(field[k],base-3.1+distance*.38);
+    if(x>=3&&x<=30&&z>=-10&&z<=12)field[k]=Math.min(field[k],base-.15);
+    if(u>=80&&u<=(v<72?92:100)&&v>=52&&v<=96)field[k]=Math.min(field[k],pads.genesis-datum-.08);
+    if(u>=92&&u<=116&&v>=92&&v<=104)field[k]=Math.min(field[k],base-.15);
+    // Ease the cut back into the loading-bay parking strip behind the hall.
+    const outside=Math.max(gardenOffice.left-x,x-gardenOffice.right,gardenOffice.back-z,0);
+    if(z<=gardenOffice.front&&outside<14)
+      field[k]=Math.min(field[k],base-.2+outside*.073);
+    if(x>=longRooms.left-edge&&x<=flights.start+edge&&z>=longRooms.back-edge&&z<=flights.front+edge)
+      field[k]=Math.min(field[k],base-lowerDrop-.13);
   }
   return field;
 }
@@ -149,8 +185,22 @@ export function grade(x,z){
 export function campusHeight(x,z){
   return grade((x-origin)*cs+z*sn,z*cs-(x-origin)*sn);
 }
+// Six limestone treads at the east end of the conference wing.
+export const conferenceSteps=Array.from({length:6},(_,i)=>({
+  x:-24.47-(i+.5)*.422,z:29,width:.422,depth:5.4,rise:(i+1)*.16
+}));
+export function stepTop(t){
+  return grade(-24.47,29)+.055+t.rise;
+}
 export function campusFloor(x,z){
   const u=(x-origin)*cs+z*sn,v=z*cs-(x-origin)*sn;
-  const stair=stairHeight(u,v);
+  if(inLink(u,v))return grade(wing.x,wing.z)+.055;
+  if(inSuite(u,v))return grade(wing.x,wing.z)+.055+tierRise(u-wing.x,v-wing.z);
+  if(u>=-27&&u<-24.47&&Math.abs(v-29)<=2.7){
+    return stepTop(conferenceSteps[Math.floor((-24.47-u)/.422)]);
+  }
+  const door=conferenceDoor;
+  if(u>=door.x-door.depth&&u<door.x&&Math.abs(v-door.z)<door.width/2)return stepTop(conferenceSteps.at(-1));
+  const stair=stairHeight(u,v)??gardenHeight(u,v)??kitchenHeight(u,v)??(officeHeight(u,v)==null?null:receptionLevel+trainingRise(u,v));
   return (stair===null?grade(u,v):grade(...stairFoot)+stair)+.055;
 }

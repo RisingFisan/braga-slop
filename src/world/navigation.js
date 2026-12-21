@@ -166,7 +166,10 @@ export class Router{
       out=Array.from(nearest.values()).sort((a,b)=>a.score-b.score);
       if(out[0]?.score<=d&&(out.length>=3||d>=48))break;
     }
-    const res=out.filter((v,i)=>i<8&&v.score<out[0].score+(car?38:29));
+    // On the campus a second choice can already be on the other side of
+    // a planted divider. Keep tied junctions, but snap to the nearest lane.
+    const tolerance=car&&this.w.region==='tecmaia' ? .1 : car?38:29;
+    const res=out.filter((v,i)=>i<8&&v.score<out[0].score+tolerance);
     if(batch)batch.links.set(cacheKey,res);
     return res;
   }
@@ -176,6 +179,7 @@ export class Router{
       const e=link.edge;
       for(let node of [e.a,e.b]){
         let g=link.score*2.9+heuristic(link.pos,node);
+        if(car&&strict&&this.w.region==='tecmaia'&&(e.road.flags&1)&&e.b===node&&link.t<1-1e-6)continue;
         if(car&&(e.road.flags&1)&&e.b===node&&link.t<.88)g+=strict?60:14;
         if(g<(finish.get(node.index)?.g??Infinity))finish.set(node.index,{g,pos:link.pos});
       }
@@ -198,6 +202,7 @@ export class Router{
       const e=link.edge;
       for(let node of [e.a,e.b]){
         let g=link.score*2.9+heuristic(link.pos,node);
+        if(car&&strict&&w.region==='tecmaia'&&(e.road.flags&1)&&e.a===node&&link.t>1e-6)continue;
         if(car&&(e.road.flags&1)&&e.a===node&&link.t>.12){
           if(strict&&source.level===passage(e)&&Number.isInteger(source.level))continue;
           g+=strict?90:15;
@@ -378,6 +383,10 @@ export class Router{
     return [...this.route(source,door,car),...this.mallWalk(aisle,target)];
   }
   route(source,target,car=false){
+    if(!car&&this.w.interiorExit){
+      const exit=this.w.interiorExit(source);
+      if(exit)return [source,...exit.slice(0,-1),...this.route(exit.at(-1),target,false)];
+    }
     if(this.w.nova){
       const path=novaRoute(this,source,target,car);
       if(path)return path;
@@ -404,7 +413,7 @@ export class Router{
     }
     let path=null;
     const direct=distance(source,target);
-    if(direct>1.3&&!this.lineClear(source,target,car?1:.27,car?35:26)){
+    if(direct>1.3&&(car&&this.w.region==='tecmaia'||!this.lineClear(source,target,car?1:.27,car?35:26))){
       path=this.search(source,target,car,true);
       // One-way exits can require a long loop. Relaxing direction rules just
       // because the loop is long can send cars straight back up the exit.
@@ -478,6 +487,8 @@ export class Router{
         }
       }
       if(!way&&span<175)way=this.detour(start,end,min);
+      // The kitchen aisle and reception openings can fall between coarse cells.
+      if(!way&&!drive&&span<80&&this.w.region==='tecmaia')way=this.detour(start,end,min,.36);
       // A coarse cell can jump right over a car-width opening. Resolve the
       // alignment finely before falling back to pedestrian-only access.
       if(!way&&drive&&span<80)way=this.detour(start,end,1.072,.36);

@@ -77,10 +77,15 @@ export class Batch {
   }
   vert(x,y,z,nx,ny,nz,col,u,v,tex){
     const c=rgb(col),cs=this.cs,sn=this.sn;
-    this.p.push(this.oX+x*cs-z*sn,this.oY+y,this.oZ+x*sn+z*cs);
-    this.n.push((nx*cs-nz*sn)*127,ny*127,(nx*sn+nz*cs)*127);
+    this.put(this.tex.length,this.oX+x*cs-z*sn,this.oY+y,this.oZ+x*sn+z*cs,
+      (nx*cs-nz*sn)*127,ny*127,(nx*sn+nz*cs)*127,c,u,v);
+    this.tex.push(tex);
+  }
+  put(i,x,y,z,nx,ny,nz,c,u,v){
+    this.p.push(x,y,z);
+    this.n.push(nx,ny,nz);
     this.c.push(c[0],c[1],c[2]);
-    this.uv.push(u,v);this.tex.push(tex);
+    this.uv.push(u,v);
   }
   face(a,b,c,d,col,tex=0,uv=defaultUV){
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2];
@@ -97,25 +102,17 @@ export class Batch {
     nx*=k;ny*=k;nz*=k;
     const cs=this.cs,sn=this.sn,oX=this.oX,oY=this.oY,oZ=this.oZ;
     const nnx=(nx*cs-nz*sn)*127,nny=ny*127,nnz=(nx*sn+nz*cs)*127;
-    const P=this.p,N=this.n,C=this.c,UV=this.uv,T_=this.tex,I=this.index;
+    const T_=this.tex,I=this.index;
     const i=T_.length;
     const mult=Array.isArray(col);
     const c0=rgb(mult?col[0]:col),c1=mult?rgb(col[1]):c0,c2=mult?rgb(col[2]):c0;
-    P.push(
-      oX+a[0]*cs-a[2]*sn,oY+a[1],oZ+a[0]*sn+a[2]*cs,
-      oX+b[0]*cs-b[2]*sn,oY+b[1],oZ+b[0]*sn+b[2]*cs,
-      oX+c[0]*cs-c[2]*sn,oY+c[1],oZ+c[0]*sn+c[2]*cs
-    );
-    N.push(nnx,nny,nnz,nnx,nny,nnz,nnx,nny,nnz);
-    C.push(c0[0],c0[1],c0[2],c1[0],c1[1],c1[2],c2[0],c2[1],c2[2]);
-    UV.push(uv[0],uv[1],uv[2],uv[3],uv[4],uv[5]);
+    this.put(i,oX+a[0]*cs-a[2]*sn,oY+a[1],oZ+a[0]*sn+a[2]*cs,nnx,nny,nnz,c0,uv[0],uv[1]);
+    this.put(i+1,oX+b[0]*cs-b[2]*sn,oY+b[1],oZ+b[0]*sn+b[2]*cs,nnx,nny,nnz,c1,uv[2],uv[3]);
+    this.put(i+2,oX+c[0]*cs-c[2]*sn,oY+c[1],oZ+c[0]*sn+c[2]*cs,nnx,nny,nnz,c2,uv[4],uv[5]);
     T_.push(tex,tex,tex);
     if(d){
       const c3=mult?rgb(col[3]):c0;
-      P.push(oX+d[0]*cs-d[2]*sn,oY+d[1],oZ+d[0]*sn+d[2]*cs);
-      N.push(nnx,nny,nnz);
-      C.push(c3[0],c3[1],c3[2]);
-      UV.push(uv[6],uv[7]);
+      this.put(i+3,oX+d[0]*cs-d[2]*sn,oY+d[1],oZ+d[0]*sn+d[2]*cs,nnx,nny,nnz,c3,uv[6],uv[7]);
       T_.push(tex);
       I.push(i,i+1,i+2,i,i+2,i+3);
     }else I.push(i,i+1,i+2);

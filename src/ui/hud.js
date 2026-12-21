@@ -344,6 +344,7 @@ export class HUD{
         if(inCentre(w,p.x,p.z))loc=v< -51?'Continente':v> -19&&Math.abs(u-57.5)<16?'Minho Center · Restauração':'Minho Center';
         else if(onTerrace(u,v))loc='Minho Center';
       }
+      if(w.officeCeiling&&p.y<(w.officeCeiling(p.x,p.z,p.level)??-Infinity))loc='Critical Manufacturing';
       const shop=this.game.visits.stop;
       fill(c.roadName,shop?.name||loc);fill(c.area,shop?this.lang.text(shop.category):district(p.x,p.z,w));
     }

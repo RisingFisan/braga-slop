@@ -1,5 +1,6 @@
-import {surfaceArrays,SURFACE_SPLIT} from './surfaceMipmaps.js';
+import {surfaceArrays,SURFACE_SPLIT,releaseAfterUpload} from './surfaceMipmaps.js';
 import {layerUploads} from './context.js';
+import {ROOM_SHADOW_GLSL,roomShadowUniforms} from './roomShadows.js';
 import * as T from 'three';
 import {gunzipSync} from 'fflate';
 import {decode} from './scans.js';
@@ -7,7 +8,7 @@ import {TAU,rng,choose} from '../core/math.js';
 import {groceryTexture,displayTexture} from './groceryTexture.js';
 import {makeFinishes} from './finishes.js';
 import {makeFoliage} from './foliageTexture.js';
-import {outdoorLights,LAMP_GRID_GLSL,lampGridGLSL,updateLampGrid} from './lampGrid.js';
+import {outdoorLights,LAMP_GRID_GLSL,ROOM_GRID_GLSL,updateRoomGrid} from './lampGrid.js';
 
 export const S=Object.freeze({
   mirrorGlass:100,leaves:letterLayers+8,sprig:letterLayers+9,
@@ -1255,55 +1256,15 @@ function generate(software,maxAniso) {
   return {...surfaceArrays(data,N,count,aniso),normals:layerUploads(nTex)};
 }
 
+// Keep Three's five-tap rotated PCF kernel for both cascades. A single
+// shadow map still needs a fade where the cascade blend would otherwise be.
 const patchedShadowPars=T.ShaderChunk.shadowmap_pars_fragment.replace(
-  [
-    '\t\t\t\tshadow = (',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 0, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 1, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 2, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 3, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 4, 5, phi ) * radius, shadowCoord.z ) )',
-    '\t\t\t\t) * 0.2;',
-    '\t\t\t}',
-    '\t\t\treturn mix( 1.0, shadow, shadowIntensity );',
-    '\t\t}',
-  ].join('\n'),
-  [
-    '\t\t\t\tshadow = 0.0;',
-    '\t\t\t\tfor ( int i = 0; i < 8; i ++ ) {',
-    '\t\t\t\t\tshadow += texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( i, 8, phi ) * radius, shadowCoord.z ) );',
-    '\t\t\t\t}',
-    '\t\t\t\tshadow *= 0.125;',
-    '\t\t\t}',
-    '\t\t\t#if NUM_DIR_LIGHT_SHADOWS < 2',
-    '\t\t\tvec2 sEdge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );',
-    '\t\t\tshadow = mix( 1.0, shadow, smoothstep( 0.0, 0.12, min( sEdge.x, sEdge.y ) ) );',
-    '\t\t\t#endif',
-    '\t\t\treturn mix( 1.0, shadow, shadowIntensity );',
-    '\t\t}',
-    '\t\tfloat getShadowFast( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {',
-    '\t\t\tfloat shadow = 1.0;',
-    '\t\t\tshadowCoord.xyz /= shadowCoord.w;',
-    '\t\t\t#ifdef USE_REVERSED_DEPTH_BUFFER',
-    '\t\t\t\tshadowCoord.z -= shadowBias;',
-    '\t\t\t#else',
-    '\t\t\t\tshadowCoord.z += shadowBias;',
-    '\t\t\t#endif',
-    '\t\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;',
-    '\t\t\tif ( inFrustum && shadowCoord.z <= 1.0 ) {',
-    '\t\t\t\tvec2 radius = shadowRadius / shadowMapSize;',
-    '\t\t\t\tfloat phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;',
-    '\t\t\t\tshadow = (',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 0, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 1, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 2, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 3, 5, phi ) * radius, shadowCoord.z ) ) +',
-    '\t\t\t\t\ttexture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( 4, 5, phi ) * radius, shadowCoord.z ) )',
-    '\t\t\t\t) * 0.2;',
-    '\t\t\t}',
-    '\t\t\treturn mix( 1.0, shadow, shadowIntensity );',
-    '\t\t}',
-  ].join('\n')
+  'return mix( 1.0, shadow, shadowIntensity );',
+  `#if NUM_DIR_LIGHT_SHADOWS < 2
+    vec2 sEdge = min( shadowCoord.xy, 1.0 - shadowCoord.xy );
+    shadow = mix( 1.0, shadow, smoothstep( 0.0, 0.12, min( sEdge.x, sEdge.y ) ) );
+  #endif
+  return mix( 1.0, shadow, shadowIntensity );`
 );
 
 const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
@@ -1338,31 +1299,29 @@ const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
     '\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
     '\t\t\t\tdirectionalLight = directionalLights[ 0 ];',
     '\t\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
-    '\t\t\t\tif ( directLight.visible && receiveShadow ) {',
-    '\t\t\t\t\tvec3 _csmC0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
-    '\t\t\t\t\tbool _csmIn0 = all( bvec4( _csmC0.x > 0.0, _csmC0.x < 1.0, _csmC0.y > 0.0, _csmC0.y < 1.0 ) ) && _csmC0.z >= 0.0 && _csmC0.z <= 1.0;',
-    '\t\t\t\t\tvec2 _csmE0 = min( _csmC0.xy, 1.0 - _csmC0.xy );',
-    '\t\t\t\t\tfloat _csmF0 = _csmIn0 ? smoothstep( 0.02, 0.16, min( _csmE0.x, _csmE0.y ) ) : 0.0;',
-    '\t\t\t\t\tfloat _csmS0 = ( _csmF0 > 0.001 ) ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;',
-    '\t\t\t\t\tfloat _csmS1 = 1.0;',
-    '\t\t\t\t\tif ( _csmF0 < 0.999 ) {',
-    '\t\t\t\t\t\tvec3 _csmC1 = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;',
-    '\t\t\t\t\t\tbool _csmIn1 = all( bvec4( _csmC1.x > 0.0, _csmC1.x < 1.0, _csmC1.y > 0.0, _csmC1.y < 1.0 ) ) && _csmC1.z >= 0.0 && _csmC1.z <= 1.0;',
-    '\t\t\t\t\t\tvec2 _csmE1 = min( _csmC1.xy, 1.0 - _csmC1.xy );',
-    '\t\t\t\t\t\tfloat _csmF1 = _csmIn1 ? smoothstep( 0.0, 0.12, min( _csmE1.x, _csmE1.y ) ) : 0.0;',
-    '\t\t\t\t\t\tif ( _csmF1 > 0.001 ) {',
-    '\t\t\t\t\t\t\t#if defined( SHADOWMAP_TYPE_PCF )',
-    '\t\t\t\t\t\t\tfloat _csmRaw1 = getShadowFast( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
-    '\t\t\t\t\t\t\t#else',
-    '\t\t\t\t\t\t\tfloat _csmRaw1 = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
-    '\t\t\t\t\t\t\t#endif',
-    '\t\t\t\t\t\t\t_csmS1 = mix( 1.0, _csmRaw1, _csmF1 );',
+    '\t\t\t\tif ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0 ) {',
+    '\t\t\t\t\tif ( receiveShadow ) {',
+    '\t\t\t\t\t\tvec3 _csmC0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
+    '\t\t\t\t\t\tbool _csmIn0 = all( bvec4( _csmC0.x > 0.0, _csmC0.x < 1.0, _csmC0.y > 0.0, _csmC0.y < 1.0 ) ) && _csmC0.z >= 0.0 && _csmC0.z <= 1.0;',
+    '\t\t\t\t\t\tvec2 _csmE0 = min( _csmC0.xy, 1.0 - _csmC0.xy );',
+    '\t\t\t\t\t\tfloat _csmF0 = _csmIn0 ? smoothstep( 0.02, 0.16, min( _csmE0.x, _csmE0.y ) ) : 0.0;',
+    '\t\t\t\t\t\tfloat _csmS0 = ( _csmF0 > 0.001 ) ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] ) : 1.0;',
+    '\t\t\t\t\t\tfloat _csmS1 = 1.0;',
+    '\t\t\t\t\t\tif ( _csmF0 < 0.999 ) {',
+    '\t\t\t\t\t\t\tvec3 _csmC1 = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;',
+    '\t\t\t\t\t\t\tbool _csmIn1 = all( bvec4( _csmC1.x > 0.0, _csmC1.x < 1.0, _csmC1.y > 0.0, _csmC1.y < 1.0 ) ) && _csmC1.z >= 0.0 && _csmC1.z <= 1.0;',
+    '\t\t\t\t\t\t\tvec2 _csmE1 = min( _csmC1.xy, 1.0 - _csmC1.xy );',
+    '\t\t\t\t\t\t\tfloat _csmF1 = _csmIn1 ? smoothstep( 0.0, 0.12, min( _csmE1.x, _csmE1.y ) ) : 0.0;',
+    '\t\t\t\t\t\t\tif ( _csmF1 > 0.001 ) {',
+    '\t\t\t\t\t\t\t\tfloat _csmRaw1 = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
+    '\t\t\t\t\t\t\t\t_csmS1 = mix( 1.0, _csmRaw1, _csmF1 );',
+    '\t\t\t\t\t\t\t}',
     '\t\t\t\t\t\t}',
+    '\t\t\t\t\t\tdirectLight.color *= mix( _csmS1, _csmS0, _csmF0 );',
     '\t\t\t\t\t}',
-    '\t\t\t\t\tdirectLight.color *= mix( _csmS1, _csmS0, _csmF0 );',
+    '\t\t\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
+    '\t\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
     '\t\t\t\t}',
-    '\t\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
-    '\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
     '\t\t\t#elif ( UNROLLED_LOOP_INDEX != 1 )',
     '\t\t\t\tdirectionalLight = directionalLights[ i ];',
     '\t\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
@@ -1371,14 +1330,16 @@ const patchedLightsBegin=T.ShaderChunk.lights_fragment_begin.replace(
     '\t\t#else',
     '\t\t\tdirectionalLight = directionalLights[ i ];',
     '\t\t\tgetDirectionalLightInfo( directionalLight, directLight );',
-    '\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
-    '\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
-    '\t\t\t#endif',
-    '\t\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )',
-    '\t\t\tdirectionalLightShadow = directionalLightShadows[ i ];',
-    '\t\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
-    '\t\t\t#endif',
-    '\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t\t\tif ( directLight.visible && dot( geometryNormal, directLight.direction ) > 0.0 ) {',
+    '\t\t\t\t#if ( UNROLLED_LOOP_INDEX == 0 )',
+    '\t\t\t\tif ( outdoor > 0.5 && economy < 0.5 && weather.x < 0.92 ) directLight.color *= cloudShadow( vSurfacePosition, sunN, gameTime, daylight );',
+    '\t\t\t\t#endif',
+    '\t\t\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )',
+    '\t\t\t\tdirectionalLightShadow = directionalLightShadows[ i ];',
+    '\t\t\t\tdirectLight.color *= receiveShadow ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;',
+    '\t\t\t\t#endif',
+    '\t\t\t\tRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );',
+    '\t\t\t}',
     '\t\t#endif',
     '\t}',
     '\t#pragma unroll_loop_end',
@@ -1575,33 +1536,6 @@ const normalHelpersGLSL = [
   '  return normalize(surfNorm + (T * mapN.x + B * mapN.y) * (det > 1e-12 ? inversesqrt(det) : 0.0));',
   '}',
 ].join('\n');
-const richHeader = ({follow=false, normals=true, lut=true, puddles=false, bumpHelpers=true, macro=false}={}) => fragHeader(true, follow, [
-  ...(normals ? ['uniform highp sampler2DArray normals;'] : []),
-  ...(lut ? [
-    'uniform highp uvec4 matLut[128];',
-    'vec4 materialBytes(highp uint word){',
-    '  return vec4((uvec4(word) >> uvec4(0u,8u,16u,24u)) & 255u) / 255.0;',
-    '}',
-  ] : []),
-  'uniform samplerCube envCube; uniform float envStrength; varying vec3 vSurfaceNormal;',
-]) + [
-  ...(puddles ? [PUDDLE_GLSL] : []),
-  ...(macro ? ['float macroNoise(vec2 p){ return csNoise(p); }'] : []),
-  ...(bumpHelpers ? [normalHelpersGLSL] : []),
-].join('\n') + '\n';
-const fragmentExtra = richHeader({follow:true, puddles:true, macro:true});
-const solidFragmentExtra = richHeader({puddles:true, macro:true});
-const richFragmentExtra = richHeader();
-const farFragmentExtra = richHeader({normals:false, bumpHelpers:false, macro:true});
-const vehicleFragmentExtra = richHeader({normals:false, lut:false, bumpHelpers:false});
-
-const matLocals = [
-  'float matRough = 0.85, matSpec = 0.08, matF0 = 0.04, matBump = 0.0, matCav = 1.0, matPuddle = 0.0, matCoat = 0.0, matLeaf = -1.0, matBark = -1.0, matPlain = 0.0;',
-  'int bumpIdx = -1; vec2 bumpUV = vec2(0.0), bumpDx = vec2(0.0), bumpDy = vec2(0.0), plainUV = vec2(0.0), plainDx = vec2(0.0), plainDy = vec2(0.0);',
-  'vec3 sunN = normalize(sunDirection);',
-  'float viewDist = length(vViewPosition);',
-].join('\n');
-
 const MAT_PROPS = [
   [S.stucco,.72,.85,.08],[S.granite,.90,.52,.30],[S.ashlar,.90,.50,.32],[S.roof,.98,.48,.34],
   [S.blue,.84,.18,.68,.06],[S.rust,.84,.20,.64,.06],[S.door,.84,.38,.36],[S.asphalt,.86,.84,.09],
@@ -1615,9 +1549,10 @@ const MAT_PROPS = [
   [S.window,.72],[S.darkWindow,.72],[S.sash,.72],
   [S.shop,.62],[S.cafe,.62],[S.bakery,.62],[S.gallery,.62],[S.shopDoor,.62],
 ];
-// Pack per-surface material, macro-variation, and wetness metadata into a
-// four RGBA8 words per surface. A single uniform lookup replaces the
-// metadata sampler without changing the original byte quantization.
+// Pack per-surface material, macro-variation, and wetness metadata into
+// four RGBA8 words per surface as a static GLSL constant array. Embedding
+// the table avoids both a metadata texture unit and Three.js's uncached
+// per-draw uniform4uiv upload while keeping the exact byte quantization.
 // Row 0: [bumpIdx+1, matBump, matRough, matSpec]
 // Row 1: [matF0*1000, freq1*1000, freq2*1000, flags]
 //   flags: 1=isPave, 2=isWetStone, 4=useYAxis, 8=hasMacro, 16=hasRoughDelta, 32=isAsphalt
@@ -1672,6 +1607,42 @@ function makeMatLut(){
   }
   return words;
 }
+function makeMatLutDecl(){
+  const words=makeMatLut(),rows=[];
+  for(let k=0;k<128;k++){
+    const o=k*4;
+    rows.push(`uvec4(${words[o]}u,${words[o+1]}u,${words[o+2]}u,${words[o+3]}u)`);
+  }
+  return `const highp uvec4 matLut[128] = uvec4[128](${rows.join(',')});`;
+}
+const matLutConstGLSL = makeMatLutDecl();
+
+const richHeader = ({follow=false, normals=true, lut=true, puddles=false, bumpHelpers=true, macro=false}={}) => fragHeader(true, follow, [
+  ...(normals ? ['uniform highp sampler2DArray normals;'] : []),
+  ...(lut ? [
+    matLutConstGLSL,
+    'vec4 materialBytes(highp uint word){',
+    '  return vec4((uvec4(word) >> uvec4(0u,8u,16u,24u)) & 255u) / 255.0;',
+    '}',
+  ] : []),
+  'uniform samplerCube envCube; uniform float envStrength; varying vec3 vSurfaceNormal;',
+]) + [
+  ...(puddles ? [PUDDLE_GLSL] : []),
+  ...(macro ? ['float macroNoise(vec2 p){ return csNoise(p); }'] : []),
+  ...(bumpHelpers ? [normalHelpersGLSL] : []),
+].join('\n') + '\n';
+const fragmentExtra = richHeader({follow:true, puddles:true, macro:true});
+const solidFragmentExtra = richHeader({puddles:true, macro:true});
+const richFragmentExtra = richHeader();
+const farFragmentExtra = richHeader({normals:false, bumpHelpers:false, macro:true});
+const vehicleFragmentExtra = richHeader({normals:false, lut:false, bumpHelpers:false});
+
+const matLocals = [
+  'float matRough = 0.85, matSpec = 0.08, matF0 = 0.04, matBump = 0.0, matCav = 1.0, matPuddle = 0.0, matCoat = 0.0, matLeaf = -1.0, matBark = -1.0, matPlain = 0.0;',
+  'int bumpIdx = -1; vec2 bumpUV = vec2(0.0), bumpDx = vec2(0.0), bumpDy = vec2(0.0), plainUV = vec2(0.0), plainDx = vec2(0.0), plainDy = vec2(0.0);',
+  'vec3 sunN = normalize(sunDirection);',
+  'float viewDist = length(vViewPosition);',
+].join('\n');
 const matLutGLSL = (withBump) => [
   'highp uvec4 _material = matLut[clamp(int(kind), 0, 127)];',
   'vec4 _ml0 = materialBytes(_material.x);',
@@ -1960,7 +1931,7 @@ const farSample = [
 const vehicleSample = [
   'float matRough = 0.85, matSpec = 0.08, matF0 = 0.04, matCav = 1.0, matCoat = 0.0;',
   'vec3 sunN = normalize(sunDirection); float viewDist = length(vViewPosition);',
-  'float kind = floor(vLayer.z + 0.5);',
+  'float kind = mod(floor(vLayer.z + 0.5), 128.0);',
   'vec2 uvv = vLayer.xy; vec2 duvX = dFdx(uvv), duvY = dFdy(uvv);',
   'vec3 pix = vec3(1.0);',
   plainSurfaceGLSL(true),
@@ -2058,40 +2029,50 @@ const terrainSample = [
   'diffuseColor.rgb *= pow(base,vec3(2.16))*texel*macroTint*mix(0.68,1.0,matCav);',
 ].join('\n');
 
-// The shopping floor shares the outdoor scene, but has its own static fixtures.
-// Each fitting stores its throw in the fourth component, capped at one grid cell.
-const indoorSpan=7;
+// Walk-in interiors share the outdoor scene, but have their own fixtures.
+// The fourth component is the throw in metres. Negative values
+// mark apertures that contribute diffuse sky light instead of electric light.
 const indoorLighting=`
 if(kind==${S.ribbed}.0){
   float seam=abs(fract((vLayer.y-gameTime)*2.0)-.5);
   diffuseColor.rgb *= mix(.28,1.,smoothstep(.017,.046,seam));
 }
 vec3 roomN=inverseTransformDirection(normal,viewMatrix);
-float bounce=.57+.12*roomN.y;
-float pool=0.,shine=0.;
+float bounce=.43+.075*roomN.y;
+float pool=0.,shine=0.,skyPool=0.;
 ivec2 range=lampsNear(vSurfacePosition.xz);
 for(int i=range.x;i<range.y;i++){
   vec4 fixture=lampData(i);
   vec3 ray=fixture.xyz-vSurfacePosition;
   float d2=dot(ray,ray);
-  if(d2>=fixture.w*fixture.w || ray.y<-.4)continue;
+  if(d2>=fixture.w*fixture.w)continue;
   vec3 L=ray*inversesqrt(max(.001,d2));
   float fall=1.-d2/(fixture.w*fixture.w);
-  float weight=fall*fall*smoothstep(-.4,.4,ray.y);
-  pool+=weight*(.22+.78*max(0.,dot(roomN,L)));
+  if(fixture.w<0.){
+    if(ray.y< -1.65||ray.y>2.8)continue;
+    skyPool+=fall*fall*(.27+.73*max(0.,dot(roomN,L)));
+    continue;
+  }
+  if(ray.y<=0.)continue;
+  float weight=fall*fall*smoothstep(0.,.45,ray.y);
+  pool+=weight*(.08+.92*max(0.,dot(roomN,L)));
   if(matSpec>.1)shine+=weight*pow(max(0.,dot(roomN,normalize(L+vv))),mix(96.,12.,matRoughAA));
 }
-reflectedLight.indirectDiffuse=diffuseColor.rgb*matCav*vec3(1.,.92,.82)*bounce;
-reflectedLight.directDiffuse=vec3(1.,.91,.78)*(diffuseColor.rgb*(1.25*pool/(1.+pool)) + matSpec*shine);
+vec3 skyTint=mix(vec3(.78,.89,1.),vec3(1.,.78,.51),amber);
+float skyFill=daylight*(1.-.52*weather.x)*skyPool/(1.+skyPool);
+reflectedLight.indirectDiffuse=diffuseColor.rgb*matCav*(vec3(1.,.956,.897)*bounce+skyTint*skyFill*.74);
+reflectedLight.directDiffuse=vec3(1.,.93,.84)*(diffuseColor.rgb*(1.09*pool/(1.+pool)) + matSpec*shine);
 // Grazing reflections see luminaires several cells beyond the pool underfoot.
 // Look up the reflected ceiling point, then correct for each fitting's height.
 if(kind==${S.marble}.0 && roomN.y>.94 && vv.y>.09){
   vec3 R=reflect(-vv,roomN);
   vec2 slope=R.xz/max(.09,R.y);
-  ivec2 reflected=lampsNear(vSurfacePosition.xz+4.8*slope);
+  ivec2 reflected=reflectedLampsNear(vSurfacePosition.xz+4.8*slope);
   float glint=0.;
   for(int i=reflected.x;i<reflected.y;i++){
-    vec3 ray=lampAt(i)-vSurfacePosition;
+    vec4 reflectedLamp=lampData(i);
+    if(reflectedLamp.w<0.)continue;
+    vec3 ray=reflectedLamp.xyz-vSurfacePosition;
     if(ray.y<2.)continue;
     vec2 delta=ray.xz-ray.y*slope;
     float spread=.19+.022*length(ray);
@@ -2222,16 +2203,19 @@ export function bakedSky(){
 
 export function makeMaterials(software=false,maxAniso=16){
   const {tiles,tilesHigh,normals}=generate(software,maxAniso);
-  const matLut=makeMatLut();
+  const restoreSurfaces=releaseAfterUpload([tiles,tilesHigh,normals],()=>{
+    const fresh=generate(software,maxAniso);
+    return [fresh.tiles,fresh.tilesHigh,fresh.normals];
+  });
   const dummyCube=makeDummyCube();
   const uniforms={
-    skyOcclusion:{value:null},
+    skyOcclusion:{value:null},...roomShadowUniforms(),
     economy:{value:0},scanned:{value:0},hdTerrain:{value:null},streetScan:{value:null},
     followTarget:{value:new T.Vector4()},
     headlights:{value:new T.Vector4(0,0,0,0)},travelDir:{value:new T.Vector3()},
     lampGrid:{value:null},
     sunDirection:{value:new T.Vector3(-0.6,0.64,0.4)},
-    tiles:{value:tiles},tilesHigh:{value:tilesHigh},normals:{value:normals},matLut:{value:matLut},
+    tiles:{value:tiles},tilesHigh:{value:tilesHigh},normals:{value:normals},
     envCube:{value:dummyCube},envStrength:{value:0},
     daylight:{value:1},amber:{value:0},gameTime:{value:0},outdoor:{value:1},
     weather:{value:new T.Vector4(0,0,0,0)},
@@ -2270,7 +2254,21 @@ export function makeMaterials(software=false,maxAniso=16){
       }
       if(isMain)shader.uniforms.cellPhase={value:0};
       shader.vertexShader=vertexExtra+(isActor?'varying vec4 actorRest;\n':'')+(hasLayer?'attribute float surface; varying vec3 vLayer; uniform float gameTime; uniform vec4 weather;\n':'')+
-        shader.vertexShader.replace('#include <project_vertex>',[
+        shader.vertexShader
+          .replace('#include <color_vertex>',isVehicle?[
+            '#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR )',
+            '  vColor = vec4( 1.0 );',
+            '#endif',
+            '#ifdef USE_COLOR_ALPHA',
+            '  vColor *= color;',
+            '#elif defined( USE_COLOR )',
+            '  vColor.rgb *= color;',
+            '#endif',
+            '#ifdef USE_INSTANCING_COLOR',
+            '  vColor.rgb *= mix(vec3(1.0), instanceColor.rgb, step(127.5, surface));',
+            '#endif',
+          ].join('\n'):'#include <color_vertex>')
+          .replace('#include <project_vertex>',[
           isActor?'actorRest=vec4(position,uv.x);':'',
           hasFlag?'if(surface==22.){float gust=1.0+weather.x*.45+weather.z*.85;float wave=sin(gameTime*3.1*gust+uv.x*6.28+uv.y*1.4);transformed.xz+=vec2(.082,-.042)*uv.x*wave*gust;transformed.y+=.036*uv.x*sin(gameTime*3.7*gust+uv.x*4.)*gust;}':'',
           hasSway?'if(surface=='+S.sprig+'.0||surface=='+(128+S.sprig)+'.0||((surface=='+S.leaves+'.0||surface=='+(128+S.leaves)+'.0)&&uv.y>=-1.0)){':'',
@@ -2406,25 +2404,42 @@ export function makeMaterials(software=false,maxAniso=16){
             '#include <tonemapping_fragment>',
           ].join('\n'))
           .replace('#include <fog_fragment>','if(outdoor <= 0.5){\n#include <fog_fragment>\n}');
-      if(isIndoor)shader.fragmentShader=shader.fragmentShader.replace(LAMP_GRID_GLSL,lampGridGLSL(indoorSpan));
+      if(isIndoor)shader.fragmentShader=shader.fragmentShader.replace(LAMP_GRID_GLSL,ROOM_GRID_GLSL);
+      if(isIndoor||isMain||isSolid||isRich){
+        shader.fragmentShader=ROOM_SHADOW_GLSL+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          if(outdoor<.5)outgoingLight*=roomShadow(vSurfacePosition,inverseTransformDirection(normal,viewMatrix));
+          #include <opaque_fragment>`);
+      }
     };
-    mat.customProgramCacheKey=()=>isIndoor?'indoor-v5':(isMain?'surface':mode)+'-v12';
+    mat.customProgramCacheKey=()=>isIndoor?'indoor-v8':(isMain?'surface':mode)+'-v14';
     return mat;
   }
-  const lambert=(mode,a2c=false,side=T.DoubleSide)=>patch(new T.MeshLambertMaterial({vertexColors:true,side,shadowSide:side,...(a2c?{alphaToCoverage:!software}:{})}),mode);
-  const main=lambert('main',true),indoor=patch(main.clone(),'indoor');
-  indoor.fog=false;
-  indoor.setFixtures=lights=>updateLampGrid(roomGrid,lights,indoorSpan);
-  const solid=lambert('solid'),solidFront=lambert('solid',false,T.FrontSide);
-  const rich=lambert('rich'),richFront=lambert('rich',false,T.FrontSide);
+  const lambert=(mode,side=T.DoubleSide)=>patch(new T.MeshLambertMaterial({vertexColors:true,side,shadowSide:side}),mode);
+  const main=lambert('main'),indoor=lambert('indoor');
+  indoor._front=lambert('indoor',T.FrontSide);
+  indoor.fog=indoor._front.fog=false;
+  indoor.setFixtures=lights=>updateRoomGrid(roomGrid,lights);
+  const solid=lambert('solid'),solidFront=lambert('solid',T.FrontSide);
+  const rich=lambert('rich'),richFront=lambert('rich',T.FrontSide);
   const actor=lambert('actor'),vehicle=lambert('vehicle');
   Object.assign(main,{
-    _instanced:lambert('prop'),_foliage:lambert('foliage',true),_far:lambert('far'),
+    _instanced:lambert('prop'),_propFront:lambert('prop',T.FrontSide),_foliage:lambert('foliage'),_far:lambert('far'),
     _actor:actor,_skinned:actor,_uniforms:uniforms,_hasPhase:true,
     _split:{fn:surfaceBucket,mats:[solid,rich,main],front:[solidFront,richFront,main]},
   });
   vehicle._uniforms=uniforms;
   const terrain=map=>patch(new T.MeshLambertMaterial({map}),'land');
-  return {main,indoor,vehicle,actor,terrain,uniforms,software,dummyCube};
+  // The HDR target is single-sampled. Only the direct canvas path may
+  // actually have MSAA. Include the pooled phase and foliage variants.
+  const cutouts=new Set([main,indoor,main._foliage]);
+  main._trackCoverage=main._foliage._trackCoverage=m=>cutouts.add(m);
+  function coverage(msaa){
+    const enabled=msaa&&!software;
+    for(const m of cutouts)if(m.alphaToCoverage!==enabled){
+      m.alphaToCoverage=enabled;
+      m.needsUpdate=true;
+    }
+  }
+  return {main,indoor,vehicle,actor,terrain,uniforms,software,dummyCube,coverage,restoreSurfaces};
 }
 

@@ -37,3 +37,19 @@ export function rodoviaDeck(x,z,base){
 }
 
 export {SKATE,bowlHeight,rampHeight};
+
+// User Street View views 1 and 3, September 2026 and March 2024.
+// Positions and proportions inferred from the verge beside the east ramp.
+// x, z, height scale, crown width scale. Reuse the instanced conifer.
+export const rodoviaTrees=[
+  [1569.77,-313.42,1.08,.64],
+  [1574.19,-315.76,1.17,.73],
+  [1577.58,-317.88,.86,.54],
+  [1582.78,-320.88,1.03,.68],
+  [1586.28,-322.82,.94,.62],
+  [1589.75,-324.81,1.09,.74],
+  [1568,-310,1.21], // spreading tree near the abutment
+];
+
+// Low planting on the grass splitter in view 4, clear of the zebra.
+export const rodoviaShrubs=[[1541,-346,.48],[1544,-343,.32],[1546,-342,.27]];

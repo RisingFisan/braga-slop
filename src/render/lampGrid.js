@@ -4,22 +4,33 @@ import * as T from 'three';
 // reaches 15 m, so a surface needs only its own list. Distant cells can
 // share a slot: the shader still checks the exact world-space distance.
 const span=16,size=32,slots=size*size;
-export const lampGridGLSL=(cellSize=span)=>`
+export const lampGridGLSL=(cellSize=span,width=size)=>`
 uniform highp sampler2D lampGrid;
 ivec2 lampsNear(vec2 world){
-  ivec2 cell=ivec2(floor(world/${cellSize}.0)) & ${size-1};
+  ivec2 cell=ivec2(floor(world/${Number.isInteger(cellSize)?cellSize+'.0':cellSize})) & ${width-1};
   return ivec2(texelFetch(lampGrid,cell,0).xy);
 }
 vec4 lampData(int i){
-  return texelFetch(lampGrid,ivec2(i%${size},i/${size}),0);
+  return texelFetch(lampGrid,ivec2(i%${width},i/${width}),0);
 }
 vec3 lampAt(int i){return lampData(i).xyz;}
 `;
 export const LAMP_GRID_GLSL=lampGridGLSL();
 
+// Preserve the 7 m neighbourhood used for marble reflections. Direct
+// illumination uses tighter cells so a row of windows or kitchen spots
+// across the room doesn't run the light loop for every fragment.
+const roomWidth=size*4,roomCell=7/4;
+export const ROOM_GRID_GLSL=lampGridGLSL(roomCell,roomWidth)+`
+ivec2 reflectedLampsNear(vec2 world){
+  ivec2 cell=ivec2(floor(world/7.0)) & ${size-1};
+  return ivec2(texelFetch(lampGrid,cell,0).zw);
+}
+`;
+
 // One texture holds the cell ranges, one position per halo, then the
 // contiguous position lists for shading the street, buildings and vehicles.
-export function updateLampGrid(grid,lights,cellSize=span){
+function neighbourhoods(lights,cellSize){
   const cells=new Array(slots);
   for(const light of lights){
     const x=Math.floor(light[0]/cellSize),z=Math.floor(light[2]/cellSize);
@@ -28,21 +39,52 @@ export function updateLampGrid(grid,lights,cellSize=span){
       (cells[key]??=[]).push(light);
     }
   }
-  const rows=Math.ceil((slots+10*lights.length)/size);
-  if(!grid.value||grid.value.image.height<rows){
+  return cells;
+}
+
+export function updateLampGrid(grid,lights,cellSize=span){
+  packGrid(grid,lights,neighbourhoods(lights,cellSize),size);
+}
+
+export function updateRoomGrid(grid,lights){
+  const cells=new Array(roomWidth*roomWidth);
+  for(const light of lights){
+    // Cover every cell touched by the light's sphere in plan. Round out
+    // by a millimetre for Float32 world positions near cell boundaries.
+    const [x,,z,reach]=light,r=Math.abs(reach)+.001;
+    for(let i=Math.floor((x-r)/roomCell);i<=Math.floor((x+r)/roomCell);i++){
+      const dx=Math.max(i*roomCell-x,x-(i+1)*roomCell,0);
+      for(let j=Math.floor((z-r)/roomCell);j<=Math.floor((z+r)/roomCell);j++){
+        const dz=Math.max(j*roomCell-z,z-(j+1)*roomCell,0);
+        if(dx*dx+dz*dz>r*r)continue;
+        const key=(i&(roomWidth-1))+(j&(roomWidth-1))*roomWidth;
+        (cells[key]??=[]).push(light);
+      }
+    }
+  }
+  packGrid(grid,lights,cells,roomWidth,neighbourhoods(lights,7));
+}
+
+function packGrid(grid,lights,cells,width,reflections){
+  let count=cells.length+lights.length*10;
+  if(reflections)cells.forEach(list=>{count+=list.length});
+  const rows=Math.ceil(count/width);
+  if(!grid.value||grid.value.image.width!==width||grid.value.image.height<rows){
     grid.value?.dispose();
     const height=T.MathUtils.ceilPowerOfTwo(rows);
-    grid.value=new T.DataTexture(new Float32Array(size*height*4),size,height,T.RGBAFormat,T.FloatType);
+    grid.value=new T.DataTexture(new Float32Array(width*height*4),width,height,T.RGBAFormat,T.FloatType);
   }
   const data=grid.value.image.data;
-  data.fill(0,0,slots*4);
-  let next=slots;
+  data.fill(0,0,cells.length*4);
+  let next=cells.length;
   for(const light of lights)data.set(light,4*next++);
-  cells.forEach((list,key)=>{
-    data[key*4]=next;
+  const write=(list,offset)=>{
+    data[offset]=next;
     for(const light of list)data.set(light,4*next++);
-    data[key*4+1]=next;
-  });
+    data[offset+1]=next;
+  };
+  cells.forEach((list,key)=>write(list,4*key));
+  reflections?.forEach((list,key)=>write(list,4*((key%size)+Math.floor(key/size)*width)+2));
   grid.value.needsUpdate=true;
 }
 

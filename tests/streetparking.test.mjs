@@ -11,6 +11,7 @@ import {ASPHALT,SETTS,CHANNEL,CONCRETE,KERB,PAVEMENT} from '../src/world/paving.
 import {TILE} from '../src/world/spatial.js';
 import {Batch} from '../src/render/geometry.js';
 import {fits} from '../src/vehicles/placement.js';
+import {Traffic,majorRoad} from '../src/vehicles/traffic.js';
 import {CARS} from '../src/vehicles/models.js';
 import {dSegment2,frame,dist2,rng} from '../src/core/math.js';
 
@@ -170,3 +171,26 @@ test('street paint and grates face upward and stream at street detail levels',()
   assert.equal(geometry(2),0);
 });
 
+
+test('extra Braga vehicles use major roads and their own marked bays',()=>{
+  const avenue=w.roads[6926];
+  assert.ok(majorRoad(avenue));
+  assert.equal(majorRoad(w.roads[2846]),false);
+  for(const override of [{gated:true},{track:true},{style:2},{kind:8},{width:3.5}])
+    assert.equal(majorRoad({...avenue,...override}),false);
+  const p={x:831,z:180},cars=[];
+  for(let i=0;i<20;i++)cars.push({
+    r:rng(73129+i*563),spec:CARS[i%4],root:{visible:false},parked:i%5>=3,
+    set(x,z,a){Object.assign(this,{x,z,a,y:w.floor(x,z)})}
+  });
+  const t={w,cars,driver:{car:{x:0,z:0,root:{visible:false}}},countCars:0,extraCount:20,
+    countPeople:0,walkQuery:164,spawnCar:Traffic.prototype.spawnCar};
+  Traffic.prototype.fill.call(t,p,true);
+  const active=cars.filter(v=>v.root.visible);
+  assert.ok(active.some(v=>!v.parked&&v.segment.road.name===avenue.name));
+  assert.ok(active.some(v=>v.parked));
+  for(const v of active){
+    if(v.parked)assert.ok(index.query(v.x,v.z,.01).some(q=>q.row.street===avenue.name));
+    else assert.ok(majorRoad(v.segment.road));
+  }
+});

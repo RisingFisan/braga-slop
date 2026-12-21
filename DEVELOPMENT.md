@@ -35,6 +35,62 @@ names, lanes or access, query the cached extract `.cache/data.jsonl` produced
 by `tools/extract.py` (rows `[kind, id, tags, geometry]`). Python is needed
 only for rebuilding map layers and extracting panorama views.
 
+## Sketching the Critical Manufacturing office
+
+Run `npm run office:plan` and open `.cache/critical-office.html` in a browser.
+It works offline. Rebuild it after changing the game layout. The pale guide
+comes from the game's hall and office data. Toggle **Game layout** to hide it.
+On the main floor, choose **Large patio** to focus on Pátio do Génesis and
+its four café parasols, **Office** for the furnished rooms or **All wings**
+for the wider building outlines. Blank wings have no assumed room layout.
+The floor picker also includes **Lower floor** and **Upper meeting rooms**.
+The white stairs appear on both the main floor and the meeting level.
+Sketches from the first guide reopen against the original furniture and walls.
+Export a copy, then use **Start with updated layout** for a fresh sketch.
+
+Use **Select** to drag an original, including whole six-seat desk banks.
+Hold Alt to reach an original under a sketch. **Lock** protects unchanged
+objects. The campus outlines and paving are fixed. **Align with angled wings**
+matches the orientation of the rear wing and link. Select a changed item
+and use **Restore original** to revert it, or restore a deleted item from
+**Your sketch**.
+
+Shift-click objects on the plan or in **Your sketch** to add or remove
+them from a selection. Drag from empty space to enclose several objects,
+or use **Box select** to begin over a room. Only fully enclosed objects
+are selected. Drag a highlighted object or use the arrow keys to move
+everything selected. Drag the blue circular handle to rotate freely. Hold
+Shift while dragging for 15° increments or press **R** for 90° clockwise.
+**Angle** sets one object's orientation. **Rotate by** turns a group around
+its shared centre. Both fields accept signed decimal degrees. Pins move
+with the group and their labels stay upright. Undo reverses the whole move
+or rotation. Escape cancels a drag or clears the selection.
+
+Choose **Pen** and drag to sketch without grid snapping. Each stroke is
+independently editable and the pen stays active until you switch tools or
+press Escape. In a reference, a pen's `points` are ordered [x, z] pairs
+relative to its centre, scaled by the original width and depth before
+applying the quarter turns and extra angle.
+
+Use **Room** to drag an area or **Note** to pin a correction. Give each item
+a label, add details and tick **Approximate** where memory is uncertain.
+The floor menu switches between the main and lower floors. **+** adds a blank floor.
+
+The browser keeps a local draft when storage is available. Use **Export reference**
+for a portable `critical-office.json` with all floors, then attach it in chat or
+save it under `.cache/` and give its path. **Open** loads a previous export.
+Keep personal sketches out of the game package. The editor never writes to the
+game. Exports include additions and changes. An edited original carries its
+`source` type and original centre. The floor's `removed` list records deletions.
+Unchanged objects stay out of the reference. Earlier sketches still load.
+
+The reference uses game hall coordinates before `criticalFrame`. Subtract
+`officeX` and `officeZ` for main-floor `officeParts`. Lower banks already use
+hall coordinates. Each item stores its centre, width and depth after clockwise
+quarter turns, and an optional additional clockwise angle in radians.
+Run `node tests/office-plan-browser.mjs` to check
+editing, storage and file exchange in a headless browser.
+
 ## Verification and validation
 
 `npm run ci` runs these checks in order. The proof tools are development
@@ -98,27 +154,6 @@ camera pitch, `--fov` horizontal field of view, `--time HH:MM`, `--size WxH`
 `.cache/capture/`. The capture tool uses the same installed Chrome, Edge or
 Chromium as the browser tests.
 
-### Comparing a spot with Google Street View
-
-Use `npm run compare -- "Rua do Sol Nascente 33, Braga"` or pass coordinates
-with `--coords 41.526023,-8.441695` (`--lat`/`--lon` also work). The
-[comparison tool](tools/compare.mjs) geocodes addresses with OpenStreetMap
-Nominatim, finds the nearest Google Street View panorama, renders the game at
-the panorama's coordinates with the same heading and horizontal field of view,
-and writes `streetview.jpg`, `game.png`, `comparison.png` and `compare.json`
-under `.cache/compare/<location>/`. Use `--out` to choose another directory,
-`--hud` to keep the game HUD, markers and player character, and `--help` for
-heading, pitch, size, time and other options.
-
-The Street View Static API needs a Google API key with that API enabled. Set
-`GOOGLE_MAPS_API_KEY` (or `GOOGLE_STREET_VIEW_API_KEY`), pass `--key-file`, or
-save it in `.cache/google/maps.key`. The key is never printed. Google imagery
-is for local visual study only: `.cache/` is gitignored, and Street View images
-must not be committed, packaged or published. The script uses an installed
-Chrome, Edge or Chromium for the game screenshot and the composite. If no
-Google key is available, use the Mapillary workflow below; it covers the wider
-city with 2025+ panoramas and flat photos.
-
 ### Reference imagery and local cache
 
 Reusable imagery helpers are committed:
@@ -145,7 +180,6 @@ Local `.cache/` contents are gitignored and never ship. The active layout is:
 | `.cache/mapillary/` | Legacy house/street scratch scripts and cached panos; not a source of truth. |
 | `.cache/refs/` | Generic `tools/mapillary.mjs` thumbnails and `candidates.json`. |
 | `.cache/av-refs/` | House and Sol Nascente reference crops/frames. |
-| `.cache/compare/` | Google Street View comparison output from `tools/compare.mjs`. |
 | `.cache/capture/` | Default output for `tools/capture.mjs` screenshots. |
 
 Avoid listing `.cache/` as a whole; it holds thousands of historical scratch

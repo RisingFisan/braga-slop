@@ -1,12 +1,14 @@
 import * as T from 'three';
 import {TILE,cellKey} from '../world/spatial.js';
 import {Batch,disposeObject} from '../render/geometry.js';
-import {ground,drawMask} from './ground.js';
+import {StreamBatch,staticBounds} from './streamBatch.js';
+import {groundSteps,drawMask,drawMaskSteps} from './ground.js';
+import {applyFloorUv} from './groundAtlas.js';
 import {pavingSteps} from '../scenery/streets.js';
 import {crossingTile} from '../scenery/crossings.js';
 import {aquaticTile} from '../render/water.js';
 import {house} from '../scenery/houses.js';
-import {storefrontTile,warehouse} from '../scenery/shops.js';
+import {storefrontTileSteps,warehouse} from '../scenery/shops.js';
 import {wayfindingTile} from '../scenery/wayfinding.js';
 import {streetParkingTile} from '../scenery/streetparking.js';
 import {standTile} from '../scenery/stands.js';
@@ -27,7 +29,7 @@ export function pack(mesh){
 
 function assemble(b,w,materials,tx,tz,level,mat=materials.main,front=false,castShadow=level<2){
   if(!b.tex.length)return null;
-  w.infra.clipBases(b.p,tx,tz);
+  w.infra.clipBases(b instanceof StreamBatch?b.p.subarray(0,b.tex.length*3):b.p,tx,tz);
   const mesh=pack(b.mesh(mat,castShadow,level<2,front));
   mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   if(b.benches)mesh.userData.benches=b.benches;
@@ -55,11 +57,73 @@ function partition(w,tx,tz,pitch){
   return groups;
 }
 
+// Merge static terrain overlays (such as "Squares and mosaics") that share
+// floor.material into floor's single indexed geometry. The land shader only
+// reads position, normal and uv (no vertex colours or surface attribute), so
+// combining them preserves rendering and commit() map swaps while cutting ~45
+// terrain draw calls per frame.
+export function mergeTileFloor(surface,floor){
+  const extras=[];
+  for(const c of surface.children){
+    if(c!==floor&&c.isMesh&&c.material===floor.material&&c.castShadow===floor.castShadow&&c.receiveShadow===floor.receiveShadow){
+      extras.push(c);
+    }
+  }
+  if(!extras.length)return floor;
+  const sources=[floor,...extras];
+  let totalVerts=0,totalIndices=0;
+  for(const m of sources){
+    const g=m.geometry,p=g?.attributes.position;
+    if(!p||!g.index)return floor;
+    totalVerts+=p.count;
+    totalIndices+=g.index.count;
+  }
+  const pos=new Float32Array(totalVerts*3);
+  const norm=new Float32Array(totalVerts*3);
+  const uv=new Float32Array(totalVerts*2);
+  const idx=totalVerts>65535?new Uint32Array(totalIndices):new Uint16Array(totalIndices);
+  let vOff=0,iOff=0;
+  for(const m of sources){
+    const g=m.geometry;
+    const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,ind=g.index;
+    const vc=p.count;
+    pos.set(p.array,vOff*3);
+    if(n){
+      if(n.normalized&&n.array instanceof Int8Array){
+        const src=n.array;
+        for(let i=0;i<vc*3;i++)norm[vOff*3+i]=Math.max(-1,src[i]/127);
+      }else{
+        norm.set(n.array,vOff*3);
+      }
+    }else{
+      for(let i=0;i<vc;i++)norm[(vOff+i)*3+1]=1;
+    }
+    if(u)uv.set(u.array,vOff*2);
+    const iArr=ind.array;
+    for(let i=0;i<ind.count;i++)idx[iOff+i]=iArr[i]+vOff;
+    vOff+=vc;
+    iOff+=ind.count;
+  }
+  const merged=new T.BufferGeometry();
+  merged.setAttribute('position',new T.BufferAttribute(pos,3));
+  merged.setAttribute('normal',new T.BufferAttribute(norm,3));
+  merged.setAttribute('uv',new T.BufferAttribute(uv,2));
+  merged.setIndex(new T.BufferAttribute(idx,1));
+  staticBounds(merged);
+  floor.geometry.dispose();
+  floor.geometry=merged;
+  for(const m of extras){
+    surface.remove(m);
+    m.geometry.dispose();
+  }
+  return floor;
+}
+
 export function prepare(city,job){
   const {world:w,low,compact,view,levels}=city,{tx,tz,lod,id}=job;
   const old=city.tiles.get(id)?.userData;
   const air=city.agl>22;
-  const pitch=lod>1||air?TILE:compact?16:48;
+  const pitch=lod>=1||air?TILE:compact?16:48;
   const packs=old?.pitch===pitch?old.packs:partition(w,tx,tz,pitch);
   const same=old?.low===low&&old.pitch===pitch;
   const fine=lod<2&&city.agl<(low?26:34);
@@ -101,6 +165,7 @@ export function prepare(city,job){
 export function* buildSteps(city,job){
   const {world:w,materials,low,compact}=city;
   const {tx,tz,lod,next:n}=job;
+  const over=()=>job.deadline>0&&performance.now()>=job.deadline;
   const group=job.group=new T.Group();
   group.name='Braga '+tx+' '+tz+' · '+lod;
   group.matrixAutoUpdate=false;group.matrixWorldAutoUpdate=false;
@@ -111,19 +176,28 @@ export function* buildSteps(city,job){
     group.add(surface);
     const level=n.surfaceLevel;
     if(level<3){
-      const floor=ground(w,materials,tx,tz,n.res,level===0?3:6);
+      const floor=yield* groundSteps(w,materials,tx,tz,n.res,level===0?3:6,over,city.groundAtlas);
       surface.add(floor);
       yield;
-      yield* pavingSteps(w,materials,surface,tx,tz,level,floor);
+      yield* pavingSteps(w,materials,surface,tx,tz,level,floor,over);
+      mergeTileFloor(surface,floor);
+      if(floor.userData.atlasEntry){
+        const rect=floor.userData.atlasEntry.rect;
+        for(const m of surface.children)if(m.material===floor.material)applyFloorUv(m,tx,tz,rect);
+      }
+      if(over())yield;
     }
     aquaticTile(w,materials,surface,tx,tz,level);
+    if(over())yield;
     crossingTile(w,materials,surface,tx,tz,level);
     surface.traverse(pack);
     yield;
   }
   for(const p of n.blocks.values()){
     if(!p.items)continue;
-    const b=new Batch(),level=p.level;
+    const ordinary=p.items.every(h=>!h.exteriorModel&&!h.store);
+    // Authored exterior callbacks can inspect or append raw Batch arrays.
+    const b=p.items.some(h=>h.exteriorModel)?new Batch():new StreamBatch(),level=p.level;
     const batchLimit=low?3000:5512;
     let limit=batchLimit;
     for(const h of p.items){
@@ -134,12 +208,12 @@ export function* buildSteps(city,job){
         house(b,w,h,level,low,compact&&level<2);
         if(level===3)distantWalls(b,start,h);
       }
-      if(b.tex.length>=limit){
+      if(b.tex.length>=limit||over()){
         limit=b.tex.length+batchLimit;
         yield;
       }
     }
-    const ordinary=p.items.every(h=>!h.exteriorModel&&!h.store);
+    if(over())yield;
     const useFar=(city.software||level>=1)&&ordinary||level>=2;
     if(ordinary)closeShell(b);
     const mat=useFar?(ordinary?city.blend.front:city.blend.far):materials.main;
@@ -149,30 +223,70 @@ export function* buildSteps(city,job){
     yield;
   }
   if(n.street===undefined){
-    const b=new Batch();
+    const b=new StreamBatch();
     if(w.stores){
-      storefrontTile(b,w,tx,tz,lod,compact||low,n.storeLevels);
-      if(b.tex.length>1500)yield;
+      yield* storefrontTileSteps(b,w,tx,tz,lod,compact||low,n.storeLevels,over);
+      if(b.tex.length>1500||over())yield;
       wayfindingTile(b,w,tx,tz,lod,compact||low);
+      if(over())yield;
       streetParkingTile(b,w,tx,tz,lod,compact||low);
-      if(b.tex.length>3000)yield;
+      if(b.tex.length>3000||over())yield;
       standTile(b,w,tx,tz,lod,compact||low);
+      if(over())yield;
     }
     n.street=assemble(b,w,materials,tx,tz,lod,materials.main,false,lod===0);
     if(n.street)group.add(n.street);
   }
 }
 
+function updateFloorMask(city,surface,tx,tz,res){
+  const floor=surface.children[0];
+  if(!floor)return;
+  const prevMat=floor.material;
+  const siblings=surface.children.filter(m=>m!==floor&&m.isMesh&&m.material===prevMat);
+  const atlas=city.groundAtlas;
+  if(atlas?.supports(res)){
+    const scratch=atlas.scratchCanvas(res);
+    const gen=drawMaskSteps(city.world,tx,tz,res,city.materials.software,null,scratch);
+    let r;while(!(r=gen.next()).done){}
+    const entry=atlas.assign(res,r.value,floor.userData.atlasEntry||null);
+    if(entry){
+      if(floor.userData.ownMat){
+        floor.material.map?.dispose();
+        floor.material.dispose();
+        delete floor.userData.ownMat;
+      }
+      floor.material=entry.material;
+      floor.userData.atlasEntry=entry;
+      applyFloorUv(floor,tx,tz,entry.rect);
+      for(const m of siblings){m.material=entry.material;applyFloorUv(m,tx,tz,entry.rect);}
+      return;
+    }
+  }
+  if(floor.userData.atlasEntry)atlas?.releaseMesh(floor);
+  const tex=drawMask(city.world,tx,tz,res,city.materials.software);
+  if(floor.userData.ownMat){
+    floor.material.map?.dispose();
+    floor.material.map=tex;
+  }else{
+    floor.material=city.materials.terrain(tex);
+    floor.userData.ownMat=true;
+  }
+  applyFloorUv(floor,tx,tz,null);
+  for(const m of siblings){m.material=floor.material;applyFloorUv(m,tx,tz,null);}
+}
+
 export function commit(city,job){
   const {group,id,next:n}=job;
   const old=city.tiles.get(id),prev=old?.userData;
+  if(old)city.farBatch?.restoreTile(old);
   if(prev&&n.surface===prev.surface){
-    if(n.res!==prev.res&&n.res){
-      const material=n.surface.children[0].material;
-      const tex=drawMask(city.world,n.tx,n.tz,n.res,city.materials.software);
-      material.map.dispose();material.map=tex;
+    if(n.surface.children[0]&&n.res!==prev.res&&n.res){
+      updateFloorMask(city,n.surface,n.tx,n.tz,n.res);
     }
     group.add(n.surface);
+  }else if(old){
+    city.groundAtlas?.releaseTile(old);
   }
   if(n.street&&n.street===prev?.street)group.add(n.street);
   for(const p of n.blocks.values())if(p.mesh&&p.mesh.parent!==group)group.add(p.mesh);
@@ -187,5 +301,6 @@ export function commit(city,job){
     }
     disposeObject(old);
   }
+  if(n.lod>=1||prev?.lod>=1)city.farBatch?.markTile(n.tx,n.tz);
 }
 

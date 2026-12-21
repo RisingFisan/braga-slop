@@ -13,18 +13,27 @@ import {dist2,clamp} from '../core/math.js';
 import {setupLandmarks} from '../landmarks/landmarks.js';
 import {StreamView,detail,ranges,cells,streamBudget} from './streaming.js';
 import {prepare,buildSteps,commit,pack} from './streamTiles.js';
+import {FarTileBatcher} from './farBatch.js';
+import {GroundAtlas} from './groundAtlas.js';
 import {Handover} from './streamBlend.js';
 import {StreetVisibility} from './streamVisibility.js';
 import {Debris} from './debris.js';
 
 export class City {
-  constructor(scene,world,materials,low,software=false,outlines=null) {
+  constructor(scene,world,materials,low,software=false,outlines=null,renderer=null) {
     this.software=software;
     this.scene=scene;this.world=world;this.materials=materials;this.low=low;
     this.compact=low&&software;
     this.levels=ranges(low,this.compact);
     this.view=new StreamView();
     this.blend=new Handover(scene,materials.main);
+    this.farBatch=new FarTileBatcher(scene);
+    this.groundAtlas=new GroundAtlas(renderer,materials);
+    this.lastUpdateMs=0;
+    this.blend.onFinish=m=>{
+      const u=m?.parent?.userData;
+      if(u&&u.lod>=2&&u.tx!==undefined)this.farBatch.markTile(u.tx,u.tz);
+    };
     this.visibility=new StreetVisibility();
     this.landscape=landscape(world,software,materials);
     this.scenery=new Scenery(scene,world,materials);
@@ -193,8 +202,10 @@ export class City {
         pending.push(partial);retained=true;
       }else if(prepare(this,job))pending.push(job);
     }
-    if(partial&&!retained)disposeObject(partial.group);
+    if(partial&&!retained){this.groundAtlas?.releaseTile(partial.group);disposeObject(partial.group);}
     for(const [id,t] of this.tiles)if(!keep.has(id)){
+      this.farBatch.restoreTile(t);
+      this.groundAtlas?.releaseTile(t);
       this.tiles.delete(id);disposeObject(t);
     }
     this.last={x,z,agl:this.agl,dx:view.dir.x,dz:view.dir.z};
@@ -244,7 +255,11 @@ export class City {
     v.sample(x,z,this.agl,camera,dt,force);
     if(this.blend.tick(v,dt,force,this.low||this.compact))this.skyline.air.changed=true;
     // A partially built tile from the previous view must not delay a teleport.
-    if(force&&this.queue[0]?.steps)disposeObject(this.queue.shift().group);
+    if(force&&this.queue[0]?.steps){
+      const stale=this.queue.shift().group;
+      this.groundAtlas?.releaseTile(stale);
+      disposeObject(stale);
+    }
     let changed=false;
     const step=this.agl>22?18:9;
     if(!this.last||dist2(x,z,this.last.x,this.last.z)>step*step||Math.abs(this.agl-this.last.agl)>9||
@@ -253,15 +268,18 @@ export class City {
       this.request(x,z);
       changed=true;
     }
-    const end=start+streamBudget(this.low,this.compact,this.agl,dt);
+    const urgent=force||this.queue.length>32||this.queue[0]?.score<125;
+    const end=start+streamBudget(this.low,this.compact,this.agl,dt,urgent);
     // Finish the area immediately around a teleport before presenting it.
     // Once moving, an unfinished batch can yield without leaving a hole.
     if(force||!changed||performance.now()<end)do{
       const job=this.queue[0];
       if(!job)break;
       if(job.site){
+        if(!force&&changed&&performance.now()-start>1)break;
         this.install(job.site);
       }else{
+        job.deadline=force?0:end;
         job.steps??=buildSteps(this,job);
         if(!job.steps.next().done)continue;
         commit(this,job);
@@ -269,9 +287,11 @@ export class City {
       this.queue.shift();
       changed=true;
     }while(performance.now()<end||force&&this.queue.length&&this.queue[0].score<125);
+    this.farBatch.sync(this.tiles,force?0:end);
     if(changed)this.collectBenches();
     this.skyline.sync(this.tiles,end,force);
     this.visibility.apply(this,camera);
+    this.lastUpdateMs=performance.now()-start;
   }
   quality(low,distance=low?1:3,vegetation=low?1:2){
     if(low===this.low&&distance===this.distance&&vegetation===this.scenery.density)return;

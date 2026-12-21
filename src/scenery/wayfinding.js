@@ -252,7 +252,7 @@ function poleBin(b){
     b.cyl(0,.19,.11,.045,.045,.02,0x949c9a,6);
   });
 }
-function h7Sign(b){
+export function h7Sign(b){
   b.prop?.('sign',0,0,0);
   b.cyl(0,1.32,0,.036,.042,2.68,metal,8);
   b.cyl(0,.06,0,.068,.082,.16,0x4b5354,8);

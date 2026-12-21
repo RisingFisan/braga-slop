@@ -78,3 +78,16 @@ test('graphics comparison captures validate presets and weather',()=>{
   assert.throws(()=>parseArgs([...args,'bad']),/Unknown preset/);
   assert.throws(()=>parseArgs(['--weather','bad']),/Unknown weather/);
 });
+
+test('aerial depth precision separates the road and kerb at the TecMaia merge',()=>{
+  const opts=parseArgs(['--tecmaia','--at','8038.29,86.55','--aerial','48']);
+  const depth=opts.aerial*1.5;
+  // A 24-bit perspective depth buffer must resolve the 6 mm gap.
+  assert.ok(depth*depth/(opts.aerialNear*2**24)<.006);
+  assert.ok(opts.aerialNear<depth*.1);
+  assert.equal(parseArgs(['--at','0,0','--orbit','10']).aerialNear,undefined);
+});
+
+test('campus captures select TecMaia explicitly',()=>{
+  assert.equal(parseArgs(['--tecmaia','--at','8016,53']).region,'tecmaia');
+});

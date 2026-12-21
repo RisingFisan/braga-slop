@@ -1,6 +1,5 @@
 import {RenderContext,uploadSceneTextures} from './render/context.js';
 import {buildingRoof} from './vehicles/flight.js';
-import {underNova} from './world/sites/nova.js';
 import {setBusRoute} from './vehicles/bus.js';
 import {restartPoint} from './jobs/tours.js';
 import {toggleFlight} from './ui/cheats.js';
@@ -22,6 +21,8 @@ import * as T from 'three';
 import {unpack} from './game/unpack.js';
 import {makeMaterials,bakedSky} from './render/surfaces.js';
 import {PostFX} from './render/post.js';
+import {RoomShadows} from './render/roomShadows.js';
+import {IndoorView} from './render/indoorView.js';
 import {EnvProbe} from './render/envprobe.js';
 import {Weather} from './render/weather.js';
 import {WEATHER_ORDER} from './settings/weather.js';
@@ -32,7 +33,7 @@ import {Campus} from './city/campus.js';
 import {TecMaia} from './world/tecmaia.js';
 import {campusPlaces,inbound} from './world/sites/tecmaia.js';
 import {minhoStop,nearShuttle,outbound} from './world/sites/shuttle.js';
-import {sheltered,inCentre,deckY} from './world/sites/minhocenter.js';
+import {sheltered} from './world/sites/minhocenter.js';
 import {parkShuttle} from './vehicles/shuttle.js';
 import {appearance,startingLook} from './game/looks.js';
 import {Driver,HOME,HOME_CAR,disposeVehicle} from './game/drive.js';
@@ -56,7 +57,6 @@ import {spend} from './progress/balance.js';
 import {applyGraphicsPreset,graphicsDevice,adaptScale,pixelCap,recommendation,TARGETS} from './settings/graphics.js';
 import {normaliseTime,timePresetById} from './core/daytime.js';
 import {Markers} from './ui/markers.js';
-import {underParque} from './world/sites/bragaParque.js';
 import {distance,clamp} from './core/math.js';
 
 const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -75,7 +75,8 @@ function detectGraphics(){
 class Game{
   constructor(){
     this.canvas=document.querySelector('#view');
-    this.test=new URL(location.href).searchParams.has('test');
+    const query=new URL(location.href).searchParams;
+    this.test=query.has('test');
     this.store=null;
     try{this.store=localStorage}catch{}
     this.album=new Album(this.store);
@@ -83,21 +84,27 @@ class Game{
     this.software=software;
     this.data=profile(this.store,compact);
     this.data.appearance=appearance(this.data.appearance??startingLook);
-    if(this.test&&!new URL(location.href).searchParams.has('welcome'))this.data.started=true;
+    if(this.test&&!query.has('welcome'))this.data.started=true;
     this.inMainMenu=!this.data.started;
     this.compactDevice=compact;
-    if(new URL(location.href).searchParams.has('low'))applyGraphicsPreset(this.data,'low');
-    const wp=new URL(location.href).searchParams.get('weather');
+    if(query.has('low'))applyGraphicsPreset(this.data,'low');
+    const wp=query.get('weather');
     if(wp&&WEATHER_ORDER.includes(wp))this.data.weather=wp;
     this.audio=new Sound(this.data);
     this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:!this.software,powerPreference:'high-performance'});
+    // Skip synchronous gl.getProgramInfoLog / getShaderInfoLog IPC stalls on
+    // every program's first use in normal play; graphics/browser checks opt in
+    // via ?shaderCheck.
+    this.renderer.debug.checkShaderErrors=query.has('shaderCheck');
     this.context=new RenderContext(this.canvas,this.renderer.getContext(),started=>{
       this.last=0;
       this.post?.reset();
+      this.roomShadows?.reset();
       this.envProbe?.reset();
       if(started&&!this.hud.screen){this.save();this.open('pause')}
     },()=>{
       this.renderer.resetState();
+      this.mat?.restoreSurfaces();
       if(this.atmo)this.atmo.setShadows(!this.software&&this.data.shadows);
       if(this.hud?.screen==='welcome')this.renderWelcome();
     });
@@ -126,6 +133,8 @@ class Game{
     bindPeopleLights(this.mat.uniforms);
     await this.context.available();
     this.post=new PostFX(this.renderer,this.mat);
+    this.roomShadows=new RoomShadows(this.mat.uniforms);
+    this.indoorView=new IndoorView();
     this.atmo=new Atmosphere(this.scene,this.renderer,this.mat,this.data.low);
     this.weather=new Weather(this.scene,this.mat,this.software,this.data.low);
     this.weather.setMode(this.data.weather,true,this.t);
@@ -136,7 +145,7 @@ class Game{
     const prepared=await outlines;
     await this.context.available();
     this.preparedFootprints=!!prepared;
-    this.city=new City(streets,this.w,this.mat,this.data.low,this.software,prepared);
+    this.city=new City(streets,this.w,this.mat,this.data.low,this.software,prepared,this.renderer);
     this.applyGraphics();
     this.regions={
       braga:{w:this.w,places:this.places,stops:[...this.places,minhoStop],scene:streets,city:this.city,stop:outbound},
@@ -210,15 +219,15 @@ class Game{
     const here=this.driver.position;
     await this.context.available();
     this.city.update(here.x,here.z,true,here.agl||0);
-    await this.warmupShaders();
     const u=this.mat.uniforms;
-    await uploadSceneTextures(this.renderer,this.context,[
+    const uploads=uploadSceneTextures(this.renderer,this.context,[
       ()=>[this.driver.walker.torso.material.map],
       ()=>[this.city.landscape?.children[0].material.map],
       ()=>[u.tiles.value],
       ()=>[u.tilesHigh.value],
       ()=>[u.normals.value,u.skyOcclusion.value,u.streetScan.value,u.hdTerrain.value]
     ],nextFrame);
+    await this.warmupShaders(false,uploads);
     await this.context.available();
     addEventListener('resize',()=>this.resize());
     addEventListener('pagehide',()=>{this.input.controller.stopRumble();this.save()});
@@ -236,30 +245,44 @@ class Game{
     this.loop(this.start);
     if(this.test)window.debugGame=this;
   }
-  async warmupShaders(phaseOnly=false){
+  async warmupShaders(phaseOnly=false,uploads=null){
     const r=this.renderer,blend=this.city?.blend;
-    if(!r.compileAsync||this.context.lost)return;
+    if(!r.compileAsync||this.context.lost)return uploads;
+    const generation=this.context.generation;
     const dummy=new T.BufferGeometry();
-    dummy.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
-    dummy.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
+    dummy.setAttribute('position',new T.Float32BufferAttribute([-.5,-.5,0,.5,-.5,0,0,.5,0],3));
+    dummy.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
     dummy.setAttribute('color',new T.Uint8BufferAttribute([255,255,255,255,255,255,255,255,255],3,true));
     dummy.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1],2));
     dummy.setAttribute('surface',new T.Uint8BufferAttribute([0,0,0],1));
     dummy.setIndex([0,1,2]);
     const extra=new T.Group();
-    const add=(mat,recv=true)=>{const m=new T.Mesh(dummy,mat);m.receiveShadow=recv;extra.add(m);};
+    const add=(mat,recv=true)=>{const m=new T.Mesh(dummy,mat);m.receiveShadow=recv;m.frustumCulled=false;extra.add(m);};
     if(blend?.allowed){
       for(const base of blend.allowed){
-        if(phaseOnly&&base._hasPhase)continue;
         const isFar=base===blend.far||base===blend.front;
-        const mat=phaseOnly?blend.stepMaterial(base,1):base;
-        if(!isFar||base===blend.front)add(mat,true);
-        if(isFar)add(mat,false);
+        if(!phaseOnly){
+          if(!isFar||base===blend.front)add(base,true);
+          if(isFar)add(base,false);
+        }
+        if(!base._hasPhase){
+          const phaseMat=blend.stepMaterial(base,1);
+          if(!isFar||base===blend.front)add(phaseMat,true);
+          if(isFar)add(phaseMat,false);
+        }
       }
     }
-    if(!phaseOnly&&this.mat.vehicle)add(this.mat.vehicle,true);
     const peopleWarm=[];
-    let crowdWarm=null,airWarm=null;
+    const instWarm=[];
+    let airWarm=null,terrainMat=null,terrainTex=null;
+    if(!phaseOnly&&this.mat.vehicle){
+      add(this.mat.vehicle,true);
+      const vc=new T.InstancedMesh(dummy,this.mat.vehicle,1);
+      vc.setMatrixAt(0,new T.Matrix4());
+      vc.setColorAt(0,new T.Color(1,1,1));
+      vc.receiveShadow=true;vc.frustumCulled=false;
+      instWarm.push(vc);extra.add(vc);
+    }
     if(!phaseOnly){
       for(const [morphs,hair] of [[5,false],[3,false],[0,false],[1,true],[0,true]]){
         const m=peopleWarmup(morphs,hair);
@@ -267,15 +290,33 @@ class Game{
       }
       const cm=this.traffic?.crowd?.meshes?.[0];
       if(cm){
-        crowdWarm=new T.InstancedMesh(cm.geometry,cm.material,1);
-        crowdWarm.setMatrixAt(0,new T.Matrix4());
-        extra.add(crowdWarm);
+        const cw=new T.InstancedMesh(cm.geometry,cm.material,1);
+        cw.setMatrixAt(0,new T.Matrix4());
+        instWarm.push(cw);extra.add(cw);
+      }
+      const fol=this.city?.scenery?.foliage;
+      if(fol){
+        for(const mat of [fol.core,fol.grass]){
+          if(!mat)continue;
+          const im=new T.InstancedMesh(dummy,mat,1);
+          im.setMatrixAt(0,new T.Matrix4());
+          im.receiveShadow=true;
+          instWarm.push(im);extra.add(im);
+        }
+      }
+      if(this.mat.terrain){
+        terrainTex=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1,T.RGBAFormat);
+        terrainTex.needsUpdate=true;
+        terrainMat=this.mat.terrain(terrainTex);
+        add(terrainMat,true);
       }
       airWarm=this.city?.skyline?.air?.warmupMeshes?.(dummy)||null;
       if(airWarm)for(const m of airWarm.meshes)extra.add(m);
     }
     const prevRT=r.getRenderTarget();
-    const waits=[];
+    // Link while the immutable textures upload, but never draw with them
+    // before the fences complete or prime a different WebGL generation.
+    const waits=[uploads];
     const sz=new T.Vector2();
     try{
       this.camera.updateMatrixWorld(true);
@@ -317,12 +358,62 @@ class Game{
     }
     try{
       await Promise.all(waits);
+      if(this.context.lost||generation!==this.context.generation)return;
+      // compileAsync only links programs; ANGLE D3D11 + GPU drivers defer
+      // HLSL->ISA shader/PSO creation until the first draw call. Issue a tiny
+      // 4x4 scissored render of the extra warmup variants against this.scene's
+      // live lights/shadow defines so handover -phase materials never stall mid-walk.
+      if(extra.children.length)this.primeWarmupGroup(extra,!!(this.post?.enabled&&this.post.supported));
       if(!phaseOnly)this.warmupShadowShaders(dummy,peopleWarm);
     }finally{
       dummy.dispose();
       for(const m of peopleWarm){m.skeleton?.dispose();m.geometry.dispose();}
-      crowdWarm?.dispose();
+      for(const m of instWarm)m.dispose();
+      terrainMat?.dispose();
+      terrainTex?.dispose();
       airWarm?.dispose();
+    }
+  }
+  primeWarmupGroup(extra,usePost){
+    const r=this.renderer;
+    if(!r||this.context?.lost)return;
+    const prevRT=r.getRenderTarget();
+    const prevAutoClear=r.autoClear;
+    const prevShadowAuto=r.shadowMap.autoUpdate;
+    const prevShadowNeed=r.shadowMap.needsUpdate;
+    const prevViewport=new T.Vector4(),prevScissor=new T.Vector4();
+    r.getViewport(prevViewport);
+    r.getScissor(prevScissor);
+    const prevScissorTest=r.getScissorTest();
+    const hidden=[];
+    for(const child of this.scene.children){
+      if(!child.isLight&&child.visible){child.visible=false;hidden.push(child);}
+    }
+    const fwd=new T.Vector3(0,0,-1).applyQuaternion(this.camera.quaternion);
+    extra.position.copy(this.camera.position).addScaledVector(fwd,2);
+    extra.lookAt(this.camera.position);
+    extra.traverse(o=>{o.frustumCulled=false;});
+    this.scene.add(extra);
+    try{
+      const target=usePost&&this.post?.sceneTarget?this.post.sceneTarget:null;
+      r.shadowMap.autoUpdate=false;
+      r.shadowMap.needsUpdate=false;
+      r.autoClear=false;
+      r.setRenderTarget(target);
+      r.setViewport(0,0,4,4);
+      r.setScissor(0,0,4,4);
+      r.setScissorTest(true);
+      r.render(this.scene,this.camera);
+    }finally{
+      this.scene.remove(extra);
+      for(const child of hidden)child.visible=true;
+      r.setScissorTest(prevScissorTest);
+      r.setScissor(prevScissor);
+      r.setViewport(prevViewport);
+      r.setRenderTarget(prevRT);
+      r.autoClear=prevAutoClear;
+      r.shadowMap.autoUpdate=prevShadowAuto;
+      r.shadowMap.needsUpdate=prevShadowNeed;
     }
   }
   // compileAsync only warms the main pass. Render a 16x16 depth pass using a
@@ -377,16 +468,29 @@ class Game{
     if(this.mat.vehicle)addShadow(new T.Mesh(dummy,this.mat.vehicle));
     const frontMat=new T.MeshLambertMaterial({side:T.FrontSide});
     const doubleMat=new T.MeshLambertMaterial({side:T.DoubleSide});
+    const alphaMat=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.32});
+    const plainGeo=new T.BufferGeometry();
+    plainGeo.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));
+    plainGeo.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
+    plainGeo.setIndex([0,1,2]);
     addShadow(new T.Mesh(dummy,frontMat));
-    let shadowInst=null;
+    let shadowInst=null,vehicleInst=null;
     if(this.mat.main){
       shadowInst=new T.InstancedMesh(dummy,this.mat.main,1);
       shadowInst.setMatrixAt(0,new T.Matrix4());
       addShadow(shadowInst);
     }
+    if(this.mat.vehicle){
+      vehicleInst=new T.InstancedMesh(dummy,this.mat.vehicle,1);
+      vehicleInst.setMatrixAt(0,new T.Matrix4());
+      vehicleInst.setColorAt(0,new T.Color(1,1,1));
+      addShadow(vehicleInst);
+    }
     // Render doubleMat after shadowInst so flipping instancing forces Three.js's
     // shared _depthMaterial to re-evaluate needsProgramChange for DoubleSide.
     addShadow(new T.Mesh(dummy,doubleMat));
+    addShadow(new T.Mesh(plainGeo,doubleMat));
+    addShadow(new T.Mesh(dummy,alphaMat));
     const rt=new T.WebGLRenderTarget(1,1);
     const prevRT=r.getRenderTarget();
     const prevAuto=r.shadowMap.autoUpdate,prevNeed=r.shadowMap.needsUpdate;
@@ -409,7 +513,10 @@ class Game{
       for(const l of warmLights)l.shadow?.map?.dispose();
       frontMat.dispose();
       doubleMat.dispose();
+      alphaMat.dispose();
+      plainGeo.dispose();
       shadowInst?.dispose();
+      vehicleInst?.dispose();
       rt.dispose();
       if(ownDummy)dummy.dispose();
       if(ownPeople)for(const m of peopleWarm){m.skeleton?.dispose();m.geometry.dispose();}
@@ -426,6 +533,7 @@ class Game{
     this.scene.remove(this.regions[this.w.region].scene);
     this.scene.add(next.scene);
     this.city=next.city;
+    this.mat.indoor.setFixtures(this.city.sites.flatMap(site=>site.indoorLights||[]));
     this.city.cullWalls=!this.data.shadows&&!this.data.reflections;
     this.city.quality(this.data.low,this.data.distance,this.data.vegetation);
     this.w=this.world=d.w=this.traffic.w=this.guide.w=this.markers.w=this.jobs.world=next.w;
@@ -537,6 +645,7 @@ class Game{
     this.sampleMs=this.sampleCount=this.deadline=0;
     this.post.configure(s);
     this.post.setEnabled(!this.software&&s.effects);
+    this.mat.coverage(this.post.enabled?this.post.maxSamples>0:!!this.renderer.getContext().getContextAttributes()?.antialias);
     this.atmo.quality(s.shadowTier===0,s.shadowTier===2);
     this.mat.uniforms.economy.value=s.low?1:0;
     this.texturesReady=this.textureQuality().catch(e=>console.warn(e));
@@ -948,18 +1057,29 @@ class Game{
   }
   renderView(scene,camera){
     const outdoor=!this.visits?.active;
-    const lightWalker=body=>{
-      const {x,y,z}=body.root.position;
-      body.roomLighting(this.mat.indoor,!outdoor||(y<deckY+10.9&&inCentre(this.w,x,z)||underParque(this.w,body.root.position)||underNova(this.w,body.root.position)));
-    };
+    const inside=!outdoor||sheltered(this.w,this.driver.position);
+    const lightWalker=body=>body.roomLighting(this.mat.indoor,!outdoor||sheltered(this.w,body.root.position));
     lightWalker(this.driver.walker);
     if(outdoor)for(const {body,root,far} of this.traffic.people)if(root.visible&&!far)lightWalker(body);
     this.mat.uniforms.outdoor.value=outdoor?1:0;
+    this.roomShadows.update(this,scene,inside);
+    const view=inside&&camera.isPerspectiveCamera?this.indoorView:null;
+    const cars=outdoor&&(view||this.w.region==='tecmaia')?this.traffic.carBatch:null;
+    try{
+      view?.apply(this,camera);
+      cars?.selectView(camera,view);
+      this.drawView(scene,camera,inside);
+    }finally{
+      cars?.restoreView();
+      view?.restore();
+    }
+  }
+  drawView(scene,camera,inside){
     if(this.post?.enabled){
       const sun=this.atmo.sun;
       this._lightDir.copy(sun.position).sub(sun.target.position).normalize();
       this.post.render(scene,camera,{
-        outdoor:outdoor&&!sheltered(this.w,this.driver.position),
+        outdoor:!inside,
         daylight:this.mat.uniforms.daylight.value,
         amber:this.mat.uniforms.amber.value,
         sunDirection:this.mat.uniforms.sunDirection.value,
@@ -1171,9 +1291,6 @@ class Game{
       this.frames++;
       if(this.frames===1){
         document.getElementById('loading').hidden=true;
-        // Pre-compile dither-handover variants off the boot path so the first
-        // LOD fade while moving does not hitch.
-        setTimeout(()=>this.warmupShaders(true),0);
       }
     }
     requestAnimationFrame(this.loop);

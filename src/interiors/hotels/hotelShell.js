@@ -2,6 +2,7 @@ import * as T from 'three';
 import {Batch,tint} from '../../render/geometry.js';
 import {rng,TAU} from '../../core/math.js';
 import {S} from '../../render/surfaces.js';
+import {roomFloorMaterial} from '../../render/roomShadows.js';
 import {words} from '../../render/lettering.js';
 import {painting} from './hotelArt.js';
 import {chrome,frame,ivory,pendant} from '../interiorObjects.js';
@@ -128,7 +129,8 @@ function floorMap(h){
 
 export function floor(h){
   const map=typeof document==='undefined'?null:floorMap(h);
-  const m=new T.Mesh(new T.PlaneGeometry(h.width,h.depth),new T.MeshLambertMaterial({map}));
+  const mat=roomFloorMaterial(new T.MeshLambertMaterial({map}),h.materials?.uniforms);
+  const m=new T.Mesh(new T.PlaneGeometry(h.width,h.depth),mat);
   m.rotation.x=-Q;m.userData.ownMat=true;
   m.name='Parquet · pedra · tapetes';
   return m;

@@ -11,7 +11,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'||/INVALID_(ENUM|OPERATION|VALUE)|shader error/i.test(m.text()))errors.push(m.text())});
   page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())});
-  await page.goto(pathToFileURL('index.html').href+'?test',{timeout:120000});
+  await page.goto(pathToFileURL('index.html').href+'?test&shaderCheck',{timeout:120000});
   await waitForGame(page);
   await page.addStyleTag({content:'#game{display:none!important}'});
   for(const [preset,x,z,bearing,size] of [

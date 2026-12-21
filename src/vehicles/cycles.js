@@ -389,9 +389,8 @@ function bicycle(b,f,state,c,detail){
   cable(f,[[-.04,.807,-.472],[-.042,.709,-.48],[-.069,.476,-.541],[-.053,.409,-.501]]);
 }
 
-function crankSet(v,mat,detail){
-  const drive=v.cycle.crank=joint(v.body,0,.292,.044);
-  const c=new Batch(),n=detail?22:14;
+function crankGeometry(c,detail){
+  const n=detail?22:14;
   rim(c,[[.07,.073],[.07,.094,dark],[.079,.094,steel],[.079,.073,steel],[.07,.073,black]],n);
   for(let j=0;j<5;j++){
     const a=TAU*j/5;
@@ -401,6 +400,14 @@ function crankSet(v,mat,detail){
     c.beam([s*.098,0,0],[s*.105,0,-s*.167],.023,.024,black);
     tube(c,[s*.058,0,0],[s*.11,0,0],.02,dark,7,.017,true);
     tube(c,[s*.098,0,-s*.167],[s*.17,0,-s*.167],.012,steel,5);
+  }
+}
+
+function crankSet(v,mat,detail){
+  const drive=v.cycle.crank=joint(v.body,0,.292,.044);
+  const c=new Batch();
+  crankGeometry(c,detail);
+  for(let s of sides){
     const pedal=joint(drive,s*.153,0,-s*.167),p=new Batch();
     p.box(0,0,0,.092,.019,.081,dark);
     if(detail){
@@ -493,7 +500,7 @@ function handlebar(f,state,kind,c,detail){
 
 export function buildCycle(v,mat,detail=true){
   const {body,spec,color}=v,kind=spec.kind,bike=kind==='bicycle',moto=kind==='motorcycle';
-  const frame=new Batch(),front=new Batch();
+  const frame=new Batch(),front=detail?new Batch():frame;
   const pivot=moto?[0,.86,-.454]:bike?[0,.772,-.437]:[0,.25,-.425];
   const rake=moto?.461:bike?.237:.114;
   const fork=joint(body,...pivot);
@@ -507,39 +514,58 @@ export function buildCycle(v,mat,detail=true){
   else if(bike)bicycle(frame,front,c,color,detail);
   else scooter(frame,front,c,color,detail);
   handlebar(front,c,kind,color,detail);
-  if(detail)c.dial=instrument(front,moto,bike);
-  body.add(frame.mesh(mat));
-  // Model the whole front assembly in chassis space, then transfer to
-  // a pivot whose axis follows the rake of the steering tube.
-  const frontMesh=front.mesh(mat);
-  if(c.dial){
-    c.dial.attr=frontMesh.geometry.attributes.color;
-    c.dial.attr.setUsage(T.DynamicDrawUsage);
-    readout(c.dial,0,spec.top);
+  if(detail){
+    c.dial=instrument(front,moto,bike);
+    body.add(frame.mesh(mat));
+    // Model the whole front assembly in chassis space, then transfer to
+    // a pivot whose axis follows the rake of the steering tube.
+    const frontMesh=front.mesh(mat);
+    if(c.dial){
+      c.dial.attr=frontMesh.geometry.attributes.color;
+      c.dial.attr.setUsage(T.DynamicDrawUsage);
+      readout(c.dial,0,spec.top);
+    }
+    frontMesh.position.copy(fork.position).negate();
+    fork.add(frontMesh);
+    c.lamp=joint(frontMesh,...c.lamp);
+    for(let isFront of [false,true]){
+      const b=new Batch();
+      if(moto)motorWheel(b,isFront,detail);
+      else lightWheel(b,isFront,detail,!bike);
+      const m=b.mesh(mat);
+      m.position.set(0,spec.tyre,isFront?-spec.front:spec.rear);
+      if(isFront)m.position.sub(fork.position);
+      (isFront?fork:body).add(m);
+      v.wheels.push({front:isFront,m});
+    }
+    if(moto){
+      c.slider=slider.mesh(mat);frontMesh.add(c.slider);
+      c.swing=joint(body,0,.394,.153);
+      const arm=swing.mesh(mat);
+      arm.position.copy(c.swing.position).negate();c.swing.add(arm);
+      c.originRear=v.wheels[0].m.position.clone().sub(c.swing.position);
+      c.originFront=v.wheels[1].m.position.clone();
+      c.compression=0;c.sag=0;
+    }
+    if(bike)crankSet(v,mat,detail);
+  }else{
+    // Ambient parked cycles share one static chassis+fork+wheels+crank mesh,
+    // matching how detail=false cars bake their wheels into the body batch.
+    for(let isFront of [false,true]){
+      frame.in(0,spec.tyre,isFront?-spec.front:spec.rear,0,()=>{
+        if(moto)motorWheel(frame,isFront,false);
+        else lightWheel(frame,isFront,false,!bike);
+      });
+    }
+    if(bike){
+      frame.in(0,.292,.044,0,()=>{
+        crankGeometry(frame,false);
+        for(let s of sides)frame.box(s*.153,0,-s*.167,.092,.019,.081,dark);
+      });
+    }
+    body.add(frame.mesh(mat));
+    c.lamp=joint(body,...c.lamp);
   }
-  frontMesh.position.copy(fork.position).negate();
-  fork.add(frontMesh);
-  c.lamp=joint(frontMesh,...c.lamp);
-  for(let isFront of [false,true]){
-    const b=new Batch();
-    if(moto)motorWheel(b,isFront,detail);
-    else lightWheel(b,isFront,detail,!bike);
-    const m=b.mesh(mat);
-    m.position.set(0,spec.tyre,isFront?-spec.front:spec.rear);
-    if(isFront)m.position.sub(fork.position);
-    (isFront?fork:body).add(m);
-    v.wheels.push({front:isFront,m});
-  }
-  if(moto&&detail){
-    c.slider=slider.mesh(mat);frontMesh.add(c.slider);
-    c.swing=joint(body,0,.394,.153);
-    const arm=swing.mesh(mat);
-    arm.position.copy(c.swing.position).negate();c.swing.add(arm);
-    c.originRear=v.wheels[0].m.position.clone().sub(c.swing.position);
-    c.originFront=v.wheels[1].m.position.clone();
-    c.compression=0;c.sag=0;
-  }
-  if(bike)crankSet(v,mat,detail);
   const kick=new Batch(),end=moto?[-.289,.032,.249]:[-.218,.026,.186];
   tube(kick,moto?[-.124,.336,.109]:[-.062,bike?.284:.125,.064],end,moto?.017:.009,black,6);
   kick.box(...end,moto?.078:.041,.015,.068,black);
@@ -563,11 +589,15 @@ export function buildCycle(v,mat,detail=true){
 const axle=new T.Vector3(),hub=new T.Vector3();
 function wheelGap(v,m,front){
   const {fork}=v.cycle;
-  hub.copy(m.position);
   axle.copy(right);
-  if(front){
-    hub.applyQuaternion(fork.quaternion).add(fork.position);
-    axle.applyQuaternion(fork.quaternion);
+  if(m){
+    hub.copy(m.position);
+    if(front){
+      hub.applyQuaternion(fork.quaternion).add(fork.position);
+      axle.applyQuaternion(fork.quaternion);
+    }
+  }else{
+    hub.set(0,v.spec.tyre,front?-v.spec.front:v.spec.rear);
   }
   hub.applyQuaternion(v.body.quaternion);
   axle.applyQuaternion(v.body.quaternion);
@@ -634,7 +664,7 @@ export function poseCycle(v,world,dt,braking=false){
   v.body.rotation.z=v.roll;
   c.fork.quaternion.setFromAxisAngle(c.axis,-angle);
   if(c.slider)suspension(v,dt,braking);
-  const gapR=wheelGap(v,v.wheels[0].m,false),gapF=wheelGap(v,v.wheels[1].m,true);
+  const gapR=wheelGap(v,v.wheels[0]?.m||null,false),gapF=wheelGap(v,v.wheels[1]?.m||null,true);
   const lift=.002-mix(gapF,gapR,spec.rear/length);
   v.root.position.set(x,v.y+lift,z);
   v.root.rotation.set(pitch+Math.atan2(gapR-gapF,length),-a,0,'YXZ');

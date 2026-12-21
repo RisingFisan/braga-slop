@@ -73,11 +73,15 @@ export function streamHeight(agl,levels,low){
 
 // Leave submission time for the geometry built during this frame. A late
 // frame should shorten the next slice, especially at flight speed.
-export function streamBudget(low,compact,agl,dt){
+export function streamBudget(low,compact,agl,dt,urgent=false){
   const base=compact?3.2:low?3.65:4.71;
   const air=clamp((agl-12)/20,0,1);
   const late=clamp((dt-.0167)*50,0,1);
-  return base*(1-air*.31)*(1-late*.36);
+  // At high refresh, split background work across more frames. Keep the
+  // full slice for the same near ring we finish on teleport and for a
+  // growing backlog. Never change which jobs or detail levels are requested.
+  const fast=urgent?0:clamp((.015-dt)/.007,0,1);
+  return base*(1-air*.31)*(1-late*.36)*(1-fast*.24);
 }
 
 export function* cells(view,levels,tiles,w,low=false){

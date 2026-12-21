@@ -1,6 +1,7 @@
 import {parkingAt,parkingBays,xy as parqueXY,A as parqueAngle} from '../world/sites/bragaParque.js';
 import {factoryBay} from './factoryParking.js';
 import {frame,dist2} from '../core/math.js';
+import {fits} from '../vehicles/placement.js';
 import {bays,deckBays,xy,A,nearMinho,local,GARAGE} from '../world/sites/minhocenter.js';
 
 // Layouts share coordinates with the surface markings and the parked cars.
@@ -28,7 +29,28 @@ for(let [[x,z,a],u,v,n] of lots){
     slots.push({x:X,z:Z,a:a+(i%3?0:Math.PI)});
   }
 }
-export function parkingBay(w,p,v,cars){
+export function parkingBay(w,p,v,cars,avenues=null){
+  if(avenues){
+    const bays=w.streetParking?.query(p.x,p.z,117)||[];
+    const start=Math.floor(v.r()*bays.length);
+    for(let i=0;i<bays.length;i++){
+      const q=bays[(start+i)%bays.length];
+      if(!avenues.has(q.row?.street)||dist2(p.x,p.z,q.x,q.z)<81)continue;
+      if(fits(w,v.spec,q.x,q.z,q.a,cars))return q;
+    }
+    return;
+  }
+  // Spread cars over the entire campus. Check the actual vehicle outline
+  // so adjacent perpendicular bays can be occupied at the same time.
+  if(w.campusBays){
+    const bays=w.campusBays,start=Math.floor(v.r()*bays.length);
+    for(let i=0;i<bays.length;i++){
+      const q=bays[(start+i)%bays.length];
+      if(dist2(p.x,p.z,q.x,q.z)<9**2)continue;
+      if(fits(w,v.spec,q.x,q.z,q.a,cars))return q;
+    }
+    return;
+  }
   if(w.parque&&parkingAt(p.x,p.z,p.level)&&v.spec.len<=4.85){
     const first=Math.floor(v.r()*parkingBays.length);
     for(let i=0;i<parkingBays.length;i++){

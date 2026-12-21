@@ -83,6 +83,7 @@ export class StreetVisibility{
       check(t.userData.street);
       for(const m of t.userData.surface.children)if(m.layers.mask===1)check(m);
     }
+    if(city.farBatch)for(const m of city.farBatch.group.children)check(m);
   }
 }
 

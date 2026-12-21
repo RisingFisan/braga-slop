@@ -137,6 +137,21 @@ const skyFrag=software=>[
   '}',
 ].join('\n');
 
+// Invalidate the near shadow cascade immediately on noticeable movement,
+// camera turn or sun progression, and keep a smooth cadence floor (~36 Hz on
+// ground high/ultra) so moving pedestrians and cars cast fluid shadows without
+// re-rendering a 1M-triangle depth pass 200+ times per second at uncapped FPS.
+export function shouldUpdateNearShadow(last,{x,z,fx,fz,minutes,t,low,flight,air=0}){
+  if(!last)return true;
+  const move=low?1.87:flight?mix(3.2,8.5,air):.45;
+  const period=low?.187:flight?.038:.028;
+  const sunStep=low?1:flight?.5:.25;
+  if(Math.abs(last.m-minutes)>sunStep)return true;
+  if(Math.hypot(last.x-x,last.z-z)>move)return true;
+  if(!low&&!flight&&Math.abs((last.fx??fx)-fx)+Math.abs((last.fz??fz)-fz)>.08)return true;
+  return t-last.t>=period;
+}
+
 export class Atmosphere {
   constructor(scene,renderer,material,low){
     this.scene=scene;
@@ -156,7 +171,7 @@ export class Atmosphere {
     const csm=!this.low&&!this.software;
     this.sunFar.castShadow=csm;
     const sh=this.sun.shadow;
-    sh.autoUpdate=!low;sh.needsUpdate=true;
+    sh.autoUpdate=false;sh.needsUpdate=true;
     const side=low?1024:(!this.software&&this.maxTex>=2048?2048:1024);
     sh.mapSize.set(side,side);
     this.shadowExtent=csm?34:54;
@@ -211,14 +226,14 @@ export class Atmosphere {
   }
   quality(low,fine=false){
     this.low=!!low;
-    const sh=this.sun.shadow,res=fine&&this.maxTex>=3072?3072:low?1024:(!this.software&&this.maxTex>=2048?2048:1024);
-    sh.autoUpdate=!low;this.shadowAt=null;this.farShadowAt=null;
+    const sh=this.sun.shadow,res=fine&&this.maxTex>=2560?2560:low?1024:(!this.software&&this.maxTex>=2048?2048:1024);
+    sh.autoUpdate=false;this.shadowAt=null;this.farShadowAt=null;
     const csm=!low&&!this.software&&this.renderer.shadowMap.enabled;
     if(this.sunFar.castShadow!==csm){
       this.sunFar.castShadow=csm;
       if(!csm){this.sunFar.shadow.map?.dispose();this.sunFar.shadow.map=null;}
     }
-    const shFar=this.sunFar.shadow,farRes=fine&&this.maxTex>=2048?2048:!this.software&&this.maxTex>=2048?1536:1024;
+    const shFar=this.sunFar.shadow,farRes=!this.software&&this.maxTex>=2048?1536:1024;
     if(shFar.mapSize.x!==farRes){
       shFar.mapSize.set(farRes,farRes);
       shFar.map?.dispose();shFar.map=null;
@@ -269,28 +284,27 @@ export class Atmosphere {
     const air=smoothstep(14,115,agl);
     const flightCache=csm&&agl>24;
     const sh=this.sun.shadow;
-    if(flightCache!==!!this.flightShadow){
-      this.flightShadow=flightCache;
-      sh.autoUpdate=!this.low&&!flightCache;
-      this.shadowAt=null;
-      sh.needsUpdate=true;
-    }
-    let updateNear=sh.autoUpdate;
-    if(!sh.autoUpdate){
-      const last=this.shadowAt;
-      const move=flightCache?mix(3.2,8.5,air):1.87;
-      const period=flightCache?.038:.187;
-      if(!last||Math.abs(last.m-minutes)>(flightCache?.5:1)||Math.hypot(last.x-player.x,last.z-player.z)>move||t-last.t>period){
-        sh.needsUpdate=true;
-        this.shadowAt={x:player.x,z:player.z,m:minutes,t};
-        updateNear=true;
-      }
-    }
     camera.getWorldDirection(this.tempFwd);
     this.tempFwd.y=0;
     const fLen=this.tempFwd.length();
     if(fLen>1e-4)this.tempFwd.multiplyScalar(1/fLen);
     else this.tempFwd.set(0,0,-1);
+    if(flightCache!==!!this.flightShadow){
+      this.flightShadow=flightCache;
+      this.shadowAt=null;
+      sh.needsUpdate=true;
+    }
+    let updateNear=sh.autoUpdate;
+    if(!sh.autoUpdate){
+      if(shouldUpdateNearShadow(this.shadowAt,{
+        x:player.x,z:player.z,fx:this.tempFwd.x,fz:this.tempFwd.z,
+        minutes,t,low:this.low,flight:flightCache,air
+      })){
+        sh.needsUpdate=true;
+        this.shadowAt={x:player.x,z:player.z,fx:this.tempFwd.x,fz:this.tempFwd.z,m:minutes,t};
+        updateNear=true;
+      }
+    }
     const extent=csm?mix(34,100,air):mix(54,155,air);
     if(Math.abs(extent-this.shadowExtent)>.75){
       this.shadowExtent=extent;
@@ -329,7 +343,7 @@ export class Atmosphere {
       const farAhead=mix(52,78,air);
       const fx=player.x+this.tempFwd.x*farAhead,fz=player.z+this.tempFwd.z*farAhead;
       const fLast=this.farShadowAt;
-      const farMove=mix(9,28,air),farPeriod=mix(.42,.95,air);
+      const farMove=mix(12,28,air),farPeriod=mix(.55,.95,air);
       if(!fLast||Math.hypot(fLast.x-fx,fLast.z-fz)>farMove||Math.abs(fLast.m-minutes)>.6||Math.abs(fLast.e-farExtent)>3||t-fLast.t>farPeriod){
         this.tempFocus.set(fx,player.y+3,fz);
         const stepF=(this.farShadowExtent*2)/shFar.mapSize.x;

@@ -29,9 +29,12 @@ export class Spatial {
         let v=this.cells.get(cellKey(i,j));
         if(v)for(let k=0;k<v.length;k++){
           let obj=v[k];
-          if(obj._mark===id)continue;
-          obj._mark=id;
-          if(obj.minX<=x+w && obj.maxX>=x-w && obj.minZ<=z+h && obj.maxZ>=z-h)out.push(obj);
+          // A sampled footstep or flight sweep usually misses nearly every
+          // object in a 96 m cell. Only touch dedup marks for actual hits.
+          if(obj.minX<=x+w&&obj.maxX>=x-w&&obj.minZ<=z+h&&obj.maxZ>=z-h&&obj._mark!==id){
+            obj._mark=id;
+            out.push(obj);
+          }
         }
       }
     }

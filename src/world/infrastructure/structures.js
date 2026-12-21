@@ -47,7 +47,8 @@ export class Structures{
     // Ground-level bridge=yes streets/footways over covered tunnel bores at
     // Av. 31 de Janeiro (239609145, 1306116538, 1306116539) and Largo do Areal
     // (23412430, 109267121, 1491368167, 1491368168) also keep ground paving.
-    const under=new Set([...groundPassages,700855302,1069999605,1462454983,1465700808,1465700814,
+    // Both João Paulo II footways pass under the flyover at street level.
+    const under=new Set([...groundPassages,700855292,700855302,1069999605,1462454983,1465700808,1465700814,
       1479851770,1479851771,1479851776,1479851777,1491368181,1455901239,1455901241,
       239609145,1306116538,1306116539,23412430,109267121,1491368167,1491368168]);
     for(const road of select)if(under.has(road.meta?.[0])){
@@ -150,6 +151,22 @@ export class Structures{
         let s={a,b,route,len,dx,dz,rx:-dz,rz:dx,dir:heading(dx,dz),bore,open:route.tunnel&&!bore};
         s.start=!segments.length;s.end=i===points.length-1;
         s.x=(a.x+b.x)*.5;s.z=(a.z+b.z)*.5;s.h=(a.h+b.h)*.5;
+        // The flyover has retained approaches. Leave both sidewalks and
+        // the circulating lanes in the open span between the abutments.
+        if(route.osm===220809989&&mid>0&&mid<route.length&&(mid<75||mid>156)){
+          s.retained=true;
+          const west=mid<75;
+          const end=west?b:a;
+          if(Math.abs(end.s-(west?75:156))<len/2)s.abutment=end;
+          // Keep the drivable ramp clear where collision probes still
+          // use the ground layer. Higher up, close the whole embankment.
+          const h=Math.min(a.delta,b.delta)-.12;
+          if(h>2.53)w.solid(s.x,s.z,a.half*2,len,s.dir,h);
+          else if(h>.65)for(const side of [-1,1]){
+            const u=side*(a.half-.08);
+            w.solid(s.x+s.rx*u,s.z+s.rz*u,.16,len,s.dir,h);
+          }
+        }
         segments.push(s);
         const pad=Math.max(a.half,b.half)+5;
         const left=Math.min(a.x,b.x)-pad,right=Math.max(a.x,b.x)+pad,top=Math.min(a.z,b.z)-pad,bottom=Math.max(a.z,b.z)+pad;

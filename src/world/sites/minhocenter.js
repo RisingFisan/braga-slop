@@ -63,6 +63,8 @@ export function inCentre(w,x,z){
   return nearMinho(x,z)&&!!w.minho&&inside(x,z,w.byId.get(id).rings);
 }
 export function sheltered(w,p){
+  const ceiling=p&&w?.officeCeiling?.(p.x,p.z,p.level);
+  if(ceiling!=null&&p.y<ceiling)return true;
   if(underNova(w,p)||underParque(w,p))return true;
   if(!w?.minho||!p||!nearMinho(p.x,p.z)||p.y>deckY+10.9)return false;
   const [u,v]=local(p.x,p.z);

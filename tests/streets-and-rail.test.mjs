@@ -6,6 +6,8 @@ import {storefronts} from '../src/scenery/retail.js';
 import {Batch} from '../src/render/geometry.js';
 import {house} from '../src/scenery/houses.js';
 import {railLines} from '../src/world/sites/rail.js';
+import {rodoviaTrees,rodoviaShrubs} from '../src/world/sites/rodovia.js';
+import {pointTree,hasPropGround,treeAllowed} from '../src/world/objects.js';
 import {dSegment2,mix} from '../src/core/math.js';
 import {S} from '../src/render/surfaces.js';
 import {ecoponto} from '../src/streets/franciscoMendes.js';
@@ -152,6 +154,50 @@ for(const [name,fronts,lanes] of [
     }
   });
 }
+
+test('Rodovia planting stays on the grass and clear of the east ramp and crossings',()=>{
+  assert.equal(rodoviaTrees.filter(t=>t[3]).length,6);
+  for(const [x,z,r] of [...rodoviaTrees,...rodoviaShrubs]){
+    assert.ok(hasPropGround(w,x,z));
+    const radius=Math.min(.35,r);
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;
+      assert.equal(w.paving.typeAt(x+radius*Math.cos(a),z+radius*Math.sin(a)),-1);
+    }
+  }
+  for(const [x,z,scale,width] of rodoviaTrees){
+    const p=w.points.query(x,z,1).find(p=>p.x===x&&p.z===z);
+    assert.ok(treeAllowed(w,x,z,scale));
+    assert.equal(pointTree(p).scale,scale);
+    if(width){
+      assert.equal(pointTree(p).name,'pine');
+      assert.ok(p.crownScale<scale);
+    }
+  }
+});
+
+test('João Paulo II footways stay on the surface beneath both ends of the flyover',()=>{
+  for(const id of [700855292,700855302]){
+    const path=w.infra.byOsm.get(id);
+    assert.ok(path.underDeck&&!path.segments.length);
+    const p=path.road.p;
+    for(let i=2;i<p.length;i+=2)for(let j=0;j<=24;j++){
+      const x=mix(p[i-2],p[i],j/24),z=mix(p[i-1],p[i+1],j/24);
+      assert.equal(w.paving.typeAt(x,z),PAVEMENT,`footway at ${x},${z}`);
+      assert.ok(!w.infra.openCut(x,z)&&!w.blocked(x,z,.308));
+    }
+  }
+});
+
+test('pedestrian islands share the raised sidewalk across and between crossing branches',()=>{
+  for(const [x,z] of [
+    [1548,-336],[1550,-336],[1552,-336],[1550,-332],[1547,-273],[1547,-272],[1535,-268],
+    [1556,-321.5],[1555.9,-320],[1564,-305], // both connections beneath the flyover
+    [-1450.215,1167.75],[-1059.13,1079.72],[-1149.85,1175.7],
+  ]){
+    assert.equal(w.paving.typeAt(x,z),PAVEMENT,`island at ${x},${z}`);
+  }
+});
 
 test('the 24 mapped covered ways retain level pavements and open ground-floor passages',()=>{
   const ids=new Set([468956666,1364378514,1364378516,1462712819,1464067685,1464067704,

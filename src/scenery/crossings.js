@@ -6,9 +6,12 @@ import {words} from '../render/lettering.js';
 import {TAU,clamp,mix} from '../core/math.js';
 import {liberdadeBridge} from '../streets/liberdadeBridge.js';
 import {arealCrossing} from '../streets/areal.js';
+import {clump} from './foliage.js';
+import {rodoviaShrubs} from '../world/sites/rodovia.js';
 import {smithSpans} from '../world/sites/robertSmith.js';
 import {AREAL_TUNNEL_ROUTES} from '../world/sites/areal.js';
 
+const rodoviaBlue=0x34668f;
 const steel=0x5c6972,rail=0xa9b4b6,concrete=0xb9b5ab,line=0xf6f0dc,edge=0xd4d0c0;
 // Retaining walls and tunnel linings. Braga's road underpasses are raw
 // concrete, pale glazed tile at Santos da Cunha and Caires, and dark glazed
@@ -220,7 +223,14 @@ function bridge(b,w,s,detail){
   const smith=smithSpans.has(route.osm);
   const depth=smith&&walk?.85:walk?.21:.745;
   const sideColor=walk?0x7d817d:0x9f9e94;
+  const rodovia=route.osm===220809989;
+  const metal=rodovia?rodoviaBlue:steel;
   const clearance=Math.max(a.delta,c.delta);
+  if(s.abutment){
+    const end=s.abutment;
+    b.face(point(end,-end.half,-depth),point(end,end.half,-depth),
+      point(end,end.half,-end.delta-.4),point(end,-end.half,-end.delta-.4),cutConcrete,S.boardConcrete);
+  }
   const roadBelow=w.nearestRoad(s.x,s.z,{limit:8});
   b.face(point(a,-a.half,-depth),point(c,-c.half,-depth),point(c,c.half,-depth),point(a,a.half,-depth),0x6d706e);
   if(smith)return smithStreet(b,s,detail);
@@ -228,6 +238,14 @@ function bridge(b,w,s,detail){
     const u=a.half*sign,U=c.half*sign;
     wall(b,a,c,u,U,.122,.122,-depth,-depth,sideColor,S.stone);
     const start=(a.s<0||c.s>route.length);
+    if(s.retained){
+      wall(b,a,c,u,U,-.72,-.72,-a.delta-.38,-c.delta-.38,cutConcrete,S.boardConcrete);
+      if(detail&&a.delta>1){
+        b.beam(point(a,u,-.72),point(a,u,-a.delta-.25),.036,.036,0x908e84);
+        for(let y=1.85;y<Math.min(a.delta,c.delta);y+=1.17)
+          b.beam(point(a,u,-y),point(c,U,-y),.029,.029,0x99978f);
+      }
+    }
     if(start&&clearance<3.96&&clearance>.11){
       wall(b,a,c,u,U,.013,.013,Math.min(-.46,-a.delta-.38),Math.min(-.46,-c.delta-.38),0xa7947a,S.ashlar);
     }
@@ -237,14 +255,14 @@ function bridge(b,w,s,detail){
       wall(b,a,c,r,R,.44,.44,.098,.098,0xcac8bc);
       strip(b,a,c,r,R,.44,.214,concrete);
     }
-    b.beam(from,to,.078,porto?.147:.081,walk?steel:porto?0xf9fcff:rail);
+    b.beam(from,to,.078,porto?.147:.081,walk?steel:porto?0xf9fcff:rodovia?metal:rail);
     if(detail||walk){
       for(let y of walk?[.32,.68]:porto?[.589,.826]:[.707])
-        b.beam(point(a,r,y),point(c,R,y),.084,porto?.128:.055,porto?0xd4e1ea:steel);
+        b.beam(point(a,r,y),point(c,R,y),.084,porto?.128:.055,porto?0xd4e1ea:metal);
       const n=Math.max(1,Math.ceil(s.len/(narrow?1.68:2.292)));
       for(let k=0;k<n;k++){
         const q=along(s,k/n),off=(q.half-s.rails.inset)*sign;
-        b.beam(point(q,off,.061),point(q,off,1.086),.079,.083,steel);
+        b.beam(point(q,off,.061),point(q,off,1.086),.079,.083,metal);
         if(k===0&&!walk&&Math.floor(a.s/12)!==Math.floor(c.s/12)){
           const [x,y,z]=point(q,off,.794);
           b.box(x,y,z,.082,.107,.081,sign>0?0xffaf39:0xeee9c2,S.lamp);
@@ -252,7 +270,7 @@ function bridge(b,w,s,detail){
       }
     }
   }
-  if(route.length<10||a.s<=2||a.s>route.length-3||s.len<.28)return;
+  if(s.retained||route.length<10||a.s<=2||a.s>route.length-3||s.len<.28)return;
   const interval=walk?15:31;
   if(Math.floor((a.s+interval*.5)/interval)===Math.floor((c.s+interval*.5)/interval))return;
   const water=w.hydro.at(s.x,s.z);
@@ -328,6 +346,7 @@ function sharedPortal(w,route,p,end){
 }
 function tunnel(b,w,s,detail){
   const {a,b:c,route}=s;
+  const cutRail=route.osm===122249969||route.osm===372275034?rodoviaBlue:steel;
   const walk=route.walk,via=route.via,dark=s.bore,santos=route.osm===95453435;
   const caires=!!route.sharedBore,viaMain=via&&!route.branch,viaBranch=via&&!!route.branch;
   const ceiling=ceilingHeight(route);
@@ -404,9 +423,9 @@ function tunnel(b,w,s,detail){
         const start=depthA<=.38?cut:0,end=depthB<=.38?cut:1;
         const at=(t,h)=>[mix(p[0],q[0],t),mix(p[1],q[1],t)+h,mix(p[2],q[2],t)];
         b.beam(at(start,0),at(end,0),narrow?.115:.218,narrow?.118:.323,concrete);
-        b.beam(at(start,.74),at(end,.74),.069,.062,steel);
-        b.beam(at(start,.39),at(end,.39),.057,.05,steel);
-        const post=t=>b.beam(at(t,0),at(t,.744),.058,.061,steel);
+        b.beam(at(start,.74),at(end,.74),.069,.062,cutRail);
+        b.beam(at(start,.39),at(end,.39),.057,.05,cutRail);
+        const post=t=>b.beam(at(t,0),at(t,.744),.058,.061,cutRail);
         post(start);
         if((end-start)*s.len>2)post((start+end)*.5);
         if(depthB<=.38)post(end);
@@ -474,11 +493,11 @@ function tunnel(b,w,s,detail){
           for(let i=0;i<N;i++){
             b.beam([u[i],top[i],0],[u[i+1],top[i+1],0],via?.26:.22,via?.62:.56,via?frameCol:concrete);
             if(!via){
-              b.beam([u[i],top[i]+.39,0],[u[i+1],top[i+1]+.39,0],.058,.064,steel);
-              b.beam([u[i],top[i]+.74,0],[u[i+1],top[i+1]+.74,0],.058,.064,steel);
+              b.beam([u[i],top[i]+.39,0],[u[i+1],top[i+1]+.39,0],.058,.064,cutRail);
+              b.beam([u[i],top[i]+.74,0],[u[i+1],top[i+1]+.74,0],.058,.064,cutRail);
             }
           }
-          if(!via)for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,steel);
+          if(!via)for(let i=0;i<=N;i+=2)b.beam([u[i],top[i],0],[u[i],top[i]+.744,0],.058,.061,cutRail);
         }
         for(let k of [-1,1]){
           if(route.sharedBore&&k===inner)continue;
@@ -518,6 +537,11 @@ export function crossingTile(w,materials,group,tx,tz,lod){
   const parts=w.infra.parts(tx,tz);
   if(!parts)return;
   const b=new Batch();
+  if(lod<2&&tx===16&&tz===-4)for(const [x,z,r] of rodoviaShrubs){
+    const y=w.height(x,z);
+    clump(b,x,y+r*.62,z,r*1.25,r*.86,r,0x596c35,x,8,4);
+    clump(b,x+.16,y+r,z-.08,r*.78,r*.67,r*.76,0x7b8748,x+2);
+  }
   for(let s of parts){
     const detail=lod<2;
     if(s.surfaceApproach){

@@ -274,6 +274,15 @@ export class Passage{
         if(this.rail)q.h+=.053;
         for(let c of constraints)q.h=Math.max(q.h,c.h-Math.max(0,Math.abs(q.s-c.s)-c.r)*rise);
       }
+      // João Paulo II spans both sides of the ring. Carry the grade
+      // between the clearance peaks instead of descending onto the island.
+      if(osm===220809989){
+        const highest=(a,b)=>a.h>b.h?a:b;
+        const west=pts.filter(q=>q.s<L/2).reduce(highest);
+        const east=pts.filter(q=>q.s>=L/2).reduce(highest);
+        for(const q of pts)if(q.s>west.s&&q.s<east.s)
+          q.h=Math.max(q.h,mix(west.h,east.h,(q.s-west.s)/(east.s-west.s)));
+      }
       // Smooth a span without changing the grade of the connected roads.
       if(L>20){
         for(let i=1;i<pts.length;i++)pts[i].h=Math.max(pts[i].h,pts[i-1].h-(pts[i].s-pts[i-1].s)*rise);
