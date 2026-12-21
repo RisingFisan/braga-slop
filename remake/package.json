@@ -1,0 +1,11 @@
+{
+  "name": "braga-remake",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "fixture": "npm run build && node fixture.mjs"
+  },
+  "devDependencies": { "typescript": "6.0.3" }
+}
