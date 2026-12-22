@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "units": "metres",
+  "axes": "x-east,z-south,y-up",
+  "cellSize": 96,
+  "district": {
+    "west": -10,
+    "east": 10,
+    "north": -8,
+    "south": 8
+  },
+  "spawn": {
+    "x": -359.8,
+    "z": -27.1,
+    "heading": 82,
+    "pitch": -12
+  },
+  "venues": [
+    {
+      "id": "bookshop",
+      "layout": "bookshop",
+      "front": [-361.8, -23, -353.3, -25.3],
+      "name": "Bookshop",
+      "building": 1257535613,
+      "edge": 2,
+      "halfWidth": 3.2,
+      "depth": 5.2,
+      "service": 3.05,
+      "fictional": true
+    }
+  ],
+  "cafe": {
+    "id": "cafe",
+    "layout": "cafe",
+    "front": [-350.9, -31.7, -362.1, -30],
+    "name": "Café",
+    "service": 4.35,
+    "building": 446995813,
+    "edge": 3,
+    "halfWidth": 4,
+    "depth": 7.2,
+    "reveal": 0.2,
+    "ceiling": 3.14,
+    "canopy": 1.15,
+    "fictional": true,
+    "seating": {
+      "rows": [
+        1.52,
+        3.62
+      ],
+      "table": 2.85,
+      "chair": 2.07
+    },
+    "lights": [
+      -2,
+      0,
+      2
+    ]
+  },
+  "crossing": {
+    "x": 796.25,
+    "z": 109.875,
+    "dx": 30.2,
+    "north": 15.75,
+    "span": 18,
+    "end": 66,
+    "half": 5.8,
+    "drop": 5.698,
+    "inferred": true
+  },
+  "drives": [
+    {
+      "x": -300.95,
+      "z": -83.23,
+      "dx": 43.1,
+      "north": 4.5,
+      "name": "Praça Municipal",
+      "id": 474
+    },
+    {
+      "x": -719.01,
+      "z": 342.5,
+      "dx": -1.5,
+      "north": 210,
+      "name": "Rua do Caires",
+      "id": 20611
+    },
+    {
+      "x": 658.84,
+      "z": -381.6,
+      "dx": -4.3,
+      "north": -141.1,
+      "name": "Rua de Santa Margarida",
+      "id": 5971
+    },
+    {
+      "x": -612.1,
+      "z": 602.32,
+      "dx": 305.1,
+      "north": 17.5,
+      "name": "Rua Comendador Santos da Cunha",
+      "id": 336
+    },
+    {
+      "x": 862.97,
+      "z": 234,
+      "dx": -55.8,
+      "north": 107,
+      "name": "Avenida 31 de Janeiro",
+      "id": 6926
+    }
+  ],
+  "underpassStart": {
+    "along": -65,
+    "across": 0.25,
+    "name": "João XXI · underpass",
+    "id": 5002
+  },
+  "temporaryLayout": {
+    "name": "Avenida 31 de Janeiro",
+    "fromZ": 122,
+    "toZ": 242.1,
+    "reference": "2024-03",
+    "inferred": true,
+    "board": [
+      15,
+      6.12
+    ],
+    "stripes": [
+      [
+        -1.65,
+        6,
+        131,
+        0.135
+      ],
+      [
+        1.65,
+        6,
+        131,
+        0.135
+      ],
+      [
+        -4.59,
+        8,
+        131,
+        0.11
+      ]
+    ],
+    "approach": [
+      867.2,
+      242.1,
+      811.4,
+      135.1
+    ],
+    "taper": {
+      "offset": 1.65,
+      "length": 6,
+      "width": 0.62,
+      "stroke": 0.135
+    }
+  }
+}

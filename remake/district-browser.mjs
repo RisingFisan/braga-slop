@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {launchBrowser} from '../tools/capture.mjs'
+import {launchBrowser} from './browser.mjs'
 import {drives} from './dist/drive.js'
 const browser=await launchBrowser()
 try{
@@ -8,7 +8,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await page.goto(new URL('./dist/index.html',import.meta.url).href)
-  await page.waitForFunction(()=>window.ready&&window.stats.walking)
+  await page.waitForFunction(()=>window.ready&&window.stats?.walking)
   await page.keyboard.press('m')
   await page.waitForSelector('aside:visible')
   await page.screenshot({path:'../.cache/remake/district.png'})

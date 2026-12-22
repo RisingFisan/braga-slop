@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {bounds} from './district.js'
 import {cellSize} from './cells.js'
-import {crossingMesh} from './crossing.js'
+import {crossingMesh,nearCrossing} from './crossing.js'
 
 export interface SkylineTile {
   ground:number[]
@@ -55,7 +55,7 @@ export function backdrop(scene:T.Scene,skyline:Record<string,SkylineTile>,grid:n
     tiles.set(key,mesh)
   }
   return (window:ReadonlyMap<string,unknown>)=>{
-    crossing.visible=window.has('8,1')||window.has('8,0')||window.has('7,1')
+    crossing.visible=nearCrossing(window.keys())
     for(const [key,tile] of tiles) tile.visible=!window.has(key)
   }
 }

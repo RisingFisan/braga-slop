@@ -41,6 +41,7 @@ export class Network {
         const a=reverse?{x:u,z:v}:{x,z},b=reverse?{x,z}:{x:u,z:v}
         const node=(p:Point)=>(foot?'p':'c')+p.x+','+p.z
         const shift=(p:Point,by=offset)=>({x:p.x-dz*by,z:p.z+dx*by})
+        if(!foot||kind>=6) offset-=dir*edge/2
         // Narrow paths where a mapped façade intrudes into the outer line.
         if(foot&&kind>=6&&walls){
           for(const scale of [1,.75,.5,.25,0]){
@@ -54,7 +55,6 @@ export class Network {
             }
           }
         }
-        if(!foot||kind>=6) offset-=dir*edge/2
         const lane={road:id,foot,from:node(a),to:node(b),start:shift(a),end:shift(b),
           length,heading:Math.atan2(dx,-dz),speed}
         this.lanes.push(lane)
@@ -69,10 +69,11 @@ export class Network {
         add(true,false,offset,speed)
         add(true,true,offset,speed)
       }else if(kind<=4){
-        // Only infer a pavement alongside the road when explicitly tagged.
-        if(kind>=2){
-          if(((sides>>2)&3)===1) add(true,false,road.width/2+.63,1.38)
-          if((sides&3)===1) add(true,true,road.width/2+.63,1.38)
+        // An authored pavement supplies both walking lines inside the road footprint.
+        if(kind>=2&&(!road.pavement||!(info&32))){
+          const walk=road.width/2+(road.pavement?road.pavement/2:.63)
+          if(road.pavement||((sides>>2)&3)===1) add(true,false,walk,1.38)
+          if(road.pavement||(sides&3)===1) add(true,true,walk,1.38)
         }
         if(width<2.95||info&16) continue
         const oneWay=!!(flags&9)
@@ -85,6 +86,27 @@ export class Network {
         if(!oneWay) add(false,true,offset,speed)
       }
     }
+  }
+
+  // Destination links are separate from random through traffic. A blocked
+  // approach must never advertise a route through a wall or raised kerb.
+  approach({approach,threshold,inside,service}:{approach:Point;threshold:Point;inside:Point;service:Point},walls:Walls){
+    const clear=(a:Point,b:Point)=>{
+      if(!walls.clear(a)) return false
+      const end=walls.move(a,b.x-a.x,b.z-a.z,false)
+      return Math.hypot(end.x-b.x,end.z-b.z)<1e-5
+    }
+    if(!clear(approach,threshold)||!clear(threshold,inside)||!clear(inside,service)) return
+    let nearest:Point|undefined,distance=8
+    for(const lane of this.lanes){
+      if(!lane.foot) continue
+      const {start,end,length}=lane
+      const t=((approach.x-start.x)*(end.x-start.x)+(approach.z-start.z)*(end.z-start.z))/(length*length)
+      const p=along(lane,Math.max(0,Math.min(1,t)))
+      const d=Math.hypot(p.x-approach.x,p.z-approach.z)
+      if(d<distance&&clear(p,approach)){nearest=p;distance=d}
+    }
+    if(nearest) return [nearest,approach,threshold,inside,service]
   }
 
   reverse(lane:Lane){

@@ -1,58 +1,78 @@
 import * as T from 'three'
 import {bake,type Packet} from './buildings.js'
-import {facade,identity,profile,type Overrides} from './authoring.js'
+import {carriageway,facade,identity,type Overrides} from './authoring.js'
 import type {Road} from './terrain.js'
 import type {Tile} from './worker.js'
 import {batch} from './backdrop.js'
 
-type Kerb=NonNullable<ReturnType<typeof profile>>
+import {kerbLayout,segmentKey,type Kerb} from './kerbs.js'
 const stone=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
 
 // Keep the worker's immutable source packets for undo. A shared record has
 // one preview, even if several resident tiles own the same source segment.
 export function project(tiles:Tile[],edits:Overrides,previous:Map<number,Packet>){
-  const active=new Map<number,Packet>(),kerbs=new Map<string,Kerb>()
+  const active=new Map<number,Packet>()
   for(const {packets} of tiles) for(const base of packets){
     if(active.has(base.row)) continue
     const edit=edits.size&&edits.get(identity(base.source))
     if(!edit){active.set(base.row,base);continue}
     const source=facade(base.source,edit),last=previous.get(base.row)
-    const unchanged=last&&last.source.tint===source.tint&&last.source.cafe?.door===source.cafe?.door
+    const unchanged=last&&last.source.tint===source.tint&&last.source.finish===source.finish&&
+      last.source.roofFinish===source.roofFinish&&last.source.balconies===source.balconies&&
+      last.source.venue?.door===source.venue?.door&&
+      last.source.venue?.offset===source.venue?.offset&&last.source.venue?.steps===source.venue?.steps
     active.set(base.row,unchanged?last:bake(source))
   }
-  const network=tiles.map(tile=>({roads:edits.size?tile.roads.map(road=>{
-    const key=identity(road),edit=edits.get(key)
-    if(!edit) return road
-    const p=kerbs.get(key)??profile(road,edit)
-    if(!p) return road
-    kerbs.set(key,p)
-    return p.road
-  }):tile.roads}))
-  return {active,kerbs,network}
+  const profiles=new Map<Tile,Road[]>()
+  const streets=edits.size?tiles.map(tile=>{
+    const roads=tile.roads.map(r=>carriageway(r,edits.get(identity(r))))
+    if(roads.some(r=>r.pavement)) profiles.set(tile,roads)
+    return {roads}
+  }):tiles
+  const kerbs=edits.size?kerbLayout(streets.flatMap(t=>t.roads),edits):new Map<string,Kerb>()
+  const network=kerbs.size?streets.map(tile=>({
+    roads:tile.roads.map(road=>kerbs.get(segmentKey(road))?.road??road)
+  })):streets
+  return {active,kerbs,network,profiles}
 }
 
 export function previewKerbs(scene:T.Scene,floor:(x:number,z:number)=>number){
   const drawn=new Map<string,T.Mesh>()
-  return (kerbs:Map<string,Kerb>,edits:Overrides)=>{
+  return (kerbs:Map<string,Kerb>)=>{
     for(const [key,mesh] of drawn){
-      if(kerbs.has(key)&&mesh.userData.edit===edits.get(key)) continue
+      if(kerbs.has(key)) continue
       scene.remove(mesh)
       mesh.geometry.dispose()
+      mesh.dispose()
       drawn.delete(key)
     }
-    for(const [key,{section,gap,len}] of kerbs){
-      if(drawn.has(key)) continue
+    for(const [key,{pieces}] of kerbs){
+      // A neighbouring edit can move this mitre without changing its own edit.
+      const shape=JSON.stringify(pieces.map(p=>p.rings))
+      const previous=drawn.get(key)
+      if(previous?.userData.shape===shape) continue
+      if(previous){scene.remove(previous);previous.geometry.dispose();previous.dispose()}
       const mesh=batch(stone,face=>{
-        const at=([x,z]:[number,number],h:number):[number,number,number]=>[x,floor(x,z)+h,z]
-        const count=Math.ceil(len-2*gap)
-        for(let i=0;i<count;i++){
-          const [a,b]=section(gap+i*(len-gap*2)/count),[c,d]=section(gap+(i+1)*(len-gap*2)/count)
-          face(i%2?0xd4c7b5:0xeee2ca,at(a,.22),at(b,.22),at(d,.22),at(c,.22))
-          for(const [p,q] of [[a,c],[b,d],[a,b],[c,d]] as const)
-            face(0x9e8d7a,at(p,0),at(q,0),at(q,.22),at(p,.22))
+        type Point=[number,number]
+        const at=([x,z]:Point,h:number):[number,number,number]=>[x,floor(x,z)+h,z]
+        const side=(p:Point,q:Point)=>face(0x9e8d7a,at(p,0),at(q,0),at(q,.22),at(p,.22))
+        const mix=(p:Point,q:Point,t:number):Point=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
+        for(const {from,to} of pieces){
+          let [a,b]=from
+          const count=Math.ceil(Math.hypot(to[0][0]-a[0],to[0][1]-a[1]))
+          side(a,b)
+          for(let i=1;i<=count;i++){
+            const c=mix(from[0],to[0],i/count),d=mix(from[1],to[1],i/count)
+            face(i%2?0xeee2ca:0xd4c7b5,at(a,.22),at(b,.22),at(d,.22),at(c,.22))
+            side(a,c)
+            side(b,d)
+            a=c
+            b=d
+          }
+          side(a,b)
         }
       })
-      mesh.userData.edit=edits.get(key)
+      mesh.userData.shape=shape
       mesh.receiveShadow=mesh.castShadow=true
       scene.add(mesh)
       drawn.set(key,mesh)

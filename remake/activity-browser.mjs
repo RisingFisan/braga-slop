@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {launchBrowser} from '../tools/capture.mjs'
+import {launchBrowser} from './browser.mjs'
 import {levels} from './dist/activity.js'
 import {mkdir,writeFile} from 'node:fs/promises'
 

@@ -1,5 +1,4 @@
-import {chromium} from 'playwright-core'
-import {browserChannels} from '../tools/browser-channels.mjs'
+import {launchBrowser} from './browser.mjs'
 import {installProbe} from './profile-page.mjs'
 import {report} from './profile-report.mjs'
 import {cpus,totalmem,platform,release} from 'node:os'
@@ -12,34 +11,30 @@ import {gzipSync} from 'node:zlib'
 const {values}=parseArgs({options:{
   sizes:{type:'string',default:'1080,1440'},runs:{type:'string',default:'3'},
   activity:{type:'string',default:'standard'},out:{type:'string',default:'../.cache/remake/profile'},
-  vsync:{type:'boolean'},sunset:{type:'boolean'}
+  backend:{type:'string',default:'webgpu'},
+  vsync:{type:'boolean'},sunset:{type:'boolean'},nopost:{type:'boolean'}
 }})
 const sizes=values.sizes.split(',').map(Number),runs=Number(values.runs)
 if(!sizes.every(n=>[720,1080,1440].includes(n))||!Number.isInteger(runs)||runs<1||
-    !['standard','busy','stress','off','quiet'].includes(values.activity)) throw Error('Invalid benchmark options')
+    !['standard','busy','stress','off','quiet'].includes(values.activity)||
+    !['webgpu','webgl','fallback'].includes(values.backend)) throw Error('Invalid benchmark options')
+const expectedBackend=values.backend==='webgpu'?'webgpu':'webgl2'
 const url=new URL('./dist/index.html',import.meta.url)
 const html=await readFile(url)
 url.searchParams.set('activity',values.activity)
 if(values.sunset) url.searchParams.set('sunset','1')
-const args=['--enable-gpu','--ignore-gpu-blocklist','--enable-precise-memory-info']
-if(platform()==='win32') args.push('--use-angle=d3d11')
-if(!values.vsync) args.push('--disable-frame-rate-limit','--disable-gpu-vsync')
-async function launch(){
-  const options={headless:true,args}
-  if(process.env.BROWSER_PATH) return chromium.launch({...options,executablePath:process.env.BROWSER_PATH})
-  let last
-  for(const channel of browserChannels()){
-    try{return await chromium.launch({...options,channel})}catch(e){last=e}
-  }
-  throw last
-}
+if(values.backend==='webgl') url.searchParams.set('backend','webgl')
+if(values.nopost) url.searchParams.set('post','0')
+const extraArgs=['--enable-precise-memory-info']
+if(!values.vsync) extraArgs.push('--disable-frame-rate-limit','--disable-gpu-vsync')
+const launch=()=>launchBrowser({args:extraArgs,disableWebGPU:values.backend==='fallback'})
 
 for(const height of sizes){
   const folder=resolve(values.out,String(height))
   await mkdir(folder,{recursive:true})
   const meta={date:new Date().toISOString(),os:platform()+' '+release(),cpu:cpus()[0]?.model,ram:totalmem(),
     htmlBytes:html.length,sha256:createHash('sha256').update(html).digest('hex'),
-    runs,activity:values.activity,sunset:!!values.sunset,args,starts:[],errors:[]}
+    runs,activity:values.activity,sunset:!!values.sunset,requestedBackend:values.backend,args:extraArgs,starts:[],errors:[]}
   const save=()=>writeFile(resolve(folder,'meta.json'),JSON.stringify(meta,null,2))
   const viewport={width:height*16/9,height}
   // Fresh browser processes with temporary profiles. OS disk caches stay warm.
@@ -53,12 +48,14 @@ for(const height of sizes){
       await page.goto(url.href)
       await page.waitForFunction(()=>window.probe.boot)
       const {boot,device}=await page.evaluate(()=>({boot:probe.boot,device:probe.device}))
+      if(device.backend!==expectedBackend)
+        throw Error(`Expected ${expectedBackend} backend, got ${device.backend}`)
       if(device.size[0]!==viewport.width||device.size[1]!==viewport.height)
-        throw Error('Unexpected WebGL drawing buffer '+device.size.join('x'))
+        throw Error('Unexpected drawing buffer '+device.size.join('x'))
       meta.browser=browser.version()
       meta.device=device
       meta.starts.push(boot)
-      console.log(height,'launch',n,Math.round(boot.ms),'ms',n===1?device.gpu:'')
+      console.log(height,'launch',n,Math.round(boot.ms),'ms',n===1?`${device.backend} · ${device.gpu}`:'')
       if(n!==3) continue
       const cdp=await page.context().newCDPSession(page)
       for(let i=0;i<=runs;i++){

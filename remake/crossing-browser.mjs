@@ -1,4 +1,4 @@
-import {launchBrowser} from '../tools/capture.mjs'
+import {launchBrowser} from './browser.mjs'
 import assert from 'node:assert/strict'
 import {site,bearing,along,span,end,drop} from './dist/crossing.js'
 

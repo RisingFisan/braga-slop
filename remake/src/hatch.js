@@ -2,7 +2,12 @@
 import {Vehicle} from '../../src/vehicles/vehicles.js'
 import {DoubleSide,MeshStandardMaterial} from 'three'
 export function hatch(floor){
-  const model=new Vehicle(new MeshStandardMaterial({vertexColors:true,side:DoubleSide}),1,0xd94728)
+  const body=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.28,metalness:.08})
+  const glass=new MeshStandardMaterial({color:0x3a4f5b,transparent:true,opacity:.44,roughness:.12,metalness:.15,depthWrite:false,side:DoubleSide})
+  const model=new Vehicle(body,1,0xd94728)
+  model.body.traverse(node=>{
+    if(Array.isArray(node.material)) node.material=node.material.map(m=>m===body?body:glass)
+  })
   const {root,spec}=model
   return {root,spec,pose(car,dt){
     const {x,z,a,speed,steer,braking}=car

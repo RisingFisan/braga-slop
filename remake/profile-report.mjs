@@ -67,7 +67,7 @@ export async function report(folder){
   }
   const lines=[
     '# Offline district at '+width+' × '+height,'',
-    meta.cpu.trim()+' · '+meta.device.gpu+' · Chromium '+meta.browser,
+    meta.cpu.trim()+' · '+(meta.device.backend?meta.device.backend+' · ':'')+meta.device.gpu+' · Chromium '+meta.browser,
     '',meta.activity+' activity · '+(meta.sunset?'sunset':'daylight')+' · '+mib(meta.htmlBytes)+' MiB HTML',
     '', 'Fresh browser launches in ms — '+meta.starts.map(b=>round(b.ms)).join(', '),'',
     '| Lap | FPS | p95 ms | p99 ms | Worst ms | CPU p95 | GPU p95 | Cell publish p95 | Burst ms | Held heap MiB | Backing MiB | Scene MiB |',

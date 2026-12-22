@@ -1,5 +1,6 @@
+import {world} from './world.js'
 // Metres in the original game's x,z plane. Half-open cells include their low edge.
-export const cellSize = 96
+export const cellSize = world.cellSize
 export function cell(x: number, z: number) {
   if (Math.abs(x) > Number.MAX_SAFE_INTEGER || Math.abs(z) > Number.MAX_SAFE_INTEGER ||
       !Number.isFinite(x) || !Number.isFinite(z)) throw new RangeError('Invalid position')

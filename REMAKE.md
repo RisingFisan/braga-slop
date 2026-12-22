@@ -6,9 +6,9 @@ The remake lives in [remake/](remake/README.md) alongside the playable original.
 
 **22 December 2026 · Phase 0 closed by owner decision.** Build for desktop browsers and preserve offline play. The current build launches directly from one HTML file. Keep this option working while developing city tools. No Godot port is planned. The decision rests on a playable district, short desktop tests and the owner's platform preference. [Measurements and limitations](remake/performance.md) cover the tested hardware. The integrated GPU, long-session behaviour and equal-detail comparisons remain open validation work.
 
-**WebGPU is the target renderer.** Keep the tested WebGL 2 version available during migration. Use strict TypeScript, Three.js, standard materials and workers. Isolate renderer setup, canvas ownership, initialization and frame submission in [display.ts](remake/src/display.ts). City records, overrides, routing and collision stay independent of the graphics API. Avoid adding backend-specific shaders to gameplay.
+**WebGPU is the primary renderer with automatic WebGL 2 fallback.** Use strict TypeScript, Three.js, standard materials and workers. Renderer setup, canvas ownership, initialization and frame submission stay isolated in [display.ts](remake/src/display.ts) using Three.js [WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html). Passing `?backend=webgl` (or running in a browser without WebGPU) falls back to the WebGL 2 backend. City records, overrides, routing and collision stay independent of the graphics API. Avoid adding backend-specific shaders to gameplay.
 
-The next rendering experiment should bring up the [Three.js WebGPU renderer](https://threejs.org/docs/pages/WebGPURenderer.html) in a separate build using the same Three.js version and data. Replace the GLSL sky with an equivalent node material, adapt the WebGL timer probe, verify actual backend selection and exercise WebGL fallback. Check offline launch, loading, shadows, colour, picking and the same benchmark route on each backend. Include a browser without WebGPU before changing the default.
+The sky, directional aerial fog and PMREM environment reflections share one TSL radiance model in [daylight.ts](remake/src/daylight.ts), building walls add subtle world-space plaster variation in [cityMeshes.ts](remake/src/cityMeshes.ts), and the adapted hatchback glazing uses a standard PBR material in [hatch.js](remake/src/hatch.js), leaving no GLSL shaders or `onBeforeCompile` patches in the remake. [display.ts](remake/src/display.ts) enables Khronos `NeutralToneMapping`, `reversedDepthBuffer`, HiDPI scaling (capped at 2×) and a `RenderPipeline` with half-resolution denoised GTAO and HDR bloom (disable with `?post=0`). Retired streamed and preview meshes call `mesh.dispose()` alongside `geometry.dispose()` so `WebGPURenderer` releases `RenderObject` uniform buffers cleanly. Offline launch, loading, shadows, colour, picking, fallback without WebGPU and the 1080p benchmark route were checked on both backends on desktop Chromium ([measurements](remake/performance.md#webgpu-migration-check)). Integrated GPU and non-Chromium browsers remain open validation work.
 
 The existing local High profile on a Radeon RX 6900 XT at 1440p recorded 139.5 FPS in flight with a 28.3 FPS 1% low, 13.47 seconds to game loop start and 1,078 MB of JS heap after boot. This is one historical run, not a hardware baseline. The reported inflate and JSON parse took just 41 ms. Instrument the remaining startup work before investing in a binary format.
 
@@ -32,6 +32,16 @@ Provisional acceptance targets, to be calibrated once the machines are selected
 | Authoring | Edit a façade and a kerb, preview the affected cells and verify collision without rebuilding the city |
 
 When a target fails, isolate costs with actor, shading, streaming and physics toggles. Fix the largest measured issue and rerun on the same hardware and route. The thresholds are ongoing performance checks.
+
+## World storage
+
+The [world pipeline](remake/world/README.md) is in place for Phase 1. The
+default offline build opens directly from `remake/dist/index.html` and reads
+nearby detail from separate files. Keep the adjacent engine and world files
+with it. Use `npm --prefix remake run world:portable` for a self-contained
+`remake/dist/portable.html`. The current district still loads its elevation
+grid, skyline and overview at startup. The full-snapshot storage test covers
+building and road streaming separately from the rendered district.
 
 ## Architecture
 

@@ -1,3 +1,5 @@
+import {world as config} from './dist/world.js'
+const layout=config.temporaryLayout
 import {streetParking} from '../src/scenery/streetparking.js'
 import {addresses} from '../src/scenery/addresses.js'
 import {rect,hash} from '../src/core/math.js'
@@ -11,7 +13,7 @@ const rings=p=>p.rings.map(r=>Array.from(r,round))
 
 // March 2024. The temporary layout is evidenced only on the block between
 // André Soares and João XXI. Do not change the original game's road records.
-export const janeiro=r=>r.index===6926&&r.name==='Avenida 31 de Janeiro'
+export const janeiro=r=>r.name===layout.name&&layout.approach.every((v,i)=>r.p[i]===v)
 
 export function trafficData(road){
   const {flags,info,lanes,sides,limit}=road
@@ -33,7 +35,7 @@ export function compileScenery(world,chunks){
     tile.props.push(prop)
     counts[prop.kind]=(counts[prop.kind]||0)+1
   }
-  const crossings=new Map()
+  const crossings=new Map(),access=new Map()
   for(const [key,tile] of chunks){
     const [i,j]=key.split(',').map(Number)
     const x=(i+.5)*cellSize,z=(j+.5)*cellSize
@@ -46,7 +48,10 @@ export function compileScenery(world,chunks){
     // Packed paving is already cut to 96 m cells. First matching part wins.
     for(const part of [...parts].reverse()) tile.ground.push([10+part.type,rings(part)])
     for(const {x,z,dir,half,length,road,ramp,bike} of ramps){
-      if(ramp||bike||road.underground||tileAt(x,z)!==tile) continue
+      if(road.underground||tileAt(x,z)!==tile) continue
+      if(!access.has(road.index)) access.set(road.index,[])
+      access.get(road.index).push({x,z,dir,length:length??3.016})
+      if(ramp||bike) continue
       if(!crossings.has(road.index)) crossings.set(road.index,[])
       crossings.get(road.index).push({x,z,dir,half,length:length??3.016})
     }
@@ -66,19 +71,19 @@ export function compileScenery(world,chunks){
         const p=at((start+end)/2,side)
         mark(bar(p.x,p.z,a,width,end-start),'yellow')
       }
-      for(const side of [-1.65,1.65]) stripe(side,6,131)
-      stripe(-4.59,8,131,.11)
+      for(const line of layout.stripes) stripe(...line)
       // The yellow taper at the entrance and the three-arrow diagram
       // are visible in the owner's March 2024 view. Dimensions inferred.
+      const {offset,length,width,stroke}=layout.taper
       for(const side of [-1,1]){
-        const p=at(3,1.65+side*.31)
-        mark(bar(p.x,p.z,a-side*Math.atan2(.62,6),.135,6.04),'yellow')
+        const p=at(length/2,offset+side*width/2)
+        mark(bar(p.x,p.z,a-side*Math.atan2(width,length),stroke,Math.hypot(length,width)),'yellow')
       }
-      for(let d=.4;d<=4;d+=.8){
-        const p=at(d,1.65)
-        mark(bar(p.x,p.z,a+.55,.18,(6-d)*.27),'yellow')
+      for(let d=.4;d<=length-2;d+=.8){
+        const p=at(d,offset)
+        mark(bar(p.x,p.z,a+.55,.18,(length-d)*.27),'yellow')
       }
-      put({kind:'laneBoard',...at(15,6.12),a,scale:1})
+      put({kind:'laneBoard',...at(...layout.board),a,scale:1})
       for(const line of stripes({...r,info:r.info|2},crossings.get(r.index))) mark(line)
     }else for(const line of stripes(r,crossings.get(r.index))) mark(line)
   }
@@ -93,7 +98,7 @@ export function compileScenery(world,chunks){
   }
   for(const {x,z,a,row:r,i} of world.streetParking.query(0,0,1100)){
     if(!tileAt(x,z)) continue
-    if(r.street==='Avenida 31 de Janeiro'&&z>=122&&z<=242.1){
+    if(r.street===layout.name&&z>=layout.fromZ&&z<=layout.toZ){
       // Restore the continuous pavement in place of the old parallel bays.
       if(i===0) for(const key of new Set(r.ring.map(([u,v])=>cell(u,v).join(','))))
         chunks.get(key)?.ground.push([13,[r.ring.flat().map(round)]])
@@ -120,4 +125,5 @@ export function compileScenery(world,chunks){
     put({kind:'parked',x,z,a,scale:1,model,paint:(seed>>>8)%8,rings:[rect(x,z,w,len,a)]})
   }
   console.log('District scenery',counts,'crossings',[...crossings.values()].flat().length)
+  return access
 }

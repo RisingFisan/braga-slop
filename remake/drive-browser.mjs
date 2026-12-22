@@ -1,4 +1,4 @@
-import {launchBrowser} from '../tools/capture.mjs'
+import {launchBrowser} from './browser.mjs'
 import {start as drivingStart} from './dist/drive.js'
 import assert from 'node:assert/strict'
 const browser=await launchBrowser()

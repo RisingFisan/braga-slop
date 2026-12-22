@@ -1,7 +1,9 @@
+import {world} from './world.js'
 import {cellSize} from './cells.js'
 
 // Upper edges are exclusive. One ring of scenery surrounds the playable cells.
-export const west=-10*cellSize,east=10*cellSize,north=-8*cellSize,south=8*cellSize
+const d=world.district
+export const west=d.west*cellSize,east=d.east*cellSize,north=d.north*cellSize,south=d.south*cellSize
 export function inside(x:number,z:number,margin=0){
   return x>=west+margin&&x<east-margin&&z>=north+margin&&z<south-margin
 }

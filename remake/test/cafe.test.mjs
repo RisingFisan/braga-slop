@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {BufferAttribute,BufferGeometry,DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {bake} from '../dist/buildings.js'
-import {cafeSite,ceiling,depth,halfWidth,inCafe,locateCafe,point,reveal,roomShell,walkingHeight} from '../dist/cafe.js'
+import {cafeSite,ceiling,depth,halfWidth,inVenue as inCafe,locateCafe,point,reveal,roomShell,walkingHeight} from '../dist/cafe.js'
 import {chase,reach} from '../dist/chase.js'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {Walls,radius} from '../dist/walk.js'
@@ -13,7 +13,7 @@ const row=world.allBuildings.findIndex(b=>b.id===cafeSite)
 const host=world.allBuildings[row],ground=(x,z)=>grade(grid,x,z)
 const cafe=locateCafe(host.rings[0],ground)
 const at=(u,v)=>point(cafe,u,v)
-const packet=bake({...host,row,base:cafe.y,low:cafe.y-.1,cafe})
+const packet=bake({...host,row,base:cafe.y,low:cafe.y-.1,venue:cafe})
 const feet=new Walls(packet.walk),solid=new Walls([packet])
 const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b)
 function sweep(walls,u,v,end){

@@ -1,4 +1,6 @@
-import {canopy,ceiling,depth,halfDoor,halfWidth as w,point,reveal,roomShell,type Cafe} from './cafe.js'
+import {shopfront} from './shopfront.js'
+import {world} from './world.js'
+import {canopy,ceiling,point,reveal,roomShell,type Venue} from './cafe.js'
 
 type Vertex=[number,number,number]
 type Face=(tint:number,a:Vertex,b:Vertex,c:Vertex,d?:Vertex)=>void
@@ -7,10 +9,10 @@ const oak=0xb3673e, walnut=0x744332, marble=0xfff1d8, clay=0xd35d39, jade=0x3686
 
 // Bake directly into the host mesh in the cell worker. Furniture footprints
 // are emitted alongside their tops, so a layout edit also moves collision.
-export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],colors:number[]){
+export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],colors:number[]){
+  const {halfWidth:w,depth}=c,bookshop=c.layout==='bookshop'
   const start=positions.length,lights:Vertex[]=[]
   const blocks=[roomShell(c,rings)]
-  const jamb=halfDoor(c)
   function at(u:number,y:number,v:number):Vertex {
     const p=point(c,u,v)
     return [p.x,c.y+y,p.z]
@@ -43,27 +45,25 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
   }
 
   // Open doorway, paired picture windows and a shallow canvas canopy.
-  box(pine,0,ceiling-.2,.075,2*w,.4,.32)
+  const frame=bookshop?0x293d63:pine
+  box(frame,0,ceiling-.2,.075,2*w,.4,.32)
   box(brass,0,ceiling-.38,-.1,2*w,.035,.035)
-  for(const s of [-1,1]){
-    const x=s*(w+jamb)/2
-    box(dark,x,.24,reveal/2-.02,w-jamb,.78,reveal+.04)
-    box(cream,x,.64,.08,w-jamb,.07,.39)
-    for(const u of [jamb+.09,w-.09]) box(pine,s*u,1.36,.06,.18,2.8,.28)
-    for(const u of [.25,.75]) box(pine,s*(jamb+u*(w-jamb)),1.72,.085,.055,2.13,.08)
-    box(pine,x,2.36,.085,w-jamb-.33,.065,.08)
-    box(jade,x,.32,-.05,w-jamb-.5,.4,.04)
-    box(pine,x,.32,-.08,w-jamb-.61,.31,.035)
-  }
+  shopfront(c,w,reveal,box,{dark,cream,pine:frame,jade:bookshop?brass:jade})
   for(let i=0;i<19;i++){
-    const l=(i/19-.5)*8.34,r=((i+1)/19-.5)*8.34,t=i%2?cream:clay
+    const width=2*w+.34
+    const l=(i/19-.5)*width,r=((i+1)/19-.5)*width,t=bookshop?(i%2?0x344c73:frame):i%2?cream:clay
     face(t,at(l,2.76,-canopy),at(r,2.76,-canopy),at(r,3.1,-.07),at(l,3.1,-.07))
     face(t,at(l,2.56,-canopy),at(r,2.56,-canopy),at(r,2.76,-canopy),at(l,2.76,-canopy))
   }
 
   // The floor is one flat surface above the pedestrian paving.
   box(walnut,0,-.055,depth/2,w*2,.1,depth)
-  for(let i=-10;i<10;i++) for(let j=0;j<18;j++){
+  if(bookshop){
+    for(let i=0;i<24;i++){
+      const l=-w+i*w/12,r=l+w/12-.006
+      face([0xc89361,0xd7ac7b,0xcd9967][i%3]!,at(l,0,0),at(r,0,0),at(r,0,depth),at(l,0,depth))
+    }
+  }else for(let i=-10;i<10;i++) for(let j=0;j<18;j++){
     const x=i*.4,z=j*.4
     const t=(i+j)%2?0xf0cd9d:0xfce6be
     face(t,at(x,0,z),at(x+.4,0,z),at(x+.4,0,z+.4),at(x,0,z+.4))
@@ -72,8 +72,8 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
   }
   face(cream,at(-w,ceiling,0),at(-w,ceiling,depth),at(w,ceiling,depth),at(w,ceiling,0))
   for(let x=-w;x<w;x+=.5) for(const [a,b] of [[0,1.1],[1.1,2.1],[2.1,ceiling]] as const)
-    face(pine,at(x,a,depth),at(x+.5,a,depth),at(x+.5,b,depth),at(x,b,depth))
-  for(const z of [.38,2.55,4.7,6.9]) box(walnut,0,3.06,z,w*2,.16,.13)
+    face(pine,at(x,a,depth),at(Math.min(w,x+.5),a,depth),at(Math.min(w,x+.5),b,depth),at(x,b,depth))
+  for(const z of [.38,2.55,depth-.3,...(bookshop?[]:[4.7])]) box(walnut,0,3.06,z,w*2,.16,.13)
   function cup(x:number,y:number,z:number){
     round(marble,x,y,z,.105,.018)
     round(marble,x,y+.018,z,.05,.1,.077)
@@ -86,16 +86,56 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
     round(brass,x,2.53,z,.28,.25,.07,16)
     round(0xffedac,x,2.49,z,.235,.04)
   }
+  for(const s of [-1,1]) box(cream,s*(w+.05),ceiling/2,depth/2,.1,ceiling,depth)
+  if(bookshop){
+    // Books face the aisle. Solid cases and display tables reuse the box footprints.
+    const jackets=[0x963c37,0x36665d,0xc17b35,0xf2d6a2,0x364661,0x824559]
+    for(const s of [-1,1]){
+      const x=s*(w-.2)
+      box(walnut,x,1.3,depth/2,.4,2.6,depth-.6,true)
+      for(let shelf=0;shelf<6;shelf++){
+        const y=.18+.4*shelf
+        box(oak,x-s*.11,y,depth/2,.34,.045,depth-.6)
+        for(let i=0;i<32;i++){
+          const h=.22+.022*((i*7+shelf*3)%6)
+          box(jackets[(i*5+shelf*7)%6]!,x-s*.22,y+.023+h/2,.44+i*(depth-.88)/31,.17,h,.116)
+        }
+      }
+      pendant(s*1.65,1.7)
+      box(walnut,s*1.85,.41,1.7,.84,.82,1.55,true)
+      box(oak,s*1.85,.84,1.7,.9,.06,1.62)
+      for(let j=0;j<3;j++) for(let k=0;k<3;k++)
+        box(jackets[j+k]!,s*1.85,.9+k*.06,1.2+j*.5,.34,.055,.4)
+    }
+    const bar=c.service+.85
+    box(frame,0,.49,bar,2.85,.98,.67,true)
+    box(oak,0,1.02,bar,2.95,.08,.74)
+    box(brass,0,.84,bar-.35,2.8,.035,.025)
+    pendant(0,bar)
+    for(let i=0;i<3;i++){
+      box(jackets[i]!, .82,1.095+i*.07,bar,.43,.07,.29)
+      box(cream,.82,1.095+i*.07,bar-.146,.4,.046,.006)
+    }
+    round(brass,-.88,1.06,bar,.145,.045)
+    round(brass,-.88,1.105,bar,.019,.36)
+    round(jade,-.88,1.405,bar,.22,.21,.115)
+    lights.push(at(-.88,1.39,bar))
+    for(let i=-3;i<=3;i++){
+      box(walnut,i*.64,1.85,depth-.05,.55,.8,.06)
+      box(cream,i*.64,1.85,depth-.09,.49,.74,.03)
+      box(jackets[(i+3)%6]!,i*.64,1.85,depth-.12,.36,.57,.03)
+    }
+    return finish()
+  }
   for(const s of [-1,1]){
-    box(cream,s*(w+.05),ceiling/2,depth/2,.1,ceiling,depth)
     box(pine,s*3.97,.59,depth/2,.07,1.18,depth)
     box(oak,s*3.93,1.18,depth/2,.13,.075,depth)
     box(dark,s*3.64,.21,2.55,.72,.42,3.92,true)
     box(jade,s*3.64,.45,2.55,.74,.12,3.92)
     for(let i=0;i<10;i++) box(pine,s*3.86,.8,.8+i*.39,.21,.65,.37)
-    for(const z of [1.52,3.62]){
+    for(const z of world.cafe.seating.rows){
       // Banquette, pedestal table and wooden chair facing the window seat.
-      const x=s*2.85
+      const x=s*world.cafe.seating.table
       pendant(x,z)
       round(iron,x,.01,z,.31,.07,.28)
       round(brass,x,.07,z,.054,.64)
@@ -105,7 +145,7 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
       cup(x-.16,.8,z+.13)
       round(clay,x+.15,.8,z-.08,.045,.155,.066)
       round(jade,x+.15,.95,z-.08,.09,.16,.01,6)
-      const seat=s*2.07
+      const seat=s*world.cafe.seating.chair
       for(const i of [-1,1]) for(const j of [-1,1])
         box(walnut,seat+i*.18,.22,z+j*.18,.055,.44,.055)
       box(oak,seat,.45,z,.47,.09,.47,true)
@@ -125,7 +165,7 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
   box(brass,0,.19,4.97,6.6,.045,.06)
   box(walnut,0,.49,6.94,7.8,.98,.5,true)
   box(marble,0,1.01,6.93,7.8,.07,.54)
-  for(const x of [-2,0,2]) pendant(x,5.38)
+  for(const x of world.cafe.lights) pendant(x,5.38)
   for(const y of [1.57,2.16]){
     box(oak,0,y,7.01,6.45,.065,.37)
     for(let i=-11;i<=11;i++){
@@ -151,22 +191,26 @@ export function furnish(c:Cafe,rings:number[][],face:Face,positions:number[],col
   }
   for(const x of [.94,2.66]) box(brass,x,1.26,5.58,.04,.34,.04)
   cup(-.22,1.085,5.32)
-  // Bake warm pools of light into the vertex colours. No additional light
-  // sources in the street shader, and no separate draw pass for the room.
-  for(let i=start;i<positions.length;i+=3){
-    const x=positions[i]!,y=positions[i+1]!,z=positions[i+2]!
-    const v=(x-c.x)*c.sin-(z-c.z)*c.cos
-    if(v<reveal) continue
-    let glow=0
-    for(const [u,h,d] of lights){
-      const r2=(x-u)**2+(z-d)**2+(y-h)**2
-      glow+=Math.max(0,1-r2/10)**2/(.4+r2)
+  return finish()
+
+  function finish(){
+    // Bake warm pools of light into the vertex colours. No additional light
+    // sources in the street shader, and no separate draw pass for the room.
+    for(let i=start;i<positions.length;i+=3){
+      const x=positions[i]!,y=positions[i+1]!,z=positions[i+2]!
+      const v=(x-c.x)*c.sin-(z-c.z)*c.cos
+      if(v<reveal) continue
+      let glow=0
+      for(const [u,h,d] of lights){
+        const r2=(x-u)**2+(z-d)**2+(y-h)**2
+        glow+=Math.max(0,1-r2/10)**2/(.4+r2)
+      }
+      const edge=Math.abs((x-c.x)*c.cos+(z-c.z)*c.sin)
+      const shade=Math.min(1,.58+(y-c.y)*.65,.53+(w-edge)*.52,.62+Math.abs(v-5)*.8)
+      colors[i]=colors[i]!*shade*(1+glow*2.7)
+      colors[i+1]=colors[i+1]!*shade*(1+glow*1.6)
+      colors[i+2]=colors[i+2]!*shade*(1+glow*.6)
     }
-    const edge=Math.abs((x-c.x)*c.cos+(z-c.z)*c.sin)
-    const shade=Math.min(1,.58+(y-c.y)*.65,.53+(w-edge)*.52,.62+Math.abs(v-5)*.8)
-    colors[i]=colors[i]!*shade*(1+glow*2.7)
-    colors[i+1]=colors[i+1]!*shade*(1+glow*1.6)
-    colors[i+2]=colors[i+2]!*shade*(1+glow*.6)
+    return blocks
   }
-  return blocks
 }

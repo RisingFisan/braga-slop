@@ -2,7 +2,7 @@
 import {Walker} from '../../src/game/actors.js'
 import {MeshStandardMaterial,DoubleSide} from 'three'
 export function character(floor){
-  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide})
+  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.86})
   const actor=new Walker(material,true,8,{eyes:1,skin:2,hair:2,bag:0,jacket:0,shirt:3,legwear:1,pants:0})
   const ground={w:{floor},p:{x:0,y:0,z:0,a:0}}
   return {

@@ -5,7 +5,8 @@ export const step=3, west=district.west-cellSize, north=district.north-cellSize
 export const columns=(district.east+cellSize-west)/step+1,rows=(district.south+cellSize-north)/step+1
 const full={left:west,top:north,right:west+(columns-1)*step,bottom:north+(rows-1)*step}
 export interface Road {x:number; z:number; u:number; v:number; width:number; kind:number; id:number
-  name?:string;way?:number;edge?:number
+  name?:string;way?:number;edge?:number;pavement?:number
+  crossings?:{x:number;z:number;dir:number;length:number}[]
   activity?:{flags:number;info:number;lanes:number;sides:number;limit:number;busLane?:boolean}|null
 }
 export type Point=[number,number]

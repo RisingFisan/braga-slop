@@ -8,14 +8,18 @@ Keep the remake playable offline by opening `remake/dist/index.html` directly.
   the platform, data model or phase plan. Phase 1 builds reusable city tools.
   WebGPU is the target. Preserve the current WebGL 2 path during migration.
   Keep backend setup in `remake/src/display.ts`.
-- **City edits** — Start in `remake/src/authoring.ts` and `preview.ts`.
+- **City edits** — Read the [world guide](remake/world/README.md). Keep
+  locations in `remake/world/manifest.json` and reviewed edits in
+  `remake/world/authored/city.json`. See `remake/src/authoring.ts` and `preview.ts`.
   Keep versioned overrides separate from imported records. Use stable source
   identities for edits and snapshot rows for in-build deduplication. Check
   that visuals, collision and routing agree after undo, eviction and reload.
-- **Streaming** — Follow `remake/visual.mjs` → `src/worker.ts` → `src/cellLoader.ts` → `src/viewer.ts`
+- **Streaming** — Follow `remake/world-compiler.mjs` → `src/cellLoader.ts` → `src/worker.ts` → `src/viewer.ts`
   inside the remake. Publish ground and collision together. Check both sides
   of seams and dispose of retired GPU resources in `src/cityMeshes.ts`.
   Keep controls in `src/input.ts` and walking and flight in `src/movement.ts`.
+
+This is a development pre-release version. There are no users. Breaking things is okay, if necessary.
 
 ## Verify from the repository root
 

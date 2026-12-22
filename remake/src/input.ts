@@ -1,7 +1,7 @@
 export function bindInput(canvas:HTMLCanvasElement,press:(code:string)=>void,look:(dx:number,dy:number)=>void){
   const keys=new Set<string>()
   window.onkeydown=e=>{
-    if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement) return
+    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&e.code!=='KeyP') return
     if(e.target instanceof HTMLButtonElement&&e.code==='Space') return
     keys.add(e.code)
     if(e.repeat) return

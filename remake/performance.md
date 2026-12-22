@@ -1,6 +1,6 @@
 # Phase 0 desktop performance
 
-22 December 2026. The owner chose the browser for production. WebGPU is the target renderer. All results here used WebGL 2. The largest visible pauses occurred during distant teleports.
+22 December 2026. The owner chose the browser for production. The Phase 0 measurements below used WebGL 2 (`WebGLRenderer`); see [WebGPU migration check](#webgpu-migration-check) at the end for the Three.js `WebGPURenderer` comparison. The largest visible pauses occurred during distant teleports.
 
 ## Phase 0 closing run
 
@@ -72,3 +72,22 @@ The café build added two measured sections after the rapid teleports. It return
 Run `npm --prefix remake run profile -- --sizes=1080 --runs=1 --out=../.cache/remake/with-cafe` to repeat the short check. In one measured daylight lap after warm-up on the same desktop, the 95th percentile frame interval was 2.7 ms entering and 2.6 ms exiting. The longest intervals were 15 ms and 3 ms respectively. Both crossings kept nine cells resident and skipped zero draws. The jump from the distant driving start back to the street took 214 ms. The full route passed the startup, frame pacing, traversal, residency and coverage checks. These results cover one short desktop sample.
 
 The closing run above also includes the underpass, editor and skyline.
+
+## WebGPU migration check
+
+22 December 2026, Phase 1 district (`Standard` activity, daylight, 1920 × 1080, 1 measured lap after warm-up, uncapped frames, same Ryzen 7 5800X3D + Radeon RX 6900 XT desktop, Chromium headless shell 160.0.8195.19; Windows headless shell runs Dawn D3D12 with `--disable-dawn-features=use_dxc` because `dxcompiler.dll` is omitted from the headless shell binary, while installed Chrome 159 and Edge 159 select WebGPU with DXC).
+
+| Renderer / backend | Fresh launches (ms) | FPS | p95 ms | p99 ms | Worst ms | CPU p95 | GPU p95 | Cell publish p95 | Burst ms | Held heap MiB | Backing MiB | Scene MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous `WebGLRenderer` (WebGL 2) | 1404, 1413, 1464 | 465.8 | 2.7 | 3.0 | 21.5 | 2.5 | 1.34 | 19.1 | 159.9 | 18.89 | 78.87 | 77.19 |
+| `WebGPURenderer` (WebGPU, base port) | 1216, 1212, 1182 | 380.0 | 3.5 | 3.7 | 25.4 | 3.2 | 1.90 | 22.4 | 201.3 | 23.88 | 80.15 | 77.78 |
+| `WebGPURenderer` (WebGL 2 fallback, base) | 1982, 1856, 1836 | 356.4 | 3.8 | 4.2 | 26.8 | 3.5 | 1.33 | 23.1 | 263.4 | 24.56 | 79.57 | 77.19 |
+| `WebGPURenderer` (WebGPU + shading/IBL, `--nopost`) | 1305, 1317, 1362 | 336.8 | 4.1 | 4.4 | 24.6 | 3.8 | 2.42 | 19.0 | 233.7 | 24.70 | 81.34 | 77.78 |
+| `WebGPURenderer` (WebGPU + GTAO/bloom, default) | 1360, 1374, 1351 | 257.2 | 5.0 | 5.5 | 25.9 | 4.7 | 3.15 | 21.5 | 210.5 | 25.91 | 81.40 | 77.78 |
+
+All runs passed startup, pacing, traversal, residency and coverage checks. Two migration findings were resolved before recording the table above:
+
+- **Residency leak on shared materials** — `WebGPURenderer` retains each rendered `Mesh` in `RenderObjects` until `Object3D.dispose()` fires; disposing only `geometry` leaked 2,314 uniform buffers and ~122 MiB of backing storage per lap. Adding `mesh.dispose()` in `cityMeshes.ts` and `preview.ts` brought per-lap resource growth to zero (`uniformBuffers`: 1,010 → 1,010; `geometries`: 743 → 743; backing storage: 80.15 MiB unchanged).
+- **Vehicle windscreen HDR clipping** — The adapted player hatchback inherited `glazingMaterial`'s `MeshPhongMaterial` (`shininess: 185` + ignored GLSL `onBeforeCompile`), whose high linear specular clipped white in `WebGPURenderer`'s FP16 intermediate target. Replacing it with `MeshStandardMaterial` in `hatch.js` restored consistent glass across both backends.
+
+Integrated-GPU performance, multi-lap WebGPU runs at 1440p and non-Chromium browsers remain open validation work.

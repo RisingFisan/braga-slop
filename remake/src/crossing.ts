@@ -1,11 +1,18 @@
+import {world} from './world.js'
+import {bounds} from './district.js'
 import {clip,grade,type Point} from './terrain.js'
 
 // Shared straightened section of João XXI (1740 / 5002). s increases east,
 // t increases to the driver's right. The bridge on 5416 stays at surface grade.
-export const span=18, end=66, half=5.8, drop=5.698
-const cx=796.25,cz=109.875
-export const bearing=Math.atan2(30.2,15.75)
+export const {span,end,half,drop}=world.crossing
+const {x:cx,z:cz}=world.crossing
+export const bearing=Math.atan2(world.crossing.dx,world.crossing.north)
+export function nearCrossing(keys:Iterable<string>){
+  for(const key of keys) if(boundsOverlap(bounds(key))) return true
+  return false
+}
 const dx=Math.sin(bearing),dz=-Math.cos(bearing)
+const extentX=end*Math.abs(dx)+half*Math.abs(dz),extentZ=end*Math.abs(dz)+half*Math.abs(dx)
 export const along=(x:number,z:number)=>(x-cx)*dx+(z-cz)*dz
 export const across=(x:number,z:number)=>(z-cz)*dx-(x-cx)*dz
 export const site=(s:number,t:number)=>({x:cx+s*dx-t*dz,z:cz+s*dz+t*dx})
@@ -22,7 +29,7 @@ export function lowered(x:number,z:number){
   return Math.abs(across(x,z))<half+.1?depression(along(x,z)):0
 }
 export function boundsOverlap(area:{left:number;top:number;right:number;bottom:number}){
-  return area.left<cx+end&&area.right>cx-end&&area.top<cz+40&&area.bottom>cz-40
+  return area.left<cx+extentX&&area.right>cx-extentX&&area.top<cz+extentZ&&area.bottom>cz-extentZ
 }
 
 // Cut the two open ramps from every surface layer. Keep the original grid

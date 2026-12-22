@@ -18,7 +18,12 @@
     "test:activity": "npm run visual && node activity-browser.mjs",
     "check": "npm test && node visual.mjs",
     "test:browser": "npm run visual && node browser-tests.mjs",
-    "verify": "npm run check && node browser-tests.mjs"
+    "verify": "npm run check && node browser-tests.mjs",
+    "world:reconcile": "npm run build && node reconcile-city.mjs",
+    "world:review": "npm run build && node review.mjs",
+    "world:build": "npm run build && node world-build.mjs",
+    "world:scale": "npm run build && node world-scale.mjs",
+    "world:portable": "npm run build && node visual.mjs --portable"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

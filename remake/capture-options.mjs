@@ -8,6 +8,9 @@ export const presets={
   start:[-359.8,-27.1,82,-12,{WALK:'1'}],
   sunset:[-359.8,-27.1,82,-12,{WALK:'1',SUNSET:'1'}],
   skyline:[-359.8,-27.1,82,-14,{CAMERA_HEIGHT:'66'}],
+  facade:[-361.4,-24.95,40,4,{CAMERA_HEIGHT:'5.5'}],
+  bookshop:[-358.86,-28.97,164.86,-5,{WALK:'1',FIRST:'1'}],
+  'bookshop-room':[-357.42,-23.67,164.86,-9,{WALK:'1',FIRST:'1'}],
   cafe:[-356.14,-28.48,351.37,-6.3,{WALK:'1'}],
   'cafe-room':[-355.15,-31.83,330,-10,{WALK:'1',FIRST:'1'}],
   bridge:[796.25,109.875,0,0,{AERIAL:84}],
@@ -17,6 +20,18 @@ export const presets={
 
 export function captureOptions(argv,env=process.env){
   const args=[...argv]
+  const file=args.findIndex(a=>a==='--edits'||a.startsWith('--edits='))
+  let edits
+  if(file!==-1){
+    edits=args[file]==='--edits'?args.splice(file,2)[1]:args.splice(file,1)[0].slice(8)
+    if(!edits||edits.startsWith('--')) throw Error('Supply an exported JSON file after --edits.')
+  }
+  const backendFlag=args.findIndex(a=>a==='--backend'||a.startsWith('--backend='))
+  let backend
+  if(backendFlag!==-1){
+    backend=args[backendFlag]==='--backend'?args.splice(backendFlag,2)[1]:args.splice(backendFlag,1)[0].slice(10)
+    if(backend!=='webgpu'&&backend!=='webgl') throw Error('Choose --backend webgpu or webgl.')
+  }
   const index=args.findIndex(a=>a==='--preset'||a.startsWith('--preset='))
   let name
   if(index!==-1){
@@ -44,5 +59,8 @@ export function captureOptions(argv,env=process.env){
   if(env.FIRST==='1') params.set('first','1')
   if(env.LOWER==='1') params.set('lower','1')
   if(env.SUNSET==='1') params.set('sunset','1')
-  return {opts,params,name}
+  const chosenBackend=backend??env.BACKEND
+  if(chosenBackend==='webgl') params.set('backend','webgl')
+  else if(chosenBackend&&chosenBackend!=='webgpu') throw Error('Choose --backend webgpu or webgl.')
+  return {opts,params,name,edits}
 }

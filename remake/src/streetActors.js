@@ -6,7 +6,7 @@ const paints=[0x305889,0xf5ebd7,0x99392a,0x438577,0xcacdd0,0x32353e,0x9b813c,0x8
 
 // Reuse stationary models on handover. Parking occupancy is independent of T.
 export function parking(scene,floor){
-  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide})
+  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.3,metalness:.08})
   const pools=new Map()
   return bays=>{
     for(const pool of pools.values()) for(const car of pool) car.root.visible=false
@@ -29,7 +29,8 @@ export function parking(scene,floor){
 
 // A slot keeps its mesh and skeleton when the simulation recycles its route.
 export function streetActors(scene,floor){
-  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide})
+  const carMaterial=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.3,metalness:.08})
+  const walkerMaterial=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.86})
   const cars=[],people=[]
   const world={floor}
   return (agents,dt)=>{
@@ -38,8 +39,8 @@ export function streetActors(scene,floor){
       const {foot,slot,x,z,a,speed}=agent
       const pool=foot?people:cars
       if(!pool[slot]){
-        const actor=foot?new Walker(material,false,231+slot*71):
-          new Vehicle(material,[1,2,1,0,2][slot%5],paints[slot%paints.length],false)
+        const actor=foot?new Walker(walkerMaterial,false,231+slot*71):
+          new Vehicle(carMaterial,[1,2,1,0,2][slot%5],paints[slot%paints.length],false)
         scene.add(actor.root)
         pool[slot]=actor
       }

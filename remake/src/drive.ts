@@ -1,18 +1,17 @@
+import {world} from './world.js'
 import {inside} from './district.js'
 import type {Walls} from './walk.js'
 import {bearing,site} from './crossing.js'
 export type Floor=(x:number,z:number)=>number
 export interface Input {free?:(x:number,z:number,a:number)=>boolean;throttle:number;steering:number;brake:boolean}
 export interface Spec {w:number;len:number;front:number;rear:number;tyre:number;top:number}
-export const start={x:-300.95,z:-83.23,a:Math.atan2(43.1,4.5)}
+const tunnel=world.underpassStart
 export const drives=[
-  {...start,name:'Praça Municipal',id:474},
-  {x:-719.01,z:342.5,a:Math.atan2(-1.5,210),name:'Rua do Caires',id:20611},
-  {x:658.84,z:-381.6,a:Math.atan2(-4.3,-141.1),name:'Rua de Santa Margarida',id:5971},
-  {x:-612.1,z:602.32,a:Math.atan2(305.1,17.5),name:'Rua Comendador Santos da Cunha',id:336},
-  {x:862.97,z:234,a:Math.atan2(-55.8,107),name:'Avenida 31 de Janeiro',id:6926},
-  {...site(-65,.25),a:bearing,name:'João XXI · underpass',id:5002}
+  ...world.drives.map(({x,z,dx,north,name,id})=>({x,z,a:Math.atan2(dx,north),name,id})),
+  {...site(tunnel.along,tunnel.across),a:bearing,name:tunnel.name,id:tunnel.id}
 ]
+const {x,z,a}=drives[0]!
+export const start={x,z,a}
 const tick=1/120
 const clamp=(x:number,limit:number)=>Math.max(-limit,Math.min(limit,x))
 function approach(x:number,target:number,amount:number){

@@ -1,6 +1,8 @@
 # Braga Open City · Phase 1 city tools
 
-The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. WebGL 2 runs the game today. WebGPU is the target renderer. The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
+See the [Phase 1 acceptance review](phase1-review.md) for verified behaviour and the next delivery slice. The [original feature inventory](feature-inventory.md) tracks proposed migration decisions and playable tests.
+
+The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=0` disables GTAO and bloom). The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
 
 Run from the repository root with Node 22 or newer.
 
@@ -10,7 +12,13 @@ npm --prefix remake ci
 npm --prefix remake run check
 ```
 
-Open `remake/dist/index.html`. Press **I** to face the café, then **P** to open the inspector. Press **6** to drive into the underpass. Use **V** to return on foot. **M** shows driving starts.
+Open `remake/dist/index.html`. Press **I** to face the café or **B** for the bookshop, then **P** to open the inspector. Press **6** to drive into the underpass. Use **V** to return on foot. **M** shows driving starts.
+
+## World data
+
+Keep `index.html`, `engine.js` and the `world/` directory together. Double-clicking the HTML works offline. For one file to copy elsewhere, run `npm --prefix remake run world:portable` and use `remake/dist/portable.html`. The portable copy embeds the whole district and must be regenerated after edits.
+
+The [world guide](world/README.md) covers the source records, review workflow, cell dependencies and scale test. Use `npm --prefix remake run world:build` after editing just the map. Engine changes still need `visual`.
 
 ## Verification and captures
 
@@ -26,19 +34,34 @@ npm --prefix remake run capture -- --preset cafe --hud
 npm --prefix remake run capture -- --preset tunnel
 ```
 
-Choose `start`, `sunset`, `skyline`, `cafe`, `cafe-room`, `bridge`, `tunnel` or `drive`. Presets turn off ambient activity and ignore camera and traffic settings left in the shell. Each writes its own PNG in `.cache/remake/presets/`. Use `--out` for a different path or `--size 1920x1080` for a larger frame. Manual `--at` captures still use the environment settings described below.
+Choose `start`, `sunset`, `skyline`, `facade`, `cafe`, `cafe-room`, `bookshop`, `bookshop-room`, `bridge`, `tunnel` or `drive`. Presets turn off ambient activity and ignore camera and traffic settings left in the shell. Each writes its own PNG in `.cache/remake/presets/`. Use `--out` for a different path, `--size 1920x1080` for a larger frame or `--backend webgl` to capture the WebGL 2 fallback. Manual `--at` captures still use the environment settings described below.
 
 ## Editing the city
 
 The inspector selects the feature at the centre when opened. Click a nearby building or road to switch targets. Drag to look around as usual. **P** or **Esc** closes the panel. Controls apply immediately.
 
-- Pick a façade colour. The café also offers a door width between 1.2 m and 2.8 m. Its mesh, pedestrian outline and camera clearance update together. Cars still see the building as solid.
+- **Add prop** places a fictional bench, bin, bollard, tree or lamp. Choose the object and heading, then click the ground. Click a placed object to change it or use **Move prop** and click a new location. **Remove draft** deletes a local placement or restores the reviewed version. Imported scenery is read-only. Check space around the whole object and walk the route before promotion.
+- **Reference** opens a local PNG, JPEG or WebP over the current view. Drag it into position and adjust scale, rotation and opacity. **Lock image** lets clicks pass through for placement. **Align image** resumes dragging. The overlay stays fixed on screen when the camera moves. Closing the inspector hides it. **Remove** or reloading releases it. Keep study images in ignored `.cache/` storage. Images and alignment settings never enter exported edits or world builds.
+- Pick a façade colour. **Façade style** adds granite surrounds, divided windows, shutters and a stepped cornice. Choose **Granite & plaster**, **Blue azulejo** or **Green azulejo**. The azulejo options add geometric tile bands. **Balconies** offers individual iron balconies, a shared balcony or none on buildings with a first upper floor and at least 2.8 m per storey. Select **Original** to return to the simple façade.
+- **Roof** independently selects red tile, weathered tile or a flat terrace. Tile roofs use a hip on convex four-sided footprints without courtyards. Other shapes keep a flat top with the selected colour. These inferred details apply to the exterior of the selected building and leave its walkable footprint unchanged. Balconies are decorative.
+- Edit the entrance. At the fictional café or bookshop on Rua Dom Diogo de Sousa, choose a door width from 1.2 to 2.8 m, move it up to 0.6 m left or right as seen from outside, and add up to two stone steps. Each step raises the interior by 14 cm. The window bays, pedestrian clearance, walking height and **I** or **B** shortcut follow the entrance. The local walking network checks a path from a nearby foot lane to the counter. This path is available to future jobs and does not divert passing pedestrians. Cars still see the building as solid.
 - Select a surface segment and follow the arrow to identify its left and right sides. Choose a raised kerb and its width. This adds a solid edge to the selected side and moves the lane centres into the remaining width. Narrow, short and layered sections are read-only. An edit that would trap the current player is rejected. Applying edits refreshes nearby traffic.
-- **Restore** removes the selected override. **Undo** and **Redo** apply to the current session. **Export edits** writes versioned JSON in metres. **Import edits** merges the file into local changes, replacing matching keys as one undoable step. Use export to transfer work between machines, builds or browser profiles. Storage under `braga.remake.city-tools.v1` is best effort, especially for file URLs.
+- **Pavement per side** allocates equal paved strips inside the mapped width of eligible streets, leaving at least 3.8 m of carriageway before kerbs. The inspector shows the remaining carriageway width. Pavements are level and walkable. A raised kerb is optional and takes additional space on its selected side. The two walking lines follow the new pavement centres where pedestrian traffic is allowed. Existing paint, separate footpaths and parked cars stay at their imported locations.
+- To continue a kerb, edit the matching edge on the next segment. At a junction the two adjacent edges facing the same corner meet automatically. Follow each segment's arrow, since the source direction can reverse. Tight bends, long mitres and incompatible widths can leave a gap. Unpaired kerbs stop short of side streets.
+- Mapped crossings cut the kerb automatically. To add another gap, click along the selected road. The orange tick points to the chosen side. Select **Crossing 2.4 m** or **Driveway 4 m**. Each gap is centred at the indicated distance along the segment, in metres from the arrow's start. Overlapping gaps merge on the ground and can be removed separately. These inferred openings affect the kerb and its collision only. They add no paint, access permissions or new routes. Through lanes maintain their offset while any kerb remains.
+- **Restore** removes the selected local override and reveals any reviewed value. **Undo** and **Redo** apply to the current session. **Export edits** writes versioned JSON in metres. **Import edits** merges the file into local changes, replacing matching keys as one undoable step. Use export to transfer work between machines, builds or browser profiles. Storage under `braga.remake.city-tools.v1` is best effort, especially for file URLs.
 
 The compiler preserves input records. Edits use building IDs or fallback footprint coordinates and directed segment endpoints with way ID where available. Loading an unchanged source at a new row preserves the edit. A moved or split segment needs manual reconciliation. Unmatched records remain in the export. Edited meshes are generated for resident records only. The collision lists and local lane graph are refreshed together without rebuilding the city.
 
-Run `npm --prefix remake run test:editor` to check picking, edits, undo, redo, eviction, reload, file import and collision. The first version supports a single kerb side per segment. Automatic junction joins, crossing gaps and reconciliation of changed source geometry are next.
+Run `npm --prefix remake run test:editor` to check picking, edits, undo, redo, eviction, reload, file import and collision. The test writes a temporary edit set for Rua Dom Diogo de Sousa and Rua de Santa Margarida. Reproduce the latter's painted crossing, fictional driveway and joined bend in a fresh offline browser from the repository root.
+
+```sh
+npm --prefix remake run capture -- --at 660.2,-353 --aerial 71 --edits ../.cache/remake/edited-roads.json --out ../.cache/remake/kerbs.png
+```
+
+The same export includes a fictional blue azulejo treatment above the café on Rua Dom Diogo de Sousa. Run `npm --prefix remake run capture -- --preset facade --edits ../.cache/remake/edited-roads.json` to see the upper floors.
+
+Use `--edits` with any exported file, relative to `remake/`. The capture browser has its own temporary storage. These are geometry checks for the remake only. Street approvals are unchanged. The editor supports one kerb side per segment. Use [world:reconcile](world/README.md#review-a-changed-snapshot) to review moved, reversed and split segments on reimport.
 
 ## Streaming
 
@@ -57,13 +80,13 @@ npm --prefix remake run profile
 
 The profiler rebuilds the offline page, opens three fresh Chromium processes per size and uses the last for one warm-up loop followed by the measured laps. It drives the normal controls through a sprint, boosted flight, 180° turn, return flight, drive across a tile boundary and four rapid teleports. It then drives through the underpass, crosses the café threshold in both directions and returns to the same spawn before sampling memory. A missed waypoint or a missed draw during movement fails the coverage check. Timings that miss provisional thresholds are flagged in the report.
 
-Use `--sizes=720,1080,1440`, `--activity=busy`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
+Use `--sizes=720,1080,1440`, `--activity=busy`, `--backend=webgl` (or `fallback`), `--nopost`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, WebGPU with post-processing, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
 
 Each resolution gets a report, metadata, summary and compressed samples in `.cache/remake/profile/<height>/`. Lap zero is the warm-up. See [the desktop measurements](performance.md) for limitations and the streaming change.
 
 ## Visual prototype
 
-Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGL 2 browser. Rebuild after source changes. The HTML embeds 396 cells and the elevation grid. The playable rectangle spans 20 × 16 cells (1,920 × 1,536 m) plus one outer scenery ring. A worker generates terrain, road surfaces and buildings for the nine requested cells. The renderer disposes of departing meshes and retains shared buildings by snapshot row. The original 21-cell headless fixture remains a separate smoke test.
+Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGPU or WebGL 2 browser (`?backend=webgl` forces WebGL 2). Rebuild after source changes. The world manifest holds the elevation grid, skyline, overview and an index of 396 cell files. The playable rectangle spans 20 × 16 cells (1,920 × 1,536 m) plus one outer scenery ring. A worker generates terrain, road surfaces and buildings for the nine requested cells. The renderer disposes of departing meshes and retains shared buildings by snapshot row. The original 21-cell headless fixture remains a separate smoke test.
 
 Simplified silhouettes and terrain extend four more cells beyond the detailed district. The viewer hides each coarse tile as its detailed replacement publishes. These distant meshes are visual only.
 
@@ -73,7 +96,7 @@ Start in third person on foot at the west end of Rua Dom Diogo de Sousa. Use WAS
 
 The procedural character reuses the original Walker rig and gait. Actual distance travelled drives the leg cycle. The rig samples terrain at the toe and heel. The camera follows up to 3.65 m behind, pulls in at the first blocking footprint and eases back out. Within 0.85 m it temporarily switches to eye height. Footprints block the camera at every height, including above low roofs.
 
-Walking uses a 0.36 m radius and 1.7 m first-person eye height above the ground. The controller sweeps against building outlines, slides along walls and respects courtyard holes. Geometry and collision use the same streamed footprints. Only the café has an open entrance. Flight passes through buildings. Trees, lights, benches, bins, bollards and parked vehicles block movement. Stairs still lack collision. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
+Walking uses a 0.36 m radius and 1.7 m first-person eye height above the ground. The controller sweeps against building outlines, slides along walls and respects courtyard holes. Geometry and collision use the same streamed footprints. The café and bookshop both have open entrances. Flight passes through buildings. Trees, lights, benches, bins, bollards and parked vehicles block movement. Authored entrance steps change the walking height. Mapped outdoor stairways still use slopes. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
 
 Run `npm --prefix remake run test:walk` from the root to rebuild and exercise the offline viewer in a browser. Set WALK=1 for walking captures instead of a flight height.
 
@@ -86,7 +109,11 @@ npm run capture -- --at -184,-27 --aerial 80 --out ../.cache/remake/top.png
 
 [Original Balanced baseline](original-baseline.md) records one 30-second run per scenario. Git maintenance overlapped part of the run. Driving ended at 0.4 m/s, so repeat with a sustained driving replay before using this as a stress comparison.
 
-## Walk-in café
+## Walk-in café and bookshop
+
+Across Rua Dom Diogo de Sousa from the café, the fictional bookshop has a navy awning, display tables, shelves and a counter. Press **B** on foot to face its entrance. Press **P** to change the selected building's door. Both venues use their own approach, threshold, interior point and service position. Each route is available only when the building is resident and a clear walking connection exists. There are no purchases or delivery jobs yet.
+
+The offline suite includes **venue-browser.mjs** for independent entrance edits, stairs and routes across eviction and reload. Use `npm --prefix remake run capture -- --preset bookshop` or `--preset bookshop-room` for the two reference views.
 
 Look left at the walking start on Rua Dom Diogo de Sousa for the striped awning. Press **I** on foot to line up outside the entrance. Hold **W** to reach the counter and **S** to back out. **C** switches camera views. The door is always open. You can also approach it directly from the street.
 
@@ -172,7 +199,7 @@ Remove-Item Env:DRIVE,Env:ACTIVITY,Env:SUNSET
 
 Press **T** to cycle between Standard, Busy, Stress, Off and Quiet. The HUD shows nearby counts, including actors outside the camera view. Use `?activity=off`, `quiet`, `standard`, `busy` or `stress` on the offline page to start at a chosen level. The limits are 6 cars and 10 people on Quiet, 12 and 22 on Standard, 22 and 38 on Busy, and 40 and 48 on Stress. Actual populations depend on space and available links.
 
-People use mapped pedestrian streets, footpaths, slopes representing steps and explicitly tagged pavements. Cars follow surface roads and one-way directions. Drivers slow for the player, other vehicles and crossing pedestrians. Close contact blocks movement. Passing over traffic in flight is allowed, but landing requires clearance. Switching activity levels or teleporting repopulates the area. Normal cell changes retain nearby actors. The population is local, with no persistent residents or traffic outside the streamed area.
+People use mapped pedestrian streets, footpaths, slopes representing steps and tagged or authored pavements. Cars follow surface roads and one-way directions. Drivers slow for the player, other vehicles and crossing pedestrians. Close contact blocks movement. Passing over traffic in flight is allowed, but landing requires clearance. Switching activity levels or teleporting repopulates the area. Normal cell changes retain nearby actors. The population is local, with no persistent residents or traffic outside the streamed area.
 
 Run `npm --prefix remake run test:activity` for the offline movement and density checks and four-second frame samples after warm-up at start 3. The report is written to `.cache/remake/activity.json`. Set ACTIVITY for captures. These short samples do not establish the platform targets in the remake plan.
 

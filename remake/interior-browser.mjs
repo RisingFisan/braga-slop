@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {launchBrowser} from '../tools/capture.mjs'
+import {launchBrowser} from './browser.mjs'
 
 const browser=await launchBrowser()
 try{

@@ -1,3 +1,4 @@
+import {world} from './world.js'
 import {bindInput} from './input.js'
 import {Activity,levels,type Level} from './activity.js'
 import {Network} from './lanes.js'
@@ -15,13 +16,15 @@ import {cellLoader} from './cellLoader.js'
 import type {Packet} from './worker.js'
 import {grade} from './terrain.js'
 import {Walls,eyeHeight} from './walk.js'
-import {canopy,inCafe,point,walkingHeight,type Cafe} from './cafe.js'
+import {entrance} from './shopfront.js'
+import {canopy,inVenue as contains,access,walkingHeight,type Venue} from './cafe.js'
 import {backdrop,type SkylineTile} from './backdrop.js'
-import {createDisplay} from './display.js'
+import {createDisplay,parseBackend,type Backend} from './display.js'
 import {inspector} from './inspector.js'
-import {identity,type Overrides} from './authoring.js'
+import {placements,type Placed} from './placements.js'
+import {identity,type Edit,type Overrides} from './authoring.js'
 import {previewKerbs,project} from './preview.js'
-import {below,lowered,retaining,entrances,rails} from './crossing.js'
+import {nearCrossing,below,lowered,retaining,entrances,rails} from './crossing.js'
 
 declare global {
   interface Window {
@@ -35,10 +38,14 @@ declare global {
       result(id:number,bake:number,parse:number):void
       publish(key:string,ms:number):void
     }
-    fixture:{overview:number[][];grid:number[];chunks:Record<string,string>;worker:string;cafe:Cafe;skyline:Record<string,SkylineTile>}
+    fixture:{world:typeof world;overview:number[][];grid:number[];version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>}
     lower?:boolean
+    cafeRoute?:{x:number;z:number}[]|undefined
+    venueRoutes?:Record<string,{x:number;z:number}[]|undefined>
+    venueId?:string
     indoors?:boolean
     ready?:boolean
+    backend?:Backend
     renderedActivity?:boolean
     activity:Activity
     drive?:{pitch:number;travel:number;speed:number;a:number;steer:number;braking:boolean;blocked:boolean;clear:boolean}
@@ -47,14 +54,17 @@ declare global {
     stats?:{buildings:number;cells:number;x:number;z:number;y:number;walking:boolean;clear:boolean}
   }
 }
-const {grid,cafe}=window.fixture
+const {grid}=window.fixture
+let venues=Object.values(window.fixture.venues)
+const roomAt=(x:number,z:number,margin=0)=>venues.find(room=>contains(room,x,z,margin))
 const probe=window.probe
 const showMap=overview(window.fixture.overview)
 const status=document.querySelector('output')!
 const {stream,waiting,loadAt}=cellLoader(window.fixture,probe)
 
+const params=new URLSearchParams(location.search)
 const scene=new T.Scene()
-const display=createDisplay(scene,probe)
+const display=createDisplay(scene,probe,parseBackend(location.search))
 document.body.append(display.canvas)
 const camera=new T.PerspectiveCamera(57,1,.15,520)
 const updateBackdrop=backdrop(scene,window.fixture.skyline,grid)
@@ -67,16 +77,20 @@ window.onresize=resize
 resize()
 const light=daylight(scene)
 
-const {buildings,surfaces,publishSurfaces,publishBuildings}=cityMeshes(scene,light.glass)
+const {buildings,surfaces,publishSurfaces,publishBuildings,placedMeshes,publishProps}=cityMeshes(scene,light.glass,grid)
 let collision=new Walls([]), carWalls=new Walls([])
 let trafficWalls=collision,trafficCars=carWalls
+let placed=new Map<string,Placed>()
 let current=new Map<number,Packet>()
 function publish(changes?:Overrides):void{
   const tiles=[...stream.resident.values()]
-  const edits=changes??editor.history.edits
-  const {active,kerbs,network}=project(tiles,edits,current)
+  const edits=new Map(tiles.flatMap(t=>Object.entries(t.reviewed)))
+  for(const [id,edit] of changes??editor.history.edits) edits.set(id,edit)
+  const {active,kerbs,network,profiles}=project(tiles,edits,current)
   const records=[...active.values()]
-  const props=[...tiles.flatMap(t=>t.scenery.blocks),...rails,...Array.from(kerbs.values(),k=>k.block)]
+  const nextPlaced=placements(grid,stream.resident,edits,placed)
+  const furniture=[...nextPlaced.values()].map(item=>item.mesh)
+  const props=[...furniture.flatMap(m=>m.blocks),...tiles.flatMap(t=>t.scenery.blocks),...rails,...[...kerbs.values()].flatMap(k=>k.pieces)]
   const walkingShapes=[...records.flatMap(b=>b.walk??[b]),...props]
   const nextFeet=new Walls(walkingShapes)
   const nextCars=new Walls([...records,...props],vehicle.spec.w/2+.065)
@@ -87,32 +101,49 @@ function publish(changes?:Overrides):void{
     if(saved?.walking&&!saved.lower&&!nextFeet.clear(saved.pos)) throw Error('Your return position needs clearance.')
     activity.reset()
   }else{
-    publishSurfaces(stream.resident)
     updateBackdrop(stream.resident)
-    light.publish(tiles.flatMap(t=>t.scenery.lamps))
     park(tiles.flatMap(t=>t.parked))
-    if(editor.open) editor.refresh(new Set([...records.map(p=>identity(p.source)),...tiles.flatMap(t=>t.roads.map(identity))]))
   }
+  publishProps(nextPlaced,placed)
+  placed=nextPlaced
+  if(!changes&&editor.open) editor.refresh(new Set([...records.map(p=>identity(p.source)),...tiles.flatMap(t=>t.roads.map(identity))]))
+  light.publish([...tiles.flatMap(t=>t.scenery.lamps),...furniture.flatMap(m=>m.lamps)])
+  publishSurfaces(stream.resident,profiles)
   publishBuildings(active,current)
   current=active
-  showKerbs(kerbs,edits)
+  venues=Object.values(window.fixture.venues).map(site=>{
+    const edit=edits.get('building/'+site.building)??window.fixture.venueEdits[site.id]
+    return edit?.kind==='facade'?entrance(site,edit):site
+  })
+  showKerbs(kerbs)
   collision=nextFeet
   carWalls=nextCars
   // Ambient routes stay on the bridge until the underground graph is connected.
-  const near=stream.resident.has('8,1')||stream.resident.has('7,1')||stream.resident.has('8,0')
+  const near=nearCrossing(stream.resident.keys())
   trafficWalls=near?new Walls([...walkingShapes,...entrances]):collision
   trafficCars=near?new Walls([...records,...props,...entrances],vehicle.spec.w/2+.065):carWalls
-  activity.publish(new Network(network,trafficWalls))
+  const streets=new Network(network,trafficWalls)
+  window.venueRoutes={}
+  for(const {source:{venue}} of records) if(venue)
+    window.venueRoutes[venue.id]=streets.approach(access(venue),trafficWalls)
+  window.cafeRoute=window.venueRoutes[world.cafe.id]
+  activity.publish(streets)
 }
 
 const player=new T.Vector3()
 const floor=(x:number,z:number)=>grade(grid,x,z)
 const showKerbs=previewKerbs(scene,floor)
-const editor=inspector(display.canvas,camera,scene,()=>({buildings,surfaces,tiles:stream.resident}),floor,publish)
+const editor=inspector(display.canvas,camera,scene,()=>({buildings,surfaces,placedMeshes,placed,tiles:stream.resident}),floor,publish)
 let lower=false
 const travelFloor=(x:number,z:number)=>floor(x,z)-(lower?lowered(x,z):0)
-const walkFloor=(x:number,z:number)=>walkingHeight(cafe,x,z,travelFloor(x,z))
-const overhead=(x:number,z:number)=>lower?travelFloor(x,z)+4.38:inCafe(cafe,x,z,canopy+.25)?cafe.y+2.26:Infinity
+const walkFloor=(x:number,z:number)=>{
+  const ground=travelFloor(x,z),room=roomAt(x,z,.7)
+  return room&&!lower?walkingHeight(room,x,z,ground):ground
+}
+const overhead=(x:number,z:number)=>{
+  const room=roomAt(x,z,canopy+.25)
+  return lower?travelFloor(x,z)+4.38:room?room.y+2.26:Infinity
+}
 const park=parking(scene,floor)
 const vehicle=hatch(travelFloor)
 const tunnelWalls=new Walls(retaining),tunnelCars=new Walls(retaining,vehicle.spec.w/2+.065)
@@ -128,7 +159,6 @@ const title=document.querySelector("header b")!
 const actor=character(walkFloor)
 scene.add(actor.root)
 let third=true,heading=0,boom=reach
-const params=new URLSearchParams(location.search)
 let late=params.has('sunset')
 light.set(late)
 const level=params.get('activity')??'standard'
@@ -139,12 +169,12 @@ const free=(x:number,z:number,a:number)=>separated(x,z)||activity.allows({x,z,a,
 let yaw=0,pitch=0,altitude=39,walking=true,noticeUntil=0
 const footer=document.querySelector('footer')!
 function controls(){
-  title.textContent=car?drives[route]!.name:window.indoors?'Café':'Central Braga'
+  title.textContent=car?drives[route]!.name:venues.find(v=>v.id===window.venueId)?.name??'Central Braga'
   if(car){
     footer.textContent='W/S drive　 A/D steer　 Space brake　 X rear　 1–6 starts　 P inspector　 M map　 R reset　 V return'
     return
   }
-  const where=window.indoors?'Walk out under the awning':'I café　 F fly'
+  const where=window.indoors?'Walk out under the awning':'I café　 B bookshop　 F fly'
   footer.textContent=walking?`WASD move　 Shift sprint　 Drag or arrows to look　 C ${third?'first':'third'} person　 ${where}　 P inspector　 V drive　 M map　 R reset`:
     'WASD move　 Q / E altitude　 Shift boost　 Drag or arrows to look　 F land　 P inspector　 V drive　 M map　 R reset'
 }
@@ -180,24 +210,26 @@ function reset(){
   activity.reset()
   walking=!params.has('y')
   altitude=walking?eyeHeight:Number(params.get('y'))
-  player.set(Number(params.get('x')??-359.8),altitude,Number(params.get('z')??-27.1))
+  player.set(Number(params.get('x')??world.spawn.x),altitude,Number(params.get('z')??world.spawn.z))
   lower=walking&&below(player.x,player.z,params.has('lower'))
-  yaw=T.MathUtils.degToRad(Number(params.get('heading')??82))
+  yaw=T.MathUtils.degToRad(Number(params.get('heading')??world.spawn.heading))
   third=!params.has('first')
   heading=yaw
   boom=reach
-  pitch=T.MathUtils.degToRad(Number(params.get('pitch')??-12))
+  pitch=T.MathUtils.degToRad(Number(params.get('pitch')??world.spawn.pitch))
   noticeUntil=0
   controls()
 }
-function visitCafe(){
+function visitVenue(id:string){
+  const venue=venues.find(v=>v.id===id)
+  if(!venue) return
   lower=false
   activity.reset()
   walking=true
   altitude=eyeHeight
-  const start=point(cafe,0,-2.4)
-  player.set(start.x,cafe.y+eyeHeight,start.z)
-  yaw=heading=Math.atan2(cafe.sin,cafe.cos)
+  const start=access(venue).approach
+  player.set(start.x,walkFloor(start.x,start.z)+eyeHeight,start.z)
+  yaw=heading=Math.atan2(venue.sin,venue.cos)
   pitch=-.11
   boom=reach
   noticeUntil=0
@@ -208,7 +240,7 @@ if(params.has('drive')) startDrive(T.MathUtils.clamp(Math.trunc(Number(params.ge
 if(params.has('clean')) document.querySelectorAll('header,footer').forEach(el=>el.remove())
 const input=bindInput(display.canvas,code=>{
   if(code==='KeyP'||(editor.open&&code==='Escape')) editor.toggle()
-  if(code==='KeyL'){late=!late;light.set(late)}
+  if(code==='KeyL'){late=!late;light.set(late);display.bakeEnvironment(light.envScene)}
   if(code==='KeyT'){
     const options=Object.keys(levels) as Level[]
     activity.reset(options[(options.indexOf(activity.level)+1)%options.length]!)
@@ -222,10 +254,11 @@ const input=bindInput(display.canvas,code=>{
   }
   if(code==='KeyR') car?startDrive():reset()
   if(car) return
-  if(code==='KeyI') visitCafe()
+  if(code==='KeyI') visitVenue(world.cafe.id)
+  if(code==='KeyB') visitVenue('bookshop')
   if(code==='KeyC'&&walking){third=!third;controls()}
   if(code==='KeyF'&&window.ready){
-    if(lower||inCafe(cafe,player.x,player.z)||(!walking&&(!collision.clear(player)||!activity.allows({x:player.x,z:player.z,a:yaw,foot:true})))){
+    if(lower||roomAt(player.x,player.z)||(!walking&&(!collision.clear(player)||!activity.allows({x:player.x,z:player.z,a:yaw,foot:true})))){
       noticeUntil=performance.now()+2200
       return
     }
@@ -268,8 +301,10 @@ function frame(now:number){
       next=>separated(next.x,next.z)||activity.allows({...next,a:heading,foot:true}))
   }
   window.lower=lower=(walking||!!car)&&below(p.x,p.z,lower)
-  const indoors=walking&&inCafe(cafe,p.x,p.z)
-  if(indoors!==window.indoors){
+  const room=walking&&!lower?roomAt(p.x,p.z):undefined
+  const indoors=!!room
+  if(indoors!==window.indoors||room?.id!==window.venueId){
+    window.venueId=room?.id
     window.indoors=indoors
     noticeUntil=0
     controls()
@@ -318,6 +353,7 @@ function frame(now:number){
       streetStatus.textContent=`T · ${activity.level}　 ${activity.agents.length-people} cars　 ${people} people　 L · ${late?'Sunset':'Day'}`
     }
     showMap(p.x,p.z,yaw)
+    light.centre(p.x,elevation,p.z)
     if(late) light.nearby(p.x,p.z)
     probe?.draw()
     display.draw(camera)
@@ -334,4 +370,8 @@ function frame(now:number){
   probe?.end(drawn,waiting.size)
   requestAnimationFrame(frame)
 }
-display.ready.then(()=>requestAnimationFrame(frame))
+display.ready.then(()=>{
+  window.backend=display.backend
+  display.bakeEnvironment(light.envScene)
+  requestAnimationFrame(frame)
+})
