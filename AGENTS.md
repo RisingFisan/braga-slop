@@ -12,20 +12,24 @@ Keep the remake playable offline by opening `remake/dist/index.html` directly.
   Keep versioned overrides separate from imported records. Use stable source
   identities for edits and snapshot rows for in-build deduplication. Check
   that visuals, collision and routing agree after undo, eviction and reload.
-- **Streaming** — Follow `remake/visual.mjs` → `src/worker.ts` → `src/viewer.ts`
+- **Streaming** — Follow `remake/visual.mjs` → `src/worker.ts` → `src/cellLoader.ts` → `src/viewer.ts`
   inside the remake. Publish ground and collision together. Check both sides
-  of seams and dispose of retired GPU resources.
+  of seams and dispose of retired GPU resources in `src/cityMeshes.ts`.
+  Keep controls in `src/input.ts` and walking and flight in `src/movement.ts`.
 
 ## Verify from the repository root
 
 Run `npm --prefix remake test` and `npm --prefix remake run visual`.
+For the full suite, `npm --prefix remake run verify` runs both checks and
+all offline browser suites with one build.
 See [remake/README.md](remake/README.md) for setup, browser tests, controls and
 short performance checks. Test affected original components when changing
 shared code. Every bug fix needs a regression test or invariant covering all
 affected components.
 
 For every map addition inspect an in-game capture at 1280 × 720 or larger.
-Use `npm --prefix remake run capture -- --at <x,z> ...` after rebuilding.
+Use `npm --prefix remake run capture -- --preset <name>` or `--at <x,z>`
+after rebuilding. Use `--list` to see the presets.
 Include an aerial view or several headings when needed. Keep captures in
 `.cache/remake/`. Explain locations to the owner using street names and
 landmarks. Keep coordinates in technical records.

@@ -5,12 +5,28 @@ The [platform decision](../REMAKE.md#platform-decision) is desktop browser with 
 Run from the repository root with Node 22 or newer.
 
 ```sh
+npm ci
 npm --prefix remake ci
-npm --prefix remake test
-npm --prefix remake run visual
+npm --prefix remake run check
 ```
 
 Open `remake/dist/index.html`. Press **I** to face the café, then **P** to open the inspector. Press **6** to drive into the underpass. Use **V** to return on foot. **M** shows driving starts.
+
+## Verification and captures
+
+Run `npm --prefix remake run verify` for the full local check. It compiles TypeScript once, runs the unit tests, builds the offline game once and runs every `*-browser.mjs` suite in sequence. Install Chrome, Edge or Chromium for browser checks, or set `BROWSER_PATH` to the executable. Use `npm --prefix remake run test:browser` to skip unit tests. Individual browser commands still rebuild when run alone.
+
+The remake CI job runs `check` and opens the café preset with networking disabled. Run the full suite locally for movement, streaming and editing changes.
+
+After building, run these from the repository root.
+
+```sh
+npm --prefix remake run capture -- --list
+npm --prefix remake run capture -- --preset cafe --hud
+npm --prefix remake run capture -- --preset tunnel
+```
+
+Choose `start`, `sunset`, `skyline`, `cafe`, `cafe-room`, `bridge`, `tunnel` or `drive`. Presets turn off ambient activity and ignore camera and traffic settings left in the shell. Each writes its own PNG in `.cache/remake/presets/`. Use `--out` for a different path or `--size 1920x1080` for a larger frame. Manual `--at` captures still use the environment settings described below.
 
 ## Editing the city
 

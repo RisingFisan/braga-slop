@@ -15,7 +15,10 @@
     "test:editor": "npm run visual && node editor-browser.mjs",
     "test:drive": "npm run visual && node drive-browser.mjs",
     "test:district": "npm run visual && node district-browser.mjs",
-    "test:activity": "npm run visual && node activity-browser.mjs"
+    "test:activity": "npm run visual && node activity-browser.mjs",
+    "check": "npm test && node visual.mjs",
+    "test:browser": "npm run visual && node browser-tests.mjs",
+    "verify": "npm run check && node browser-tests.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
