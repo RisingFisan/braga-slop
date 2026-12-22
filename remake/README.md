@@ -1,4 +1,4 @@
-# Braga Open City · Phase 1 city tools
+# Braga Open City · Phase 2 playable centre
 
 See the [Phase 1 acceptance review](phase1-review.md) for verified behaviour and the next delivery slice. The [original feature inventory](feature-inventory.md) tracks proposed migration decisions and playable tests.
 

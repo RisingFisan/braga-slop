@@ -57,15 +57,15 @@ building and road streaming separately from the rendered district.
 | Milestone | Build | Exit check |
 | --- | --- | --- |
 | 0. Platform prototype · complete | Benchmarks, small compiler, streaming, basic inspector | Platform decision recorded above |
-| 1. City tools · active | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
-| 2. Playable centre | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
+| 1. City tools · complete | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
+| 2. Playable centre · active | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
 | 3. Living district | One bus line, commuters, opening hours, demand and traffic | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
 | 4. City expansion | Import remaining Braga districts, landmarks, transport and interiors in connected batches | Each batch passes route, visual, performance and reference checks. Rehearse a full-city flight and return trip |
 | 5. Game and release | Restore remaining activities, TecMaia, controls, localisation, accessibility, graphics, audio and offline packaging | Complete feature inventory, save compatibility decision, licences, clean install, offline and long-session tests |
 
-Phase 1 starts with selectable façades and road segments, an editable café doorway, raised kerbs, live collision and lane updates, undo, redo and portable local edits. Next, connect kerbs through junctions, cut pedestrian crossings and driveways, and validate that changed source geometry is reconciled on reimport. Follow with reusable façade bays, entrances, stairs and shared access points for pedestrians and jobs.
+**22 December 2026 · Phase 1 closed by owner decision.** The [acceptance review](remake/phase1-review.md) records the verified city tools. The [original feature inventory](remake/feature-inventory.md) tracks proposed migration decisions and playable tests, including all 22 jobs. Street approvals remain separate.
 
-Before Phase 2, inventory the original's features and classify each as retained, redesigned, deferred or retired with a reason. Include flight, climbing, swimming where supported, races, trains, garage, character customisation, radio, photography, cheats, touch and controller support. Track each against a playable test. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
+Phase 2 begins with a continuous trip on foot and by car. Connect the centre route and a nearby driving loop, then use the café's shared access points for the map and delivery prompts. Save and resume in an isolated remake profile and check that each delivery pays exactly once. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
 
 ## What survives the rewrite
 

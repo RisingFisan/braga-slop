@@ -5,8 +5,8 @@ playable original. Reuse them through adapters and preserve existing saves.
 Keep the remake playable offline by opening `remake/dist/index.html` directly.
 
 - **Scope and architecture** — Read [REMAKE.md](REMAKE.md) before changing
-  the platform, data model or phase plan. Phase 1 builds reusable city tools.
-  WebGPU is the target. Preserve the current WebGL 2 path during migration.
+  the platform, data model or phase plan. Phase 2 builds the playable centre.
+  Preserve offline play, WebGPU and the WebGL 2 fallback.
   Keep backend setup in `remake/src/display.ts`.
 - **City edits** — Read the [world guide](remake/world/README.md). Keep
   locations in `remake/world/manifest.json` and reviewed edits in

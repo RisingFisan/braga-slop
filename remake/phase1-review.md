@@ -1,6 +1,6 @@
 # Phase 1 acceptance review
 
-**Engineering recommendation — proceed to the Phase 2 delivery slice.** The city tools meet the [Phase 1 exit check](../REMAKE.md#production-sequence) in the playable district. The [original feature inventory](feature-inventory.md) records proposed migration decisions and playable checks, including all 22 jobs. This review leaves street and milestone approvals with the owner.
+**Closed by owner decision on 22 December 2026 at `746c30c`.** The city tools meet the [Phase 1 exit check](../REMAKE.md#production-sequence) in the playable district. The [original feature inventory](feature-inventory.md) records proposed migration decisions and playable checks, including all 22 jobs. Street approvals remain unchanged.
 
 ## Evidence
 
@@ -12,9 +12,9 @@
 | Source geometry changes | [Reconciliation tests](test/reconcile.test.mjs) cover row churn, moves, splits and reversals. [Venue tests](test/venue.test.mjs) check rotated rings and changed frontages. Ambiguities require review. The clean browser import uses the current snapshot. Changed geometry is tested with controlled fixtures. |
 | Junctions and seams | [Kerb](test/kerbs.test.mjs) and [pavement](test/pavement.test.mjs) tests cover mitres, openings, road surfaces, walking and driving lines, both cell owners, undo and geometry disposal. The editor suite exercises Rua de Santa Margarida. |
 | Editor and furniture | [Placement suite](placement-browser.mjs) checks a local reference overlay, placement, rotation, movement, picking, removal, history and collision after reload. [Architecture tests](test/architecture.test.mjs) check façade finishes and roof geometry. |
-| Offline launch and travel | The [browser runner](browser-tests.mjs) exercises ten suites including activity, walking, driving, district streaming, underpass and interiors. The original profile remains separate from the remake editor key. |
+| Offline launch and travel | The [browser runner](browser-tests.mjs) exercises activity, walking, driving, district streaming, underpass, interiors and [WebGPU and WebGL 2 fallback](renderer-browser.mjs). The original profile remains separate from the remake editor key. |
 
-Run `npm --prefix remake run verify` from the repository root. The review run passed all ten browser suites. The final unit run passed 79 tests including the new geometry and [inventory](test/inventory.test.mjs) checks. Test exports and temporary world copies stay in the ignored cache.
+Run `npm --prefix remake run verify` from the repository root. The closing run passed 84 unit tests and all 11 offline browser suites. Test exports and temporary world copies stay in the ignored cache.
 
 ## Next playable proof
 
@@ -22,4 +22,4 @@ Run `npm --prefix remake run verify` from the repository root. The review run pa
 2. Let the player collect an order, enter a stopped vehicle, park on the centre loop and finish on foot. Keep free roam available from every job stage.
 3. Save and resume before and after payment in an isolated remake profile. Check that a reload cannot duplicate the reward. Repeat after moving the entrance.
 
-The current walking link checks a short connection from a nearby foot lane to a counter. Citywide navigation, NPC deliveries, a playable wallet and original-save import remain open. WebGPU, integrated-GPU measurements and long-session validation remain separate work. The fictional interiors and inferred streets are unsuitable for real navigation.
+The walking link checks a short connection from a nearby foot lane to a counter. Citywide navigation, NPC deliveries, a playable wallet and original-save import remain open. Integrated-GPU measurements, non-Chromium browsers and long-session validation remain separate work. The fictional interiors and inferred streets are unsuitable for real navigation.
