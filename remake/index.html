@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braga · Historic centre</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#cbe1ec;color:#fff;font:14px system-ui;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:24px;padding:14px 18px;background:#13272ee6;border-radius:12px;box-shadow:0 6px 22px #20252b25;pointer-events:none}
+header{top:24px;border-left:4px solid #ffc379}footer{bottom:24px;max-width:calc(100% - 48px)}
+b{font-size:19px}small{display:block;color:#ffca88;letter-spacing:2px;font-weight:bold;margin-bottom:4px}
+output{display:block;font:12px monospace;color:#d4e6ed;margin-top:8px}
+aside{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);width:min(78vw,76vh);aspect-ratio:5/4;z-index:2;pointer-events:none}
+aside canvas{width:100%;border-radius:12px;box-shadow:0 6px 40px #0006}
+aside div{float:left;width:50%;background:#13272e;padding:5px 9px;color:#ffca88;font-size:clamp(10px,1.7vh,16px)}
+aside div:last-of-type:nth-of-type(odd){width:100%;text-align:center}
+aside span{position:absolute;width:18px;height:22px;background:#ff6047;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
+#activity{display:block;color:#ffca88;font-size:12px;margin-top:6px;text-transform:capitalize}
+#tools{position:fixed;right:24px;top:24px;width:min(318px,90vw);max-height:calc(100vh - 130px);overflow:auto;background:#13272ef5;border-radius:14px;box-shadow:0 10px 38px #091c2860;padding:20px;z-index:3}
+#tools h2{margin:12px 0 5px;font-size:20px;line-height:1.2}
+#tools p{font-size:13px;color:#c2d7da;line-height:1.55;margin:5px 0 14px}
+#tools button,#tools select{font:600 13px system-ui;color:#ecf5f4;background:#28434a;border:1px solid #547076;border-radius:7px;cursor:pointer;padding:7px 10px}
+#tools button:hover:enabled,#tools button:focus-visible,#tools select:focus-visible{border-color:#ffca88;outline:1px solid #ffca88}
+#tools button:disabled{opacity:.42;cursor:default}
+#tools label{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#tools nav,#tools .row{display:flex;gap:7px;flex-wrap:wrap}
+#tools nav{padding-top:15px;margin-top:16px;border-top:1px solid #456369}
+#tools nav button{flex:auto}
+#tools [data-close]{float:right;font-size:16px;padding:3px 8px}
+#tools .palette{display:flex;gap:6px;margin:9px 0 16px}
+#tools .palette button{width:29px;height:29px;border-radius:50%;border:2px solid #13272e;padding:0}
+#tools .palette [aria-pressed=true]{outline:2px solid #ffca88}
+#tools [data-feedback]{margin:12px 0 0;color:#ffca88}
+body.editing>canvas{cursor:crosshair}
+</style>
+<body><header><small>BRAGA · PHASE 1</small><b>Historic centre</b><output>Preparing city…</output><span id="activity"></span></header>
+<footer></footer>
+<section id="tools" aria-label="City inspector" hidden>
+  <button data-close aria-label="Close inspector">×</button>
+  <small>CITY TOOLS</small>
+  <h2>Inspector</h2>
+  <p data-meta></p>
+  <div data-fields></div>
+  <div class="row"><button data-undo>Undo</button><button data-redo>Redo</button><button data-revert>Restore</button></div>
+  <nav><button data-download>Export edits</button><button data-load>Import edits</button></nav>
+  <input hidden type="file" accept=".json,application/json">
+  <p data-feedback role="status"></p>
+</section>
+<!--app-->
+</body></html>

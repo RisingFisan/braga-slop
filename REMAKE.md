@@ -1,22 +1,24 @@
 # Braga Open City remake
 
-Proposed plan for a new implementation alongside the playable original. The goal is a recognisable, living Braga where people can explore freely or build a life through work, travel and relationships. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
+The remake lives in [remake/](remake/README.md) alongside the playable original. The goal is a recognisable, living Braga where people can explore freely or build a life through work, travel and relationships. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
 
 ## Platform decision
 
-Start with a desktop browser build. Preserve offline play as a release goal. Allow multiple files and a local development server. Test a downloadable offline package early, and keep direct single-file launch as a packaging experiment. Decide explicitly before dropping any existing launch option.
+**22 December 2026 · Phase 0 closed by owner decision.** Build for desktop browsers and preserve offline play. The current build launches directly from one HTML file. Keep this option working while developing city tools. No Godot port is planned. The decision rests on a playable district, short desktop tests and the owner's platform preference. [Measurements and limitations](remake/performance.md) cover the tested hardware. The integrated GPU, long-session behaviour and equal-detail comparisons remain open validation work.
 
-Use strict TypeScript, Three.js with WebGL 2 and workers for the first prototype. Start with standard materials, instancing and static batches. Add custom rendering only for measured bottlenecks or visible art requirements. Defer WebGPU, WebAssembly and a second engine until there is evidence for them.
+**WebGPU is the target renderer.** Keep the tested WebGL 2 version available during migration. Use strict TypeScript, Three.js, standard materials and workers. Isolate renderer setup, canvas ownership, initialization and frame submission in [display.ts](remake/src/display.ts). City records, overrides, routing and collision stay independent of the graphics API. Avoid adding backend-specific shaders to gameplay.
+
+The next rendering experiment should bring up the [Three.js WebGPU renderer](https://threejs.org/docs/pages/WebGPURenderer.html) in a separate build using the same Three.js version and data. Replace the GLSL sky with an equivalent node material, adapt the WebGL timer probe, verify actual backend selection and exercise WebGL fallback. Check offline launch, loading, shadows, colour, picking and the same benchmark route on each backend. Include a browser without WebGPU before changing the default.
 
 The existing local High profile on a Radeon RX 6900 XT at 1440p recorded 139.5 FPS in flight with a 28.3 FPS 1% low, 13.47 seconds to game loop start and 1,078 MB of JS heap after boot. This is one historical run, not a hardware baseline. The reported inflate and JSON parse took just 41 ms. Instrument the remaining startup work before investing in a binary format.
 
-### First milestone — earn the engine choice
+### Phase 0 validation plan and original targets
 
 1. Keep the current game runnable. Create an isolated remake workspace with its own build output, storage keys and tests. Record the original revision, local changes and asset hashes for reproducible comparisons. Never overwrite an original save.
 2. Record the original using `npm run profile -- --preset=balanced --target --seconds=30 --out=.cache/remake/original`. Repeat with busy activity and the Critical office scenario. Capture matching views at 1280×720 or larger. Record hardware, browser, internal resolution, shadows, actor counts and visible detail.
 3. Extract a representative district from existing data. Load a coarse city backdrop and a bounded set of detailed cells. Include a dense historic street, a grade-separated road and an interior as separate fixtures. Use existing assets and temporary controls to get moving quickly.
 4. Replay the same camera paths in both builds. Walk through a crowded square, drive across cell boundaries, fly rapidly, turn around, teleport and enter an interior. Test collision separately using a controllable character and car. Check that the prototype renders equivalent detail and updates equivalent actor counts before comparing performance.
-5. Run three cold starts and three warm route runs on the current desktop and a named integrated-GPU laptop. Record per-run results, worst stalls, CPU/GPU timings where available, worker queues, resident cells, heap and estimated GPU allocations. Repeat the route for 20 minutes to expose leaks. Mark untested hardware explicitly.
+5. Run three cold starts and three warm route runs on the current desktop and a named integrated-GPU laptop. Record per-run results, worst stalls, CPU/GPU timings where available, worker queues, resident cells, heap and estimated GPU allocations. Use short loops for development. Reserve prolonged leak checks for later validation. Mark untested hardware explicitly.
 
 Provisional acceptance targets, to be calibrated once the machines are selected
 
@@ -29,7 +31,7 @@ Provisional acceptance targets, to be calibrated once the machines are selected
 | Residency | After warm-up, repeated loops return to within 10% of the same resident resource budget. Explain any sustained growth |
 | Authoring | Edit a façade and a kerb, preview the affected cells and verify collision without rebuilding the city |
 
-If these pass, commit to the browser. If a target fails, isolate the cost with actor, shading, streaming and physics toggles. Fix the largest measured issue and rerun. If a browser-specific constraint still blocks a core experience, build only the failing scenario in **native Godot** using the same assets, workload, hardware and camera path. Switch only if it resolves the blocker at comparable quality and the benefit justifies losing browser access and rewriting runtime code. If both builds struggle, revise scene budgets or algorithms. Record the results and decision here before scaling production.
+When a target fails, isolate costs with actor, shading, streaming and physics toggles. Fix the largest measured issue and rerun on the same hardware and route. The thresholds are ongoing performance checks.
 
 ## Architecture
 
@@ -44,14 +46,16 @@ If these pass, commit to the browser. If a target fails, isolate the cost with a
 
 | Milestone | Build | Exit check |
 | --- | --- | --- |
-| 1. Platform prototype | Benchmarks, small compiler, streaming, basic inspector | Record the platform decision above |
-| 2. City tools | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
-| 3. Playable centre | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
-| 4. Living district | One bus line, commuters, opening hours, demand and traffic | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
-| 5. City expansion | Import remaining Braga districts, landmarks, transport and interiors in connected batches | Each batch passes route, visual, performance and reference checks. Rehearse a full-city flight and return trip |
-| 6. Game and release | Restore remaining activities, TecMaia, controls, localisation, accessibility, graphics, audio and offline packaging | Complete feature inventory, save compatibility decision, licences, clean install, offline and long-session tests |
+| 0. Platform prototype · complete | Benchmarks, small compiler, streaming, basic inspector | Platform decision recorded above |
+| 1. City tools · active | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
+| 2. Playable centre | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
+| 3. Living district | One bus line, commuters, opening hours, demand and traffic | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
+| 4. City expansion | Import remaining Braga districts, landmarks, transport and interiors in connected batches | Each batch passes route, visual, performance and reference checks. Rehearse a full-city flight and return trip |
+| 5. Game and release | Restore remaining activities, TecMaia, controls, localisation, accessibility, graphics, audio and offline packaging | Complete feature inventory, save compatibility decision, licences, clean install, offline and long-session tests |
 
-Before milestone 3, inventory the original's features and classify each as retained, redesigned, deferred or retired with a reason. Include flight, climbing, swimming where supported, races, trains, garage, character customisation, radio, photography, cheats, touch and controller support. Track each against a playable test. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
+Phase 1 starts with selectable façades and road segments, an editable café doorway, raised kerbs, live collision and lane updates, undo, redo and portable local edits. Next, connect kerbs through junctions, cut pedestrian crossings and driveways, and validate that changed source geometry is reconciled on reimport. Follow with reusable façade bays, entrances, stairs and shared access points for pedestrians and jobs.
+
+Before Phase 2, inventory the original's features and classify each as retained, redesigned, deferred or retired with a reason. Include flight, climbing, swimming where supported, races, trains, garage, character customisation, radio, photography, cheats, touch and controller support. Track each against a playable test. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
 
 ## What survives the rewrite
 

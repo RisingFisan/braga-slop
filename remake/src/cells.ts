@@ -19,8 +19,18 @@ export function windowAt(x: number, z: number) {
 // A superseded request cannot publish its results, even if a loader ignores abort.
 export class Stream<T> {
   private current = new Map<string, T>()
+  private centre?:readonly [number,number]
   private pending?: AbortController
   get resident(): ReadonlyMap<string, T> { return this.current }
+
+  // The published window extends a full cell past the centre cell. Keep a
+  // margin for the chassis and its next swept step even if loading stalls.
+  covers(x:number,z:number,margin:number){
+    if(!this.centre) return false
+    const [i,j]=this.centre
+    return x-margin>=(i-1)*cellSize&&x+margin<(i+2)*cellSize&&
+      z-margin>=(j-1)*cellSize&&z+margin<(j+2)*cellSize
+  }
 
   async move(x: number, z: number, load: (key: string, signal: AbortSignal) => Promise<T>) {
     const keys = windowAt(x, z)
@@ -33,6 +43,7 @@ export class Stream<T> {
       }))
       if (request.signal.aborted) return false
       this.current = new Map(entries)
+      this.centre=cell(x,z)
       return true
     } catch (error) {
       if (request.signal.aborted) return false

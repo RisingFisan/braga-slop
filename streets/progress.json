@@ -334,16 +334,65 @@
       }
     ]
   },
-  "next": "Braga traffic — follow 6926 north from 831,180 to 802,116.9 and check queueing and turns at the junction, then repeat on 3147 at 1280,-160. TecMaia — from local (156, 108) on 7 follow 10 east past walks 26 and 32. Check the end of the signed section and annex door against any newer ground views. On walk 24 review the reception, corner sofa, kitchen and garden-side meeting room with the user. Confirm the room position and which way the teaching desk faces. For 6 and 17, start at the parking-facing Génesis entrance at local (56, 29.5) and follow the ground-floor aisle to the conference room. Compare the doorway, steps and room proportions against the two IPMAIA views. Review 6 and 7 independently with the user. Check crossings and traffic island kerbs on 53 and 61 from 1541,-352 facing 157 degrees against user view 4. Check under the João Paulo II flyover (5004) from 1502.4,-300.1 along 12323 and 5360 against a surface-level view, then drive the remaining ring (20494, 18291, 18293, 5366, 18294). Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
+  "next": "Remake crossing — check westbound travel from 858,77 on 3143 through 1740 under 5416 and out on 1741 when adding lower traffic. Remake — start on 6926 at 804.6,122 facing north toward Avenida João XXI. Check the opposing lane turn from 5281 and the transition to 5416 before extending the March 2024 layout. Braga traffic — follow 6926 north from 831,180 to 802,116.9 and check queueing and turns at the junction, then repeat on 3147 at 1280,-160. TecMaia — from local (156, 108) on 7 follow 10 east past walks 26 and 32. Check the end of the signed section and annex door against any newer ground views. On walk 24 review the reception, corner sofa, kitchen and garden-side meeting room with the user. Confirm the room position and which way the teaching desk faces. For 6 and 17, start at the parking-facing Génesis entrance at local (56, 29.5) and follow the ground-floor aisle to the conference room. Compare the doorway, steps and room proportions against the two IPMAIA views. Review 6 and 7 independently with the user. Check crossings and traffic island kerbs on 53 and 61 from 1541,-352 facing 157 degrees against user view 4. Check under the João Paulo II flyover (5004) from 1502.4,-300.1 along 12323 and 5360 against a surface-level view, then drive the remaining ring (20494, 18291, 18293, 5366, 18294). Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
   "records": [
+    {
+      "id": 5002,
+      "fingerprint": "0c671ef1b4b84ca5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-22. Remake crossing prototype only. Lower road eastbound. Driving start 6 completed the descent, covered section and climb. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 1740,
+      "fingerprint": "037f409b11130ad7",
+      "visual": "active",
+      "behaviour": "queued",
+      "notes": "2026-12-22. Remake crossing prototype only. Lower road westbound. Checked its portal view. Westbound traffic and lane joins remain open. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 5416,
+      "fingerprint": "69fef5c62d2662e1",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-22. Remake crossing prototype only. Bridge deck. Walked across above the lower road with 5.7 m separation. Checked both views along the avenue. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 6889,
+      "fingerprint": "7571b5cbd36b86f5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-22. Remake crossing prototype only. Western approach to 5002. Checked the entry ramp only. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 5001,
+      "fingerprint": "c1778d52e1b70b18",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-22. Remake crossing prototype only. Eastern exit from 5002. Verified the return to grade only. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 3143,
+      "fingerprint": "c9d1fa0cd61b93b3",
+      "visual": "active",
+      "behaviour": "queued",
+      "notes": "2026-12-22. Remake crossing prototype only. Eastern approach to 1740. Checked the westbound portal view only. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
+    {
+      "id": 1741,
+      "fingerprint": "9113ac24c6b03923",
+      "visual": "active",
+      "behaviour": "queued",
+      "notes": "2026-12-22. Remake crossing prototype only. Western exit from 1740. Aerial inspection only. Westbound drive pending. Simplified alignment and ramp cuts. Full street audit pending. See remake/README.md, Avenida João XXI underpass."
+    },
     {
       "id": 6926,
       "fingerprint": "b52196f657d94d24",
       "visual": "active",
       "behaviour": "active",
-      "notes": "2026-12-20. Traffic sample only on Avenida 31 de Janeiro at 831,180. Added a shared major-road pool with parking restricted to mapped rows. Counts tuned for gameplay. Full audit pending.",
-      "visualEvidence": "2026-12-20 npm run capture -- --at 831,180 --aerial 78 --size 1280x720. Cars in lane and parallel bays. No reference comparison.",
-      "behaviourEvidence": "2026-12-20. Standard full detail on arrival at 831,180. Active vehicles nearby 39 to 53, drivers assigned to Avenida 31 de Janeiro 0 to 3. Median frame interval 16.7 ms both runs. 64 focused tests passed. Junction throughput pending."
+      "notes": "2026-12-20. Traffic sample only on Avenida 31 de Janeiro at 831,180. Added a shared major-road pool with parking restricted to mapped rows. Counts tuned for gameplay. Full audit pending. 2026-12-22. Remake only, Rua André Soares to Avenida João XXI. Requested a recent view north. Owner asked which parking spaces were meant and supplied March 2024 Street View after clarification. Applied the photographed yellow lane arrangement in the remake. Present-day directions and parking remain uncertain. Check both junctions and full frontage before review.",
+      "visualEvidence": "2026-12-20 npm run capture -- --at 831,180 --aerial 78 --size 1280x720. Cars in lane and parallel bays. No reference comparison. Remake only, streets/remake-avenue.md covers the 2024 lane diagram, parking discrepancy and captures.",
+      "behaviourEvidence": "2026-12-20. Standard full detail on arrival at 831,180. Active vehicles nearby 39 to 53, drivers assigned to Avenida 31 de Janeiro 0 to 3. Median frame interval 16.7 ms both runs. 64 focused tests passed. Junction throughput pending. Remake only, streets/remake-avenue.md covers lane selection and driving checks."
     },
     {
       "id": 3147,

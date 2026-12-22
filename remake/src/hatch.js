@@ -1,0 +1,24 @@
+// Retain the original wheel stations, steering pivots and sprung body.
+import {Vehicle} from '../../src/vehicles/vehicles.js'
+import {DoubleSide,MeshStandardMaterial} from 'three'
+export function hatch(floor){
+  const model=new Vehicle(new MeshStandardMaterial({vertexColors:true,side:DoubleSide}),1,0xd94728)
+  const {root,spec}=model
+  return {root,spec,pose(car,dt){
+    const {x,z,a,speed,steer,braking}=car
+    Object.assign(model,{x,z,a,speed,steer:steer*2})
+    model.pose({floor},dt,braking)
+    // Let each tyre follow the ground while the chassis settles independently.
+    root.updateMatrixWorld(true)
+    let maxTravel=0
+    for(const {m} of model.wheels){
+      const hub=m.position.clone()
+      hub.y=spec.tyre
+      hub.applyMatrix4(root.matrixWorld)
+      const travel=floor(hub.x,hub.z)+spec.tyre+.021-hub.y
+      m.position.y=spec.tyre+Math.max(-.14,Math.min(.14,travel))
+      maxTravel=Math.max(maxTravel,Math.abs(m.position.y-spec.tyre))
+    }
+    return {pitch:root.rotation.x,travel:maxTravel}
+  }}
+}

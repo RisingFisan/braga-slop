@@ -1,0 +1,45 @@
+// A single worker can only bake one cell at a time. Send one extra to cover
+// message latency, leaving the rest cancellable on this side of postMessage.
+export class BakerQueue<T> {
+  private serial=0
+  private active=new Set<number>()
+  private jobs=new Map<number,{
+    key:string
+    resolve:(tile:T)=>void
+    reject:(error:Error)=>void
+  }>()
+  constructor(private send:(id:number,key:string)=>void){}
+  get size(){return this.jobs.size}
+
+  load=(key:string,signal:AbortSignal)=>new Promise<T>((resolve,reject)=>{
+    signal.throwIfAborted()
+    const id=++this.serial
+    this.jobs.set(id,{key,resolve,reject})
+    signal.addEventListener('abort',()=>{
+      if(this.jobs.delete(id)) reject(new Error('Cancelled'))
+    },{once:true})
+    this.pump()
+  })
+
+  private pump(){
+    for(const [id,{key}] of this.jobs){
+      if(this.active.size>=2) break
+      if(this.active.has(id)) continue
+      this.active.add(id)
+      this.send(id,key)
+    }
+  }
+
+  complete(id:number,tile:T){
+    this.active.delete(id)
+    this.jobs.get(id)?.resolve(tile)
+    this.jobs.delete(id)
+    this.pump()
+  }
+
+  fail(error:Error){
+    for(const job of this.jobs.values()) job.reject(error)
+    this.jobs.clear()
+    this.active.clear()
+  }
+}

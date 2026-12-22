@@ -5,7 +5,24 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
-    "fixture": "npm run build && node fixture.mjs"
+    "fixture": "npm run build && node fixture.mjs",
+    "visual": "npm run build && node visual.mjs",
+    "profile": "npm run visual && node profile.mjs",
+    "capture": "node capture.mjs",
+    "test:walk": "npm run visual && node walk-browser.mjs",
+    "test:interior": "npm run visual && node interior-browser.mjs",
+    "test:crossing": "npm run visual && node crossing-browser.mjs",
+    "test:editor": "npm run visual && node editor-browser.mjs",
+    "test:drive": "npm run visual && node drive-browser.mjs",
+    "test:district": "npm run visual && node district-browser.mjs",
+    "test:activity": "npm run visual && node activity-browser.mjs"
   },
-  "devDependencies": { "typescript": "6.0.3" }
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
 }
