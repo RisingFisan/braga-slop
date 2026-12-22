@@ -12,7 +12,7 @@ npm --prefix remake ci
 npm --prefix remake run check
 ```
 
-Open `remake/dist/index.html`. Press **I** to face the café or **B** for the bookshop, then **P** to open the inspector. Press **6** to drive into the underpass. Use **V** to return on foot. **M** shows driving starts.
+Open `remake/dist/index.html`. Find the red Ria at Praça Municipal using **M**, walk up to either front door and press **E** to drive. Hold **Space** to stop and press **E** to get out where you parked. For a quick start, press **1** and then **E** to stand beside the car. Press **I** to face the café or **B** for the bookshop, then **P** to open the inspector.
 
 ## World data
 
@@ -90,7 +90,7 @@ Run `npm --prefix remake run visual` at the repository root and open `remake/dis
 
 Simplified silhouettes and terrain extend four more cells beyond the detailed district. The viewer hides each coarse tile as its detailed replacement publishes. These distant meshes are visual only.
 
-Press M for the district overview, with a heading marker and six numbered driving starts. Movement continues with the map open. The overview shows surface roads. Keys 1–6 start driving from any mode. R resets the selected start. V returns to the previous walking or flight position.
+Press M for the district overview, with a heading marker, a blue P for the parked Ria and six numbered driving starts. Movement continues with the map open. The overview shows surface roads. Keys 1–6 start a test drive. R resets the selected start while driving.
 
 Start in third person on foot at the west end of Rua Dom Diogo de Sousa. Use WASD to walk, Shift to sprint, drag or use the arrow keys to look around and R to reset. C toggles first and third person. F switches to free flight. Q/E descend and ascend in flight. Press F over clear ground to land.
 
@@ -183,7 +183,7 @@ Walking check for 6693 passed. Sprinting east from -359.8,-27.1 at heading 82 cr
 
 Press **5** for Avenida 31 de Janeiro heading towards Avenida João XXI. **L** switches between daylight and sunset. For sunset on load use `?drive=5&sunset`. Four nearby streetlights illuminate their surroundings at a time. The two lighting settings are fixed, with no simulation clock.
 
-The compiler takes planting, furniture and parking rows from the original world layout. Some of these placements are procedural. The worker makes one mesh for solid props per cell, a separate mesh for lamp glass, and a ground colour map from the original paving and area polygons. Markings are clipped onto the terrain triangles. Footprints block the player, camera and ambient actors. Parked cars stay in their assigned bays when T changes the moving population. They cannot be driven.
+The compiler takes planting, furniture and parking rows from the original world layout. Some of these placements are procedural. The worker makes one mesh for solid props per cell, a separate mesh for lamp glass, and a ground colour map from the original paving and area polygons. Markings are clipped onto the terrain triangles. Footprints block the player, camera and ambient actors. Scenery cars stay in their assigned bays when T changes the moving population. Only the player's Ria can be driven.
 
 See the [avenue check](../streets/remake-avenue.md) for the March 2024 layout, comparison views and remaining checks. For a 1280×720 capture in PowerShell from the remake directory, run the following after building.
 
@@ -226,7 +226,11 @@ Junctions use local yielding. Queues can stall and there is no signal timing yet
 
 ## Driving
 
-Press V from walking or flight to try the Ria 1.4 at the last selected start (initially Praça Municipal). V again returns to the saved location and view. R resets the driving run. Hold W to accelerate or S to reverse. The opposite input brakes to a stop before changing direction. A/D steer, Space holds the brake and X looks back. Drag to look around.
+Walk to a side door and press **E** when the entry prompt appears. Hold W to accelerate or S to reverse. The opposite input brakes to a stop before changing direction. A/D steer, Space holds the brake and X looks back. Drag to look around.
+
+At rest, **E** parks the Ria and lets you out on the driver's side or, if obstructed, the passenger side. If both sides are blocked, move the car and try again. The car stays in place while you walk away and return, even after the surrounding streets unload. Reloading the page starts a new session at the original locations. Delivery progress, payment and persistent saves are upcoming Phase 2 work.
+
+For testing, press V from walking or flight to try the last selected start (initially Praça Municipal), or use 1–6 to select a start. During a test drive, V restores the previous location, view and parked car. Using E to get out instead keeps the car at its new location and ends the test drive. Run `npm --prefix remake run test:trip` to check the continuous trip offline.
 
 The car uses a 120 Hz bicycle model with grade, drag, rolling resistance and speed-sensitive steering. Four wheel samples drive the original damped chassis pose with up to 14 cm of independent wheel travel. Five overlapping circles approximate the body against streamed building footprints and the fixture edges. Driving is limited to the prototype rectangle. Traffic enforcement, kerb impacts, tyre slip, vehicle damage and a seated driver are outside this first handling test.
 

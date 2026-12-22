@@ -14,6 +14,7 @@
     "test:crossing": "npm run visual && node crossing-browser.mjs",
     "test:editor": "npm run visual && node editor-browser.mjs",
     "test:drive": "npm run visual && node drive-browser.mjs",
+    "test:trip": "npm run visual && node trip-browser.mjs",
     "test:district": "npm run visual && node district-browser.mjs",
     "test:activity": "npm run visual && node activity-browser.mjs",
     "check": "npm test && node visual.mjs",

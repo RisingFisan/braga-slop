@@ -38,12 +38,23 @@ export function overview(roads:number[][]){
     panel.append(label)
   })
   const marker=document.createElement('span')
-  panel.append(marker)
-  return (x:number,z:number,yaw:number,toggle=false)=>{
+  const parked=document.createElement('strong')
+  parked.textContent='P'
+  parked.title='Ria 1.4'
+  parked.hidden=true
+  panel.append(parked,marker)
+  function showCar(car?:{x:number;z:number}){
+    parked.hidden=!car
+    if(!car) return
+    parked.style.left=X(car.x)/10+'%'
+    parked.style.top=Z(car.z)/8+'%'
+  }
+  function showMap(x:number,z:number,yaw:number,toggle=false){
     if(toggle) panel.hidden=!panel.hidden
     if(panel.hidden) return
     marker.style.left=X(x)/10+'%'
     marker.style.top=Z(z)/8+'%'
     marker.style.transform='translate(-50%,-50%) rotate('+yaw+'rad)'
   }
+  return {showMap,showCar}
 }

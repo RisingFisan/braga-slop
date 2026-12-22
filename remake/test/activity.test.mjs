@@ -43,6 +43,21 @@ test('walkers can pass a façade intruding into the outer walking line',()=>{
   assert.deepEqual(walls.move(lane.start,160,0,false),lane.end)
 })
 
+test('traffic keeps boarding clearance while the driver walks away and activity resets',()=>{
+  const sim=new Activity('quiet')
+  const lane=network(road).lanes[0]
+  sim.parked={x:0,z:1.5,a:Math.PI/2,foot:false}
+  sim.reset()
+  const car={x:-12,z:1.5,a:Math.PI/2,foot:false,pace:1,speed:7,slot:0,waited:0,lane,path:[lane.end]}
+  sim.agents.push(car)
+  const walker={...focus,z:10}
+  for(let i=0;i<120;i++) sim.update(.05,walker,blank,blank)
+  assert.ok(car.x< -4.4&&car.stopped&&sim.allows(sim.parked))
+  sim.parked=undefined
+  for(let i=0;i<60;i++) sim.update(.05,walker,blank,blank)
+  assert.ok(car.x>0)
+})
+
 test('cars stop for a person and continue after the path clears',()=>{
   const sim=new Activity()
   const lane=network(road).lanes[0]

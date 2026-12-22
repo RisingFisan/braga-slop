@@ -8,6 +8,7 @@ import {cityMeshes} from './cityMeshes.js'
 import {overview} from './overview.js'
 import {movePlayer} from './movement.js'
 import {Car,drives} from './drive.js'
+import {canBoard,exitPoint,footprint} from './trip.js'
 import {hatch} from './hatch.js'
 import {character} from './actor.js'
 import {chase,reach,turn} from './chase.js'
@@ -58,7 +59,7 @@ const {grid}=window.fixture
 let venues=Object.values(window.fixture.venues)
 const roomAt=(x:number,z:number,margin=0)=>venues.find(room=>contains(room,x,z,margin))
 const probe=window.probe
-const showMap=overview(window.fixture.overview)
+const {showMap,showCar}=overview(window.fixture.overview)
 const status=document.querySelector('output')!
 const {stream,waiting,loadAt}=cellLoader(window.fixture,probe)
 
@@ -80,6 +81,8 @@ const light=daylight(scene)
 const {buildings,surfaces,publishSurfaces,publishBuildings,placedMeshes,publishProps}=cityMeshes(scene,light.glass,grid)
 let collision=new Walls([]), carWalls=new Walls([])
 let trafficWalls=collision,trafficCars=carWalls
+let surfaceFeet=collision,lowerFeet:Walls
+let streets=new Network([])
 let placed=new Map<string,Placed>()
 let current=new Map<number,Packet>()
 function publish(changes?:Overrides):void{
@@ -99,6 +102,7 @@ function publish(changes?:Overrides):void{
     if(!lower&&((walking&&!nextFeet.clear(player))||(car&&!car.fits(nextCars))))
       throw Error('Move clear before editing this space.')
     if(saved?.walking&&!saved.lower&&!nextFeet.clear(saved.pos)) throw Error('Your return position needs clearance.')
+    if((!car||saved)&&!parked.lower&&!parked.car.fits(nextCars)) throw Error('Move the parked Ria before editing this space.')
     activity.reset()
   }else{
     updateBackdrop(stream.resident)
@@ -120,14 +124,26 @@ function publish(changes?:Overrides):void{
   carWalls=nextCars
   // Ambient routes stay on the bridge until the underground graph is connected.
   const near=nearCrossing(stream.resident.keys())
-  trafficWalls=near?new Walls([...walkingShapes,...entrances]):collision
-  trafficCars=near?new Walls([...records,...props,...entrances],vehicle.spec.w/2+.065):carWalls
-  const streets=new Network(network,trafficWalls)
-  window.venueRoutes={}
-  for(const {source:{venue}} of records) if(venue)
-    window.venueRoutes[venue.id]=streets.approach(access(venue),trafficWalls)
-  window.cafeRoute=window.venueRoutes[world.cafe.id]
+  trafficWalls=near?entrances.reduce((walls,e)=>walls.withObstacle(e),collision):collision
+  trafficCars=near?entrances.reduce((walls,e)=>walls.withObstacle(e),carWalls):carWalls
+  streets=new Network(network,trafficWalls)
   activity.publish(streets)
+  refreshParking()
+}
+
+function refreshParking(){
+  const surface=!car&&!parked.lower?footprint(parked.car):undefined
+  showCar(car?undefined:parked.car)
+  surfaceFeet=surface?collision.withObstacle(surface):collision
+  lowerFeet=!car&&parked.lower?tunnelWalls.withObstacle(footprint(parked.car)):tunnelWalls
+  const {x,z,a}=parked.car
+  activity.parked=!car&&(!parked.lower||lowered(x,z)<=2)?{x,z,a,foot:false}:undefined
+  if(!car) vehicle.pose(parked.car,1)
+  const routes=trafficWalls===collision?surfaceFeet:surface?trafficWalls.withObstacle(surface):trafficWalls
+  window.venueRoutes={}
+  for(const {source:{venue}} of current.values()) if(venue)
+    window.venueRoutes[venue.id]=streets.approach(access(venue),routes)
+  window.cafeRoute=window.venueRoutes[world.cafe.id]
 }
 
 const player=new T.Vector3()
@@ -145,9 +161,11 @@ const overhead=(x:number,z:number)=>{
   return lower?travelFloor(x,z)+4.38:room?room.y+2.26:Infinity
 }
 const park=parking(scene,floor)
-const vehicle=hatch(travelFloor)
+const vehicle=hatch((x:number,z:number)=>floor(x,z)-((car?lower:parked.lower)?lowered(x,z):0))
+let parked={car:new Car(vehicle.spec),lower:false}
 const tunnelWalls=new Walls(retaining),tunnelCars=new Walls(retaining,vehicle.spec.w/2+.065)
-const feet=()=>lower?tunnelWalls:collision
+lowerFeet=tunnelWalls
+const feet=()=>lower?lowerFeet:surfaceFeet
 const wheels=()=>lower?tunnelCars:carWalls
 const separated=(x:number,z:number)=>lower&&lowered(x,z)>2
 vehicle.root.visible=false
@@ -167,43 +185,85 @@ const drawStreet=streetActors(scene,floor)
 const streetStatus=document.querySelector('#activity')!
 const free=(x:number,z:number,a:number)=>separated(x,z)||activity.allows({x,z,a,foot:false})
 let yaw=0,pitch=0,altitude=39,walking=true,noticeUntil=0
+let tripNotice='',tripUntil=0
+function notifyTrip(message:string){
+  tripNotice=message
+  tripUntil=performance.now()+2000
+}
 const footer=document.querySelector('footer')!
 function controls(){
-  title.textContent=car?drives[route]!.name:venues.find(v=>v.id===window.venueId)?.name??'Central Braga'
+  title.textContent=car?(saved?drives[route]!.name:'Ria 1.4'):venues.find(v=>v.id===window.venueId)?.name??'Central Braga'
   if(car){
-    footer.textContent='W/S drive　 A/D steer　 Space brake　 X rear　 1–6 starts　 P inspector　 M map　 R reset　 V return'
+    footer.textContent='W/S drive　 A/D steer　 Space brake　 E park & exit　 X rear　 1–6 starts　 P inspector　 M map　 R reset'+(saved?'　 V return':'')
     return
   }
   const where=window.indoors?'Walk out under the awning':'I café　 B bookshop　 F fly'
-  footer.textContent=walking?`WASD move　 Shift sprint　 Drag or arrows to look　 C ${third?'first':'third'} person　 ${where}　 P inspector　 V drive　 M map　 R reset`:
+  footer.textContent=walking?`WASD move　 Shift sprint　 Drag to look　 C ${third?'first':'third'} person　 ${where}　 E enter car　 P inspector　 V test drive　 M map　 R reset`:
     'WASD move　 Q / E altitude　 Shift boost　 Drag or arrows to look　 F land　 P inspector　 V drive　 M map　 R reset'
 }
 function startDrive(index=route){
   activity.reset()
   route=index
   if(!car) saved={pos:player.clone(),yaw,pitch,walking,altitude,heading,third,lower}
-  car=new Car(vehicle.spec)
-  Object.assign(car,drives[route])
+  const start=Object.assign(new Car(vehicle.spec),drives[route])
+  drive(start,below(start.x,start.z,false))
+}
+function drive(next:Car,onLowerLevel:boolean){
+  car=next
+  lower=onLowerLevel
+  refreshParking()
   walking=false
   altitude=1.2
-  lower=below(car.x,car.z,false)
   player.set(car.x,travelFloor(car.x,car.z)+altitude,car.z)
   vehicle.pose(car,1)
   yaw=car.a
   look=0
   pitch=-.29
   boom=7.1
+  tripUntil=0
   noticeUntil=0
   controls()
 }
 function leaveDrive(){
-  if(!saved) return
+  if(!saved) return interact()
   activity.reset()
   player.copy(saved.pos)
   ;({yaw,pitch,walking,altitude,heading,third,lower}=saved)
   car=undefined
   saved=undefined
+  refreshParking()
+  tripUntil=0
   boom=reach
+  controls()
+}
+function besideCar(){
+  return walking&&lower===parked.lower&&canBoard(parked.car,player,feet())
+}
+function interact(){
+  if(editor.open||!window.ready||!stream.covers(player.x,player.z,8)) return
+  if(!car){
+    if(!besideCar()) return notifyTrip('Walk to a side door of the Ria · M shows the parked car')
+    const next=parked.car
+    if(!next.fits(wheels())||!free(next.x,next.z,next.a)) return notifyTrip('Car blocked · wait for clearance')
+    drive(next,parked.lower)
+    return
+  }
+  if(car.speed!==0) return notifyTrip('Hold Space to stop before getting out')
+  const exit=exitPoint(car,feet(),p=>below(p.x,p.z,lower)===lower&&
+    (separated(p.x,p.z)||activity.allows({...p,a:0,foot:true})))
+  if(!exit) return notifyTrip('Both doors blocked · move to a clear spot')
+  car.braking=false
+  parked={car,lower}
+  yaw=heading=car.a
+  car=undefined
+  saved=undefined
+  refreshParking()
+  walking=true
+  altitude=eyeHeight
+  player.set(exit.x,walkFloor(exit.x,exit.z)+altitude,exit.z)
+  pitch=-.2
+  boom=reach
+  tripUntil=0
   controls()
 }
 function reset(){
@@ -246,6 +306,7 @@ const input=bindInput(display.canvas,code=>{
     activity.reset(options[(options.indexOf(activity.level)+1)%options.length]!)
   }
   if(code==='KeyM') showMap(player.x,player.z,yaw,true)
+  if(code==='KeyE'&&(car||walking)){interact();return}
   if(/^Digit[1-6]$/.test(code)){startDrive(Number(code.slice(-1))-1);return}
   if(code==='KeyV'){
     if(car) leaveDrive()
@@ -258,7 +319,7 @@ const input=bindInput(display.canvas,code=>{
   if(code==='KeyB') visitVenue('bookshop')
   if(code==='KeyC'&&walking){third=!third;controls()}
   if(code==='KeyF'&&window.ready){
-    if(lower||roomAt(player.x,player.z)||(!walking&&(!collision.clear(player)||!activity.allows({x:player.x,z:player.z,a:yaw,foot:true})))){
+    if(lower||roomAt(player.x,player.z)||(!walking&&(!feet().clear(player)||!activity.allows({x:player.x,z:player.z,a:yaw,foot:true})))){
       noticeUntil=performance.now()+2200
       return
     }
@@ -320,7 +381,7 @@ function frame(now:number){
   const view=keyView?chase(feet(),walking?walkFloor:travelFloor,p,yaw,pitch,boom,dt,car?7.1:reach,overhead):null
   boom=view?.distance??reach
   actor.root.visible=walking&&!!view?.visible
-  vehicle.root.visible=!!car
+  vehicle.root.visible=!!car||stream.covers(parked.car.x,parked.car.z,0)
   if(car&&view&&view.distance<3.4){
     // Look down from over the roof if there is no space behind the bumper.
     view.x=p.x
@@ -362,9 +423,10 @@ function frame(now:number){
     if(now-sample>500){fps=Math.round(frames*1000/(now-sample));sample=now;frames=0}
     window.stats={buildings:buildings.size,cells:surfaces.size,x:p.x,z:p.z,y:p.y,walking,clear:feet().clear(p)}
     const action=!walking?'Flying':velocity>3.6?'Sprinting':velocity>.03?'Walking':'Standing'
-    if(window.ready) status.textContent=car?
+    if(window.ready) status.textContent=now<tripUntil?tripNotice:car?
       `Ria 1.4 · ${car.speed<0?'R':'D'} · ${Math.round(Math.abs(car.speed)*3.6)} km/h · ${car.blocked?'Blocked':car.braking?'Braking':intent.rear?'Rear view':'Drive'}`:
       now<noticeUntil?(indoors?'Step outside to fly':lower?'Leave the underpass to fly':'Move clear of obstacles to land'):
+      besideCar()?'E · Enter Ria 1.4':
       `${action} · ${buildings.size} buildings · ${stream.resident.size} cells · ${altitude.toFixed(1)} m AGL · ${fps||'…'} fps`
   }
   probe?.end(drawn,waiting.size)

@@ -34,6 +34,12 @@ export class Walls {
     this.blocks=Array.from(shapes,shape=>collider(shape,clearance))
   }
 
+  withObstacle(shape:Footprint){
+    const walls=new Walls([],this.clearance)
+    walls.blocks=[...this.blocks,collider(shape,this.clearance)]
+    return walls
+  }
+
   clear({x,z}:Point){
     const radius=this.clearance
     for(const block of this.blocks){

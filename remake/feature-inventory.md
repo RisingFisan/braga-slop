@@ -26,7 +26,7 @@ This is a proposed migration plan for the [original game](../README.md), checked
 
 | Feature | Decision and reason | Playable test |
 | --- | --- | --- |
-| Cars, vans, entry, parking and recovery | Redesigned for a continuous trip | Enter a nearby stopped car, brake, reverse, park and exit on clear pavement. The current drive starts only test handling. |
+| Cars, vans, entry, parking and recovery | Redesigned for a continuous trip | Enter a nearby stopped car, brake, reverse, park and exit on clear pavement. Return and enter the same car. Repeat with a van when available. |
 | Garage, purchases, paint and vehicle marker | Deferred until ownership and wallet saves exist | Buy and repaint a car, reload, spawn it in a clear bay and locate it on the map. |
 | Motorcycles, bicycles and kick scooters | Deferred for distinct handling and rider poses | Ride each through a bend, pedal faster on the bicycle and dismount beside a kerb. |
 | Horn, bell, lights, cockpit and doors | Deferred for vehicle-specific controls | Change view, use lights at night, sound the horn or bell and operate bus doors while stopped. |

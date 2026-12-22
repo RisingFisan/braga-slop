@@ -66,6 +66,8 @@ function extend(agent:Agent,network:Network,random:()=>number){
 
 export class Activity {
   agents:Agent[]=[]
+  // Keep the same clearance around the Ria when the driver steps out.
+  parked?:Body
   private seed=17
   private random=()=>((this.seed=Math.imul(this.seed,1664525)+1013904223>>>0)/4294967296)
   private network=new Network([])
@@ -118,7 +120,7 @@ export class Activity {
         other.lane.road===lane.road&&Math.cos(other.a-lane.heading)>.8).length>=2) continue
       if(this.agents.some(other=>distance(point,other)<(other.foot===foot?gap:3.6))) continue
       const body={...point,foot,a:lane.heading}
-      if(!clear(body,walls)) continue
+      if(!clear(body,walls)||(this.parked&&overlaps(body,this.parked))) continue
       if(!foot&&!this.network.next(lane,()=>.5)&&lane.length*(1-t)<20) continue
       let slot=0
       while(used.has(slot)) slot++
@@ -152,13 +154,14 @@ export class Activity {
       speed=Math.min(speed,Math.max(0,gap)*(foot?2:.95))
     }
     if(!focus.flying) yieldTo(focus)
+    if(this.parked) yieldTo(this.parked)
     for(const other of this.agents) if(other!==agent) yieldTo(other)
     const accel=foot?3:3.2
     speed=Math.min(speed,agent.speed+accel*dt)
     if(!foot&&Math.cos(a-desired)<.87) speed=Math.min(speed,4)
     const step=Math.min(speed*dt,distance(agent,target))
     const next={x:x+step*Math.sin(desired),z:z-step*Math.cos(desired),a:turn(a,desired,dt),foot}
-    if(!clear(next,walls)||(!focus.flying&&overlaps(next,focus))||
+    if(!clear(next,walls)||(!focus.flying&&overlaps(next,focus))||(this.parked&&overlaps(next,this.parked))||
         this.agents.some(other=>other!==agent&&overlaps(next,other))) return false
     Object.assign(agent,next)
     if(distance(agent,target)<.001){
