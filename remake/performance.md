@@ -1,4 +1,50 @@
-# Phase 0 desktop performance
+# Desktop performance
+
+## Phase 3 streaming and launch
+
+31 December 2026. Standard activity, daylight, 1920 × 1080, full render
+scale, uncapped, offline Chromium 160.0.8195.19 on a Ryzen 7 5800X3D
+and Radeon RX 6900 XT. Run the [profiling commands](README.md#short-performance-checks)
+with three fresh launches, then one warm-up and three measured WebGPU laps.
+The fallback check uses one measured lap. Jump latency is separate from
+moving frames. Each run uses the normal multi-file distribution.
+
+| WebGPU metric | Before | After |
+| --- | ---: | ---: |
+| Median fresh launch | 3,545 ms | 2,881 ms |
+| First movement on third launch | 3,644 ms | 2,920 ms |
+| Worst moving frame over three laps | 78.1 ms | 30.1 ms |
+| Cell publication p95 across laps | 27.5–29.8 ms | 8.4–9.2 ms |
+| Backing storage after each lap | 336.85 MiB | 312.39 MiB |
+
+All three launches finished within three seconds. On the return to Rua
+Dom Diogo de Sousa, the first frame after the transition requested 69 GPU
+buffers (4.81 MiB) on each lap. The profiler counts requested buffer
+capacity, excluding the driver's internal allocations.
+
+The initial manifest shrank from 40.0 to 16.6 MiB. The map and nearby
+skyline load in parallel with cell generation. At the standard spawn, the
+browser requested 12 of 72 skyline sectors. The compact elevation grid
+saves 53.65 MiB on the main thread. The renderer spends some of that saving
+on detached geometry, with an 80 MiB limit on cached mesh arrays and
+ground pixels. This limit excludes live geometry and driver overhead.
+
+WebGL 2 fallback launches took 3,426, 3,458 and 3,491 ms with parallel
+shader compilation, down from a median of 6,934 ms in the preceding
+synchronous build. The measured lap reached 9.2 ms p95 and 12.4 ms p99.
+A 230.7 ms flight frame included 224.5 ms in draw. A 170.1 ms underpass
+frame included 164.9 ms in draw. This backend missed the 3 second launch,
+33 ms worst frame and 100 ms traversal thresholds. Its coverage and
+residency checks passed.
+
+A separate 720p vsync run held backing storage between 312.73 and 312.77
+MiB over ten measured laps. Two laps peaked at 33.7 and 36.1 ms while
+other browser tests were running. One measured lap at each of Braga
+Parque, BragaShopping, Minho Center and Nova Arcada covered entry,
+eviction, return and exit. These checks preceded the final map path
+deferral and WebGL 2 startup change.
+
+## Phase 0 desktop performance
 
 22 December 2026. The owner chose the browser for production. The Phase 0 measurements below used WebGL 2 (`WebGLRenderer`); see [WebGPU migration check](#webgpu-migration-check) at the end for the Three.js `WebGPURenderer` comparison. The largest visible pauses occurred during distant teleports.
 

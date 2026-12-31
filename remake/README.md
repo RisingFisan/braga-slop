@@ -125,7 +125,7 @@ Use `--edits` with any exported file, relative to `remake/`. The capture browser
 
 The separate `npm --prefix remake run fixture` command extracts 21 cells of historic centre footprint data to the ignored local cache. It traverses five positions and returns to the start, checking that the same buildings return. Cells overlap at shared buildings. Deduplicate by snapshot row before drawing. The compiler runs separately from the runtime and reads the full snapshot.
 
-The fixture is a headless streaming experiment. Call move on cell changes, await a successful handover before moving onto newly loaded ground, and keep the old view on failure. Nine published cells can coexist with an incoming window. The viewer sends at most two outstanding jobs to the worker. Other cells remain cancellable until dispatch.
+The fixture is a headless streaming experiment. Call move on cell changes, await a successful handover before moving onto newly loaded ground, and keep the old view on failure. Nine published cells can coexist with an incoming window. The viewer can dispatch all nine startup jobs while the renderer initializes. During play the queue allows one more outstanding job than the number of workers. Other cells remain cancellable until dispatch.
 
 ## Short performance checks
 
@@ -142,11 +142,30 @@ The profiler rebuilds the offline page, opens three fresh Chromium processes per
 
 Use `--sizes=720,1080,1440`, `--activity=busy`, `--backend=webgl` (or `fallback`), `--post`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, WebGPU without post-processing, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
 
+For a longer check, add `--soak` for ten measured laps or set `--runs`
+explicitly. Add `--strict` to fail on any missed performance threshold.
+The 3 second startup goal and 33 ms worst moving frame goal are reported
+alongside the original desktop checks. Each transition records foreground
+world preparation, publication, draw and disposal time. Buffer counts and
+requested bytes cover the interval since the last frame. GPU driver overhead
+is excluded. The renderer can precompile detached geometry between crossings.
+
+```sh
+npm --prefix remake run profile -- --sizes=1080 --soak
+npm --prefix remake run profile -- --sizes=1080 --backend=fallback
+npm --prefix remake run profile -- --sizes=1080 --mall=bragaparque
+```
+
+The mall route walks in, evicts the interior with a drive shortcut, returns
+and walks out. Use `bragaparque`, `nova`, `minho` or `bragashopping` with
+`--mall`. WebGL 2, shopping centre and long runs have separate output
+subdirectories so they preserve the default WebGPU report.
+
 Each resolution gets a report, metadata, summary and compressed samples in `.cache/remake/profile/<height>/`. Lap zero is the warm-up. See [the desktop measurements](performance.md) for limitations and the streaming change.
 
 ## Visual prototype
 
-Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGPU or WebGL 2 browser (`?backend=webgl` forces WebGL 2). Rebuild after source changes. The world manifest holds the elevation grid, skyline, overview and an index of 13,728 cell files. The playable rectangle spans 102 × 130 cells (9,792 × 12,480 m) plus one outer scenery ring. A worker generates terrain, road surfaces and buildings for the nine requested cells. The renderer disposes of departing meshes and retains shared buildings by snapshot row. The original 21-cell headless fixture remains a separate smoke test.
+Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGPU or WebGL 2 browser (`?backend=webgl` forces WebGL 2). Rebuild after source changes. The world manifest holds the packed elevation grid, an index of 13,728 cell files and links to the map and skyline packages. The playable rectangle spans 102 × 130 cells (9,792 × 12,480 m) plus one outer scenery ring. Up to three workers generate terrain, road surfaces and buildings for the nine requested cells. The renderer retains shared buildings by snapshot row and disposes of detached meshes as they leave the bounded cache. The original 21-cell headless fixture remains a separate smoke test.
 
 Simplified silhouettes and terrain extend four more cells beyond the detailed district. The viewer keeps a 13 × 13 window of nearby backdrop tiles and hides each as its detailed replacement publishes. These distant meshes are visual only. Nearby grass and leaf clusters use two shared, bounded instance pools. The closed canopies supply the shadows and distant silhouettes.
 

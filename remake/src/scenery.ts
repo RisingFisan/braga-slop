@@ -36,8 +36,15 @@ export const resolution=512
 
 // A small colour map beneath the precise road and footpath meshes. Packed
 // paving includes the dropped kerbs and parking aprons beyond the road edge.
+let paintContext:OffscreenCanvasRenderingContext2D|undefined
+export function groundCanvas(){
+  // Every tile immediately reads its pixels for grass and ground texture
+  // generation. Keep that read off the renderer's startup queue.
+  return paintContext??=new OffscreenCanvas(resolution,resolution).getContext('2d',{willReadFrequently:true})!
+}
 export function groundColours(ground:Ground,left:number,top:number){
-  const ctx=new OffscreenCanvas(resolution,resolution).getContext('2d')!
+  const ctx=groundCanvas()
+  ctx.resetTransform()
   ctx.fillStyle=unmapped[0]
   ctx.fillRect(0,0,resolution,resolution)
   ctx.scale(resolution/cellSize,resolution/cellSize)

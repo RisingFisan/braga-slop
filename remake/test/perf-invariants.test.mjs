@@ -71,9 +71,11 @@ test('packGrid and reconstructGrid round-trip bit-exactly including negative val
   }
   const syncOut=reconstructGrid(ab,packed.overflow,cols,rows)
   const asyncOut=(await unpackGrid(packed)).grid
+  assert.ok(asyncOut instanceof Int32Array)
+  assert.deepEqual(asyncOut,compact)
   for(let i=0;i<source.length;i++){
     assert.equal(syncOut[i],source[i],`mismatch at index ${i}`)
-    assert.equal(asyncOut[i],source[i],`async mismatch at index ${i}`)
+    assert.equal(asyncOut[i]/1000,source[i],`async mismatch at index ${i}`)
   }
 })
 
@@ -179,4 +181,17 @@ test('BakerQueue release frees aborted unposted slots so later jobs dispatch',as
   queue.complete(sent[2].id,'new1')
   queue.complete(sent[3].id,'new2')
   assert.deepEqual(await Promise.all([p1,p2,p3,p4]),['cancelled','cancelled','new1','new2'])
+})
+
+test('initial cell dispatch overlaps scene setup then restores normal queue bounds',async()=>{
+  const sent=[]
+  const queue=new BakerQueue((id,key)=>sent.push({id,key}),2)
+  const boot=queue.prime(Array.from({length:9},(_,i)=>'tile'+i))
+  assert.equal(sent.length,9)
+  for(const {id,key} of sent) queue.complete(id,key)
+  assert.deepEqual(await Promise.all(boot.values()),[...boot.keys()])
+  const next=[1,2,3].map(n=>queue.load('next'+n,new AbortController().signal))
+  assert.equal(sent.length,11)
+  for(let i=9;i<12;i++) queue.complete(sent[i].id,sent[i].key)
+  assert.deepEqual(await Promise.all(next),['next1','next2','next3'])
 })

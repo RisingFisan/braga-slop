@@ -7,6 +7,7 @@ import type {Point} from './lanes.js'
 import {inside,west,east,north,south} from './district.js'
 import {cityRoutes,type RouteIndex} from './world/routes.js'
 import {directions,northMarker,sights} from './navigation.js'
+import {spatialLayer,segmentBounds} from './mapIndex.js'
 import {drawStreetLabels} from './mapLabels.js'
 import {footprintLayer,landcoverLayer,type Landcover} from './mapFootprints.js'
 import type {Walls} from './walk.js'
@@ -41,6 +42,9 @@ export function nearbyPins(places:Place[],player:Point,scale:number,radius:numbe
 export function overview(roads:number[][],venues:()=>Venue[],footprints:number[],travelReason:()=>string,streetNames:string[]=[],walls?:()=>Walls,landcover?:Landcover,
   routing?:RouteIndex,approaches:()=>Readonly<Record<string,Point[]|undefined>>=()=>({}),isDriving=()=>false){
   let streets:ReturnType<typeof cityRoutes>|undefined
+  const visibleRoads=spatialLayer(roads,segmentBounds)
+  const cycles=landcover?.cycleTracks??[]
+  const visibleTracks=spatialLayer(Array.from({length:cycles.length/5},(_,i)=>cycles.slice(i*5,i*5+5)),segmentBounds)
   const drawFootprints=footprintLayer(footprints)
   const drawLandcover=landcover&&landcoverLayer(landcover)
   const drawLandmarks=landcover&&footprintLayer(landcover.landmarks)
@@ -138,9 +142,8 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     const right=minX+c.canvas.width/scale,bottom=minZ+c.canvas.height/scale
     drawLandcover?.(c,minX,minZ,scale)
     drawFootprints(c,minX,minZ,scale)
-    for(const s of roads){
+    for(const s of visibleRoads(minX,minZ,right,bottom)){
       const a=s[0]!,b=s[1]!,x=s[2]!,z=s[3]!,size=s[4]!
-      if(Math.max(a,x)<minX-size||Math.min(a,x)>right+size||Math.max(b,z)<minZ-size||Math.min(b,z)>bottom+size) continue
       c.strokeStyle=size>5?'#818388':'#626468'
       c.lineWidth=Math.max(2,size*scale)
       c.beginPath()
@@ -149,18 +152,13 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
       c.stroke()
     }
     // The full map and minimap use the same directed links as the scene.
-    const tracks=landcover?.cycleTracks
-    if(tracks){
-      c.strokeStyle='#c37d71'
-      for(let i=0;i<tracks.length;i+=5){
-        const x=tracks[i]!,z=tracks[i+1]!,u=tracks[i+2]!,v=tracks[i+3]!,w=tracks[i+4]!
-        if(Math.max(x,u)<minX-w||Math.min(x,u)>right+w||Math.max(z,v)<minZ-w||Math.min(z,v)>bottom+w) continue
-        c.lineWidth=Math.max(1,w*scale)
-        c.beginPath()
-        c.moveTo(X(x),Z(z))
-        c.lineTo(X(u),Z(v))
-        c.stroke()
-      }
+    c.strokeStyle='#c37d71'
+    for(const track of visibleTracks(minX,minZ,right,bottom)){
+      c.lineWidth=Math.max(1,track[4]!*scale)
+      c.beginPath()
+      c.moveTo(X(track[0]!),Z(track[1]!))
+      c.lineTo(X(track[2]!),Z(track[3]!))
+      c.stroke()
     }
     // Broad street strokes must leave narrow gateway and gallery piers visible.
     drawLandmarks?.(c,minX,minZ,scale)
@@ -279,7 +277,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
         dot(selected.point,'#f7b05b',12)
         reserved.push({x:X(selected.point.x),y:Z(selected.point.z)})
       }
-      drawStreetLabels(c,roads,streetNames,left,top,scale,reserved)
+      if(scale>=2) drawStreetLabels(c,visibleRoads(left,top,left+w/scale,top+h/scale),streetNames,left,top,scale,reserved)
     }else{
       for(const i of nearbyPins(places,player,scale,radius,car,pin,{angle,width:w,height:h}))
         dot(places[i]!.point,'white',16,String(i+1))

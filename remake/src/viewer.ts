@@ -26,9 +26,10 @@ import {cell} from './cells.js'
 import {outdoorCoverage,outdoorFloor} from './outdoors.js'
 import {bridgeFloor} from './bridges.js'
 import {sameiroFloor} from '../sites/sameiroSteps.mjs'
+import {readPackage,type Packages} from './streaming/packages.js'
 import {cellLoader,type CompressedGrid} from './cellLoader.js'
-import type {Packet} from './worker.js'
-import {unpackGrid,type HeightGrid,type PackedGrid} from './terrain.js'
+import type {Tile,Packet} from './worker.js'
+import {decodeBase64,unpackGrid,type HeightGrid,type PackedGrid} from './terrain.js'
 import {Walls,eyeHeight} from './walk.js'
 import {canopy,inVenue as contains,access,walkingHeight,type Venue} from './cafe.js'
 import {backdrop,type SkylineTile} from './backdrop.js'
@@ -54,12 +55,16 @@ declare global {
       init(renderer:unknown,scene:T.Scene):void
       begin():void
       draw():void
+      prepared(ms:number):void
+      staged(key:string,ms:number):void
+      rendered():void
+      disposed():void
       end(drawn:boolean,queue:number):void
       request(id:number,key:string):void
       result(id:number,bake:number,parse:number):void
       publish(key:string,ms:number):void
     }
-    fixture:{routing?:import('./world/routes.js').RouteIndex;world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
+    fixture:{packages?:Packages;routing?:import('./world/routes.js').RouteIndex;world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
     lower?:boolean
     cafeRoute?:{x:number;z:number}[]|undefined
     venueRoutes?:Record<string,{x:number;z:number}[]|undefined>
@@ -77,10 +82,6 @@ declare global {
     stats?:{buildings:number;cells:number;x:number;z:number;y:number;walking:boolean;clear:boolean}
   }
 }
-const {grid:initialGrid,gridData}=window.fixture
-const gridPromise=initialGrid
-  ?Promise.resolve({grid:initialGrid,compressed:undefined as CompressedGrid|undefined})
-  :unpackGrid(gridData!).then(({grid,compressed})=>({grid,compressed:{data:compressed,overflow:gridData!.overflow,cols:gridData!.cols,rows:gridData!.rows}}))
 let venues=Object.values(window.fixture.venues)
 const roomAt=(x:number,z:number,margin=0)=>venues.find(room=>contains(room,x,z,margin))
 const probe=window.probe
@@ -88,7 +89,6 @@ let travelReasonFn=()=>'Loading streets…'
 let approaches:Record<string,{x:number;z:number}[]|undefined>={}
 let driving=false
 let collisionRef=()=>new Walls([])
-const {showMap,showCar,openMap,setPin,drawMap,destination,arrived,nearbyPlace}=overview(window.fixture.overview,()=>venues,window.fixture.footprints,()=>travelReasonFn(),window.fixture.streetNames,()=>collisionRef(),window.fixture.landcover,window.fixture.routing,()=>approaches,()=>driving)
 const status=document.querySelector('output')!
 
 const params=new URLSearchParams(location.search)
@@ -101,6 +101,27 @@ const activeQuality=():QualityLevel=>urlQuality??settings.quality
 const activeAO=():boolean=>urlAO??urlPost??(urlQuality?qualityPresets[urlQuality].aoDefault:settings.ao)
 const activeBloom=():boolean=>urlBloom??urlPost??(urlQuality?qualityPresets[urlQuality].bloomDefault:settings.bloom)
 const bootPreset=qualityPresets[activeQuality()]
+async function startViewer(){
+const {grid:initialGrid,gridData}=window.fixture
+const compressed:CompressedGrid|undefined=gridData?
+  {data:decodeBase64(gridData.data),overflow:gridData.overflow,cols:gridData.cols,rows:gridData.rows}:undefined
+const gridReady=initialGrid?Promise.resolve(initialGrid):unpackGrid(gridData!,compressed!.data).then(result=>result.grid)
+const customStart=params.has('x')||params.has('drive')||params.has('car')||params.has('y')
+const job=journey(customStart,notifyTrip)
+let addLandmarks:ReturnType<typeof cityMeshes>['publishLandmarks']|undefined
+let earlyLandmarks:Parameters<NonNullable<typeof addLandmarks>>[0]|undefined
+const {stream,waiting,loadAt,prefetch,prime,invalidatePrediction}=cellLoader({...window.fixture,grid:initialGrid??[]},probe,meshes=>{
+  if(addLandmarks) addLandmarks(meshes)
+  else earlyLandmarks=meshes
+},compressed)
+if(!params.has('drive')&&!params.has('car')){
+  const start=job.restored?(job.restored.driving?job.restored.ria:job.restored.player):world.spawn
+  prime(Number(params.get('x')??start.x),Number(params.get('z')??start.z))
+}
+const mapReady=window.fixture.packages
+  ?readPackage<Pick<Window['fixture'],'overview'|'footprints'|'landcover'|'streetNames'|'routing'>>(window.fixture.packages.map)
+    .then(map=>{Object.assign(window.fixture,map)})
+  :Promise.resolve()
 const scene=new T.Scene()
 const display=createDisplay(scene,probe,{...backendOpts,ao:activeAO(),bloom:activeBloom(),scale:settings.renderScale/100})
 document.body.append(display.canvas)
@@ -130,10 +151,11 @@ function resize(){
 window.onresize=resize
 resize()
 
-gridPromise.then(({grid,compressed})=>{
+const [grid]=await Promise.all([gridReady,mapReady])
 performance.mark('city-grid-ready')
 window.fixture.grid=grid
 delete window.fixture.gridData
+const {showMap,showCar,openMap,setPin,drawMap,destination,arrived,nearbyPlace}=overview(window.fixture.overview,()=>venues,window.fixture.footprints,()=>travelReasonFn(),window.fixture.streetNames,()=>collisionRef(),window.fixture.landcover,window.fixture.routing,()=>approaches,()=>driving)
 const updateBackdrop=backdrop(scene,window.fixture.skyline,grid,{
   lampGain:light.lampGain,skyAO,enhanced:true,outdoorLights:light.outdoorLights,
   lod:{lod1Build:bootPreset.lod1Build,lod1Keep:bootPreset.lod1Keep,lod2Build:bootPreset.lod2Build,lod2Keep:bootPreset.lod2Keep,impostorRadius:bootPreset.impostorRadius}
@@ -141,9 +163,10 @@ const updateBackdrop=backdrop(scene,window.fixture.skyline,grid,{
 
 const cable=new Cable()
 let exterior=false
-const {train,buildings,surfaces,publishLandmarks,publishSurfaces,publishBuildings,placedMeshes,publishProps,updateVegetation,setQuality:setCityQuality,flushRetired}=cityMeshes(scene,light.glass,grid,light.lampGain,skyAO,lampLight,light.outdoorLights,lamps,true)
+const {train,buildings,surfaces,publishLandmarks,publishSurfaces,publishBuildings,placedMeshes,publishProps,updateVegetation,setQuality:setCityQuality,flushRetired,stageMeshes,resetStage,warm}=cityMeshes(scene,light.glass,grid,light.lampGain,skyAO,lampLight,light.outdoorLights,lamps,true)
 setCityQuality(bootPreset)
-const {stream,waiting,loadAt,prefetch}=cellLoader({...window.fixture,grid},probe,publishLandmarks,compressed)
+addLandmarks=publishLandmarks
+if(earlyLandmarks){addLandmarks(earlyLandmarks);earlyLandmarks=undefined}
 let collision=new Walls([]), carWalls=new Walls([])
 collisionRef=()=>driving?wheels():collision
 let trafficWalls=collision,trafficCars=carWalls
@@ -156,9 +179,25 @@ let placed=new Map<string,Placed>()
 let current=new Map<number,Packet>()
 let shopping=mallFloors([])
 const mallAt=(x:number,z:number)=>galleryAt(shopping.galleries,x,z)
+function prepare(resident:ReadonlyMap<string,Tile>,drafts:Overrides=editor.history.edits){
+  return prepareWorld({resident,drafts,current,placed,grid,clearance:vehicle.spec.w/2+.065,tracks,source:window.fixture})
+}
+let staged:{resident:Map<string,Tile>;next:ReturnType<typeof prepareWorld>}|undefined
+function stageWindow(resident:Map<string,Tile>){
+  const start=probe?performance.now():0
+  const next=prepare(resident)
+  probe?.staged(resident.keys().next().value!,performance.now()-start)
+  staged={resident,next}
+  stageMeshes(resident,next.profiles,next.active)
+}
 function publish(changes?:Overrides):void{
-  const next=prepareWorld({resident:stream.resident,drafts:changes??editor.history.edits,current,placed,
-    grid,clearance:vehicle.spec.w/2+.065,tracks,source:window.fixture})
+  const start=probe?performance.now():0
+  const next=!changes&&staged&&[...stream.resident].every(([key,tile])=>staged!.resident.get(key)===tile)
+    ?staged.next:prepare(stream.resident,changes)
+  probe?.prepared(performance.now()-start)
+  staged=undefined
+  resetStage(!!changes)
+  if(changes) invalidatePrediction()
   const {tiles,active,kerbs,profiles,records,nextPlaced,furniture,nextShopping,nextFeet,nextCars}=next
   if(changes){
     if(!window.ready) throw Error('Wait for the area to load.')
@@ -179,7 +218,7 @@ function publish(changes?:Overrides):void{
   lampHalos.update(outdoorLampList)
   publishSurfaces(stream.resident,profiles)
   train.publish(cable,stream.resident)
-  publishBuildings(active,current)
+  publishBuildings(active,current,!!changes)
   current=active
   venues=next.venues
   showKerbs(kerbs)
@@ -249,8 +288,6 @@ let parked:{car:Car;lower:boolean;surface?:number}={car:new Car(vehicle.spec),lo
 const tunnelWalls=new Walls(retaining),tunnelCars=new Walls([...retaining,...barriers],vehicle.spec.w/2+.065)
 lowerFeet=tunnelWalls
 const feet=()=>lower?lowerFeet:shopping.walls(player,support)??surfaceFeet
-const customStart=params.has('x')||params.has('drive')||params.has('car')||params.has('y')
-const job=journey(customStart,notifyTrip)
 const wheels=()=>lower?tunnelCars:carWalls
 const separated=(x:number,z:number)=>lower&&lowered(x,z)>2
 vehicle.root.visible=false
@@ -799,7 +836,10 @@ function frame(now:number){
     showClock(player,walking&&!lower,approaches[world.cafe.id]?.[2])
     lighting.update(p,elevation,indoors,hadDraw&&elapsed<250?dt:0,outdoorLampList)
     updateBackdrop.tick?.(dt)
-    if(window.ready) prefetch(p.x+Math.sin(yaw)*48,p.z-Math.cos(yaw)*48)
+    if(window.ready&&!editor.open){
+      prefetch(p.x+Math.sin(yaw)*48,p.z-Math.cos(yaw)*48,stageWindow)
+      warm(meshes=>display.warm(meshes,camera))
+    }
     updateVegetation(camera)
     probe?.draw()
     if(!hadDraw){
@@ -825,7 +865,9 @@ function frame(now:number){
       return
     }
     display.draw(camera)
+    probe?.rendered()
     flushRetired()
+    probe?.disposed()
     if(window.ready&&!pause.paused){
       const targetScale=scaler.sample(elapsed,dt,settings.renderScale/100,settings.dynamicRes)
       if(Math.abs(targetScale-display.scale)>=.005) display.setScale(targetScale)
@@ -880,10 +922,10 @@ function frame(now:number){
   probe?.end(drawn,waiting.size)
   requestAnimationFrame(frame)
 }
-Promise.all([display.ready,skyAO?.ready]).then(()=>{
-  performance.mark('city-display-ready')
-  window.backend=display.backend
-  display.bakeEnvironment(light.envScene)
-  requestAnimationFrame(frame)
-})
-})
+await Promise.all([display.ready,skyAO?.ready])
+performance.mark('city-display-ready')
+window.backend=display.backend
+display.bakeEnvironment(light.envScene)
+requestAnimationFrame(frame)
+}
+startViewer().catch(error=>{status.textContent=String(error);console.error(error)})

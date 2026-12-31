@@ -335,11 +335,23 @@ remain on disk for open sessions. Use a fresh output directory for distribution.
 Run `npm --prefix remake run world:build -- --clean` to regenerate the current
 import and cell files if the cache is damaged.
 
-The default build keeps the grid, overview, skyline and file index resident.
-The loader uses classic script files so local browser launches need no server.
-Each file delivers a quoted JSON payload to the worker. The worker bakes
-detail for a nine-cell window. The viewer combines shared edits and drafts
+The default offline build uses classic scripts. The manifest contains the
+packed elevation grid, cell index, landmark owners and package filenames.
+The viewer and workers reconstruct elevations as signed 32-bit millimetres.
+Use the terrain sampling functions to convert heights to metres before
+interpolation. The map loads in parallel with the initial detail jobs.
+The skyline loader reads 16 × 16 cell sectors covering the largest quality
+preset and keeps visited sectors for the session. A missing package blocks
+the new window and can be retried. The portable build embeds the complete
+world and needs no neighbouring files.
+
+Each cell delivers a quoted JSON payload to a worker. Workers bake detail
+for a nine-cell window. The viewer combines reviewed edits and drafts
 before publishing meshes, collision and the local lane graph together.
+The predicted window is speculative until every tile matches the handover.
+Detached geometry warms in batches and shares an 80 MiB cache with recently
+evicted meshes. The budget covers vertex and index arrays and ground pixels.
+Editor changes discard staged work and invalidate detached batches.
 Generated files under `dist/` and `.cache/` are disposable.
 
 ## Scale check

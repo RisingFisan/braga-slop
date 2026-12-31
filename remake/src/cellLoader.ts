@@ -1,3 +1,4 @@
+import {skylineLoader} from './streaming/packages.js'
 import type {LargeMesh} from './outdoors.js'
 import {cell,Stream,windowAt} from './cells.js'
 import {BakerQueue} from './bakerQueue.js'
@@ -24,10 +25,11 @@ export function readCell(key:string,file:string|undefined,done:Receive,fail:(err
 
 export interface CompressedGrid {data:Uint8Array<ArrayBuffer>;overflow:number[];cols:number;rows:number}
 
-export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixture'],'grid'>&{grid:HeightGrid},probe:Window['probe'],publishLandmarks:(meshes:LargeMesh[])=>void,compressed?:CompressedGrid){
+export function cellLoader({grid,files,worker,version,world,skyline,packages}:Omit<Window['fixture'],'grid'>&{grid:HeightGrid},probe:Window['probe'],publishLandmarks:(meshes:LargeMesh[])=>void,compressed?:CompressedGrid){
   if(version!==1) throw Error('Unsupported world package')
+  const background=skylineLoader(skyline,packages)
   const stream=new Stream<Tile>()
-  const poolSize=grid.length?Math.min(3,Math.max(2,(globalThis.navigator?.hardwareConcurrency||4)-1)):1
+  const poolSize=compressed||grid.length?Math.min(3,Math.max(2,(globalThis.navigator?.hardwareConcurrency||4)-1)):1
   const url=URL.createObjectURL(new Blob(['self.fixture='+JSON.stringify({world})+';',worker],{type:'text/javascript'}))
   const workers:Worker[]=[]
   const busy:number[]=new Array(poolSize).fill(0)
@@ -84,7 +86,17 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
   const prefetched=new Map<string,Tile>()
   let prefetchAbort:AbortController|undefined
   let target='',retryAt=Infinity,failures=0
+  // Start the first nine jobs while the renderer builds materials. Share
+  // outstanding jobs with the first real request, including a restored save.
+  let initial=new Map<string,Promise<Tile>>()
+  function prime(x:number,z:number){
+    initial=waiting.prime(windowAt(x,z))
+    for(const task of initial.values()) void task.catch(()=>{})
+    void background(x,z).catch(()=>{})
+  }
   function loadTile(key:string,signal:AbortSignal){
+    const task=initial.get(key)
+    if(task){initial.delete(key);return task}
     const hit=prefetched.get(key)
     if(hit){
       prefetched.delete(key)
@@ -92,28 +104,32 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
     }
     return waiting.load(key,signal)
   }
-  function prefetch(x:number,z:number){
+  let predicted=''
+  function prefetch(x:number,z:number,stage:(tiles:Map<string,Tile>)=>void){
     if(waiting.size>0||!window.ready||prefetchAbort) return
-    const candidates=windowAt(x,z).filter(key=>files[key]&&!stream.resident.has(key)&&!prefetched.has(key)).slice(0,3)
-    if(!candidates.length) return
+    const centre=cell(x,z).join(',')
+    if(centre===target||centre===predicted) return
+    const keys=windowAt(x,z)
+    if(keys.some(key=>!files[key])) return
     const controller=prefetchAbort=new AbortController()
-    ;(async()=>{
-      try{
-        for(const key of candidates){
-          if(controller.signal.aborted) break
-          const tile=await waiting.load(key,controller.signal)
-          if(controller.signal.aborted) break
-          prefetched.set(key,tile)
-          while(prefetched.size>6){
-            const oldest=prefetched.keys().next().value
-            if(oldest!==undefined) prefetched.delete(oldest)
-          }
-        }
-      }catch{}
-      finally{
-        if(prefetchAbort===controller) prefetchAbort=undefined
-      }
-    })()
+    void background(x,z).catch(()=>{})
+    // A diagonal can replace five cells. Keep all members of this prediction
+    // until the handover and drop stale speculative jobs first.
+    for(const key of prefetched.keys()) if(!keys.includes(key)) prefetched.delete(key)
+    const jobs=keys.map(async key=>{
+      const tile=stream.resident.get(key)??prefetched.get(key)??await waiting.load(key,controller.signal)
+      if(!controller.signal.aborted&&!stream.resident.has(key)) prefetched.set(key,tile)
+      return [key,tile] as const
+    })
+    Promise.all(jobs).then(entries=>{
+      if(controller.signal.aborted) return
+      predicted=centre
+      stage(new Map(entries))
+    }).catch(error=>{
+      if(!controller.signal.aborted) console.warn('Cell prefetch failed',error)
+    }).finally(()=>{
+      if(prefetchAbort===controller) prefetchAbort=undefined
+    })
   }
   function loadAt(x:number,z:number,afterPublish:()=>void,publish:()=>void,onFailure?:()=>void){
     const key=cell(x,z).join(',')
@@ -121,13 +137,14 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
       if(prefetchAbort){prefetchAbort.abort();prefetchAbort=undefined}
       if(key!==target) failures=0
       retryAt=Infinity
+      predicted=''
       target=key
       window.ready=false
       stream.move(x,z,loadTile,()=>{
         const start=probe?performance.now():0
         publish()
         probe?.publish(key,performance.now()-start)
-      }).then(ok=>{
+      },background(x,z)).then(ok=>{
         if(!ok||target!==key) return
         failures=0
         window.ready=true
@@ -142,7 +159,8 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
         console.error(error)
       })
     }
+    initial.clear()
     return key
   }
-  return {stream,waiting,loadAt,prefetch}
+  return {stream,waiting,loadAt,prefetch,prime,invalidatePrediction(){predicted=''}}
 }

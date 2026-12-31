@@ -1,4 +1,4 @@
-import {NeutralToneMapping,PCFShadowMap,type Scene,type Camera} from 'three'
+import {NeutralToneMapping,PCFShadowMap,Group,type Mesh,type Scene,type Camera} from 'three'
 import {PMREMGenerator,RenderPipeline,WebGPURenderer,type CubeRenderTarget,type Node} from 'three/webgpu'
 import {Fn,luminance,mix,pass,vec4} from 'three/tsl'
 import {ao} from 'three/addons/tsl/display/GTAONode.js'
@@ -23,6 +23,7 @@ export interface Display {
   setEffects(effects:{ao?:boolean;bloom?:boolean}):void
   draw(camera:Camera):void
   prepare(camera:Camera):Promise<void>
+  warm(meshes:Mesh[],camera:Camera):Promise<void>
   firstPresentation():Promise<void>
   bakeEnvironment(envScene:Scene):void
 }
@@ -157,9 +158,21 @@ export function createDisplay(scene:Scene,probe?:{init(renderer:unknown,scene:Sc
       if(!useAO&&!useBloom) disposePipeline()
     },
     async prepare(camera){
-      // Submit independent WebGPU pipeline builds in parallel. Keep the
-      // WebGL path synchronous and still wait for the real first draw.
-      if(backend==='webgpu') await renderer.compileAsync(scene,camera)
+      // Submit independent pipelines together. WebGL 2 can also compile
+      // in parallel when KHR_parallel_shader_compile is available.
+      await renderer.compileAsync(scene,camera)
+    },
+    async warm(meshes,camera){
+      // Project detached batches against the real scene lights. No prefetch
+      // geometry participates in the visible frame or the shadow pass.
+      const group=new Group()
+      for(const mesh of meshes){mesh.frustumCulled=false;group.add(mesh)}
+      try{
+        return renderer.compileAsync(group,camera,scene)
+      }finally{
+        group.clear()
+        for(const mesh of meshes) mesh.frustumCulled=true
+      }
     },
     async firstPresentation(){
       // A WebGPU submission can return while the driver still has seconds

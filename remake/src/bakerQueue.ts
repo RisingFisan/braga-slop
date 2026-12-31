@@ -26,6 +26,16 @@ export class BakerQueue<T> {
     this.pump()
   })
 
+  // The initial window is mandatory. Hand all of it to the workers before
+  // synchronous scene setup occupies the main thread.
+  prime(keys:string[]){
+    const signal=new AbortController().signal
+    const limit=this.maxActive
+    this.maxActive=keys.length
+    try{return new Map(keys.map(key=>[key,this.load(key,signal)]))}
+    finally{this.maxActive=limit}
+  }
+
   private pump(){
     for(const [id,{key}] of this.jobs){
       if(this.active.size>=this.maxActive) break

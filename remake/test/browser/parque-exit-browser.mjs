@@ -59,8 +59,9 @@ try{
     const v=Math.max(0,Math.min(rows-1,(z-north)/step))
     const i=Math.min(columns-2,Math.floor(u)),j=Math.min(rows-2,Math.floor(v))
     const a=u-i,b=v-j,k=i+j*columns
-    return grid[k]*(1-Math.max(a,b))+grid[k+columns+1]*Math.min(a,b)+
-      (a>b?grid[k+1]*(a-b):grid[k+columns]*(b-a))
+    const sample=index=>grid instanceof Int32Array?grid[index]/1000:grid[index]
+    return sample(k)*(1-Math.max(a,b))+sample(k+columns+1)*Math.min(a,b)+
+      (a>b?sample(k+1)*(a-b):sample(k+columns)*(b-a))
   },{x,z,west,north,step,columns})
   const eye=1.7
   const upper=await gradeAt(site.x,site.z)+plan.sill+plan.rise

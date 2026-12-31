@@ -33,15 +33,15 @@ export class Stream<T> {
       z-margin>=(j-1)*cellSize&&z+margin<(j+2)*cellSize
   }
 
-  async move(x: number, z: number, load: (key: string, signal: AbortSignal) => Promise<T>, publish?:()=>void) {
+  async move(x: number, z: number, load: (key: string, signal: AbortSignal) => Promise<T>, publish?:()=>void,background?:Promise<void>) {
     const keys = windowAt(x, z)
     this.pending?.abort()
     const request = this.pending = new AbortController()
     try {
-      const entries = await Promise.all(keys.map(async key => {
+      const [entries] = await Promise.all([Promise.all(keys.map(async key => {
         const value = this.current.has(key) ? this.current.get(key)! : await load(key, request.signal)
         return [key, value] as const
-      }))
+      })),background])
       if (request.signal.aborted) return false
       const previous=this.current,centre=this.centre
       this.current=new Map(entries)

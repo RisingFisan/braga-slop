@@ -67,14 +67,13 @@ export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=
   }
   return out
 }
-export async function unpackGrid(packed:PackedGrid):Promise<{grid:HeightGrid;compressed:Uint8Array<ArrayBuffer>}>{
+export async function unpackGrid(packed:PackedGrid,compressed=decodeBase64(packed.data)):Promise<{grid:HeightGrid;compressed:Uint8Array<ArrayBuffer>}>{
   if(typeof DecompressionStream!=='function') throw new Error('DecompressionStream unavailable')
-  const compressed=decodeBase64(packed.data)
   const buf=await new Response(new Response(compressed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  return {grid:reconstructGrid(buf,packed.overflow,packed.cols,packed.rows),compressed}
+  return {grid:reconstructGrid(buf,packed.overflow,packed.cols,packed.rows,true),compressed}
 }
 
-// Workers keep millimetres. Convert each sample before interpolation so
+// Viewer and workers keep millimetres. Convert each sample before interpolation so
 // adjacent worker and viewer triangles are identical even at negative heights.
 export function metres(grid:HeightGrid,k:number){
   return grid instanceof Int32Array?grid[k]!/1000:grid[k]!

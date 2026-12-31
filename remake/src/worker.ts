@@ -14,7 +14,7 @@ import {bridgeFloor,deckSurface} from './bridges.js'
 import {computeNormals,drape,groundMesh,groundNormal,reconstructGrid,roadLayer,roadMesh,type HeightGrid} from './terrain.js'
 import {grassRoots} from './grass.js'
 import {sprigSites,treeSprigSites} from './sprigs.js'
-import {groundColours,resolution,furniture} from './scenery.js'
+import {groundCanvas,groundColours,resolution,furniture} from './scenery.js'
 import type {Packet} from './buildings.js'
 import {cellBaker} from './cellBaker.js'
 import {boundsOverlap,openings} from './crossing.js'
@@ -167,6 +167,7 @@ function handleTile(data:BakeRequest){
 }
 self.onmessage=({data}:MessageEvent<WorkerRequest>)=>{
   if('gridCompressed' in data){
+    groundCanvas().fillRect(0,0,1,1)
     new Response(new Response(data.gridCompressed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       .then(buf=>finishInit(reconstructGrid(buf,data.overflow,data.cols,data.rows,true),data.buildLandmarks!==false))
       .catch(error=>{throw error})

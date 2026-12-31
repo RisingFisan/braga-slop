@@ -211,6 +211,25 @@ export function packGrid(grid,cols=columns,rowCount=rows){
   return {cols,rows:rowCount,data:gzipSync(Buffer.from(res.buffer),{level:6}).toString('base64'),overflow}
 }
 
+// The portable build still receives the complete in-memory manifest.
+// Keep all landmark owners available for the global distant silhouette pass.
+export function splitManifest(manifest,write){
+  const {overview,footprints,landcover,streetNames,routing,skyline,...base}=manifest
+  const packages={span:16,sectors:{},map:write('map',{overview,footprints,landcover,streetNames,routing})}
+  const global={},sectors=new Map()
+  for(const [key,tile] of Object.entries(skyline)){
+    if(tile.blocks.some(b=>b[11]!=null)||tile.polys?.some(p=>p[7]!=null)){
+      global[key]=tile
+      continue
+    }
+    const sector=key.split(',').map(n=>Math.floor(Number(n)/packages.span)).join(',')
+    if(!sectors.has(sector)) sectors.set(sector,{})
+    sectors.get(sector)[key]=tile
+  }
+  for(const [key,tiles] of sectors) packages.sectors[key]=write('sky-'+key,tiles)
+  return {...base,skyline:global,packages}
+}
+
 export async function compileWorld({root='dist/world',authored='world/authored/city.json',clean=process.argv.includes('--clean'),incoming}={}){
   const {base,directory,revision}=await loadImport(clean)
   const edits=decode(text(authored))
@@ -225,7 +244,13 @@ export async function compileWorld({root='dist/world',authored='world/authored/c
   const metadata=JSON.parse(text(packedMetaPath))
   const manifest={version:1,world,revision,files,...metadata,venueEdits:Object.fromEntries(
     Object.values(metadata.venues).map(site=>[site.id,sorted.get('building/'+site.building)]))}
-  const output=root+'/manifest.js',payload='window.fixture='+JSON.stringify(manifest)
+  const boot=splitManifest(manifest,(name,data)=>{
+    const script='document.currentScript.receive('+JSON.stringify(data)+')'
+    const file=name+'.'+hash(script).slice(0,20)+'.js'
+    if(clean||!existsSync(root+'/'+file)) save(root+'/'+file,script)
+    return file
+  })
+  const output=root+'/manifest.js',payload='window.fixture='+JSON.stringify(boot)
   if(!existsSync(output)||text(output)!==payload) save(output,payload)
   if(incoming) save(authored,encode(sorted)+'\n')
   console.log(base.keys.length,'cells ·',rebuilt,'compiled ·',base.segments,'segments ·',base.buildingCount,'buildings ·',sorted.size,'reviewed edits')

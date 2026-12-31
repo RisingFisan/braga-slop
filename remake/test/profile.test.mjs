@@ -121,6 +121,10 @@ test('WebGPU probe reads drawCalls, drawing buffer size, memory programs and tim
     probe.end(true,0)
     assert.deepEqual(probe.device.size,[1920,1080])
     assert.equal(probe.snapshot().programs,5)
+    probe.end(true,1)
+    assert.equal(probe.snapshot().outstanding,1,'an offline read can precede worker dispatch')
+    probe.end(true,0)
+    assert.equal(probe.snapshot().outstanding,0)
     assert.equal(resolves,0)
   }finally{delete globalThis.window}
 })
@@ -186,4 +190,18 @@ test('the first sprint fails on a stall, a missed draw or an incomplete leg',()=
   assert.equal(firstMovement({...lap,byLeg:{sprint:{over100:1}}}),false)
   for(const change of [{skips:1},{reached:false},{name:'drive'}])
     assert.equal(firstMovement({...lap,legs:[{...lap.legs[0],...change}]}),false)
+})
+
+test('stream timing separates work done ahead of the crossing from its first draw and cleanup',()=>{
+  const lap={frames:[{t:30,phase:'drive',dt:37,render:18,dispose:2,buffers:8,bytes:1024,cells:9,clear:true,triangles:2,calls:1,queue:0}],
+    commits:[{phase:'drive',key:'0,1',ms:6,prepare:1,commit:5,t:29}],stages:[{ms:9}],legs:[],jobs:[],jumps:[],
+    resources:{outstanding:0,x:0,z:0,cells:9,sceneBytes:100},heap:{usedSize:300},
+    retained:{usedSize:100,backingStorageSize:100}}
+  const {movement,stream}=summarize(lap,lap)
+  assert.equal(stream.staging.max,9)
+  assert.equal(stream.prepare.max,1)
+  assert.equal(stream.commit.max,5)
+  assert.deepEqual(stream.transitions[0],{...lap.commits[0],draw:18,dispose:2,buffers:8,bytes:1024,frame:37})
+  assert.equal(movement.over33,1)
+  assert.equal(movement.over100,0)
 })

@@ -73,14 +73,18 @@ test('footprints deduplicate by snapshot row and preserve courtyards across cell
     8,4020,0,4020,20,4000,20,4000,0
   ])
   const paths=[]
+  let allocated=0
   const draw=footprintLayer(data,()=>({
+    serial:++allocated,
     rings:[],
     moveTo(x,y){this.rings.push([x,y])},
     lineTo(x,y){this.rings.at(-1).push(x,y)},
     closePath(){}
   }))
   const ctx={canvas:{width:40,height:40},save(){},scale(){},translate(){},restore(){},fill(p){paths.push(p)}}
+  assert.equal(allocated,0)
   draw(ctx,98,1,4)
+  assert.equal(allocated,1)
   assert.equal(paths.length,1)
   assert.deepEqual(paths[0].rings,[building.rings[0],[97,12,106,12,106,5,97,5]])
   draw(ctx,0,0,4)
@@ -88,4 +92,5 @@ test('footprints deduplicate by snapshot row and preserve courtyards across cell
   draw(ctx,390,0,2)
   assert.equal(paths.length,3)
   assert.notEqual(paths[0],paths[2])
+  assert.equal(allocated,2)
 })

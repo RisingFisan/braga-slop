@@ -122,3 +122,37 @@ test('reimport preserves pavement widths across reversals and rejects narrower r
     assert.throws(()=>changes({...value,pavement:-1}))
   }
 })
+
+test('prefetched surfaces stay detached until publish and release after edit and compilation',async t=>{
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){}})})}
+  t.after(()=>{delete globalThis.document})
+  const scene=new Scene()
+  const city=cityMeshes(scene,null,grid,undefined,undefined,undefined,undefined,undefined,true)
+  const resident=new Map([['0,0',tile('0,0')]])
+  const empty=new Map()
+  let release,mesh,disposed=0
+  city.stageMeshes(resident,empty,empty)
+  city.warm(batch=>{
+    mesh=batch[0]
+    assert.equal(mesh.parent,null)
+    return new Promise(resolve=>{release=resolve})
+  })
+  assert.equal(city.surfaces.size,0)
+  city.publishSurfaces(resident,empty)
+  assert.equal(mesh.parent,scene)
+  mesh.addEventListener('dispose',()=>disposed++)
+  city.publishSurfaces(empty,empty)
+  assert.equal(mesh.parent,null)
+  city.publishSurfaces(resident,empty)
+  assert.equal(city.surfaces.get('0,0')[0],mesh)
+  city.publishSurfaces(empty,empty)
+  city.resetStage(true)
+  city.flushRetired()
+  assert.equal(disposed,0)
+  release()
+  await new Promise(resolve=>setImmediate(resolve))
+  city.flushRetired()
+  assert.equal(disposed,1)
+  city.publishSurfaces(resident,empty)
+  assert.notEqual(city.surfaces.get('0,0')[0],mesh)
+})

@@ -6,7 +6,11 @@ import {cityRoutes} from '../dist/world/routes.js'
 // Equal weight per named segment. These probes test graph connectivity only.
 // The browser scenarios separately check resident walls and blocked doors.
 const raw=await readFile(new URL('../dist/world/manifest.js',import.meta.url),'utf8')
-const {overview,routing}=JSON.parse(raw.slice('window.fixture='.length))
+const manifest=JSON.parse(raw.slice('window.fixture='.length))
+const {overview,routing}=manifest.packages
+  ?JSON.parse((await readFile(new URL('../dist/world/'+manifest.packages.map,import.meta.url),'utf8'))
+    .slice('document.currentScript.receive('.length,-1))
+  :manifest
 const route=cityRoutes(overview,routing),arch=walk[0]
 const counts={all:{turns:0,bearings:0},within500m:{turns:0,bearings:0}}
 for(const [x,z,u,v,,name] of overview){

@@ -1,5 +1,6 @@
 import {launchBrowser} from './browser.mjs'
 import {installProbe} from './profile-page.mjs'
+import {malls} from '../dist/malls.js'
 import {report} from './profile-report.mjs'
 import {cpus,totalmem,platform,release} from 'node:os'
 import {mkdir,writeFile,readFile} from 'node:fs/promises'
@@ -9,17 +10,26 @@ import {parseArgs} from 'node:util'
 import {gzipSync} from 'node:zlib'
 
 const {values}=parseArgs({options:{
-  sizes:{type:'string',default:'1080,1440'},runs:{type:'string',default:'3'},
+  sizes:{type:'string',default:'1080,1440'},runs:{type:'string'},soak:{type:'boolean'},mall:{type:'string'},strict:{type:'boolean'},
   activity:{type:'string',default:'standard'},out:{type:'string',default:'../.cache/remake/profile'},
   backend:{type:'string',default:'webgpu'},
   vsync:{type:'boolean'},sunset:{type:'boolean'},post:{type:'boolean'},nopost:{type:'boolean'}
 }})
-const sizes=values.sizes.split(',').map(Number),runs=Number(values.runs)
+const sizes=values.sizes.split(',').map(Number),runs=Number(values.runs??(values.soak?10:3))
 if(!sizes.every(n=>[720,1080,1440].includes(n))||!Number.isInteger(runs)||runs<1||
     !['standard','busy','stress','off','quiet'].includes(values.activity)||
     !['webgpu','webgl','fallback'].includes(values.backend)) throw Error('Invalid benchmark options')
 const expectedBackend=values.backend==='webgpu'?'webgpu':'webgl2'
 const url=new URL('../dist/index.html',import.meta.url)
+const mall=[...malls.values()].find(m=>m.site.id===values.mall)
+if(values.mall&&!mall) throw Error('Unknown shopping centre '+values.mall)
+if(mall){
+  const {site:{angle,x,z,id},plan}=mall
+  const stairs=plan.stairs[0]
+  const offset=id==='bragashopping'?stairs[1]:id==='bragaparque'?stairs[2]+stairs[5]/4:0
+  url.search=new URLSearchParams({play:1,x:x+offset*Math.cos(angle)-7*Math.sin(angle),
+    z:z+offset*Math.sin(angle)+7*Math.cos(angle),heading:angle*180/Math.PI,pitch:-4})
+}
 const html=await readFile(url)
 const assets={}
 for(const name of ['engine.js','world/manifest.js']){
@@ -36,11 +46,12 @@ if(!values.vsync) extraArgs.push('--disable-frame-rate-limit','--disable-gpu-vsy
 const launch=()=>launchBrowser({args:extraArgs,disableWebGPU:values.backend==='fallback'})
 
 for(const height of sizes){
-  const folder=resolve(values.out,String(height))
+  const scenario=[expectedBackend==='webgl2'?'webgl2':'',values.mall,values.soak?'soak':''].filter(Boolean).join('-')
+  const folder=resolve(values.out,scenario,String(height))
   await mkdir(folder,{recursive:true})
   const meta={date:new Date().toISOString(),os:platform()+' '+release(),cpu:cpus()[0]?.model,ram:totalmem(),
     assets,htmlBytes:html.length,sha256:createHash('sha256').update(html).digest('hex'),
-    runs,activity:values.activity,sunset:!!values.sunset,requestedBackend:values.backend,args:extraArgs,starts:[],errors:[]}
+    runs,mall:values.mall,activity:values.activity,sunset:!!values.sunset,requestedBackend:values.backend,args:extraArgs,starts:[],errors:[]}
   const save=()=>writeFile(resolve(folder,'meta.json'),JSON.stringify(meta,null,2))
   const viewport={width:height*16/9,height}
   // Fresh browser processes with temporary profiles. OS disk caches stay warm.
@@ -65,7 +76,7 @@ for(const height of sizes){
       if(n!==3) continue
       const cdp=await page.context().newCDPSession(page)
       for(let i=0;i<=runs;i++){
-        const lap=await page.evaluate(()=>window.probe.lap())
+        const lap=await page.evaluate(site=>window.probe.lap(site),mall?.site)
         lap.heap=await cdp.send('Runtime.getHeapUsage')
         await cdp.send('HeapProfiler.collectGarbage')
         lap.retained=await cdp.send('Runtime.getHeapUsage')
@@ -79,5 +90,5 @@ for(const height of sizes){
     }finally{await browser.close();await save()}
   }
   const checks=await report(folder)
-  if(!checks.coverage||!checks.firstMovement) process.exitCode=1
+  if(!checks.coverage||!checks.firstMovement||(values.strict&&Object.values(checks).includes(false))) process.exitCode=1
 }

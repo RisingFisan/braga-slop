@@ -17,6 +17,8 @@ function timing(frames){
   const fps=1000*frames.length/frames.reduce((sum,f)=>sum+f.dt,0)
   return {fps:round(fps),ms:metric('dt'),cpu:metric('cpu'),render:metric('render'),gpu:metric('gpu'),
     scale:metric('scale'),calls:metric('calls'),triangles:metric('triangles'),people:metric('people'),cars:metric('cars'),
+    dispose:metric('dispose'),buffers:metric('buffers'),bytes:metric('bytes'),
+    over33:frames.filter(f=>f.dt>33).length,
     over100:frames.filter(f=>f.dt>100).length,
     worst:frames.reduce((a,b)=>a.dt>b.dt?a:b)}
 }
@@ -43,7 +45,12 @@ export function summarize(lap,base){
   const driving=frames.filter(f=>f.phase==='drive'&&!f.ready)
   const progress=driving.length?Math.hypot(driving.at(-1).x-driving[0].x,driving.at(-1).z-driving[0].z):0
   if(driving.length>5&&progress<.01) problems.push('Car frozen during cell handover')
-  const stream={peakPosted:lap.peak,peakWaiting:distribution(frames.map(f=>f.queue)).max,
+  const transitions=travel.map(c=>{
+    const f=frames.find(f=>f.phase===c.phase&&f.t>=c.t)
+    return {...c,draw:f?.render,dispose:f?.dispose,buffers:f?.buffers,bytes:f?.bytes,frame:f?.dt}
+  })
+  const stream={transitions,staging:distribution((lap.stages??[]).map(s=>s.ms)),prepare:distribution(travel.map(c=>c.prepare)),commit:distribution(travel.map(c=>c.commit)),
+    peakPosted:lap.peak,peakWaiting:distribution(frames.map(f=>f.queue)).max,
     drivingPendingFrames:driving.length,drivingPendingMetres:round(progress),
     cells:jobs.length,parse:distribution(jobs.map(j=>j.parse)),bake:distribution(jobs.map(j=>j.bake)),
     roundTrip:distribution(jobs.map(j=>j.total)),publish:distribution(travel.map(c=>c.ms)),
@@ -68,13 +75,15 @@ export async function report(folder){
   const checks={
     firstMovement:firstMovement(warmup),
     startup:meta.starts.length===3&&meta.starts.every(b=>b.ms<=5000),
+    launchGoal:meta.starts.every(b=>b.ms<=3000),
+    hitches:laps.every(l=>l.movement.ms.max<=33),
     pacing:laps.every(({movement:m})=>m.fps>=60&&m.ms.p95<=20&&m.ms.p99<=33),
     traversal:laps.every(l=>!l.movement.over100),
     residency:laps.every(({residency:r})=>Math.max(Math.abs(r.heldChangePct),Math.abs(r.sceneChangePct))<=10),
     coverage:!meta.errors.length&&!warmup.problems.length&&laps.every(l=>!l.problems.length)
   }
   const lines=[
-    '# Offline district at '+width+' × '+height,'',
+    '# Offline '+(meta.mall??'district')+' at '+width+' × '+height,'',
     meta.cpu.trim()+' · '+(meta.device.backend?meta.device.backend+' · ':'')+meta.device.gpu+' · Chromium '+meta.browser,
     '',meta.activity+' activity · '+(meta.sunset?'sunset':'daylight')+' · '+mib(meta.htmlBytes)+' MiB HTML',
     '', 'Fresh browser launches in ms — '+meta.starts.map(b=>round(b.ms)).join(', '),'',
@@ -87,6 +96,14 @@ export async function report(folder){
   for(const [i,{movement:m,stream:s,residency:r}] of laps.entries()){
     lines.push('| '+[i+1,m.fps,m.ms.p95,m.ms.p99,m.ms.max,m.cpu.p95,m.gpu?.p95??'n/a',s.publish?.p95??'n/a',
       round(s.jumps[1].ms),r.retainedMiB,r.backingMiB,r.sceneMiB].join(' | ')+' |')
+  }
+  lines.push('','Speculative world preparation p95 in ms — '+laps.map(l=>l.stream.staging?.p95??'n/a').join(', '),'',
+    'First frame after each streamed transition. CPU milliseconds, allocation calls and requested buffer capacity.','',
+    '| Lap | Leg | Cell | Prepare | Commit | Draw | Dispose | Buffers | MiB | Frame |',
+    '|---|---|---|---:|---:|---:|---:|---:|---:|---:|')
+  for(const [i,l] of laps.entries()) for(const c of l.stream.transitions){
+    lines.push('| '+[i+1,c.phase,c.key,...[c.prepare,c.commit,c.draw,c.dispose,c.buffers,c.bytes/1048576,c.frame]
+      .map(x=>Number.isFinite(x)?round(x):'—')].join(' | ')+' |')
   }
   lines.push('','Short-run checks against desktop thresholds. Teleports are timed separately.',
     ...Object.entries(checks).map(([name,ok])=>'- '+name+' — '+(ok?'pass':'investigate')),

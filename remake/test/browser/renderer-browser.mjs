@@ -5,7 +5,9 @@ async function verifySession({label,query='',disableWebGPU=false,hideNavigatorGp
   const browser=await launchBrowser({disableWebGPU})
   try{
     const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}})
-    const errors=[]
+    const errors=[],sectors=[]
+    // Local file URLs have no Resource Timing entries in Chromium.
+    page.on('request',req=>{if(req.url().includes('/world/sky-')) sectors.push(req.url())})
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     if(hideNavigatorGpu){
@@ -17,6 +19,14 @@ async function verifySession({label,query='',disableWebGPU=false,hideNavigatorGp
     url.search=new URLSearchParams({activity:'off',...Object.fromEntries(new URLSearchParams(query))})
     await page.goto(url.href)
     await page.waitForFunction(()=>window.ready&&window.renderedActivity&&window.stats?.cells===9)
+    const packages=await page.evaluate(()=>({
+      compact:window.fixture.grid instanceof Int32Array,
+      total:Object.keys(window.fixture.packages.sectors).length,
+      roads:window.fixture.overview.length
+    }))
+    assert.ok(packages.compact&&packages.roads>0)
+    assert.ok(sectors.length>0&&sectors.length<packages.total,'expected a local subset of skyline sectors')
+    assert.equal(new Set(sectors).size,sectors.length,'sector requests should be shared')
     const marks=await page.evaluate(()=>performance.getEntriesByType('mark').map(e=>e.name))
     assert.deepEqual(marks.filter(m=>['city-prepare','city-prepared','city-submitted','city-presented'].includes(m)),
       ['city-prepare','city-prepared','city-submitted','city-presented'])
