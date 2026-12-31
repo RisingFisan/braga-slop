@@ -31,7 +31,7 @@ storage.
 | 7041943265828625 | 282.9° | Side view of unequal ashlar lengths and pale and dark grey-brown blocks |
 | 1038766930783782 | 291.9° | Close view of large stone courses, rough streaking and joints |
 
-The [original keep](../../src/landmarks/squares.js#L202) and local gameplay
+The original keep (`54735f4:src/landmarks/squares.js#L202`) and local gameplay
 capture supplied the proportions, paired arched openings, slits, projecting
 corner corbels and pointed merlons. These details, the individual stone
 pattern and colour variation are inferred. None of the available close

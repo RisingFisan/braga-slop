@@ -1,1 +1,1 @@
-export {bowlHeight,rampHeight,rodoviaRamps} from '../../src/world/sites/rodovia.js'
+export {bowlHeight,rampHeight,rodoviaRamps} from '../shared/world/sites/rodovia.js'

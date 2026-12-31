@@ -1,1 +1,1 @@
-export {groves,inClearing} from '../../src/world/sites/parque.js'
+export {groves,inClearing} from '../shared/world/sites/parque.js'

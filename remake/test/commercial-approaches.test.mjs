@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frame} from '../../src/core/math.js'
+import {frame} from '../shared/core/math.js'
 import {commercial} from '../sites/commercial.mjs'
 import {Finish} from '../sites/finishes.mjs'
 import {bridgeFloor,deckSurface,onBridge} from '../dist/bridges.js'

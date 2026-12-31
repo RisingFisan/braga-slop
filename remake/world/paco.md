@@ -36,7 +36,7 @@ outline. The hip dimensions and distant roof shapes are inferred.
 
 The [fountain and west gallery](../sites/paco.mjs) stream from cell `-2,-1`.
 The fountain uses the kind 8 snapshot point (-112.4, -78.8), 0.45 m from
-the original `palace()` placement in [squares.js](../../src/landmarks/squares.js).
+the original `palace()` placement in [squares.js](../shared/landmarks/squares.js).
 The local negative Z axis follows the 31.51 m west wall. The rotation is
 −0.1401017244 radians. In this frame the end of 16753 is within 2 cm of
 the fountain axis. Mapillary camera locations were used to find views,

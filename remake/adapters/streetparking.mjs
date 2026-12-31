@@ -1,1 +1,1 @@
-export {streetParking} from '../../src/scenery/streetparking.js'
+export {streetParking} from '../shared/scenery/streetparking.js'

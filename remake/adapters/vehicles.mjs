@@ -1,1 +1,1 @@
-export {Vehicle} from '../../src/vehicles/vehicles.js'
+export {Vehicle} from '../shared/vehicles/vehicles.js'

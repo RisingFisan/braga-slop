@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {launchBrowser} from '../../tools/browser.mjs'
-import {A,xy,ramp} from '../../../src/world/sites/minhocenter.js'
+import {A,xy,ramp} from '../../shared/world/sites/minhocenter.js'
 
 const browser=await launchBrowser()
 try{

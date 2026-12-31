@@ -1,1 +1,1 @@
-export {PRADO} from '../../src/world/sites/prado.js'
+export {PRADO} from '../shared/world/sites/prado.js'

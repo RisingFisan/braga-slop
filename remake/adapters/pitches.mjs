@@ -1,1 +1,1 @@
-export {MUNICIPAL} from '../../src/world/sites/pitches.js'
+export {MUNICIPAL} from '../shared/world/sites/pitches.js'

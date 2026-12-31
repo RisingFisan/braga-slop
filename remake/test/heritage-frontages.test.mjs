@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frame,inside} from '../../src/core/math.js'
+import {frame,inside} from '../shared/core/math.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {world,heritageHost,landmarkKey} from '../dist/world.js'
 import {grade,step} from '../dist/terrain.js'

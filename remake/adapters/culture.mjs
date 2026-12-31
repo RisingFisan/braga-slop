@@ -1,1 +1,1 @@
-export {registerCulture} from '../../src/landmarks/culture.js'
+export {registerCulture} from '../shared/landmarks/culture.js'

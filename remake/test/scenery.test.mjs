@@ -10,7 +10,7 @@ import {Car,drives} from '../dist/drive.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {compileScenery,trafficData} from '../compiler/scenery.mjs'
 import {windowAt} from '../dist/cells.js'
-import {CARS} from '../../src/vehicles/models.js'
+import {CARS} from '../shared/vehicles/models.js'
 
 const grid=sampleGrid((x,z)=>Math.sin(x*.2)+Math.sin(z*.37))
 const road={kind:1,lanes:3,width:9.9,style:0,flags:1,info:0,p:[-10,15,12,15]}

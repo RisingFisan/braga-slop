@@ -282,7 +282,7 @@ test('house dispatch never targets landmarks, walk-in venues or store units',()=
 })
 
 // Independent source data: the original plot table and the pilot extraction.
-const plotsSrc=readFileSync(new URL('../../src/world/sites/solnascentePlots.js',import.meta.url),'utf8')
+const plotsSrc=readFileSync(new URL('../shared/world/sites/solnascentePlots.js',import.meta.url),'utf8')
 const pilot=JSON.parse(readFileSync(new URL('./fixtures/pilot.json',import.meta.url),'utf8'))
 const smoke=JSON.parse(readFileSync(new URL('./fixtures/house-smoke.json',import.meta.url),'utf8'))
 const colours={stone:0xe6d7bf,bone:0xf5ebd6,white:0xf4f3ec}

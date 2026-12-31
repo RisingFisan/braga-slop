@@ -1,1 +1,1 @@
-export {Walker} from '../../src/game/actors.js'
+export {Walker} from '../shared/game/actors.js'

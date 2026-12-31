@@ -22,7 +22,7 @@ from (71, −166) to (109, −109.4) along Terreiro do Castelo. Cells (0, −2)
 and (1, −2) share the same snapshot row. The original rings remain available
 for map picking.
 
-The original [Brasileira frontage](../../src/landmarks/brasileira.js) gives
+The original Brasileira frontage (`54735f4:src/landmarks/brasileira.js`) gives
 this way three storeys, an arched ground floor, cream walls, stone trim and
 a pitched roof. Its shared façade generator draws the arches on a closed
 wall. The unedited remake instead gave it two storeys. The new geometry

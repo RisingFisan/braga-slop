@@ -7,9 +7,9 @@ import {graniteMap,stoneCoords} from '../dist/granite.js'
 import {landmarkUVScale} from './landmark-ray.mjs'
 import {masonry} from '../sites/masonry.mjs'
 import {Finish} from '../sites/finishes.mjs'
-import {S} from '../../src/render/surfaces.js'
-import {Batch} from '../../src/render/geometry.js'
-import {stone} from '../../src/scenery/architecture.js'
+import {S} from '../shared/render/surfaces.js'
+import {Batch} from '../shared/render/geometry.js'
+import {stone} from '../shared/scenery/architecture.js'
 
 test('granite joints stay off carved trim, stucco, doors and windows',()=>{
   const b=new Batch()

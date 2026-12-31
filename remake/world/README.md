@@ -82,7 +82,7 @@ Transport pins mark outdoor destinations only. They do not offer boarding.
 
 [The unit catalogue](malls.json) records the original Braga Parque, Nova and Minho retail plans and an inferred BragaShopping arcade. The remake supplies the geometry, material kits, stairs, streaming, collision, HUD and editor. Dimensions and fittings are inferred. The eight extra kiosk sites and four vacant shop bays are fictional. The initial shop names describe the game design and do not claim current tenancy.
 
-BragaShopping uses building 121590171, edge 23. The original `shopping` builder in [central.js](../../src/landmarks/central.js) places two door pairs on Avenida Central and supplies no interior. [Mapillary 200374496446745](https://www.mapillary.com/app/?pKey=200374496446745) shows the glazing, handles and lights. The [centre directory](https://bragashopping.webnode.pt/lojas/alimenta%C3%A7%C3%A3o/pingo-doce/) calls the supermarket level Piso 1. The owner identifies it as the large ground-floor shop toward Rua de Santo André on the supplied plan. Use game level 0 and preserve the historical edit key `store/bragashopping/1-anchor`. Both floors follow the host footprint, with a western branch off the main gallery. The four stair runs, three openings, food court, stepped market perimeter and individual leases are inferred from the plans. Exclude the Christmas video N3Ww-WbXM_k as a layout source because it shows the Braga Parque club shop.
+BragaShopping uses building 121590171, edge 23. The original `shopping` builder in central.js (`54735f4:src/landmarks/central.js`) places two door pairs on Avenida Central and supplies no interior. [Mapillary 200374496446745](https://www.mapillary.com/app/?pKey=200374496446745) shows the glazing, handles and lights. The [centre directory](https://bragashopping.webnode.pt/lojas/alimenta%C3%A7%C3%A3o/pingo-doce/) calls the supermarket level Piso 1. The owner identifies it as the large ground-floor shop toward Rua de Santo André on the supplied plan. Use game level 0 and preserve the historical edit key `store/bragashopping/1-anchor`. Both floors follow the host footprint, with a western branch off the main gallery. The four stair runs, three openings, food court, stepped market perimeter and individual leases are inferred from the plans. Exclude the Christmas video N3Ww-WbXM_k as a layout source because it shows the Braga Parque club shop.
 
 Use the owner’s five floor plans for circulation and relative placement. Map pins can appear on the wrong floor. The original Braga Parque plan supplies five atrium openings and the owner confirms the upper exit near h3. At Minho Center the owner places the two parking escalators outside, parallel to the front wall. Their standoff from the wall and the exterior landing geometry are inferred.
 
@@ -96,7 +96,7 @@ Version 1 drafts accept four optional tenant fields. Use `finish` (Oak, Slats, T
 
 Stair runs can include a sixth value for width in metres. The default is 3.1.
 The first Braga Parque bank crosses between Zara Home and Zara Man with two
-stationary walkable lanes. The original [banks and gallery openings](../../src/world/sites/bragaParque.js)
+stationary walkable lanes. The original [banks and gallery openings](../shared/world/sites/bragaParque.js)
 give the endpoints and opening dimensions. The upper floor marker `rolantes_4_`
 on the [operator's plan](https://bragaparque.pt/mapa-do-shopping/) confirms
 the adjacent shops. The [view along the gallery](https://mundicenter.pt/wp-content/uploads/2026/05/CC-Braga-Parque-03.jpg)
@@ -111,14 +111,14 @@ inform the patterned fresh counter and the row of self-checkouts. Their
 arrangement is inferred. Replacing the tenant restores the standard shop kit.
 Use the `bragashopping-market` capture preset to check the entrance and screens. Use `bragashopping-rear` for the grocery aisles and `bragashopping-west` for the food court.
 
-At Minho Center the [original lounge groups](../../src/world/sites/minhoRetail.js)
+At Minho Center the [original lounge groups](../shared/world/sites/minhoRetail.js)
 pair trees, seats and reading lights. The remake fits lamps to the two existing
 east gallery benches, keeping their walking footprints. The `minho-lounge`,
 `bragaparque-gallery` and `nova-cove` presets show the seating, balcony trim
 and recessed lighting from the public aisles.
 
 At Nova Arcada the entrance steps and handrails follow the original
-[`entrance`](../../src/landmarks/nova.js) footprint. Their shallow nosings
+`entrance` (`54735f4:src/landmarks/nova.js`) footprint. Their shallow nosings
 follow the remake's sloping walk surface. The public road beyond the parking
 area is outside this reconstruction. Gallery floors use local tile grids and
 approximate skylight reflections. No photographs are embedded in these materials.

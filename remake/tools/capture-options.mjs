@@ -1,7 +1,7 @@
 import {inside} from '../dist/district.js'
 import {drives} from '../dist/drive.js'
 import {world} from '../dist/world.js'
-import {parseArgs} from '../../tools/capture.mjs'
+import {parseArgs} from './capture-args.mjs'
 import assert from 'node:assert/strict'
 
 const route=drives[5]

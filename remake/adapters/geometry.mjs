@@ -1,1 +1,1 @@
-export {Batch,tint} from '../../src/render/geometry.js'
+export {Batch,tint} from '../shared/render/geometry.js'

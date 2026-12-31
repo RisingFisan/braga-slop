@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {inside} from '../../src/core/math.js'
+import {inside} from '../shared/core/math.js'
 import {INCLINE as I,railY,railXY,railLocal,railOffset,carStart,carEnd,carEye,passengerEye,
   boarding,carriage,elevador,stationFloor,stationAprons} from '../sites/elevador.mjs'
 import {parkHeight} from '../compiler/parkTerrain.mjs'

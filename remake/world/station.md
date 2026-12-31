@@ -9,7 +9,7 @@ covers their envelopes and access clearance only. Street review remains open.
 
 Use the two `station.exteriors` entries in [manifest.json](manifest.json).
 The anchors and rotations come from the original
-[station](../../src/landmarks/modern.js), checked against the imported
+station (`54735f4:src/landmarks/modern.js`), checked against the imported
 footprints. They are inferred, in game metres and radians. X points east,
 Z south, Y up. Local +Z faces the street. For local coordinates `u,v`,
 the horizontal offset is `(u cos a − v sin a, u sin a + v cos a)`.

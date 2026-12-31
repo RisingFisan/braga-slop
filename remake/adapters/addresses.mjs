@@ -1,1 +1,1 @@
-export {addresses,clearGround} from '../../src/scenery/addresses.js'
+export {addresses,clearGround} from '../shared/scenery/addresses.js'

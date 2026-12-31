@@ -1,1 +1,1 @@
-export {LEAF_PALETTE,blossom,stem} from '../../src/scenery/foliage.js'
+export {LEAF_PALETTE,blossom,stem} from '../shared/scenery/foliage.js'

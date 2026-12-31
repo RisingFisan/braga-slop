@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {frame} from '../../src/core/math.js'
+import {frame} from '../shared/core/math.js'
 import manifest from '../world/manifest.json' with {type:'json'}
 import {gualtar} from '../sites/gualtar.mjs'
 import {Finish} from '../sites/finishes.mjs'

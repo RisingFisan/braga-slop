@@ -1,1 +1,1 @@
-export {picotoRails} from '../../src/world/sites/picoto.js'
+export {picotoRails} from '../shared/world/sites/picoto.js'

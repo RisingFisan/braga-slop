@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {readSnapshot} from './snapshot.mjs';
 import {checkStreetApproval} from './street-approval.mjs';
-import {lanes} from '../src/world/sites/tecmaia.js';
+import {lanes} from '../remake/shared/world/sites/tecmaia.js';
 
 const {roads,names}=readSnapshot().city;
 const {next,records,tecmaia}=JSON.parse(readFileSync(new URL('../streets/progress.json',import.meta.url),'utf8'));

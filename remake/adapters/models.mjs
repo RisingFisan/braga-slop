@@ -1,1 +1,1 @@
-export {CARS,MODELS} from '../../src/vehicles/models.js'
+export {CARS,MODELS} from '../shared/vehicles/models.js'

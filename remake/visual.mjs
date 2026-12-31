@@ -1,4 +1,3 @@
-import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import {build} from 'esbuild'
 import {readFile, writeFile} from 'node:fs/promises'
@@ -18,15 +17,10 @@ const worldData={name:'world-data',setup(builder){
 }}
 
 async function bundle(name) {
-  const result = await build({entryPoints:['src/'+name+'.ts'],bundle:true,plugins:[worldData],alias:{
-    'three/addons':fileURLToPath(new URL('./node_modules/three/examples/jsm',import.meta.url)),
-    'three/webgpu':fileURLToPath(new URL('./node_modules/three/build/three.webgpu.js',import.meta.url)),
-    'three/tsl':fileURLToPath(new URL('./node_modules/three/build/three.tsl.js',import.meta.url)),
-    three:fileURLToPath(new URL("./node_modules/three/build/three.module.js",import.meta.url))
-  },minify:true,metafile:true,write:false,format:'iife',legalComments:'inline'})
+  const result = await build({entryPoints:['src/'+name+'.ts'],bundle:true,plugins:[worldData],minify:true,metafile:true,write:false,format:'iife',legalComments:'inline'})
   for(const [path,input] of Object.entries(result.metafile.inputs)){
     if(path.startsWith('dist/')) throw Error('Generated module in '+name+': '+path)
-    if(!path.startsWith('../')&&!path.startsWith('adapters/')&&input.imports.some(i=>i.path.startsWith('../src/')))
+    if(!path.startsWith('shared/')&&!path.startsWith('adapters/')&&input.imports.some(i=>i.path.startsWith('shared/')))
       throw Error('Import original records through adapters: '+path)
   }
   if(!result.outputFiles[0].text.trim()) throw new Error('Empty browser bundle for '+name)

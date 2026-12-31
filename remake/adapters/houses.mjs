@@ -1,1 +1,1 @@
-export {balcony,flagCloth} from '../../src/scenery/houses.js'
+export {balcony,flagCloth} from '../shared/scenery/houses.js'

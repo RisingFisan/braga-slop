@@ -26,7 +26,7 @@ async function fingerprint(){
     packages:'external',write:false,metafile:true})
   const files=[...Object.keys(metafile.inputs),'world-compiler.mjs','dist/authoring.js','dist/malls.js','world/malls.json',
     'dist/houseCatalog.js','world/house-kit.json',
-    '../assets/city.json.gz','../assets/elevation.bin',surveyFile,'../package-lock.json','package-lock.json']
+    '../assets/city.json.gz','../assets/elevation.bin',surveyFile,'../package-lock.json']
   return hash(JSON.stringify(files.sort().map(file=>[file,hash(readFileSync(file))])))
 }
 

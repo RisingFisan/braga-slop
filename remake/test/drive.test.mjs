@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Car,start} from '../dist/drive.js'
 import {Walls} from '../dist/walk.js'
-import {CARS} from '../../src/vehicles/models.js'
+import {CARS} from '../shared/vehicles/models.js'
 const spec=CARS[1], flat=()=>0
 const clear=new Walls([],spec.w/2+.065)
 function run(car,seconds,input,rate=60,walls=clear,floor=flat){

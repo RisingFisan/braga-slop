@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {World} from '../src/world/world.js';
+import {World} from '../remake/shared/world/world.js';
 
 const asset=name=>readFileSync(new URL('../assets/'+name,import.meta.url));
 

@@ -6,9 +6,9 @@ use the geometry for navigation, cadastral work or measurement.
 
 ## What the snapshot records
 
-The [survey packer](../../tools/streetscape.py) stores shape, roof colour,
+The survey packer (`54735f4:tools/streetscape.py`) stores shape, roof colour,
 building colour and **building** material in `streetscape.look`, keyed by
-source ID. The [original decoder](../../src/world/world.js) exposes these
+source ID. The [original decoder](../shared/world/world.js) exposes these
 as `exterior.shape`, `exterior.roof`, `exterior.colour` and `exterior.material`.
 An empty shape or zero colour has no recorded value. The packed data omits
 roof material, ridge direction, pitch and roof height. A façade material
@@ -16,7 +16,7 @@ such as concrete or tiles says nothing conclusive about the roof.
 
 The original game's `roof` flag combines mapped shapes with a fallback
 based on building type, floors, the historic centre and a seeded choice.
-The [original house renderer](../../src/scenery/houses.js) uses warm tile
+The [original house renderer](../shared/scenery/houses.js) uses warm tile
 colours and a longest-edge axis, then caps some complex outlines flat.
 The old remake raised only convex quadrilaterals. The remake keeps the
 original flag as the fallback, including its negative choices. In particular,

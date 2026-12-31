@@ -1,1 +1,1 @@
-export {fountain} from '../../src/world/sites/republica.js'
+export {fountain} from '../shared/world/sites/republica.js'

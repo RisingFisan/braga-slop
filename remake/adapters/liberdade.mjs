@@ -1,1 +1,1 @@
-export {circoFloor} from '../../src/world/sites/liberdade.js'
+export {circoFloor} from '../shared/world/sites/liberdade.js'

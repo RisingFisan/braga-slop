@@ -1,6 +1,6 @@
 import {launchBrowser} from '../../tools/browser.mjs'
 import {malls,units} from '../../dist/malls.js'
-import {frame} from '../../../src/core/math.js'
+import {frame} from '../../shared/core/math.js'
 import {storageKey} from '../../dist/authoring.js'
 import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'

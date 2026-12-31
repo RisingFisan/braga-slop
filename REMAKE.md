@@ -1,6 +1,6 @@
 # Braga Open City remake
 
-The remake lives in [remake/](remake/README.md) alongside the playable original. Exploration is the main draw. Make Braga a place where players want to turn down a side street, recognise where they are and find their own way home. Work, travel and relationships can build on that city later. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
+The game lives in [remake/](remake/README.md). Historical comparisons use the `original-game` branch at `54735f4`. Exploration is the main draw. Make Braga a place where players want to turn down a side street, recognise where they are and find their own way home. Work, travel and relationships can build on that city later. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
 
 ## Platform decision
 
@@ -15,7 +15,7 @@ The existing local High profile on a Radeon RX 6900 XT at 1440p recorded 139.5 F
 ### Phase 0 validation plan and original targets
 
 1. Keep the current game runnable. Create an isolated remake workspace with its own build output, storage keys and tests. Record the original revision, local changes and asset hashes for reproducible comparisons. Never overwrite an original save.
-2. Record the original using `npm run profile -- --preset=balanced --target --seconds=30 --out=.cache/remake/original`. Repeat with busy activity and the Critical office scenario. Capture matching views at 1280×720 or larger. Record hardware, browser, internal resolution, shadows, actor counts and visible detail.
+2. On the archived branch, record the original using `npm run profile -- --preset=balanced --target --seconds=30 --out=.cache/remake/original`. Repeat with busy activity and the Critical office scenario. Capture matching views at 1280×720 or larger. Record hardware, browser, internal resolution, shadows, actor counts and visible detail.
 3. Extract a representative district from existing data. Load a coarse city backdrop and a bounded set of detailed cells. Include a dense historic street, a grade-separated road and an interior as separate fixtures. Use existing assets and temporary controls to get moving quickly.
 4. Replay the same camera paths in both builds. Walk through a crowded square, drive across cell boundaries, fly rapidly, turn around, teleport and enter an interior. Test collision separately using a controllable character and car. Check that the prototype renders equivalent detail and updates equivalent actor counts before comparing performance.
 5. Run three cold starts and three warm route runs on the current desktop and a named integrated-GPU laptop. Record per-run results, worst stalls, CPU/GPU timings where available, worker queues, resident cells, heap and estimated GPU allocations. Use short loops for development. Reserve prolonged leak checks for later validation. Mark untested hardware explicitly.
@@ -121,7 +121,7 @@ Keep housing, business ownership and deeper careers as separate expansions until
 
 Reuse verified geographical corrections, original artwork, licensed assets, translations, reference indexes, capture tooling and regression scenarios after checking compatibility. Rebuild runtime systems around the new data contracts. Port a representative example of each unusual asset type before estimating bulk conversion effort. Keep the original available until release acceptance.
 
-For street work follow [STREETS.md](STREETS.md), including the progress report before and after each batch, missing-view requests and explicit user approval. Track remake verification separately from original approvals. Follow [AGENTS.md](AGENTS.md) for lettering, capture and bug regression requirements. Use [DEVELOPMENT.md](DEVELOPMENT.md) and [GRAPHICS.md](GRAPHICS.md) for the original comparison workflow.
+For street work follow [STREETS.md](STREETS.md), including the progress report before and after each batch, missing-view requests and explicit user approval. Track remake verification separately from original approvals. Follow [AGENTS.md](AGENTS.md) for lettering, capture and bug regression requirements. See [DEVELOPMENT.md](DEVELOPMENT.md) for the comparison workflow.
 
 ## First playable proof · Phase 2
 

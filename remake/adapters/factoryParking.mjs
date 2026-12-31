@@ -1,1 +1,1 @@
-export {industrialAngle,industrialPoint} from '../../src/scenery/factoryParking.js'
+export {industrialAngle,industrialPoint} from '../shared/scenery/factoryParking.js'

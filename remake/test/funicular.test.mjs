@@ -7,7 +7,7 @@ import {backdrop} from '../dist/backdrop.js'
 import {sampleGrid} from '../dist/terrain.js'
 import {courtOwner} from '../dist/sanctuaryView.js'
 import {world} from '../dist/world.js'
-import {frame} from '../../src/core/math.js'
+import {frame} from '../shared/core/math.js'
 import {boarding,carEnd,carStart,railCentres,railLocal,railXY,railY,railOffset,passengerEye,INCLINE,stationFloor} from '../sites/elevador.mjs'
 
 const L=INCLINE.length

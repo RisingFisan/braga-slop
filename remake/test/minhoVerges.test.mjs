@@ -4,7 +4,7 @@ import {minhoVergeInfill} from '../sites/minhoVerges.mjs'
 import {roadOutlines} from '../dist/terrain.js'
 import {cellSize} from '../dist/cells.js'
 import {world} from '../dist/world.js'
-import {pointInRing} from '../../src/core/math.js'
+import {pointInRing} from '../shared/core/math.js'
 
 // Synthetic tile at the real manifest anchor: the refuge between the Median
 // and East Lawn polygons, crossed by the two east-arm carriageways, with tan

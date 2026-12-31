@@ -1,55 +1,23 @@
 # Braga Open City • Sources and credits
 
-## Radio
-
-Recordings by Kevin MacLeod (incompetech.com), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The game normalizes loudness and converts the complete recordings to Ogg Opus.
-
-- [Prelude in C (BWV 846)](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100689) by J. S. Bach
-- [Gymnopedie No. 1](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787) by Erik Satie
-- [Carefree](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400037)
-- [Monkeys Spinning Monkeys](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400011)
-- [Dream Catcher](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800019)
-- [Suave Standpipe](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500078)
-- [Divertimento K131](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100533) by W. A. Mozart
-- [Cello Suite #1 in G - Prelude](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100298) by J. S. Bach
-- [Egmont Overture Finale](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200070) by Ludwig van Beethoven (source recordings from Musopen)
-- [Glitter Blast](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900001)
-- [Life of Riley](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400054)
-- [Funkorama](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474)
-- [Chill Wave](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600048)
-- [Chillin Hard](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600028)
-- [Chill](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100375)
-- [Night in Venice](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900056)
-- [Sidewalk Shade](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200103)
-- [Off to Osaka](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100128)
-- [Deuces](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700075)
-- [Shades of Spring](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100080)
-- [Exhilarate](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300028)
-- [Cool Rock](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100279)
-- [Gearhead](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100221)
-- [Delay Rock](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100262)
-- [Noise Attack](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100629)
-- [Simple Duet](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100074)
-- [String Impromptu Number 1](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300004)
-- [Water Lily](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400035)
-- [Lost Frontier](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300039)
-- [Stages of Grief](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100408)
-
 ## Geographic data
+
+Fonte: Direção-Geral do Território (DGT), [Dados LiDAR de Portugal continental](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/),
+financed by PRR RE-C08-i02, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [terrain inputs and adaptations](remake/world/terrain.md).
 
 **Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).** The adapted geographic database is available under the [Open Data Commons Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Braga district extract](https://download.openstreetmap.fr/extracts/europe/portugal/braga-latest.osm.pbf) was supplied by OpenStreetMap France. The snapshot reports a replication timestamp of 11 December 2026 at 01:35:21 UTC.
 
-The complete adapted database accompanies the project as assets/city.json.gz. It is also embedded in the offline HTML and can be saved using **Settings → About the city & credits → Map database**. Decompress the gzip stream to read UTF-8 JSON. Geographic processing includes selection, projection, rounding, classification, filtering, local corrections, splitting building outlines, opening ground-floor passages and smoothing track curves. The game draws its own maps from this data.
+The complete adapted database accompanies the project as assets/city.json.gz. Decompress the gzip stream to read UTF-8 JSON. Geographic processing includes selection, projection, rounding, classification, filtering, local corrections, splitting building outlines, opening ground-floor passages and smoothing track curves. The game draws its own maps from this data.
 
 **Supplementary footprints © Microsoft.** [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), Portugal files in the release dated 3 February 2026, tile keys 031332231, 031332233, 031332320 and 031332322. Microsoft makes these data available under the [Community Data License Agreement – Permissive, version 2.0](https://cdla.dev/permissive-2-0/). Outlines were clipped and filtered to avoid known buildings and road space. Some long adjoining façades were divided into multiple buildings. The supplementary data do not establish verified heights or addresses.
 
-**Fonte: Direção-Geral do Território (DGT)** — [Ortofotos 25 cm, Portugal Continental 2025](https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Roof outlines were interpreted, simplified and clipped for the game. Parking layouts, kerb positions, planting and selected site details were also interpreted from this imagery. INFILL.md and PARKING.md describe the adaptations. The game contains derived geometry and excludes the source photographs.
+**Fonte: Direção-Geral do Território (DGT)** — [Ortofotos 25 cm, Portugal Continental 2025](https://snig.dgterritorio.gov.pt/rndg/srv/api/records/96d83932-f957-40d6-a2ea-3a25751c4b2d), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Roof outlines were interpreted, simplified and clipped for the game. Parking layouts, kerb positions, planting and selected site details were also interpreted from this imagery. The original-game branch documents these adaptations in INFILL.md and PARKING.md. The game contains derived geometry and excludes the source photographs.
 
 **Supplementary floor estimates from [EUBUCCO v0.2](https://eubucco.com/data/download/v0.2)**, region PT11, Norte. Data from EUBUCCO, OpenStreetMap contributors and Microsoft, under the [Open Database License 1.0](https://dev-docs.eubucco.com/v0.2/license/). Floor counts were rounded from regional predictions after matching footprints. The game retains the mapped storey counts and heights where present. Estimates are separate in the adapted database and some landmarks have individual models.
 
 **Elevation from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)**, served through AWS Open Data. Produced using Copernicus data and information funded by the European Union - EU-DEM layers. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration. See the [provider’s attribution guide](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The game resamples and smooths Terrarium tiles and reshapes selected plazas, sports fields, slopes and bridge approaches for play.
 
-**TecMaia terrain.** [Direção-Geral do Território (DGT), Digital Elevation Models of mainland Portugal](https://www.dgterritorio.gov.pt/atividades/cartografia/cartografia-topografica/modelos-digitais), via [Mapterhorn, dataset pt](https://mapterhorn.com/attribution/#pt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game uses a small grid of rounded elevations relative to the roundabout and adjusts slopes for roads, thresholds, parking and sports surfaces. The park uses a separate local coordinate frame. The simplified layout draws on [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and DGT orthophotography. The park geometry and spot heights are in `src/world/sites/tecmaia.js`, `critical.js` and `tecmaiaTerrain.js`.
+**TecMaia terrain.** [Direção-Geral do Território (DGT), Digital Elevation Models of mainland Portugal](https://www.dgterritorio.gov.pt/atividades/cartografia/cartografia-topografica/modelos-digitais), via [Mapterhorn, dataset pt](https://mapterhorn.com/attribution/#pt), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game uses a small grid of rounded elevations relative to the roundabout and adjusts slopes for roads, thresholds, parking and sports surfaces. The park uses a separate local coordinate frame. The simplified layout draws on [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and DGT orthophotography. The original-game branch contains the full park. The street tools retain [the site records](remake/shared/world/sites/tecmaia.js).
 
 ## Architectural and geographic references
 
@@ -102,66 +70,15 @@ The game uses original geometry, procedural surface graphics, synthesised audio 
 - Worten’s 2007–2016 wordmark and the classic 1986 Toys R Us lettering are reproduced from public-domain text-logo vector files on Wikimedia Commons; the 2005–2020 Continente wordmark is traced from its public logo render on Seeklogo. Trademarks remain with their respective owners.
 - All venues use gameplay interiors, supplies and prices. Businesses and institutions appear as geographic references. No sponsorship or endorsement is implied.
 
-## Runtime software and fonts
+## Runtime software
 
 - [Three.js](https://threejs.org/) • Three.js authors • MIT License
 - [Earcut](https://github.com/mapbox/earcut) • Mapbox • ISC License
 - [fflate](https://github.com/101arrowz/fflate) • Arjun Barrett • MIT License
-- [Manrope](https://github.com/googlefonts/manrope) • The Manrope Project Authors • SIL Open Font License 1.1
-- [Barlow Condensed](https://github.com/jpt/barlow) • The Barlow Project Authors • SIL Open Font License 1.1
-- [Hind](https://github.com/itfoundry/hind) • Indian Type Foundry • SIL Open Font License 1.1
+- [Clipper](https://github.com/junmer/clipper-lib) • Angus Johnson and Timo • Boost Software License 1.0
 
-The licenses directory contains the notices and license texts. The same texts are embedded in the standalone file and can be saved under **Options → About the city & credits → License texts**. The geographic and third-party licenses apply to their respective materials.
+See [licenses](licenses/) for the accompanying notices.
 
-
-## People and animation
-
-The body, face and hands are adapted from the [MakeHuman base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) by Data Collection AB, Joel Palmius and Jonas Hauquier, released under [CC0 1.0](https://www.makehumancommunity.org/about/license.html). The character meshes use the game-engine weights and body, head and expression targets from [MPFB](https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data), retargeted to the game’s controls.
-
-Clothes, eyes, skin, hair, brows, lashes, footwear and facial hair are adapted from the CC0 editions of [MakeHuman Community asset packs](https://static.makehumancommunity.org/assets/assetpacks.html). The source packs are MakeHuman System Assets, Shirts 01, Pants 01, Dress 01, Skirts 01, Shoes 01 and Bodyparts 05. Contributors include the MakeHuman team, MRT, Elvaerwyn, Toigo, Cortu and Rehman Polanski. The game separates garments, refits them for movement, adds original meshes and materials and packs reduced meshes and recolourable textures for offline use. The original street kit, car bodies and runtime rig were built for Braga Open City.
+## Animation
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The in-place motion tracks adapt sequences 02_01 and 02_03 and a short standing segment of 14_01 from the [Carnegie Mellon Graphics Lab](https://mocap.cs.cmu.edu/), using [Bruce Hahne’s BVH conversion](https://github.com/Shriinivas/cmubvh/blob/main/READMEFIRST.txt).
-
-## Scanned materials
-
-The additional materials are adapted from [Poly Haven](https://polyhaven.com/license) under CC0. The pack uses their diffuse, OpenGL normal and roughness maps for [paving](https://polyhaven.com/a/cobblestone_square), [clay tiles](https://polyhaven.com/a/clay_roof_tiles_02), [granite](https://polyhaven.com/a/granite_tile), [plane bark](https://polyhaven.com/a/bark_platanus), [wood](https://polyhaven.com/a/brown_planks_04), [brick](https://polyhaven.com/a/brick_wall_005), [soil](https://polyhaven.com/a/rocky_terrain_02) and [oxidised metal](https://polyhaven.com/a/rusty_metal_02).
-
-[Asphalt 012](https://ambientcg.com/view?id=Asphalt012), [Grass 001](https://ambientcg.com/view?id=Grass001), [Plaster 001](https://ambientcg.com/view?id=Plaster001) and [Concrete 034](https://ambientcg.com/view?id=Concrete034) from ambientCG, 1K JPG colour, OpenGL normal and roughness maps, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The game packs these into a surface texture array when scanned materials are enabled.
-
-## City recordings
-
-The game embeds trimmed mono Vorbis clips. Loop boundaries are crossfaded and
-footfalls are split into individual steps. The Freesound contributors below
-released their recordings under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
-The other recordings are from Joseph Sardin's
-[BigSoundBank library](https://bigsoundbank.com/licenses.html).
-The traffic calming points and construction centroids in soundSites.json
-come from the same OpenStreetMap extract as the city.
-
-- asphalt — [BigSoundBank](https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html)
-- bell — [ZoshP](https://freesound.org/people/ZoshP/sounds/530914)
-- brake — [shelbyshark](https://freesound.org/people/shelbyshark/sounds/513360)
-- brook — [SamsterBirdies](https://freesound.org/people/SamsterBirdies/sounds/584269)
-- cafe — [hinzebeat](https://freesound.org/people/hinzebeat/sounds/275582)
-- chair — [BigSoundBank](https://bigsoundbank.com/chair-s0666.html)
-- crowd — [Starvolt](https://freesound.org/people/Starvolt/sounds/189225)
-- cup — [BigSoundBank](https://bigsoundbank.com/cup-on-a-table-s0627.html)
-- delivery — [BigSoundBank](https://bigsoundbank.com/car-sliding-door-closing-s1511.html)
-- dog — [BigSoundBank](https://bigsoundbank.com/barking-dog-s0916.html)
-- door — [BigSoundBank](https://bigsoundbank.com/car-door-4-s1526.html)
-- drill — [BigSoundBank](https://bigsoundbank.com/jackhammer-on-concrete-s0552.html)
-- engine — [smushy34](https://freesound.org/people/smushy34/sounds/837023)
-- fountain — [mhtaylor67](https://freesound.org/people/mhtaylor67/sounds/236980)
-- glass — [BigSoundBank](https://bigsoundbank.com/rain-on-car-windshield-s1295.html)
-- grass — [Fission9](https://freesound.org/people/Fission9/sounds/521587/)
-- gravel — [BigSoundBank](https://bigsoundbank.com/steps-on-gravels-s0510.html)
-- hammer — [BigSoundBank](https://bigsoundbank.com/nail-and-hammer-1-s0005.html)
-- highway — [BigSoundBank](https://bigsoundbank.com/highway-s0122.html)
-- horn — [hsaunier10](https://freesound.org/people/hsaunier10/sounds/254678)
-- indoor — [BigSoundBank](https://bigsoundbank.com/footsteps-shoe-on-parquet-s0376.html)
-- leaves — [dannydandanshababaloo](https://freesound.org/people/dannydandanshababaloo/sounds/593171)
-- rain — [BigSoundBank](https://bigsoundbank.com/rain-on-concrete-s1289.html)
-- roll — [BigSoundBank](https://bigsoundbank.com/bike-on-gravel-mtb-1-s1284.html)
-- roof — [BigSoundBank](https://bigsoundbank.com/rain-on-car-roof-s1293.html)
-- stone — [BigSoundBank](https://bigsoundbank.com/step-shoe-on-stone-staircase-s0606.html)
-- cabin and suspension — [BigSoundBank](https://bigsoundbank.com/car-interior-50-km-h-s3099.html)

@@ -1,1 +1,1 @@
-export {bench,classicLamp,planter} from '../../src/scenery/props.js'
+export {bench,classicLamp,planter} from '../shared/scenery/props.js'

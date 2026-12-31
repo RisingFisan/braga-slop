@@ -4,7 +4,7 @@ import {Activity,levels,overlaps} from '../dist/activity.js'
 import {Network} from '../dist/lanes.js'
 import {Walls} from '../dist/walk.js'
 import {Car,drives} from '../dist/drive.js'
-import {CARS} from '../../src/vehicles/models.js'
+import {CARS} from '../shared/vehicles/models.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
 
 const blank=new Walls([])

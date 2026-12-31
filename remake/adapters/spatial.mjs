@@ -1,1 +1,1 @@
-export {Spatial,TILE,inCentre} from '../../src/world/spatial.js'
+export {Spatial,TILE,inCentre} from '../shared/world/spatial.js'

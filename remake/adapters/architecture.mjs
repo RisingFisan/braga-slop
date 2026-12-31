@@ -1,1 +1,1 @@
-export {archRim,balusters,belfry,bell,both,cap,chalk,circle,cross,dark,deep,dome,finial,gilt,herald,hipRoof,iron,light,opening,orb,pediment,pillar,slate,spandrel,stone,stoneDoor,tiles,white,windowArch} from '../../src/scenery/architecture.js'
+export {archRim,balusters,belfry,bell,both,cap,chalk,circle,cross,dark,deep,dome,finial,gilt,herald,hipRoof,iron,light,opening,orb,pediment,pillar,slate,spandrel,stone,stoneDoor,tiles,white,windowArch} from '../shared/scenery/architecture.js'

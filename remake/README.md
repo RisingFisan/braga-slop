@@ -2,12 +2,12 @@
 
 The [Phase 3 plan](../REMAKE.md#phase-3--city-and-exploration) prioritises exploring the centre, improving the map and connecting districts before adding jobs and economic systems. The controls below describe the current build. See the [Phase 2 acceptance review](phase2-review.md) for the playable centre and the [Phase 1 review](phase1-review.md) for city tools. The [original feature inventory](feature-inventory.md) tracks proposed migration decisions and playable tests.
 
-The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=1` enables GTAO and bloom). The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
+The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=1` enables GTAO and bloom). The original HTML is archived at `54735f4` on `original-game`. The city and elevation inputs are retained under [assets](../assets/).
 
 ## Project layout
 
 - [World data](world/README.md) contains the manifest, reviewed records and terrain inputs. [Compiler tools](compiler/) read the pinned snapshot, reconcile records and pack the district. The [world compiler](world-compiler.mjs) and [offline build](visual.mjs) are the entry points.
-- [Adapters](adapters/) expose selected original assets and helpers to the remake. [Site modules](sites/) build geometry in Node and in the browser. Node reads emitted JavaScript. The browser build resolves those modules to TypeScript sources and rejects duplicate generated inputs.
+- [Adapters](adapters/) expose selected [shared modules](shared/) for geometry, snapshot interpretation and actors. Tests may read source records directly for independent comparisons. [Site modules](sites/) build geometry in Node and in the browser. Node reads emitted JavaScript. The browser build resolves those modules to TypeScript sources and rejects duplicate generated inputs.
 - [World logic](src/world/) prepares resident collision, edits, terrain queries and lanes. [Site registrations](src/sites/) supply shared surfaces, openings and obstacles. The [worker protocol](src/streaming/protocol.ts) describes transfers. A failed candidate leaves the previous cell window available.
 - [Session code](src/game/) owns the clock, progress, save migrations and payment ledger. Movement, traffic and game time advance in 120 Hz steps with at most 200 ms of catch-up per frame. Pausing discards elapsed time. Waiting moves the clock explicitly and resets local traffic.
 - [Viewer](src/viewer.ts) connects the renderer, world, session and HUD. Backend selection stays in [display](src/display.ts). [Tools](tools/) contain capture and profiling scripts. [Offline scenarios](test/browser/) run against the built game.
@@ -19,7 +19,6 @@ Run from the repository root with Node 22 or newer.
 
 ```sh
 npm ci
-npm --prefix remake ci
 npm --prefix remake run check
 ```
 

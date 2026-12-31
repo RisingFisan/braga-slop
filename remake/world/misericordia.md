@@ -37,7 +37,7 @@ python tools/extract_pano.py .cache/refs/accuracy-se-misericordia/01.jpg --headi
 
 The [remake adapter](../sites/misericordia.mjs) uses the original church kit's
 stone pillars, arch rims, cornices, pediment and cross. The original
-[generic church](../../src/landmarks/churches.js) locates the entrance around
+[generic church](../shared/landmarks/churches.js) locates the entrance around
 (-169, -48.6). The adapter derives that centre and the facing direction
 from the imported north edge and keeps the full tapered nave footprint.
 The images support a rectangular upper light above the arch. The original

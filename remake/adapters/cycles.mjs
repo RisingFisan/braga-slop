@@ -1,1 +1,1 @@
-export {cycleDynamics,dismountCycle,rideCycle} from '../../src/vehicles/cycles.js'
+export {cycleDynamics,dismountCycle,rideCycle} from '../shared/vehicles/cycles.js'

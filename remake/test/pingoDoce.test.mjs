@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frame} from '../../src/core/math.js'
+import {frame} from '../shared/core/math.js'
 import {Finish} from '../sites/finishes.mjs'
 import {bakeStore,shopDisplays,shopFinishes,units} from '../dist/malls.js'
 import {Walls} from '../dist/walk.js'

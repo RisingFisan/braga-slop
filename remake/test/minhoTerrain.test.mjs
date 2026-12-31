@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pointInRing,rect} from '../../src/core/math.js'
+import {pointInRing,rect} from '../shared/core/math.js'
 import {walkRings} from '../sites/minhoLot.mjs'
 import {cutRings,cutKerbs,ringOverlaps} from '../dist/mallGround.js'
 import {kerbUV} from '../dist/sidewalk.js'

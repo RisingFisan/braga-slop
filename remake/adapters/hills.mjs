@@ -1,1 +1,1 @@
-export {hillPoint,localHill} from '../../src/world/sites/hills.js'
+export {hillPoint,localHill} from '../shared/world/sites/hills.js'

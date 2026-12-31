@@ -1,1 +1,1 @@
-export {S} from '../../src/render/surfaces.js'
+export {S} from '../shared/render/surfaces.js'

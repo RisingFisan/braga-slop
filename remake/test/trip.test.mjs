@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Car} from '../dist/drive.js'
 import {Walls} from '../dist/walk.js'
 import {canBoard,exitPoint,footprint} from '../dist/trip.js'
-import {CARS} from '../../src/vehicles/models.js'
+import {CARS} from '../shared/vehicles/models.js'
 
 const ria=()=>Object.assign(new Car(CARS[1]),{x:0,z:0,a:0})
 const free=()=>true

@@ -1,6 +1,6 @@
 # Original feature inventory
 
-This is a proposed migration plan for the [original game](../README.md), checked against its [job guide](../LANDMARKS.md#jobs-in-braga), [contracts](../src/jobs/contracts.js), [profile](../src/progress/profile.js) and source modules. A decision describes the intended player experience. The last column is a playable acceptance test, including for features that have no remake implementation yet.
+This migration plan uses the [original job list](test/fixtures/original-jobs.md), `src/jobs/contracts.js` and `src/progress/profile.js` at `54735f4` on the `original-game` branch. A decision describes the intended player experience. The last column is a playable acceptance test, including for features that have no remake implementation yet.
 
 **Retained** keeps the original behaviour. **Redesigned** keeps the goal and changes how it works. **Deferred** waits for a named dependency. **Retired** removes an old approach. The original game and saves remain available.
 

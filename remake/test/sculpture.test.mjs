@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Batch} from '../../src/render/geometry.js'
+import {Batch} from '../shared/render/geometry.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Finish} from '../sites/finishes.mjs'
 import {landmarkMesh} from '../sites/masonry.mjs'

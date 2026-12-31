@@ -1,1 +1,1 @@
-export {basin,fountain,jet} from '../../src/landmarks/squares.js'
+export {basin,fountain,jet} from '../shared/landmarks/squares.js'

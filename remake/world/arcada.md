@@ -28,8 +28,8 @@ or `(105.112,-169.148)`. The rear tower on way `828265603`, seen as a
 cream block above the gable in the baseline build, is a separate site.
 
 Call [arcada](../sites/arcada.mjs) as `arcada(world.arcada, grade(grid, x, z))`
-from the building baker. The declaration is [arcada.d.mts](../arcada.d.mts).
-It adapts `arcade()` in the original [squares.js](../../src/landmarks/squares.js)
+from the building baker. The declaration is [arcada.d.mts](../sites/arcada.d.mts).
+It adapts `arcade()` in the original [squares.js](../shared/landmarks/squares.js)
 and uses its geometry and architectural helpers. The result contains world
 `positions`, linear vertex `colors`, triangle `indices` and `blocks` with
 world-space XZ rings. Use the blocks as the packet's `walk` replacement.

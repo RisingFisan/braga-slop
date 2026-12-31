@@ -1,6 +1,7 @@
 # Checking original designs before editing the remake
 
 Follow the repository AGENTS.md, including the graph lookup before source reads.
+For historical paths below, use `git show 54735f4:<path>` on the archived revision.
 For ports, comparisons and revisions to an existing feature, do this before editing.
 
 1. Locate and **open the files that define the original feature** and their

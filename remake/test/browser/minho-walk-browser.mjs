@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {mkdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {launchBrowser} from '../../tools/browser.mjs'
-import {A,drop,walks,xy} from '../../../src/world/sites/minhocenter.js'
+import {A,drop,walks,xy} from '../../shared/world/sites/minhocenter.js'
 
 // Keep the original runs parallel to the façade. Walk off centre to clear
 // the divider and the canopy support at the second entrance.

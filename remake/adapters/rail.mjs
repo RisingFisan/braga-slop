@@ -1,1 +1,1 @@
-export {platforms,railRoof} from '../../src/world/sites/rail.js'
+export {platforms,railRoof} from '../shared/world/sites/rail.js'
