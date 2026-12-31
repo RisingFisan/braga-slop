@@ -147,6 +147,31 @@ test('both footways cross above the railway, including the offset pedestrian rou
   assert.ok(shell.positions.length&&shell.positions.every(Number.isFinite))
 })
 
+test('Avenida Robert Smith keeps both parapets on the outside and the lower road open',()=>{
+  const area={left:1745,top:908,right:1820,bottom:960}
+  for(const [way,side] of [[1463242653,-1],[1467468538,1]]){
+    const road=roads.find(r=>r.way===way)
+    const {x,z,u,v,width}=road,len=Math.hypot(u-x,v-z)
+    const shell=bridgeShell([road],area)
+    assert.deepEqual(shell,bridgeShell([structuredClone(road)],area))
+    assert.deepEqual(shell.blocks,[])
+    const top=[]
+    for(let i=0;i<shell.positions.length;i+=3){
+      const [a,y,b]=shell.positions.slice(i,i+3)
+      if(y<=Math.max(...road.deck.profile.map(k=>k[1]))+.08) continue
+      const offset=((b-z)*(u-x)-(a-x)*(v-z))/len
+      assert.ok(Math.abs(offset-side*width/2)<.001)
+      top.push(a)
+    }
+    assert.ok(Math.max(...top)-Math.min(...top)>54)
+    for(const bounds of [{...area,right:1784},{...area,left:1784}]){
+      const p=bridgeShell([road],bounds).positions
+      assert.ok(p.some((v,i)=>i%3===0&&v===1784))
+      assert.ok(p.every((v,i)=>i%3!==0||v>=bounds.left&&v<=bounds.right))
+    }
+  }
+})
+
 test('both tracks continue south of the platforms, clear every sleeper and bridge Rua Frei José Vilaça',()=>{
   const tracks=[...chunks.values()].flatMap(t=>t.railway??[])
   for(const z of [942,987,1540,1661,1727]) assert.equal(tracks.filter(t=>t[1]<=z&&t[3]>z).length,2)

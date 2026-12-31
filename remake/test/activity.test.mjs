@@ -36,11 +36,37 @@ test('turns avoid one-way violations and short stubs with no through exit',()=>{
   assert.equal(net.next(net.lanes[0],()=>0).road,5)
 })
 
+test('Rua Dom Paio Mendes traffic avoids the two-edge dead end without losing through links',()=>{
+  const {roads}=loadWorld()
+  const links=[476,16607,7223,9784].flatMap(id=>{
+    const {p,kind,width,flags,lanes,info}=roads[id]
+    return Array.from({length:p.length/2-1},(_,i)=>{
+      const [x,z,u,v]=p.slice(i*2,i*2+4)
+      return {id,x,z,u,v,kind,width,activity:{...activity,flags,lanes,info}}
+    })
+  })
+  const net=network(...links)
+  const approach=net.lanes.find(l=>l.road===476&&l.end.x>l.start.x&&l.end.x>-300)
+  assert.equal(net.next(approach,()=>0).road,9784)
+  const through=network(...links,{...road,id:99,x:-288.1,z:38.1,u:-251,v:25})
+  assert.equal(through.next(approach,()=>0).road,16607)
+})
+
 test('walkers can pass a façade intruding into the outer walking line',()=>{
   const walls=new Walls([{rings:[[-4,9,4,9,4,16,-4,16]]}])
   const [lane]=new Network([{roads:[pedestrian]}],walls).lanes
   assert.ok(lane.start.z<9&&lane.start.z>=8)
   assert.deepEqual(walls.move(lane.start,160,0,false),lane.end)
+})
+
+test('turning back on a roadside pavement never cuts diagonally across the vehicle lane',()=>{
+  const net=network({...road,activity:{...activity,sides:5}})
+  for(const lane of net.lanes.filter(l=>l.foot)){
+    for(const reverse of [net.reverse(lane),net.next(lane,()=>0)]){
+      assert.deepEqual(reverse.start,lane.end)
+      assert.deepEqual(reverse.end,lane.start)
+    }
+  }
 })
 
 test('a customer follows the edited café threshold to service and returns to the walking lane',()=>{
@@ -109,6 +135,62 @@ test('converging cars and pedestrians can both clear a crossing without overlapp
     }
     assert.ok(car.x>5&&other.z< -5)
   }
+})
+
+test('a pavement walker makes space at the front of a turning car under normal collision',()=>{
+  const lane=network({...road,activity:{...activity,sides:5}}).lanes.find(l=>l.foot)
+  const sim=new Activity(),z=lane.start.z
+  const walker={x:-2.7,z,a:lane.heading,foot:true,slot:0,speed:0,pace:1,
+    lane,path:[lane.end],waited:0,stopped:true}
+  sim.agents.push(walker)
+  const car={x:0,z,a:Math.PI/2,foot:false,flying:false}
+  let retreated=false
+  for(let i=0;i<60;i++){
+    sim.update(.05,car,blank,blank)
+    assert.ok(!overlaps(car,walker))
+    if(walker.x< -3.4) retreated=true
+  }
+  assert.ok(retreated)
+  for(let i=0;i<120;i++) sim.update(.05,{...car,z:z+10},blank,blank)
+  assert.ok(walker.x>1)
+})
+
+test('a walker on a single-sided link backs out of a blocked crossing and resumes',()=>{
+  const lane=network(pedestrian).lanes.find(l=>l.foot&&l.end.x>l.start.x)
+  const sim=new Activity(),z=lane.start.z
+  const walker={x:-6,z,a:lane.heading,foot:true,slot:0,speed:1,pace:1,
+    lane,path:[lane.end],waited:0,stopped:false}
+  sim.agents.push(walker)
+  // No return link exists in the resident graph. Leave the car in place
+  // until the walker clears its side, then let the original trip continue.
+  const car={x:0,z,a:0,foot:false,flying:false}
+  let nearest=-Infinity,retreated=false
+  for(let i=0;i<200;i++){
+    const old=walker.x
+    sim.update(.05,car,blank,blank)
+    assert.ok(!overlaps(walker,car))
+    assert.ok(Math.abs(walker.x-old)<.1)
+    nearest=Math.max(nearest,walker.x)
+    if(nearest-walker.x>1.3){retreated=true;break}
+  }
+  assert.ok(retreated)
+  for(let i=0;i<160;i++) sim.update(.05,{...car,z:z+12},blank,blank)
+  assert.ok(walker.x>2)
+})
+
+test('opposing walkers can pass at a shared corner without entering walls or overlapping',()=>{
+  const sim=new Activity('quiet')
+  const [a,b]=network(pedestrian).lanes
+  const walkers=[a,b].map((lane,i)=>({x:i?.41:-.41,z:8,foot:true,a:lane.heading,
+    slot:i,speed:1,pace:1,waited:0,lane,path:[{x:i?-8:8,z:8}]}))
+  const walls=new Walls([{rings:[[-4,9,4,9,4,12,-4,12]]}])
+  sim.agents.push(...walkers)
+  for(let i=0;i<120;i++){
+    sim.update(.05,{...focus,flying:true},walls,blank)
+    assert.ok(!overlaps(...walkers))
+    for(const w of walkers) assert.ok(walls.clear(w))
+  }
+  assert.ok(walkers[0].x>2&&walkers[1].x< -2)
 })
 
 test('player cannot drive through traffic or walkers and can reverse away',()=>{

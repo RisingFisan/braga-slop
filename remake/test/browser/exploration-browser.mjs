@@ -3,7 +3,7 @@ import {launchBrowser} from '../../tools/browser.mjs'
 import {walkPoints} from '../../tools/walk-controls.mjs'
 import {world} from '../../dist/world.js'
 import {profileKey} from '../../dist/delivery.js'
-import {outbound} from '../../tools/station-drive.mjs'
+import {driveToStation} from '../../tools/station-drive.mjs'
 
 const browser=await launchBrowser()
 try{
@@ -38,42 +38,7 @@ try{
   const {x,z,dx,north}=world.drives[0],length=Math.hypot(dx,north)
   await walk([...world.centre.fromCafe.slice(1,-1),[x-1.6*north/length,z-1.6*dx/length]])
   await ready()
-  await page.keyboard.press('e')
-  await page.waitForFunction(()=>window.drive?.clear)
-  await page.evaluate(async points=>{
-    const held=new Set()
-    function hold(code,on){
-      if(held.has(code)===on)return
-      window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code}))
-      if(on)held.add(code)
-      else held.delete(code)
-    }
-    let stalled=0,i=0
-    for(let n=0;n<6000;n++){
-      await new Promise(r=>requestAnimationFrame(r))
-      const {x,z}=window.stats,{speed:v,a,steer,blocked,clear}=window.drive
-      stalled=blocked?stalled+1:0
-      if(stalled>10||!clear)throw Error('Drive stalled at '+[i,x,z,a])
-      const [tx,tz]=points[i],d=Math.hypot(tx-x,tz-z),last=i===points.length-1
-      if(!last&&d<5){i++;continue}
-      const error=Math.atan2(tx-x,z-tz)-a
-      const angle=Math.atan2(Math.sin(error),Math.cos(error))
-      const control=angle-steer*(.26+v*.05)
-      const brake=last&&d<1.6+v*v/18
-      hold('Space',brake||d<14&&v>5)
-      hold('KeyW',!brake&&v<(Math.abs(angle)>.28||d<25?4:9))
-      hold('KeyA',control<-.018)
-      hold('KeyD',control>.018)
-      if(brake&&v===0){
-        for(const code of held)hold(code,false)
-        window.testHeading=a
-        return
-      }
-    }
-    throw Error('Drive timed out at '+i)
-  },outbound)
-  await page.waitForFunction(()=>window.ready)
-  await page.keyboard.press('e')
+  await driveToStation(page)
   await ready()
   const parked=await stats()
   assert.ok(Math.hypot(parked.x+710,parked.z-46)<4)

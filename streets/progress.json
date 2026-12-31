@@ -334,8 +334,200 @@
       }
     ]
   },
-  "next": "Remake crossing — check westbound travel from 858,77 on 3143 through 1740 under 5416 and out on 1741 when adding lower traffic. Remake — start on 6926 at 804.6,122 facing north toward Avenida João XXI. Check the opposing lane turn from 5281 and the transition to 5416 before extending the March 2024 layout. Braga traffic — follow 6926 north from 831,180 to 802,116.9 and check queueing and turns at the junction, then repeat on 3147 at 1280,-160. TecMaia — from local (156, 108) on 7 follow 10 east past walks 26 and 32. Check the end of the signed section and annex door against any newer ground views. On walk 24 review the reception, corner sofa, kitchen and garden-side meeting room with the user. Confirm the room position and which way the teaching desk faces. For 6 and 17, start at the parking-facing Génesis entrance at local (56, 29.5) and follow the ground-floor aisle to the conference room. Compare the doorway, steps and room proportions against the two IPMAIA views. Review 6 and 7 independently with the user. Check crossings and traffic island kerbs on 53 and 61 from 1541,-352 facing 157 degrees against user view 4. Check under the João Paulo II flyover (5004) from 1502.4,-300.1 along 12323 and 5360 against a surface-level view, then drive the remaining ring (20494, 18291, 18293, 5366, 18294). Celeirós main-street follow-up: review post-build captures across the 8 audited streets (Av. de São Lourenço, EN 14 Central, Av. de Trezeste, Av. do Covedêlo, Av. Senhor da Paciência, Av. Eng. José Rolo, Av. do Parque, Av. Ponte das Traves) and collect missing user street-level imagery for blocked stretches (5440 north, 13499/13500/3966, 768/765/13153, 8405/12617/3697/12618/12619, and José Rolo 7473–12602). Start next visual pass on Av. de São Lourenço (8398/8397) or EN 14 Central (8410/8411) at -2202.5,4263.1.",
+  "next": "Avenida Central remake. Check the lit tunnel from the BragaShopping descent to Avenida da Liberdade alongside the frontage crossing. Compare today’s markings and the exact portal finishes with newer imagery. Minho Center remake. Start at the crossing on 16839 beside the glass tower and audit bus-stop furniture, kerb ramps and turning traffic through 13532 and 13533. Earlier queue retained. Sol Nascente full 25-house pilot promoted and behaviour/visual smoke verified (214 edits, 652/652 tests), but street NOT done. Stage 3A: parameterized garden props + collision smoke then full gardens/planting; stage 3B: ribbon 1354968109 bespoke arcade adapter; stage 3C: Liberdade mosaic paving + 1.8 m stub/8762, Santa Cruz evidence/one-way parity, Dom Diogo remaining details. Outbuilding 1546809005 needs owner photo/context. Final full verification and ONE owner presentation only after detail completion.",
   "records": [
+    {
+      "id": 13527,
+      "fingerprint": "17a52d1cd9fc7bc4",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. P-1 entry from the island. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 2631,
+      "fingerprint": "fba884870d515c18",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. P-1 exit toward the island. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 17696,
+      "fingerprint": "c15f738e6ad0b372",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Exterior stair from the pavement. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 17697,
+      "fingerprint": "1096820bf099d44b",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Upper landing toward the entrance. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13528,
+      "fingerprint": "e7691cee5f4ea0c8",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Southbound approach near the crossing. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13530,
+      "fingerprint": "6c1c60c0f92bcaa5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Northbound approach near the crossing. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 207,
+      "fingerprint": "0ea89f771d15874a",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. West arm near the crossing only. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 15807,
+      "fingerprint": "e6030005ff5b5273",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Inbound west arm near the crossing only. Verify remaining kerb, traffic and access details.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 2630,
+      "fingerprint": "d07b24589dc33ee6",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 7036,
+      "fingerprint": "b4320b68c54b5136",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13533,
+      "fingerprint": "dcb0e2f71c33f2f4",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending. 2026-12-31 remake only. Minho Center reached from Cegid and returned. The mall approach fixture checks crossing reference positions, with furniture and kerb work still open. See streets/phase3-malls.md. See streets/phase3-walks.md.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13532,
+      "fingerprint": "1ecdaec21038ee98",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending. 2026-12-31 remake only. Minho Center reached from Cegid and returned. The mall approach fixture checks crossing reference positions, with furniture and kerb work still open. See streets/phase3-malls.md. See streets/phase3-walks.md.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13529,
+      "fingerprint": "86e4364decf25f21",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 7028,
+      "fingerprint": "0e275e24f3ea0eb5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Minho Center roundabout. Concentric lane dashes and inner edge rebuilt. Shared roundabout asphalt generator now follows the curved kerb. Check yield markings, signs and legal turns on all four arms. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 16839,
+      "fingerprint": "2d7ea8feff7e0cbb",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Avenida Robert Smith from the island to the service lane merge only. Check the eastern median continuation and bus stop. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending. 2026-12-31 remake only. Minho Center reached from Cegid and returned. The mall approach fixture checks crossing reference positions, with furniture and kerb work still open. See streets/phase3-malls.md. See streets/phase3-walks.md.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 2633,
+      "fingerprint": "8861c01e818ec6ac",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Avenida Robert Smith from the island to the service lane merge only. Check the eastern median continuation and bus stop. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 2632,
+      "fingerprint": "7f9a300cbdbc0cfc",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Avenida Robert Smith from the island to the service lane merge only. Check the eastern median continuation and bus stop. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 4287,
+      "fingerprint": "6f2668e42b706584",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Garage verge from the west bend to the split. Confirm the planting, pavement and P-1 connection. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 13526,
+      "fingerprint": "e86bb97173246dec",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31. Remake only. Garage verge from the west bend to the split. Confirm the planting, pavement and P-1 connection. Four March 2024 owner views checked including the westbound approach. Full walk and drive audit pending.",
+      "visualEvidence": "streets/remake-minho-2026-12-31.md",
+      "behaviourEvidence": "streets/remake-minho-2026-12-31.md"
+    },
+    {
+      "id": 21005,
+      "fingerprint": "78a2be01be86c0e7",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-23. Remake only, Rua Dom Diogo de Sousa. West approach from -377.7,-24.4 to -362,-26.8. Adapted the original gateway. Mapillary 1298140834826021, 2025-02-15, heading 92, supports western silhouette. Dimensions and reverse ornament inferred. Checked arco and arco-return at 1280x720, central walk and pier collision. Street and frontage audit pending. 2026-12-23. Remake fa�ade pass. Mapillary 1136986744502566 (91�) and 1352334112449034 (84�), 2025-02-15, support the south arched surrounds, pale plaster with planted balcony and yellow neighbour with red ironwork (1257535612, 473728916). Bay spacing, glazing and height inferred. North treatments (446995764, 104692153, 446995765) inferred behind construction hoarding visible in 1140527551086837 (307�, same date). Need a clear view of the Museu da Imagem side. Fixed buried green doorway at 446995765 using local grade for generated thresholds. Checked .cache/remake/green-before.png, green-after.png and green-wide.png at 1280�720. District door regression in remake/test/centre.test.mjs. See .cache/remake/facades-west.png, facades-south.png and facades-east.png (1280�720). Full audit open. 2026-12-30. Phase A+B: north facades beside Museu da Imagem verified post-construction (Mapillary 1054787423820395, 2026-03-21, pano from -383.9,-14.3; 31354495840830330 and 1820863512115799, 2025-08-30): 446995764 blue azulejo, 104692153 red museum frontage, 446995765 tan/ochre. Existing city.json edits match evidence; proposal was byte-identical (no-op promote). Inner arch from 6693 verified open both ways (arco/arco-return presets); reverse ornament still inferred. After-captures .cache/remake/domdiogo-*-after.png. Evidence: streets/remake-domdiogo-2026-12-30.md. Behaviour track not yet walked. Missing: sharp ground-level north facade detail views, east-face crest photo, gateway furniture view. 2026-12-30 owner accepted the visual work after reviewing before/after captures (no-op promote confirmed identical). Behaviour track still open. 2026-12-30 behaviour track PASS, integrator-validated: full route both directions end-to-end (traces .cache/remake/domdiogo-behaviour-results.json, start/end within 0.26 m of targets); arch passage both ways with min clearance 1.81-1.82 m to pier inner faces |u|=2.05 (constants verified in remake/portaNova.mjs baseCentre=2.82 baseWidth=1.54); pier collision symmetric at u=+/-1.69 (= 2.05 - 0.36 player radius); max level step 0.003 m over the 34 m route; 4 evidence captures .cache/remake/domdiogo-behaviour-*.png. Both tracks now in review awaiting final owner approval."
+    },
+    {
+      "id": 21004,
+      "fingerprint": "b75953fa6433a43d",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-23. Remake only, Rua Dom Diogo de Sousa. Gateway to -359.8,-27.1. Adapted the original gateway. Mapillary 1298140834826021, 2025-02-15, heading 92, supports western silhouette. Dimensions and reverse ornament inferred. Checked arco and arco-return at 1280x720, central walk and pier collision. Street and frontage audit pending. 2026-12-23. Remake fa�ade pass. Checked passage between the new fa�ades on both approaches. No change to gateway or ground. See .cache/remake/facades-west.png, facades-south.png and facades-east.png (1280�720). Full audit open. 2026-12-30. Phase A+B: gateway placement identical to original (manifest portaNova -360.94,-26.82, 1.526 rad = src/landmarks/landmarks.js:39); passage open both directions. 2026-12-30. Phase A+B: north facades beside Museu da Imagem verified post-construction (Mapillary 1054787423820395, 2026-03-21, pano from -383.9,-14.3; 31354495840830330 and 1820863512115799, 2025-08-30): 446995764 blue azulejo, 104692153 red museum frontage, 446995765 tan/ochre. Existing city.json edits match evidence; proposal was byte-identical (no-op promote). Inner arch from 6693 verified open both ways (arco/arco-return presets); reverse ornament still inferred. After-captures .cache/remake/domdiogo-*-after.png. Evidence: streets/remake-domdiogo-2026-12-30.md. Behaviour track not yet walked. Missing: sharp ground-level north facade detail views, east-face crest photo, gateway furniture view. 2026-12-30 owner accepted the visual work after reviewing before/after captures (no-op promote confirmed identical). Behaviour track still open. 2026-12-30 behaviour track PASS, integrator-validated: full route both directions end-to-end (traces .cache/remake/domdiogo-behaviour-results.json, start/end within 0.26 m of targets); arch passage both ways with min clearance 1.81-1.82 m to pier inner faces |u|=2.05 (constants verified in remake/portaNova.mjs baseCentre=2.82 baseWidth=1.54); pier collision symmetric at u=+/-1.69 (= 2.05 - 0.36 player radius); max level step 0.003 m over the 34 m route; 4 evidence captures .cache/remake/domdiogo-behaviour-*.png. Both tracks now in review awaiting final owner approval."
+    },
+    {
+      "id": 6693,
+      "fingerprint": "1b6c523e96a74b85",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-23. Remake only, Rua Dom Diogo de Sousa. East approach only to -344,-29.5. Adapted the original gateway. Mapillary 1298140834826021, 2025-02-15, heading 92, supports western silhouette. Dimensions and reverse ornament inferred. Checked arco and arco-return at 1280x720, central walk and pier collision. Street and frontage audit pending. 2026-12-23. Remake fa�ade pass. Fictional caf� and bookshop (446995813, 1257535613) received inferred upper floors. Both doors and routes checked with edits, eviction and reload. See .cache/remake/facades-west.png, facades-south.png and facades-east.png (1280�720). Full audit open. 2026-12-30. Phase A+B: inner arch verified from east approach; fictional cafe/bookshop frontages unchanged. 2026-12-30. Phase A+B: north facades beside Museu da Imagem verified post-construction (Mapillary 1054787423820395, 2026-03-21, pano from -383.9,-14.3; 31354495840830330 and 1820863512115799, 2025-08-30): 446995764 blue azulejo, 104692153 red museum frontage, 446995765 tan/ochre. Existing city.json edits match evidence; proposal was byte-identical (no-op promote). Inner arch from 6693 verified open both ways (arco/arco-return presets); reverse ornament still inferred. After-captures .cache/remake/domdiogo-*-after.png. Evidence: streets/remake-domdiogo-2026-12-30.md. Behaviour track not yet walked. Missing: sharp ground-level north facade detail views, east-face crest photo, gateway furniture view. 2026-12-30 owner accepted the visual work after reviewing before/after captures (no-op promote confirmed identical). Behaviour track still open. 2026-12-30 behaviour track PASS, integrator-validated: full route both directions end-to-end (traces .cache/remake/domdiogo-behaviour-results.json, start/end within 0.26 m of targets); arch passage both ways with min clearance 1.81-1.82 m to pier inner faces |u|=2.05 (constants verified in remake/portaNova.mjs baseCentre=2.82 baseWidth=1.54); pier collision symmetric at u=+/-1.69 (= 2.05 - 0.36 player radius); max level step 0.003 m over the 34 m route; 4 evidence captures .cache/remake/domdiogo-behaviour-*.png. Both tracks now in review awaiting final owner approval."
+    },
     {
       "id": 5002,
       "fingerprint": "0c671ef1b4b84ca5",
@@ -449,9 +641,9 @@
     {
       "id": 2846,
       "fingerprint": "82a1e2fc946f3e0f",
-      "visual": "queued",
-      "behaviour": "queued",
-      "notes": "Existing custom work in src/streets/solnascente/. Start with the house index in .cache/av-refs/houses/README.md. Check the junction with Travessa Sol Nascente (12326)."
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "Existing custom work in src/streets/solnascente/. Start with the house index in .cache/av-refs/houses/README.md. Check the junction with Travessa Sol Nascente (12326). 2026-12-30. Phase A+B pilot benchmark: full 262 m audit both sides plus junctions (3108, 12417, 12934, 2844, 12327, 12326, 15670, 5914, 12414). Promoted 20 edits: 16 facade (8 photo-verified, 8 conflict-resolved inferred) + 4 props (3 verge trees, 1 bin; fresh UUIDs; positions checked clear of carriageway and buildings). SURFACE CLAIM RETRACTED as disputed: agent cited frames 5.3-26.8 m off the centreline (likely connecting street at the junction); owner states no asphalt on this street - recorded as unverified, no snapshot change; zebra absence likewise unverified. Benchmark: ~45-90 min per road of this class with cached imagery. After-captures .cache/remake/solnascente-after-*.png. Evidence: streets/remake-solnascente-2026-12-30.md. Behaviour track not yet walked; 8 glimpse-only houses await views. 2026-12-30 owner review: facade tints REJECTED (\"not what the buildings look like\") - 16 facade edits reverted from authored/city.json and world rebuilt; rejected captures archived as .cache/remake/solnascente-rejected-*.png. 4 props (3 verge trees, 1 bin) retained pending owner confirmation at final review. Agent photo interpretation unreliable (surface claim already retracted as disputed); correct per-house reference photos requested for any future tint proposal. 2026-12-30 behaviour: WALK PASS, integrator-validated (full polyline both directions, 4475-sample traces .cache/remake/solnascente-behaviour-traces.json, ends within 0.25 m of targets, 0 blocked frames; street-name HUD confirms \"Rua do Sol Nascente\" mid-street; verge line walk min clearance 0.56-0.58 m per prop, pavement line clear; junction turns onto 2844 and 12326 PASS; max level step 0.011 m, two ~0.16 m kerb steps at SW junction below threshold). DRIVE NOT ENGINE-VERIFIED: harness limitation confirmed in source (remake/src/viewer.ts:494 clamps ?drive=N to the 6 predefined world.drives routes; no arbitrary car placement hook) - geometric analysis only (props 4.0-4.5 m off centreline vs 2.85 m half-width + 0.916 m car inflation = >=1.15 m gap). Owner decision: accept walk-only verification or add a car-placement debug hook. PROP APPEARANCE (integrator-verified in captures .cache/remake/solnascente-after-props-*.png): 3 MATURE full-crown deciduous trees (linden/elm/plane by position hash) + dark cylindrical bin ~0.9 m - NOTE: 2021 evidence showed YOUNG trees, mismatch flagged for owner. 7 standard captures retaken on current reverted-facades state (solnascente-after-*.png). Behaviour track stays active: remaining work = drive verification decision. 2026-12-30 full house-kit pilot promoted and verified: reusable seven-archetype catalogue + house/<id>/house/ring records, deterministic baker and worker/preview/undo dispatch implemented. Full proposal .cache/remake/proposals/solnascente-house-full.json has 25 records (all 24 plots except bespoke ribbon 1354968109 + 2 full-precision anonymous infill rings); 7 smoke records promoted first, then 18 after reviewed-worker proof. Authored now 214 edits. Independent validation .cache/remake/validate-house-full-independent.log: all original values/directed analyse() edges/infill mappings pass, 269 placements, no conflicts. npm test 652/652 incl permanent all-25 real-owner distribution test; visual/world:build/graphify EXIT0 (.cache/remake/house-full-integrator-*.log). 43 no-draft captures inspected (.cache/remake/solnascente-house-full-*.png); full walks both directions/verge/junctions PASS 0 blocked, max step 0.160 m; actual ?car drives both directions PASS 0 collisions/clear-false; infill+ID reload and infill eviction/return/collision PASS (.cache/remake/solnascente-house-full-behaviour-*.json). Tracks deliberately remain active/active pending stage 3: garden walls/gates/pools/sheds/planting with collision, ground-level porch/stair/pier collision decision, ribbon bespoke adapter, mature-vs-young verge trees, material/detail polish, and owner photo/context for large non-plot outbuilding 1546809005 (no use invented). Audit addendum: streets/remake-solnascente-2026-12-30.md#house-kit-addendum-integrator-later-on-2026-12-30."
     },
     {
       "id": 8732,
@@ -473,45 +665,45 @@
     {
       "id": 8767,
       "fingerprint": "2291ded2ec96f8dc",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Garden crossing 246.5,63.7 to 263.7,56.8. Both ways clear. Joined paired mosaics across the previous break. Check Wells threshold and cycle access.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Garden crossing 246.5,63.7 to 263.7,56.8. Both ways clear. Joined paired mosaics across the previous break. Check Wells threshold and cycle access. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
       "behaviourEvidence": "streets/liberdade-gardens.md, route 8767 and behaviour checks. streets/liberdade-circo.md, route 8767 and regression checks."
     },
     {
       "id": 8768,
       "fingerprint": "657e06e2a57bd4f6",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Garden crossing 255.5,84.1 to 273.8,78.3. Shared node with 8787 moved between beds. Verify eastern access and passing cyclists.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Garden crossing 255.5,84.1 to 273.8,78.3. Shared node with 8787 moved between beds. Verify eastern access and passing cyclists. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views. 2026-12-31 remake only. Walked Theatro Circo to Palácio do Raio and back on the fitted GPS bend. No change to previous approvals. See streets/phase3-walks.md.",
       "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons.",
       "behaviourEvidence": "streets/liberdade-gardens.md, route 8768 and behaviour checks."
     },
     {
       "id": 8769,
       "fingerprint": "d9cdf967bb14e455",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. West walk checked from 209.3,-20.7 to 267.2,119.1. Requested and received Primor close-up, front view and aerials. Replaced old Zara frontage and checked the step. North continuation, adjoining shops and Raio kerb open.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. West walk checked from 209.3,-20.7 to 267.2,119.1. Requested and received Primor close-up, front view and aerials. Replaced old Zara frontage and checked the step. North continuation, adjoining shops and Raio kerb open. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views. 2026-12-31 remake only. Walked Theatro Circo to Palácio do Raio and back on the fitted GPS bend. No change to previous approvals. See streets/phase3-walks.md.",
       "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
       "behaviourEvidence": "streets/liberdade-gardens.md, route 8769 and behaviour checks. streets/liberdade-circo.md, route 8769 and regression checks. streets/liberdade-8763.md, route 8769 and regression tests."
     },
     {
       "id": 8770,
       "fingerprint": "fa3db87d73746f4a",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. East walk checked from 226.4,-28.7 to 287,102.6. Requested east shop views. Supplied aerials show blue and cream façades. Corrected balconies, doors, grille and trees. Current wording, sills, lamp spacing, 1733 and north continuation open.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. East walk checked from 226.4,-28.7 to 287,102.6. Requested east shop views. Supplied aerials show blue and cream façades. Corrected balconies, doors, grille and trees. Current wording, sills, lamp spacing, 1733 and north continuation open. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
       "behaviourEvidence": "streets/liberdade-gardens.md, route 8770 and behaviour checks. streets/liberdade-circo.md, route 8770 and regression checks. streets/liberdade-8763.md, route 8770 and regression tests."
     },
     {
       "id": 8787,
       "fingerprint": "f18fe48389460f2b",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Centre checked from 218.7,-24.7 to 278.5,108.6. Moved bench off direct walking line by west bed. Check live crowds, north continuation and Raio exit.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Centre checked from 218.7,-24.7 to 278.5,108.6. Moved bench off direct walking line by west bed. Check live crowds, north continuation and Raio exit. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views. 2026-12-31 remake only. Walked Theatro Circo to Palácio do Raio and back on the fitted GPS bend. No change to previous approvals. See streets/phase3-walks.md.",
       "visualEvidence": "streets/liberdade-gardens.md, visual evidence and camera comparisons. streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
       "behaviourEvidence": "streets/liberdade-gardens.md, route 8787 and behaviour checks. streets/liberdade-circo.md, route 8787 and regression checks. streets/liberdade-8763.md, route 8787 and regression tests."
     },
@@ -683,27 +875,27 @@
     {
       "id": 8764,
       "fingerprint": "d59049b53a69fc59",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Crossing 218.4,-0.1 to 235.6,-7.6 clear both ways. Paired mosaics connected. Requested photos and received two Primor views and two obliques. Checked the west step and blue east building. East thresholds still uncertain.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Crossing 218.4,-0.1 to 235.6,-7.6 clear both ways. Paired mosaics connected. Requested photos and received two Primor views and two obliques. Checked the west step and blue east building. East thresholds still uncertain. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons. streets/liberdade-8763.md, reference views and 1280×720 captures.",
       "behaviourEvidence": "streets/liberdade-circo.md, route 8764 and regression checks. streets/liberdade-8763.md, route 8764 and regression tests."
     },
     {
       "id": 8765,
       "fingerprint": "ace2564cc9a5566d",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Crossing 237.7,43.8 to 254.7,36.2 by the theatre corner. Both routes clear. Check cycle movements towards 8788 and east shop access.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Crossing 237.7,43.8 to 254.7,36.2 by the theatre corner. Both routes clear. Check cycle movements towards 8788 and east shop access. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
       "behaviourEvidence": "streets/liberdade-circo.md, route 8765 and regression checks."
     },
     {
       "id": 8766,
       "fingerprint": "50b1c9602e0fecfa",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Theatre crossing 227.6,20.9 to 244.7,13.3. Rebuilt Theatro Circo exterior. Front approach and name visibility checked. Verify live crowds and east shopfronts.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Theatre crossing 227.6,20.9 to 244.7,13.3. Rebuilt Theatro Circo exterior. Front approach and name visibility checked. Verify live crowds and east shopfronts. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-circo.md, dated references and 1280×720 comparisons.",
       "behaviourEvidence": "streets/liberdade-circo.md, route 8766 and regression checks."
     },
@@ -745,9 +937,9 @@
     {
       "id": 8763,
       "fingerprint": "459e67c2c9e090f5",
-      "visual": "active",
-      "behaviour": "active",
-      "notes": "2026-12-19. Crossing 209.3,-20.7 to 226.4,-28.7. Both directions clear. Check the transition to the older motif immediately north and current east signs.",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-19. Crossing 209.3,-20.7 to 226.4,-28.7. Both directions clear. Check the transition to the older motif immediately north and current east signs. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30 behaviour track PASS, integrator-validated: all three walks (8769/8770/8787) walked end-to-end both directions (24/24 waypoints per leg, 0 stuck, max level step 0.010 m); all four crossings (8767/8766/8765/8764) passable both directions; kerb openings at all 12 crossing mouths verified open (kerbLayout computation + walks + 12 captures .cache/remake/liberdade-behaviour-A-*.png); prop clearance OK on centrelines (tightest bench 1.02 m off 8787 centreline). CHECK B FINDINGS (engine-model limits, owner decision needed): (1) centre-walk WEST edge has no kerb edging along its entire length - all centre-walk kerb edits are side 1 (east); one-kerb-per-key schema limit blocks side -1 on the same keys (verified in proposal: 20 kerb edits, 14 side 1 / 6 side -1, one side per walk); west side currently shows only base-world garden-bed landscape borders; (2) kink segment road/0,6,255.79,62.07->256.5,60 (~2.2 m) has an east-edge gap and is NOT editable (canEdge minimum 4 m, index editable:false verified) - engine change needed to close; (3) bench prop 7fa2558f at (248.617,47.093) blocks a 2.2 m west-edge-hug line near (248.9,48.4) - centreline walks clear, minor furniture note; (4) northern continuation beyond the batch has no kerb edits (out of scope). Evidence: .cache/remake/liberdade-behaviour-report-*.json + liberdade-behaviour-*.png. 2026-12-30 stage-1 both-sided kerb completion: engine validated by integrator (npm test 623 tests / 620 pass / only the same 3 pre-existing WIP failures; 4 new kerb regression tests pass; world:build + visual exit 0). Promoted .cache/remake/proposals/liberdade-stage1.json: all seven existing 8787 centre-walk segments changed side 1 -> side 0 and the short kink road/0,6,255.79061148000002,62.07045591999999,256.5,60 added side 0, inset 0.25; authored count 189 after the subsequent bench correction. Behaviour PASS against current dist: full 8787 both directions (5019/5020 frames, 0 blocked, max dy 0.004/0.003 m); crossings 8767/8766/8765/8764 all 8 directions (0 blocked, max dy 0.001 m); outer-walk regressions 8769 and 8770 both directions (2384/2378/2396/2397 frames, 0 blocked, max dy 0.003 m). Exact collision-ring audit found bench prop/00e075c2-cd5d-4b0f-a063-bd65b580b224 intersecting the new west kerb; promoted .cache/remake/proposals/liberdade-stage1-bench.json moving it 0.30 m inward to (220.276,-16.038), heading unchanged. Post-fix ring audit: 0 intersections, tightest bench/kerb clearance 0.232 m; southern 8787 segment both directions and crossing 8764 both directions pass (772/772 and 636/636 frames, 0 blocked); corrected 1.0 m inner-side passing probe both directions passes (775/775 frames, 0 blocked). The earlier 2.2 m optional probe was aimed through the bench and is not a defect. Evidence: .cache/remake/liberdade-stage1-behaviour-*.json/.png, liberdade-stage1-bench-behaviour-*.json/.png, liberdade-stage1-final-behaviour-results.json, check-liberdade-stage1-props-after-bench.json, liberdade-stage1-{west,east,kink,aerial}-after.png. Tracks stay review/review, NOT done. Remaining visual/detail work: mosaic paving surface support for kind-6 walks, the 1.8 m northern stub road/0,6,267.2,119.1,266.6,117.4 remains below the new 2 m canEdge minimum, 8762 visual audit and previously recorded missing views.",
       "visualEvidence": "streets/liberdade-8763.md, reference views and 1280×720 captures.",
       "behaviourEvidence": "streets/liberdade-8763.md, route 8763 and regression tests."
     },
@@ -1776,6 +1968,447 @@
       "notes": "Roundabout verge only. Full approaches and driving checks remain open. 2026-12-20 East ramp verge planted with six cypresses and one spreading tree from 1568,-310 to 1589.75,-324.81. Plant positions and heights inferred.",
       "visualEvidence": " User Street View views 1 and 3 (September 2026 and March 2024). Game captures --at 1578,-305 --heading 16 and --at 1598,-331 --heading 244. Study only.",
       "behaviourEvidence": " tests/streets-and-rail.test.mjs checks planting footprints against ground paving and tree visibility filters."
+    },
+    {
+      "id": 8254,
+      "fingerprint": "86807c3e205f75b1",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-30. Phase A+B, Sao Vitor end (1509.3,-544.5)-(1731.7,-560.9). Promoted edits: chapel 484144991 facade (verified: KartaView 3649313/108 2018-03-22 + Mapillary 1536666581005681 2026-03-21) and rear residence 1579786614 warm-white tint 0xe7e8e3 (owner photos 2026-12-30, .cache/refs/santacruz-factory/; blue window bands and salmon accent walls not representable by single tint). HELD per owner vote: 25 catalogue-inferred facade tints pending per-building photos; factory 484144947 is a landmark (confianca adapter in gualtar.mjs, pink 0xd8907d; owner photo sunlit wall samples 0xd59188 - already matching, no change). Cycle track 12487, paint, kerbs already imported. After-captures .cache/remake/santacruz-after-*.png. Evidence: streets/remake-santacruz-2026-12-30.md. Missing views requested: KartaView 3649313 idx 105-141, perpendicular 2026 north-row views, recycling point and red-strip photos, DGT 2025 orthophoto. Behaviour track not yet walked. Next: continue east from 4652 at (1731.7,-560.9) along 8134, 8510, 905. West end full ID audited; recycling point at (1550.6,-542) has no accepted prop model (open issue). 2026-12-30 behaviour track PASS, integrator-validated: full stretch walked both directions (traces .cache/remake/santacruz-behaviour-report.json, 2473/2468 samples, ends within 0.25 m of targets, 0 blocked); both zebra crossings passable both ways; cycle track walked end-to-end (3808 samples) with red surface rendering; drive checks pass on 146 both directions and 4652 east-bound; max level step 0.053 m; 5 evidence captures .cache/remake/santacruz-behaviour-*.png. OPEN ISSUES: (1) player car not restricted by the 4652 one-way (source-confirmed: remake/src/lanes.ts models flags&9 for ambient AI only) - code change in viewer.ts/drive.ts if owner wants enforcement, original-game parity to be checked; (2) north verge point (1645.85,-558.52) spawns 0.28 m from building 484144958 wall (inside player radius, auto-ejects to flight) - narrow sidewalk spot, crossing passable from cycle track, minor."
+    },
+    {
+      "id": 146,
+      "fingerprint": "599b2113f805a74b",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-30. Phase A+B, Sao Vitor end (1509.3,-544.5)-(1731.7,-560.9). Promoted edits: chapel 484144991 facade (verified: KartaView 3649313/108 2018-03-22 + Mapillary 1536666581005681 2026-03-21) and rear residence 1579786614 warm-white tint 0xe7e8e3 (owner photos 2026-12-30, .cache/refs/santacruz-factory/; blue window bands and salmon accent walls not representable by single tint). HELD per owner vote: 25 catalogue-inferred facade tints pending per-building photos; factory 484144947 is a landmark (confianca adapter in gualtar.mjs, pink 0xd8907d; owner photo sunlit wall samples 0xd59188 - already matching, no change). Cycle track 12487, paint, kerbs already imported. After-captures .cache/remake/santacruz-after-*.png. Evidence: streets/remake-santacruz-2026-12-30.md. Missing views requested: KartaView 3649313 idx 105-141, perpendicular 2026 north-row views, recycling point and red-strip photos, DGT 2025 orthophoto. Behaviour track not yet walked. Next: continue east from 4652 at (1731.7,-560.9) along 8134, 8510, 905. Full ID audited both directions. 2026-12-30 behaviour track PASS, integrator-validated: full stretch walked both directions (traces .cache/remake/santacruz-behaviour-report.json, 2473/2468 samples, ends within 0.25 m of targets, 0 blocked); both zebra crossings passable both ways; cycle track walked end-to-end (3808 samples) with red surface rendering; drive checks pass on 146 both directions and 4652 east-bound; max level step 0.053 m; 5 evidence captures .cache/remake/santacruz-behaviour-*.png. OPEN ISSUES: (1) player car not restricted by the 4652 one-way (source-confirmed: remake/src/lanes.ts models flags&9 for ambient AI only) - code change in viewer.ts/drive.ts if owner wants enforcement, original-game parity to be checked; (2) north verge point (1645.85,-558.52) spawns 0.28 m from building 484144958 wall (inside player radius, auto-ejects to flight) - narrow sidewalk spot, crossing passable from cycle track, minor."
+    },
+    {
+      "id": 18004,
+      "fingerprint": "dccbde3308646556",
+      "visual": "review",
+      "behaviour": "review",
+      "notes": "2026-12-30. Phase A+B, Sao Vitor end (1509.3,-544.5)-(1731.7,-560.9). Promoted edits: chapel 484144991 facade (verified: KartaView 3649313/108 2018-03-22 + Mapillary 1536666581005681 2026-03-21) and rear residence 1579786614 warm-white tint 0xe7e8e3 (owner photos 2026-12-30, .cache/refs/santacruz-factory/; blue window bands and salmon accent walls not representable by single tint). HELD per owner vote: 25 catalogue-inferred facade tints pending per-building photos; factory 484144947 is a landmark (confianca adapter in gualtar.mjs, pink 0xd8907d; owner photo sunlit wall samples 0xd59188 - already matching, no change). Cycle track 12487, paint, kerbs already imported. After-captures .cache/remake/santacruz-after-*.png. Evidence: streets/remake-santacruz-2026-12-30.md. Missing views requested: KartaView 3649313 idx 105-141, perpendicular 2026 north-row views, recycling point and red-strip photos, DGT 2025 orthophoto. Behaviour track not yet walked. Next: continue east from 4652 at (1731.7,-560.9) along 8134, 8510, 905. 2.1 m connector covered by east-end captures; bin prop vs original sign pole discrepancy noted. 2026-12-30 behaviour track PASS, integrator-validated: full stretch walked both directions (traces .cache/remake/santacruz-behaviour-report.json, 2473/2468 samples, ends within 0.25 m of targets, 0 blocked); both zebra crossings passable both ways; cycle track walked end-to-end (3808 samples) with red surface rendering; drive checks pass on 146 both directions and 4652 east-bound; max level step 0.053 m; 5 evidence captures .cache/remake/santacruz-behaviour-*.png. OPEN ISSUES: (1) player car not restricted by the 4652 one-way (source-confirmed: remake/src/lanes.ts models flags&9 for ambient AI only) - code change in viewer.ts/drive.ts if owner wants enforcement, original-game parity to be checked; (2) north verge point (1645.85,-558.52) spawns 0.28 m from building 484144958 wall (inside player radius, auto-ejects to flight) - narrow sidewalk spot, crossing passable from cycle track, minor."
+    },
+    {
+      "id": 4652,
+      "fingerprint": "02aeab90e29af21f",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-30. Phase A partial: only first ~9 m (1722.5,-560.4)-(1731.7,-560.9) audited; one-way 3.6 m section begins here. 2026-12-30. Phase A+B, Sao Vitor end (1509.3,-544.5)-(1731.7,-560.9). Promoted edits: chapel 484144991 facade (verified: KartaView 3649313/108 2018-03-22 + Mapillary 1536666581005681 2026-03-21) and rear residence 1579786614 warm-white tint 0xe7e8e3 (owner photos 2026-12-30, .cache/refs/santacruz-factory/; blue window bands and salmon accent walls not representable by single tint). HELD per owner vote: 25 catalogue-inferred facade tints pending per-building photos; factory 484144947 is a landmark (confianca adapter in gualtar.mjs, pink 0xd8907d; owner photo sunlit wall samples 0xd59188 - already matching, no change). Cycle track 12487, paint, kerbs already imported. After-captures .cache/remake/santacruz-after-*.png. Evidence: streets/remake-santacruz-2026-12-30.md. Missing views requested: KartaView 3649313 idx 105-141, perpendicular 2026 north-row views, recycling point and red-strip photos, DGT 2025 orthophoto. Behaviour track not yet walked. Next: continue east from 4652 at (1731.7,-560.9) along 8134, 8510, 905. 2026-12-30 behaviour: audited portion (first ~9 m) walked both directions PASS; one-way east-bound drive PASS; west-bound entry NOT restricted (open issue, see 146 notes). Rest of 4652 remains unaudited - visual and behaviour tracks stay active."
+    },
+    {
+      "id": 8762,
+      "fingerprint": "af173745f334cd14",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-30. Transition north of the 8763 block checked for route clearance only; visual audit pending. 2026-12-30. Phase A+B, Theatro Circo to 8763 block. Promoted 58 edits: 3 facade (Primor 146339335 and pale-blue 150359357 verified via owner photos, tints inferred from original module; former post office via ring-fallback key building/250.6,90.6,... - fragile to snapshot repacks, remap on repack), 20 kerb edits on kind-6 walks 8769/8770/8787 (inset 0.25; mosaic surface itself beyond edit model - fitsPavement accepts kinds 2-4 only), 35 props (benches, bins, classicLamps, trees; positions inferred from original garden() placements, checked clear of buildings). Theatro Circo 108153358 excluded (landmark). After-captures .cache/remake/liberdade-after-*.png. Evidence: streets/remake-liberdade-2026-12-30.md. Check in after-captures: kerb openings at crossings and centre-walk west-side edging gap (one-kerb-per-key limit). Behaviour track not yet walked. Missing views: 8763 east side current shopfronts, west side south of Primor, blue building straight-on, gardens t 39-59 gap, 8762 transition. 2026-12-30: behaviour agent confirmed 8762 transition area walkable within batch scope; full visual audit of 8762 still pending."
+    },
+    {
+      "id": 8785,
+      "fingerprint": "2bd06d9b3996cab8",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Avenida Central bandstand exterior, plinth and approach checked. Historic route walked both ways via 8785, 9691 and 8790. Edging and crossing positions remain open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 9691,
+      "fingerprint": "360637e53e28c9d5",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Avenida Central bandstand exterior, plinth and approach checked. Historic route walked both ways via 8785, 9691 and 8790. Edging and crossing positions remain open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 8790,
+      "fingerprint": "85e812a29d3d0668",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Avenida Central bandstand exterior, plinth and approach checked. Historic route walked both ways via 8785, 9691 and 8790. Edging and crossing positions remain open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 8782,
+      "fingerprint": "42f45929fc25af1e",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Avenida Central bandstand exterior, plinth and approach checked. Historic route walked both ways via 8785, 9691 and 8790. Edging and crossing positions remain open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 9692,
+      "fingerprint": "5dcadb5f3e07ef9e",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Avenida Central bandstand exterior, plinth and approach checked. Historic route walked both ways via 8785, 9691 and 8790. Edging and crossing positions remain open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 33,
+      "fingerprint": "6725c604f2f0b83a",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Crosswalk -15 joins both pavements outside BragaShopping. Checked six stripes, four kerbs and both walking directions. Original arrival stays on the garden side. See streets/phase3-central-tunnel.md."
+    },
+    {
+      "id": 1730,
+      "fingerprint": "8df147836e94a344",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Walked Theatro Circo to Palácio do Raio and back on the fitted GPS bend. No change to previous approvals. See streets/phase3-walks.md."
+    },
+    {
+      "id": 10201,
+      "fingerprint": "a228e42f3aecef64",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Reached Sameiro and walked back to Bom Jesus using the upper landing. Exact alignment inferred. See streets/phase3-walks.md."
+    },
+    {
+      "id": 10202,
+      "fingerprint": "770be331cc8fbafa",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Reached Sameiro and walked back to Bom Jesus using the upper landing. Exact alignment inferred. See streets/phase3-walks.md."
+    },
+    {
+      "id": 20655,
+      "fingerprint": "4788448097bf7b86",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Reached Sameiro and walked back to Bom Jesus using the upper landing. Exact alignment inferred. See streets/phase3-walks.md."
+    },
+    {
+      "id": 17737,
+      "fingerprint": "83dbfd40b87ea316",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 17739,
+      "fingerprint": "c2b67c9890705b6d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 17738,
+      "fingerprint": "6cc7f40505aef66c",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 18657,
+      "fingerprint": "a2994692964f3f7a",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 2320,
+      "fingerprint": "973fc5ef172fc801",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 2321,
+      "fingerprint": "ad9d36b25dfe1022",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked upper pavement against eastbound and westbound references. Added pale outer panels to 17739 and 18657. Walked the northern footway and both links in both directions. Lower road kept open. See streets/phase3-walks.md."
+    },
+    {
+      "id": 14846,
+      "fingerprint": "1d10c3cabd0fc21b",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 14847,
+      "fingerprint": "48d49c3b4f84d034",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 9603,
+      "fingerprint": "3c1c3fe794418f10",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16770,
+      "fingerprint": "cb7eff1530e5c0fb",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16769,
+      "fingerprint": "3b59a161d179c7ab",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 9123,
+      "fingerprint": "b21222f7795d85fa",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 9122,
+      "fingerprint": "55508ee388ab85d7",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 9121,
+      "fingerprint": "2810270407decab8",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16771,
+      "fingerprint": "a4bb68ba966f2ee8",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 7895,
+      "fingerprint": "bc3279721ebf3696",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 7894,
+      "fingerprint": "e156293c10bacbde",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the park paths, junction openings, the two restored avenue standards and hedge clearance. Use the existing surface on 16770. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 14848,
+      "fingerprint": "fcf28bd64d7fb43d",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Liberdade bridge and Parque da Ponte approaches checked in both directions. Signal timing and access details stay open. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16767,
+      "fingerprint": "15fa2f8efb6b35d0",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Liberdade bridge and Parque da Ponte approaches checked in both directions. Signal timing and access details stay open. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16804,
+      "fingerprint": "f9502139904fb365",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Liberdade bridge and Parque da Ponte approaches checked in both directions. Signal timing and access details stay open. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 16669,
+      "fingerprint": "c849b4ad742b57df",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Liberdade bridge and Parque da Ponte approaches checked in both directions. Signal timing and access details stay open. See streets/phase3-ponte.md."
+    },
+    {
+      "id": 21018,
+      "fingerprint": "06f61a16af0a6d68",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 4506,
+      "fingerprint": "3aa8122d188656bc",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 4390,
+      "fingerprint": "3615a7585b46bd09",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 1444,
+      "fingerprint": "c116a71b5ca65b48",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 6913,
+      "fingerprint": "905e56e8bc096b6b",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 5277,
+      "fingerprint": "77d43be0f9dad6aa",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 1442,
+      "fingerprint": "d79dcb59ff9ff038",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 15784,
+      "fingerprint": "bbbe20c2fc580059",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 2540,
+      "fingerprint": "22f15ef33c32e24e",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 1441,
+      "fingerprint": "a8c6d0996d5f5b48",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 5278,
+      "fingerprint": "9471f9ba0044a8af",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 5276,
+      "fingerprint": "0520bea0041287c2",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 9405,
+      "fingerprint": "eaee8d4ea7ee3bbc",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 15326,
+      "fingerprint": "45d924ae3767bf0f",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route and alternative return clearance checked. Individual junctions and traffic remain open. See streets/phase3-station.md."
+    },
+    {
+      "id": 1824,
+      "fingerprint": "2ac03f240b54c191",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 7857,
+      "fingerprint": "7426bbfaea7f407b",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 4262,
+      "fingerprint": "2cbe4fb63256cbe6",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 4259,
+      "fingerprint": "ed6006f1523df49c",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 15914,
+      "fingerprint": "bd16b07835b9e34b",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 13270,
+      "fingerprint": "cb606fb2dbbacfcc",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Hills route walked both ways. Nearby way IDs are orientation references only. See streets/phase3-east.md."
+    },
+    {
+      "id": 5363,
+      "fingerprint": "236c8d390ce0c685",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Crossing and ramp beside BragaShopping. See streets/phase3-central-tunnel.md."
+    },
+    {
+      "id": 1738,
+      "fingerprint": "b9d7aa63ec379efb",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the descent, covered passage and exit for the southbound drive. See streets/phase3-central-tunnel.md."
+    },
+    {
+      "id": 5361,
+      "fingerprint": "1f338a2dc2e3cb6d",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the descent, covered passage and exit for the southbound drive. See streets/phase3-central-tunnel.md."
+    },
+    {
+      "id": 1043,
+      "fingerprint": "1aa1eafd03f092c4",
+      "visual": "active",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Checked the descent, covered passage and exit for the southbound drive. See streets/phase3-central-tunnel.md."
+    },
+    {
+      "id": 7223,
+      "fingerprint": "74ed5a56edbefb74",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route. Checked the through turn and the short dead end in the traffic network. See streets/phase3-station.md."
+    },
+    {
+      "id": 476,
+      "fingerprint": "f3de1f90bcb3b544",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route. Checked the through turn and the short dead end in the traffic network. See streets/phase3-station.md."
+    },
+    {
+      "id": 16607,
+      "fingerprint": "736d5ba820d996da",
+      "visual": "queued",
+      "behaviour": "active",
+      "notes": "2026-12-31 remake only. Station route. Checked the through turn and the short dead end in the traffic network. See streets/phase3-station.md."
     }
   ]
 }

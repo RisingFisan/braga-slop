@@ -13,7 +13,7 @@ import {resolution} from './scenery.js'
 import {historicCrossings,historicPaving} from './historicPaving.js'
 import {stoneCoords} from './granite.js'
 import {tileCoords} from './azulejos.js'
-import {paving} from './paving.js'
+import {streetMaps,type surfaceMaps} from './surfaceMaps.js'
 import {cityFinishes,relief} from './materials.js'
 import {Finish} from '../sites/finishes.mjs'
 import {galleryFinish} from './galleryFinish.js'
@@ -27,12 +27,14 @@ import {bounds} from './district.js'
 import {cellSize} from './cells.js'
 import type {Packet,Tile} from './worker.js'
 
-import {asphalt} from './asphalt.js'
 import type {QualityPreset} from './quality.js'
 
-export function cityMeshes(scene:T.Scene,glass:T.Material,grid:HeightGrid,lampGain=uniform(0),skyAO?:SkyAO,lampLight?:Node<'vec3'>,outdoorLights?:LightsNode,lampGrid?:LampGrid,deferDispose=false){
-  const stone=paving(),calcada=paving(true),tarmac=asphalt(),track=asphalt(true)
-  const finishes=cityFinishes(stone,calcada,tarmac.map,{skyAO,lampGain,lampLight,lampGrid,outdoorLights})
+export function cityMeshes(scene:T.Scene,glass:T.Material,grid:HeightGrid,lampGain=uniform(0),skyAO?:SkyAO,lampLight?:Node<'vec3'>,outdoorLights?:LightsNode,lampGrid?:LampGrid,deferDispose=false,maps?:Awaited<ReturnType<typeof surfaceMaps>>){
+  const m=maps?.street??streetMaps()
+  const pair=(map:T.DataTexture,bumpMap:T.DataTexture)=>({map,bumpMap,roughnessMap:bumpMap})
+  const stone=pair(m.stone,m.stoneBump),calcada=pair(m.calcada,m.calcadaBump)
+  const tarmac=pair(m.tar,m.tarBump),track=pair(m.track,m.trackBump)
+  const finishes=cityFinishes(stone,calcada,tarmac.map,{skyAO,lampGain,lampLight,lampGrid,outdoorLights},maps?.finish,m.loose)
   const roadLamp=lampGrid&&skyAO
     ?lampLightNode(lampGrid,lampGain,{skyAO,offset:0,plazaStrength:.24,uplightStrength:.24})
     :(()=>{

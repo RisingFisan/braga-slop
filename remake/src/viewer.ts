@@ -1,3 +1,4 @@
+import {surfaceMaps} from './surfaceMaps.js'
 import {lightingController} from './render/lighting.js'
 import {clockHud} from './ui/clockHud.js'
 import {mallFloors,galleryAt,galleryHeight,malls} from './malls.js'
@@ -64,7 +65,7 @@ declare global {
       result(id:number,bake:number,parse:number):void
       publish(key:string,ms:number):void
     }
-    fixture:{packages?:Packages;routing?:import('./world/routes.js').RouteIndex;world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
+    fixture:{packages?:Packages;routing?:import('./world/routes.js').RouteIndex;world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;surfaceWorker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
     lower?:boolean
     cafeRoute?:{x:number;z:number}[]|undefined
     venueRoutes?:Record<string,{x:number;z:number}[]|undefined>
@@ -102,6 +103,7 @@ const activeAO=():boolean=>urlAO??urlPost??(urlQuality?qualityPresets[urlQuality
 const activeBloom=():boolean=>urlBloom??urlPost??(urlQuality?qualityPresets[urlQuality].bloomDefault:settings.bloom)
 const bootPreset=qualityPresets[activeQuality()]
 async function startViewer(){
+const textures=surfaceMaps(window.fixture.surfaceWorker)
 const {grid:initialGrid,gridData}=window.fixture
 const compressed:CompressedGrid|undefined=gridData?
   {data:decodeBase64(gridData.data),overflow:gridData.overflow,cols:gridData.cols,rows:gridData.rows}:undefined
@@ -163,7 +165,7 @@ const updateBackdrop=backdrop(scene,window.fixture.skyline,grid,{
 
 const cable=new Cable()
 let exterior=false
-const {train,buildings,surfaces,publishLandmarks,publishSurfaces,publishBuildings,placedMeshes,publishProps,updateVegetation,setQuality:setCityQuality,flushRetired,stageMeshes,resetStage,warm}=cityMeshes(scene,light.glass,grid,light.lampGain,skyAO,lampLight,light.outdoorLights,lamps,true)
+const {train,buildings,surfaces,publishLandmarks,publishSurfaces,publishBuildings,placedMeshes,publishProps,updateVegetation,setQuality:setCityQuality,flushRetired,stageMeshes,resetStage,warm}=cityMeshes(scene,light.glass,grid,light.lampGain,skyAO,lampLight,light.outdoorLights,lamps,true,await textures)
 setCityQuality(bootPreset)
 addLandmarks=publishLandmarks
 if(earlyLandmarks){addLandmarks(earlyLandmarks);earlyLandmarks=undefined}
@@ -305,8 +307,8 @@ function dismount(){
   ride=undefined
 }
 let third=true,heading=0,boom=reach
-let previewSunset=params.has('sunset')
-const lighting=lightingController(light,display,lampHalos,nearestLampU,()=>previewSunset?18*3600:job.clock.seconds)
+let previewHour=params.has('night')?22:params.has('sunset')?18:0
+const lighting=lightingController(light,display,lampHalos,nearestLampU,()=>previewHour?previewHour*3600:job.clock.seconds)
 const level=params.get('activity')??'standard'
 const activity=window.activity=new Activity(Object.hasOwn(levels,level)?level as Level:'standard',tracks)
 // Ambient walkers share the raised paths, but their bridge level comes
@@ -547,7 +549,7 @@ const pause=menu(display.canvas,openMap,{
   checkpoint(){if(walking||car) job.save(pose)},
   restart(){
     job.restart()
-    previewSunset=false
+    previewHour=0
     car=saved=undefined
     parked={car:new Car(vehicle.spec),lower:false}
     route=look=tripUntil=0
@@ -648,8 +650,8 @@ const input=bindInput(display.canvas,code=>{
   }
   if(code==='KeyP') editor.toggle()
   if(code==='KeyL'){
-    previewSunset=!previewSunset
-    notifyTrip(previewSunset?'Sunset preview · L to follow clock':'Lighting follows clock')
+    previewHour=previewHour?0:18
+    notifyTrip(previewHour?'Sunset preview · L to follow clock':'Lighting follows clock')
   }
   if(code==='KeyT'){
     const options=Object.keys(levels) as Level[]
@@ -835,6 +837,15 @@ function frame(now:number){
     }
     showClock(player,walking&&!lower,approaches[world.cafe.id]?.[2])
     lighting.update(p,elevation,indoors,hadDraw&&elapsed<250?dt:0,outdoorLampList)
+    if(lower&&lowered(p.x,p.z)>2){
+      let nearest=100
+      for(const fixture of updateBackdrop.tunnelLights){
+        const d=(fixture.x-p.x)**2+(fixture.z-p.z)**2
+        if(d>=nearest) continue
+        nearest=d
+        nearestLampU.value.set(fixture.x,fixture.y,fixture.z,1-T.MathUtils.smoothstep(d,36,100))
+      }
+    }
     updateBackdrop.tick?.(dt)
     if(window.ready&&!editor.open){
       prefetch(p.x+Math.sin(yaw)*48,p.z-Math.cos(yaw)*48,stageWindow)

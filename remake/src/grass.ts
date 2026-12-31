@@ -1,3 +1,4 @@
+import {centralDepth} from './centralTunnel.js'
 import {grade,type HeightGrid,type Road} from './terrain.js'
 import {cellSize} from './cells.js'
 import {outdoorFloor} from './outdoors.js'
@@ -41,7 +42,7 @@ export function grassRoots(grid:HeightGrid,pixels:Uint8Array,resolution:number,
     const x=left+u,z=top+v
     // A meadow polygon can continue under a raised timber walkway or a
     // stone terrace. Reject the entire tuft there, including its longest tips.
-    if(road(x,z)||outdoorFloor(x,z,floor)!==undefined) continue
+    if(road(x,z)||centralDepth(x,z,false,.64)!==undefined||outdoorFloor(x,z,floor)!==undefined) continue
     const y=grade(grid,x,z),wild=pixels[k]!==153
     // Turf at a steep bank can be above/below the ends of wide clusters.
     if(Math.abs(grade(grid,x+.16,z)-y)>.067||Math.abs(grade(grid,x,z+.16)-y)>.067) continue

@@ -7,6 +7,14 @@ description: Create, port, refine or verify a landmark, garden or outdoor struct
 
 Work from the Braga Open City repository root. Read its AGENTS.md. When graphify-out/graph.json exists, consult graphify before the first search or source read. For example, run `graphify outline remake/src/buildings.ts`. Check the world guide in `remake/world/README.md`. Scope work to `remake/`. Reuse the supplied game through adapters. Preserve source IDs, save keys and offline play. Mark inferred placements and details. Follow the street audit process only when auditing a street. Omit unverified lettering.
 
+## Find reference images before asking the owner
+
+1. Inspect audit notes, supplied views and the ignored reference cache. Use any view that answers the question and continue. When evidence is missing, **try to fetch and inspect online images before asking the owner for photos**. Follow any explicit offline or source restrictions.
+2. Follow the reference imagery guide in DEVELOPMENT.md. From the repository root run `npm run refs -- --at <x,z> --radius 80 --kind any` for the relevant viewpoint. Inspect thumbnails and search the full `candidates.json` by location, bearing, date and panorama coverage. Try nearby approaches, the opposite direction and older sequences. Use the helper to retrieve promising frames beyond the first batch and extract useful panorama bearings. Check the actual side of the street, elevation and obstructions. A road below a bridge cannot establish the pavement above it.
+3. If coverage is missing, a lookup fails or the scene is obscured, search the public web for the Portuguese place and street names with the specific feature or viewpoint. Check sources such as municipal galleries, venue pages and Wikimedia Commons. Open and inspect the photos. Search snippets and coordinates alone do not verify a detail.
+4. Record useful source links or image IDs, dates, locations, directions, visible features and limits. Keep photos for study only in ignored `.cache/`. Never ship them or expose credentials. Read the Mapillary token only inside commands.
+5. Ask only if a specific unresolved detail still needs an owner view after those attempts. Briefly explain what was checked, the remaining gap and the precise angle needed using nearby landmarks. Label unsupported details as inferred or omit them. Continue independent work.
+
 ## Place and build
 
 - Inspect the source footprint, holes, original landmark builder, adjacent buildings, paths and props. Identify collisions and imported duplicates. Check the original vertical datum. World units are metres, X east, Z south, Y up. Site rotations use radians and capture headings use degrees.

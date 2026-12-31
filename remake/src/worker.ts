@@ -129,7 +129,11 @@ function handleTile(data:BakeRequest){
         ramp&&i>=3&&i!==4?trim(p):p))
   layers.push(new Float32Array(),...raised)
   const mall=packets.find(p=>p.mall)?.mall
-  if(mall) layers[0]=new Float32Array(cutGallery(g,ground.positions,ground.indices,mall.ring))
+  if(mall){
+    const base=cut?Array.from(layers[0]!):ground.positions
+    const indices=cut?Array.from({length:base.length/3},(_,i)=>i):ground.indices
+    layers[0]=new Float32Array(cutGallery(g,base,indices,mall.ring))
+  }
   if(ramp) layers[0]=mall?new Float32Array(trim(Array.from(layers[0]!))):
     new Float32Array(trim(ground.positions,ground.indices))
   wells.push(...fronts)

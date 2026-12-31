@@ -1,3 +1,4 @@
+import {centralDepth,centralWalls,centralRails,centralEntrances,cuts} from './centralTunnel.js'
 import {world} from './world.js'
 import {garages} from './sites/garages.js'
 import {bounds} from './district.js'
@@ -9,8 +10,8 @@ import {abutments,underStairs} from '../sites/sanctuaryApproach.mjs'
 export const {span,end,half,drop}=world.crossing
 const {x:cx,z:cz}=world.crossing
 export const bearing=Math.atan2(world.crossing.dx,world.crossing.north)
-export function nearCrossing(keys:Iterable<string>){
-  for(const key of keys) if(boundsOverlap(bounds(key))) return true
+export function nearCrossing(keys:Iterable<string>,overlaps=boundsOverlap){
+  for(const key of keys) if(overlaps(bounds(key))) return true
   return false
 }
 const dx=Math.sin(bearing),dz=-Math.cos(bearing)
@@ -22,6 +23,7 @@ export function below(x:number,z:number,wasBelow:boolean,walking=false){
   for(const g of garages) if(g.contains(x,z)) return g.level(x,z,wasBelow,walking)
   if(Math.abs(x-world.escadaria.x)<50&&Math.abs(z-world.escadaria.z)<36)
     return underStairs(world.escadaria,x,z,wasBelow)
+  if(centralDepth(x,z,wasBelow)!==undefined) return true
   if(Math.abs(x-cx)>end||Math.abs(z-cz)>end) return false
   const s=Math.abs(along(x,z))
   return s<end&&Math.abs(across(x,z))<half&&(s>span||wasBelow)
@@ -32,9 +34,13 @@ export function depression(s:number){
 }
 export function lowered(x:number,z:number){
   for(const g of garages) if(g.contains(x,z)) return g.drop(x,z)
-  return Math.abs(across(x,z))<half+.1?depression(along(x,z)):0
+  return centralDepth(x,z,true)??(Math.abs(across(x,z))<half+.1?depression(along(x,z)):0)
 }
-export function boundsOverlap(area:{left:number;top:number;right:number;bottom:number}){
+type Area=ReturnType<typeof bounds>
+export function boundsOverlap(area:Area){
+  return cuts.some(c=>c.overlaps(area))||bridgeOverlap(area)
+}
+export function bridgeOverlap(area:Area){
   return area.left<cx+extentX&&area.right>cx-extentX&&area.top<cz+extentZ&&area.bottom>cz-extentZ
 }
 
@@ -55,7 +61,10 @@ export function openings(grid:HeightGrid,positions:number[],indices?:number[]){
       const n=(indices?.[j]??j)*3
       tri.push([positions[n]!,positions[n+2]!])
     }
-    const cut=planes[along(...tri[0]!)>0?0:1]!
+    // The three-metre faces cannot span two different portals.
+    const [x,z]=tri[0]!
+    const cut=cuts.find(c=>c.overlaps({left:x-4,top:z-4,right:x+4,bottom:z+4}))?.planes??
+      planes[along(x,z)>0?0:1]!
     // Input faces are confined to one 3 m terrain triangle.
     if(cut.some(f=>tri.every(p=>f(...p)<=0))){emit(tri);continue}
     let rest=tri
@@ -76,13 +85,13 @@ export function barrier(a:number,b:number,l:number,r:number){
   }
   return {rings:[ring]}
 }
-export const entrances=[-1,1].map(k=>barrier(k*span,k*end,-half,half))
+export const entrances=[...centralEntrances,...[-1,1].map(k=>barrier(k*span,k*end,-half,half))]
 export const retaining=[...[-1,1].map(k=>barrier(-end,end,k*half,k*(half+.36))),
-  ...abutments(world.escadaria),...garages.flatMap(g=>g.walls)]
-export const rails=[-1,1].flatMap(k=>[
+  ...centralWalls,...abutments(world.escadaria),...garages.flatMap(g=>g.walls)]
+export const rails=[...centralRails,...[-1,1].flatMap(k=>[
   barrier(k*span,k*(span+.45),-half-.36,half+.36),
   ...[-1,1].map(side=>barrier(k*span,k*end,side*half,side*(half+.36)))
-])
+])]
 
 type Vertex=[number,number,number]
 export function crossingMesh(grid:HeightGrid,face:(t:number,a:Vertex,b:Vertex,c:Vertex,d:Vertex)=>void){

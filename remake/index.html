@@ -125,8 +125,11 @@ body:is(.editing,.clean,.menu) #hud{display:none}
 #placeResults{display:grid;gap:6px;overflow:auto;padding:2px;scrollbar-color:#86898c transparent}
 #places button{text-align:left;overflow-wrap:anywhere}
 #places input{cursor:text;width:100%}
-#placeCategory{background:#34373b;color:white;cursor:pointer;border:1px solid #ffffff38;border-radius:6px;padding:.55em .8em;color-scheme:dark}
+#places select{min-width:0;background:#34373b;color:white;cursor:pointer;border:1px solid #ffffff38;border-radius:6px;padding:.55em .8em;color-scheme:dark}
 #places :is(input,select):focus-visible{outline:2px solid var(--accent)}
+#routeOrder{display:flex;align-items:center;gap:6px;color:#ffe0ac;font-size:14px}
+#routeOrder[hidden]{display:none}
+#routeOrder input{width:auto;accent-color:var(--accent);cursor:pointer}
 #placeCount{font-size:13px;color:#ddd;margin:2px}
 #mapActions{grid-column:1/-1}
 #places input::placeholder{color:#ccc}
@@ -240,12 +243,17 @@ body.editing>canvas{cursor:crosshair}
 <div><button id="waitHour">Wait 1 hour</button><button id="waitChange"></button></div></section></section>
 <aside hidden><h1>Map</h1><div id="places"><small>Points of interest</small>
 <input type="search" placeholder="Find a place" aria-label="Find a place" aria-controls="placeResults">
+<select id="exploreRoute" aria-label="Explore a route" aria-controls="placeResults">
+  <option value="">Explore a route…</option>
+</select>
 <select id="placeCategory" aria-label="Place category" aria-controls="placeResults">
   <option value="all">All places</option><option value="landmark">Landmarks</option>
   <option value="park">Parks and gardens</option>
   <option value="street">Streets and squares</option><option value="venue">Shops and cafés</option>
+  <option value="shopping">Shopping centres</option>
   <option value="transport">Transport</option>
 </select>
+<label id="routeOrder" hidden><input type="checkbox">Reverse route</label>
 <div id="placeCount" role="status"></div><div id="placeResults"></div></div>
 <div id="chart"><canvas width="1500" height="750"></canvas><strong hidden>P</strong>
 <div id="mapZoom">

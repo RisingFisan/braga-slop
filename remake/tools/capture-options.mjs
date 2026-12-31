@@ -79,6 +79,9 @@ export const presets={
   // Flight heights are relative to the survey grade beneath the upper floor.
   'nova-terrace':[-369.91,-3205.05,111.42,-4,{CAMERA_HEIGHT:'10.84',FIRST:'1'}],
   bridge:[796.25,109.875,0,0,{AERIAL:84}],
+  'central-ramp':[185,-188.9,266,-5,{WALK:'1',FIRST:'1',LOWER:'1'}],
+  'central-bend':[157,-164,161,-6,{WALK:'1',FIRST:'1',LOWER:'1'}],
+  'central-night':[202,-54,156,-4,{WALK:'1',FIRST:'1',LOWER:'1',NIGHT:'1'}],
   tunnel:[793,111.8,62.45,-5,{WALK:'1',FIRST:'1',LOWER:'1'}],
   drive:[route.x,route.z,0,0,{DRIVE:'6'}]
 }
@@ -125,6 +128,7 @@ export function captureOptions(argv,env=process.env){
   if(env.ACTIVITY) params.set('activity',env.ACTIVITY)
   if(env.FIRST==='1') params.set('first','1')
   if(env.LOWER==='1') params.set('lower','1')
+  if(env.NIGHT==='1') params.set('night','1')
   if(env.SUNSET==='1') params.set('sunset','1')
   const chosenBackend=backend??env.BACKEND
   if(chosenBackend==='webgl') params.set('backend','webgl')

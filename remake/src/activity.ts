@@ -11,6 +11,9 @@ export type Level=keyof typeof levels
 export interface Body extends Point {a:number;foot:boolean;rider?:'bicycle'|'scooter'}
 export interface Agent extends Body {
   visit?:Point[]
+  approach?:Point
+  retreat?:Point
+  sidestep?:Point
   slot:number
   lane:Lane
   speed:number
@@ -91,7 +94,7 @@ export class Activity {
     const start=this.cafe[0]!
     if(distance(focus,start)<16) return
     for(const a of this.agents){
-      if(!a.foot||distance(a,start)>2.5) continue
+      if(!a.foot||a.sidestep||distance(a,start)>2.5) continue
       const end=walls.move(a,start.x-a.x,start.z-a.z,false)
       if(distance(start,end)>.001) continue
       a.visit=[...this.cafe,...this.cafe.slice(0,-1).reverse(),{x:a.x,z:a.z}]
@@ -172,11 +175,55 @@ export class Activity {
     }
   }
 
+  // Two walking lines can converge on the same narrow corner. Yielding
+  // forever (or both reversing) leaves the carriageway obstructed. Try
+  // passing on the right, but only with a clear walk back to the route.
+  private passWalker(agent:Agent,walls:Walls,focus:Focus){
+    const target=agent.path[0]
+    if(!target||agent.sidestep) return
+    const {x,z}=agent
+    // A pedestrian caught at the nose of a turning car needs space
+    // to turn along the pavement without repeatedly crossing the bonnet.
+    if(agent.lane.pavement&&!focus.foot&&!focus.flying&&distance(agent,focus)<3.35){
+      const dx=x-focus.x,dz=z-focus.z,d=Math.hypot(dx,dz)
+      const q={x:x+dx/d,z:z+dz/d}
+      const body={...q,foot:true,a:0}
+      if(distance(walls.move(agent,q.x-x,q.z-z,false),q)<.001&&
+        distance(walls.move(q,target.x-q.x,target.z-q.z,false),target)<.001&&
+        (!this.parked||!overlaps(body,this.parked))&&this.allows(body)){
+        agent.sidestep=q
+        agent.waited=0
+        return
+      }
+    }
+    for(const other of this.agents){
+      if(other===agent||!other.foot||!other.stopped) continue
+      const d=distance(agent,other),dx=other.x-x,dz=other.z-z
+      if(d<.63||d>1.05||dx*(target.x-x)+dz*(target.z-z)<=0) continue
+      for(const side of [1,-1]){
+        const q={x:x-side*dz/d*.88-dx*.12,z:z+side*dx/d*.88-dz*.12}
+        if(distance(walls.move(agent,q.x-x,q.z-z,false),q)>.001||
+           distance(walls.move(q,target.x-q.x,target.z-q.z,false),target)>.001) continue
+        const body={...q,foot:true,a:0}
+        if(!focus.flying&&overlaps(body,focus)||this.parked&&overlaps(body,this.parked)||!this.allows(body)) continue
+        agent.sidestep=q
+        agent.waited=0
+        return
+      }
+    }
+  }
+
   private advance(agent:Agent,dt:number,focus:Focus,walls:Walls){
     const {x,z,a,foot,rider}=agent
     let speed=agent.lane.speed*agent.pace
     const path=agent.visit??agent.path
-    const target=path[0]
+    // Remember two recent points on a walk. A junction can lead onto a
+    // single-sided pavement with no reverse link in the streamed network.
+    if(foot&&!agent.visit&&(!agent.approach||distance(agent,agent.approach)>1.65)){
+      agent.retreat=agent.approach
+      agent.approach={x,z}
+    }
+    const target=agent.sidestep??path[0]
     if(!target) return false
     const desired=Math.atan2(target.x-x,z-target.z)
     const sn=Math.sin(desired),cs=Math.cos(desired)
@@ -207,7 +254,8 @@ export class Activity {
         this.agents.some(other=>other!==agent&&overlaps(next,other))) return false
     Object.assign(agent,next)
     if(distance(agent,target)<.001){
-      path.shift()
+      if(agent.sidestep) agent.sidestep=undefined
+      else path.shift()
       if(!path.length){
         if(agent.visit){agent.visit=undefined;this.visitor=undefined}
         else extend(agent,rider?this.cycles:this.network,this.random)
@@ -236,13 +284,25 @@ export class Activity {
       agent.stopped=!moving
       agent.waited=moving?0:agent.waited+dt
       if(!moving) agent.speed=0
+      if(agent.foot&&!agent.visit&&agent.waited>.8) this.passWalker(agent,walking,focus)
       if((agent.foot||agent.rider)&&!agent.visit&&agent.waited>1.5+agent.pace){
+        agent.sidestep=undefined
         // Turn back on the same kind of link if the way stays blocked.
         const back=(agent.rider?this.cycles:this.network).reverse(agent.lane)
         if(back){
           agent.lane=back
           agent.path=[along(back,1-trim(back)/back.length)]
           agent.waited=0
+        }else if(agent.foot&&agent.retreat&&agent.path.length){
+          // Make room for a vehicle by retracing a short, clear approach.
+          // Keep the original target and use normal collision on every step.
+          const q=agent.retreat
+          const end=walking.move(agent,q.x-agent.x,q.z-agent.z,false)
+          if(distance(q,end)<.001){
+            agent.path.unshift(q)
+            agent.approach=agent.retreat=undefined
+            agent.waited=0
+          }
         }
       }
     }

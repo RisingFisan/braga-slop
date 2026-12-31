@@ -40,8 +40,8 @@ export function validateWorld(w:typeof data){
       !Number.isInteger(kind)||kind<0||kind>9||from.length!==2||to.length!==2||!finite(...from,...to)||
       profile.length<2||profile.some((p,i)=>p.length!==2||!finite(...p)||p[0]!<0||
         i>0&&p[0]!<=profile[i-1]![0]!))) throw Error('Invalid terrain controls')
-  for(const site of [w.portaNova,w.hortas,w.republica,w.municipalFountain,w.paco,w.seChapel,w.santaBarbara,...exteriors(w),...w.vinhaFountains,...w.terraces,...w.gateFurniture,
-    w.escadaria,w.picoto,w.ponteGarden,w.ponteLake,...w.rodovia,...additions(w)]){
+  for(const site of [w.portaNova,w.hortas,w.republica,w.centralBandstand,w.municipalFountain,w.paco,w.seChapel,w.santaBarbara,...exteriors(w),...w.vinhaFountains,...w.terraces,...w.gateFurniture,
+    w.escadaria,w.picoto,w.liberdadePonte,w.ponteGarden,w.ponteLake,...w.rodovia,...additions(w)]){
     if(!site?.inferred||!finite(site.x,site.z,site.angle)||site.x<d.west*w.cellSize||site.x>=d.east*w.cellSize||
       site.z<d.north*w.cellSize||site.z>=d.south*w.cellSize) throw Error('Invalid landmark placement')
   }
@@ -166,6 +166,10 @@ export function validateWorld(w:typeof data){
     !turns.length||!ordered(turns,loop)||!same(loop[0],loop.at(-1))||!same(walk.at(-1),fromAvenue[0])||
     !same(fromCafe.at(-1),fromAvenue.at(-1))||destination!==c.id||!pickup.name||!pickup.fictional)
     throw Error('Invalid centre route')
+  for(const stop of stops){
+    if(!/^[a-z][a-z0-9-]*$/.test(stop.id)||ids.has(stop.id)) throw Error('Invalid centre stop')
+    ids.add(stop.id)
+  }
   for(const s of w.centre.sights){
     if(!/^[a-z][a-z0-9-]*$/.test(s.id)||ids.has(s.id)||!s.name||!['landmark','park','transport'].includes(s.category)||
       s.arrivalPitch!==undefined&&(!finite(s.arrivalPitch)||Math.abs(s.arrivalPitch)>90)||
@@ -188,6 +192,13 @@ export function validateWorld(w:typeof data){
     if(!/^[a-z][a-z0-9-]*$/.test(stop.id)||ids.has(stop.id)||!stop.name||
       !['transport','landmark'].includes(stop.category)) throw Error('Invalid station destination')
     ids.add(stop.id)
+  }
+  const routes=new Set<string>()
+  for(const route of w.explorationRoutes){
+    if(!/^[a-z][a-z0-9-]*$/.test(route.id)||routes.has(route.id)||!route.name||
+      route.stops.length<2||new Set(route.stops).size!==route.stops.length||
+      route.stops.some(id=>!ids.has(id))) throw Error('Invalid exploration route')
+    routes.add(route.id)
   }
   for(const site of [c,...w.venues]){
     if(site.layout!==(site===c?'cafe':'bookshop')||site.front.length!==4||!finite(...site.front)||

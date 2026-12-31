@@ -1,3 +1,4 @@
+import {exploration,parkForArrival} from './exploration.js'
 import {distance,pickup,walk} from './world/itineraries.js'
 import type {Guide} from './delivery.js'
 import {world} from './world.js'
@@ -10,14 +11,16 @@ import {directions,northMarker,sights} from './navigation.js'
 import {spatialLayer,segmentBounds} from './mapIndex.js'
 import {drawStreetLabels} from './mapLabels.js'
 import {footprintLayer,landcoverLayer,type Landcover} from './mapFootprints.js'
+import {roadTier,CASING_EXTRA,CASING_COLOR,drawDistrictLabels,drawScaleBar} from './mapCartography.js'
+import {effectiveCategory,categoryColor,categoryLabel} from './mapCategories.js'
 import type {Walls} from './walk.js'
 
 
-type Place={name:string;point:Point;venue?:string;category?:string;facing?:number;arrivalPitch?:number}
+type Place={id?:string;name:string;point:Point;venue?:string;category?:string;facing?:number;arrivalPitch?:number}
 const fold=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 export function placeFilter(category:string,query:string){
   const term=fold(query.trim())
-  return (place:Place)=>(category==='all'||category===place.category)&&fold(place.name).includes(term)
+  return (place:Place)=>(category==='all'||category===place.category||category===effectiveCategory(place))&&fold(place.name).includes(term)
 }
 
 // Keep the numbers stable across both maps, even when some labels are hidden.
@@ -54,7 +57,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
   const search=list.querySelector('input')!
   const category=ui('#placeCategory') as HTMLSelectElement,results=ui('#placeResults')
   const centre:Place[]=[
-    ...world.centre.stops.map(({at,name})=>({name,point:walk[at]!,
+    ...world.centre.stops.map(({at,name,id})=>({id,name,point:walk[at]!,
       category:/^(Praça|Avenida|Rua) /.test(name)?'street':'landmark'})),
     {name:world.centre.pickup.name,point:pickup,category:'street'},
     ...venues().map(v=>({name:v.name,point:access(v).threshold,venue:v.id,category:'venue'}))
@@ -80,7 +83,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     const end=live?.[1]??place.point,car=isDriving()
     const curated=car?undefined:directions(player,end,walls?.())
     if(!curated&&routing) streets??=cityRoutes(roads,routing)
-    const path=curated??streets?.(player,end,car,walls?.())
+    const path=curated??streets?.(player,end,car,walls?.(),!!window.lower)
     if(path&&live&&!car) path.push(live[2]!)
     return path
   }
@@ -142,13 +145,27 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     const right=minX+c.canvas.width/scale,bottom=minZ+c.canvas.height/scale
     drawLandcover?.(c,minX,minZ,scale)
     drawFootprints(c,minX,minZ,scale)
-    for(const s of visibleRoads(minX,minZ,right,bottom)){
-      const a=s[0]!,b=s[1]!,x=s[2]!,z=s[3]!,size=s[4]!
+    // Two passes keep casing from covering a neighbouring fill at junctions:
+    // every dark outline first, then every street fill on top.
+    const visible=visibleRoads(minX,minZ,right,bottom)
+    c.lineCap='round'
+    c.lineJoin='round'
+    c.strokeStyle=CASING_COLOR
+    for(const s of visible){
+      const size=s[4]!,extra=CASING_EXTRA[roadTier(size)]
+      c.lineWidth=Math.max(2,(size+extra*2)*scale)
+      c.beginPath()
+      c.moveTo(X(s[0]!),Z(s[1]!))
+      c.lineTo(X(s[2]!),Z(s[3]!))
+      c.stroke()
+    }
+    for(const s of visible){
+      const size=s[4]!
       c.strokeStyle=size>5?'#818388':'#626468'
       c.lineWidth=Math.max(2,size*scale)
       c.beginPath()
-      c.moveTo(X(a),Z(b))
-      c.lineTo(X(x),Z(z))
+      c.moveTo(X(s[0]!),Z(s[1]!))
+      c.lineTo(X(s[2]!),Z(s[3]!))
       c.stroke()
     }
     // The full map and minimap use the same directed links as the scene.
@@ -180,8 +197,8 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     left=player.x-w/2/scale
     top=player.z-h/2/scale
     if(full){
-      const bounds=!fitAll&&category.value==='all'&&!search.value.trim()?centre:matches
-      const points=[...(bounds.length?bounds:centre).map(p=>p.point),player,...line,...(matches.includes(selected)?[selected.point]:[]),
+      const bounds=!fitAll&&!trips.trace.length&&category.value==='all'&&!search.value.trim()?centre:matches
+      const points=[...(bounds.length?bounds:centre).map(p=>p.point),player,...line,...trips.trace,...(matches.includes(selected)?[selected.point]:[]),
         ...(target?[target.point]:[]),...(car?[car]:[])]
       const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
       const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),b=Math.max(...zs)
@@ -215,6 +232,17 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
       drawStreets(c,left,top,scale)
     }
     if(!full||scale>=2) indoor?.(c,X,Z)
+    if(full) drawDistrictLabels(c,left,top,scale)
+    if(full&&trips.trace.length){
+      c.save()
+      c.beginPath()
+      for(const p of trips.trace) c.lineTo(X(p.x),Z(p.z))
+      c.strokeStyle='#ffdcab'
+      c.lineWidth=4
+      c.setLineDash([8,8])
+      c.stroke()
+      c.restore()
+    }
     c.beginPath()
     c.moveTo(X(player.x),Z(player.z))
     for(const p of line) c.lineTo(X(p.x),Z(p.z))
@@ -272,7 +300,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
         }
       }
       for(const {x,y,place} of pins)
-        dot({x:left+x/scale,z:top+y/scale},place===selected?'#f7b05b':'white',16,String(places.indexOf(place)+1))
+        dot({x:left+x/scale,z:top+y/scale},place===selected?'#f7b05b':categoryColor(effectiveCategory(place)),16,String(places.indexOf(place)+1))
       if(!places.includes(selected)){
         dot(selected.point,'#f7b05b',12)
         reserved.push({x:X(selected.point.x),y:Z(selected.point.z)})
@@ -280,7 +308,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
       if(scale>=2) drawStreetLabels(c,visibleRoads(left,top,left+w/scale,top+h/scale),streetNames,left,top,scale,reserved)
     }else{
       for(const i of nearbyPins(places,player,scale,radius,car,pin,{angle,width:w,height:h}))
-        dot(places[i]!.point,'white',16,String(i+1))
+        dot(places[i]!.point,categoryColor(effectiveCategory(places[i]!)),16,String(i+1))
       if(car) dot(car,'#fff',14,'P')
     }
     if(pin) dot(pin,'#b6a8dd',9)
@@ -292,6 +320,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     c.lineWidth=3;c.strokeStyle='#292b2e';c.stroke();c.fillStyle='white';c.fill()
     c.restore()
     c.restore()
+    if(full) drawScaleBar(c,scale)
     if(!full){
       const n=northMarker(angle,w,h)
       compass.style.left=n.x/w*100+'%'
@@ -301,9 +330,17 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
   const buttons=places.map((p,i)=>{
     const button=document.createElement('button')
     button.textContent=(i+1)+'　'+p.name
+    button.title=categoryLabel(effectiveCategory(p))
     button.onclick=()=>selectPlace(p)
     results.append(button)
     return button
+  })
+  const trips=exploration(places,buttons,stops=>{
+    search.value=''
+    category.value='all'
+    matches=stops
+    results.scrollTop=0
+    selectPlace(stops[0]!)
   })
   // Panning and zooming only change the viewport. Keep the route and
   // sidebar intact and coalesce high-frequency pointer events.
@@ -323,16 +360,19 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
       b.setAttribute('aria-pressed',String(!b.hidden&&places[i]===selected))
     })
     const empty=!matches.length&&places.includes(selected)
-    ui('#placeCount').textContent=matches.length===0?'No matching places':matches.length===1?'1 place':matches.length+' places'
+    const stop=trips.position(selected)
+    ui('#placeCount').textContent=stop?'Stop '+stop+' of '+matches.length+' · Start at any stop':matches.length===0?'No matching places':matches.length===1?'1 place':matches.length+' places'
     const line=empty?[]:route(selected)
     const reason=!inside(selected.point.x,selected.point.z,2)?'Outside playable area':travelReason()
     const travel=ui('#travel') as HTMLButtonElement
     travel.disabled=!!reason||line?.length===0
     travel.title=reason
     ui('#mapActions span').textContent=empty?'Change the filters or choose a point on the map':selected.name+(line?.length===0?' · Entrance blocked':
+      isDriving()?(line?' · Drive, then walk':' · Direct bearing'):
       reason?' · '+reason:!line?' · Direct bearing':'')
     ui('#clearPin').hidden=!target
     const pin=ui('#setPin') as HTMLButtonElement
+    pin.textContent=stop?'Start route':'Set waypoint'
     pin.disabled=line?.length===0||!inside(selected.point.x,selected.point.z,2)
     preview=guide?.map??line??[]
     paint(true,preview,guide?.pin,fitAll)
@@ -348,7 +388,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     drag=undefined
     search.value=''
     category.value='all'
-    matches=places
+    matches=guide?trips.reset():trips.reopen()
     results.scrollTop=0
     const active=places.find(place=>guide?.venue?place.venue===guide.venue:place.name===guide?.name)
     selected=active??target??places[0]!
@@ -356,7 +396,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     buttons[places.indexOf(selected)]?.scrollIntoView({block:'nearest'})
   }
   search.oninput=category.onchange=()=>{
-    matches=places.filter(placeFilter(category.value,search.value))
+    matches=trips.reset().filter(placeFilter(category.value,search.value))
     results.scrollTop=0
     selectPlace(matches[0]??places[0]!)
   }
@@ -386,7 +426,7 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
   ui('#fitPlaces').onclick=()=>{
     search.value=''
     category.value='all'
-    matches=places
+    matches=trips.reset()
     view=undefined
     drawMap(true)
     buttons[places.indexOf(selected)]?.scrollIntoView({block:'nearest'})
@@ -417,8 +457,8 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     drawMap()
     buttons[places.indexOf(selected)]?.scrollIntoView({block:'nearest'})
   }
-  ui('#clearPin').onclick=()=>{target=undefined;dirty=true;drawMap()}
-  function setPin(){target=selected;lastRoute=-Infinity}
+  ui('#clearPin').onclick=()=>{target=undefined;trips.clear();dirty=true;drawMap()}
+  function setPin(){trips.start(selected);target=selected;lastRoute=-Infinity}
   const arrow=gps.querySelector('i')!,metres=gps.querySelector('b')!,destination=gps.querySelector('span')!
   let waypointPath:Point[]|undefined,routeX=NaN,routeZ=NaN
   let rotated=false,visible=false,routed=false
@@ -436,10 +476,12 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     let redraw=changed||moved||turned||previous?.name!==g?.name
     if(!g&&target){
       if(distance(player,target.point)<1.5){
-        target=undefined
+        target=trips.next(target)
+        lastRoute=-Infinity
         redraw=true
-      }else if(previous||lastRoute===-Infinity||(performance.now()-lastRoute>=80&&
-        (x!==routeX||z!==routeZ))){
+      }
+      if(target&&(previous||lastRoute===-Infinity||(performance.now()-lastRoute>=80&&
+        (x!==routeX||z!==routeZ)))){
         refresh()
         waypointPath=route(target)
         lastRoute=performance.now()
@@ -449,12 +491,13 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     }
     if(!redraw) return
     const path=g?g.line:target?waypointPath:undefined
-    const next=path?.[0]??(!path?target?.point:undefined)
+    const park=!g&&target&&isDriving()&&parkForArrival(player,target.point,path)
+    const next=park?target?.point:path?.[0]??(!path?target?.point:undefined)
     gps.hidden=!routed||!next
     if(next&&routed){
       arrow.style.transform='rotate('+(Math.atan2(next.x-x,z-next.z)-yaw)+'rad)'
-      const label=Math.round(distance(player,next))+' m'+(!path?' · Bearing':path.length>1?' · Next turn':'')
-      const name=g?.name??target!.name
+      const label=Math.round(distance(player,next))+' m'+(park?' · Park and walk':!path?' · Bearing':path.length>1?' · Next turn':'')
+      const name=g?.name??(trips.progress(target!)+target!.name)
       if(metres.textContent!==label) metres.textContent=label
       if(destination.textContent!==name) destination.textContent=name
     }
@@ -470,6 +513,6 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
       return name
     },
     destination:()=>selected,
-    arrived:()=>{target=undefined;dirty=true}}
+    arrived:()=>{target=undefined;trips.clear();dirty=true}}
 
 }

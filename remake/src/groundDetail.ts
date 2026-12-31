@@ -30,8 +30,8 @@ export function pavingDetail(stone:Paving,calcada:Paving,timber:DataTexture,tarm
   map.needsUpdate=true
   return map
 }
-export function groundDetail(stone:Paving,calcada:Paving,timber:DataTexture,tarmac:DataTexture){
-  const loose=aggregateMap(),built=pavingDetail(stone,calcada,timber,tarmac)
+export function groundDetail(stone:Paving,calcada:Paving,timber:DataTexture,tarmac:DataTexture,loose=aggregateMap()){
+  const built=pavingDetail(stone,calcada,timber,tarmac)
   function detail(id:Node<'float'>,boardUV?:Node<'vec2'>){
     const mask=(n:number)=>step(id.sub(n).abs(),float(.45))
     const path=mask(F.slabs),setts=mask(F.calcada),wood=mask(F.board),tar=mask(F.asphalt)

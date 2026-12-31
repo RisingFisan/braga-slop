@@ -10,6 +10,7 @@ test('named captures isolate shell settings and keep separate outputs',()=>{
     assert.equal(clean.opts.out,'../.cache/remake/presets/'+name+'.png')
     assert.equal(clean.params.get('activity'),'off')
   }
+  assert.equal(captureOptions(['--preset','central-night']).params.get('night'),'1')
   const {opts,params}=captureOptions(['--preset=cafe','--hud','--out','custom.png','--heading','90'])
   assert.equal(opts.out,'custom.png')
   assert.equal(opts.heading,90)

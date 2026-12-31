@@ -4,14 +4,9 @@ import {attribute,cameraPosition,cos,faceDirection,float,fract,materialReference
 import {Finish} from '../sites/finishes.mjs'
 import {asphalt} from './asphalt.js'
 import {groundDetail} from './groundDetail.js'
-import {glazeMap} from './azulejos.js'
-import {graniteMap} from './granite.js'
-import {limewashMap} from './limewash.js'
-import {timberMap} from './timber.js'
-import {foliageMap} from './foliage.js'
-import {meadowMap} from './meadow.js'
 import {plazaBounceNode,skyOcclusionNode,type SkyAO} from './skyOcclusion.js'
 import {addLampLight,lampLightNode,type LampGrid} from './lampGrid.js'
+import {finishMaps} from './surfaceMaps.js'
 import type {paving} from './paving.js'
 
 type Paving=ReturnType<typeof paving>
@@ -28,13 +23,13 @@ export function relief(height:Node<'float'>){
 }
 // A single set of repeatable maps is shared across the city. Only the
 // low-resolution land cover texture belongs to an individual streamed cell.
-export function cityFinishes(stone:Paving,calcada:Paving,tarmac=asphalt().map,options?:{skyAO?:SkyAO;lampGain?:Node<'float'>;lampLight?:Node<'vec3'>;lampGrid?:LampGrid;outdoorLights?:LightsNode}){
+export function cityFinishes(stone:Paving,calcada:Paving,tarmac=asphalt().map,options?:{skyAO?:SkyAO;lampGain?:Node<'float'>;lampLight?:Node<'vec3'>;lampGrid?:LampGrid;outdoorLights?:LightsNode},maps=finishMaps(),loose?:DataTexture){
   const unified=!!(options?.lampGrid&&options.lampGain&&options.skyAO)
   const kerbLight=unified?lampLightNode(options!.lampGrid!,options!.lampGain!,{skyAO:options!.skyAO!,offset:.8,plazaStrength:.24,uplightStrength:.26}):options?.lampLight
   const groundLight=unified?lampLightNode(options!.lampGrid!,options!.lampGain!,{skyAO:options!.skyAO!,offset:0,plazaStrength:.24,uplightStrength:.24}):options?.lampLight
   const wallLight=unified?lampLightNode(options!.lampGrid!,options!.lampGain!,{skyAO:options!.skyAO!,offset:1.8,plazaStrength:.22,uplightStrength:.36}):options?.lampLight
-  const glaze=glazeMap(),granite=graniteMap(),wash=limewashMap(),timber=timberMap(),meadow=meadowMap(),foliage=foliageMap()
-  const terrain=groundDetail(stone,calcada,timber,tarmac)
+  const {glaze,granite,wash,timber,meadow,foliage}=maps
+  const terrain=groundDetail(stone,calcada,timber,tarmac,loose)
   const plan=positionWorld.xz
   const turf=texture(meadow,plan.div(6)),patch=texture(meadow,plan.div(29)).a.sub(.5)
   const grassTone=turf.g.mul(2).add(patch.mul(.64))

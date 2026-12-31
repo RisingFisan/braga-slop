@@ -88,8 +88,11 @@ try{
     if(traffic) await page.waitForFunction(()=>window.activity.level==='standard'&&
       window.activity.agents.some(a=>a.foot)&&window.activity.agents.some(a=>!a.foot))
     await shot('coffee-loop')
-    await page.evaluate(async()=>{
+    await page.evaluate(async fixedClock=>{
       const points=window.fixture.world.centre.loop.map(([x,z])=>({x,z}))
+      // Aim down the carriageway after the turn at Praça Municipal
+      // instead of cutting across the occupied south pavement.
+      points.splice(6,1,{x:-205.4,z:-173.2},{x:-217,z:-167.1})
       const held=new Set()
       function hold(code,on){
         if(held.has(code)===on) return
@@ -97,16 +100,34 @@ try{
         if(on) held.add(code)
         else held.delete(code)
       }
-      let i=1,stalled=0
+      let i=1,stalled=0,backing=0,frames=0
       const start=performance.now()
       while(true){
         await new Promise(r=>requestAnimationFrame(r))
         const {x,z}=window.stats,{speed:v,a,steer}=window.drive
+        // A simulated frame advances by 50 ms even on software rendering.
+        // Bound the trip in simulation time when using the controlled clock.
+        const elapsed=fixedClock?++frames*50:performance.now()-start
+        if(elapsed>110000) throw Error('Drive timed out at '+[i,x,z,a,v,stalled,window.drive.blocked]+' '+JSON.stringify(
+          window.activity.agents.filter(b=>Math.hypot(b.x-x,b.z-z)<14).map(b=>
+            [b.lane.road,b.foot,b.x,b.z,b.a,b.waited,b.path[0]])))
         stalled=window.drive.blocked?stalled+1:0
-        if(stalled>480||performance.now()-start>110000) throw Error('Drive stalled at '+[i,x,z])
+        // Give pedestrians space if they stopped against the turning car.
+        // Reverse under normal collision checks, then brake before resuming.
+        if(stalled===12&&!backing) backing=23
+        if(backing){
+          hold('KeyW',false)
+          hold('KeyA',false)
+          hold('KeyD',false)
+          hold('KeyS',backing>6)
+          hold('Space',backing<=6)
+          backing--
+          continue
+        }
+        if(stalled>480) throw Error('Drive stalled at '+[i,x,z])
         let q=points[i]
         const d=Math.hypot(q.x-x,q.z-z),last=i===points.length-1
-        if(!last&&d<5) q=points[++i]
+        if(!last&&d<(i===3?3.8:5)) q=points[++i]
         const error=Math.atan2(q.x-x,z-q.z)-a
         const angle=Math.atan2(Math.sin(error),Math.cos(error))
         const control=angle-steer*(.26+v*.05)
@@ -117,9 +138,9 @@ try{
           const ahead=dx*Math.sin(a)-dz*Math.cos(a)
           const side=dx*Math.cos(a)+dz*Math.sin(a)
           const crossing=side*Math.sin(other.a-a)<0&&Math.abs(Math.sin(other.a-a))>.4
-          if(other.foot&&other.waited>1) return false
+          if(other.foot) return other.waited<1.5&&ahead>0&&ahead<3.6+v*v/12&&Math.abs(side)<1.38
           return ahead>0&&ahead<6+v*v/12&&
-            (Math.abs(side)<(other.foot?1.4:2.1)||crossing&&other.speed>.2&&Math.abs(side)<(other.foot?2.5:6))
+            (Math.abs(side)<2.1||crossing&&other.speed>.2&&Math.abs(side)<6)
         })
         const parked=last&&d<1.6+v*v/18
         const brake=parked||traffic
@@ -130,7 +151,7 @@ try{
         if(parked&&v===0) break
       }
       for(const code of held) hold(code,false)
-    })
+    },(traffic||centre)&&!realtime)
     assert.equal((await saved()).progress.stage,'park')
     assert.match(await page.locator('#prompt:visible').innerText(),/E to exit/)
     await press('e')

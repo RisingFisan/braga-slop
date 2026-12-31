@@ -1,3 +1,4 @@
+import {centralDepth} from './centralTunnel.js'
 import {radius,type Walls} from './walk.js'
 import {DRIVE,REVERSE,streetAccess} from './world/access.js'
 import type {Road} from './terrain.js'
@@ -6,6 +7,7 @@ export interface Point {x:number; z:number}
 export interface Lane {
   road:number
   foot:boolean
+  pavement?:boolean
   cycle?:boolean
   from:string
   to:string
@@ -124,7 +126,7 @@ export class Network {
             for(let i=0;i<tracks.length;i+=5) if(check(i)) return
           }
         }
-        const lane={road:id,foot,from:node(a),to:node(b),start,end,length,heading:Math.atan2(dx,-dz),speed}
+        const lane={road:id,foot,pavement:foot&&kind<=4,from:node(a),to:node(b),start,end,length,heading:Math.atan2(dx,-dz),speed}
         this.lanes.push(lane)
         let list=this.exits.get(lane.from)
         if(!list) this.exits.set(lane.from,list=[])
@@ -144,7 +146,9 @@ export class Network {
           if(road.pavement||(sides&3)===1) add(true,true,walk,1.38)
         }
         const access=streetAccess(road)
-        if(!(access&DRIVE)) continue
+        // Ambient traffic only drives on the upper deck. Do not feed
+        // a queue into a ramp whose far end is on the other level.
+        if(!(access&DRIVE)||centralDepth((x+u)/2,(z+v)/2,false)!==undefined) continue
         const oneWay=!(access&REVERSE)
         // Keep through traffic centred in the outer lane on wide avenues.
         const offset=lanes>=2?width*(.5-.5/lanes):oneWay?0:Math.min(1.76,width*.25)
@@ -198,9 +202,25 @@ export class Network {
   }
 
   reverse(lane:Lane){
+    // On a road the opposite link follows the opposite pavement. A
+    // blocked pedestrian must turn on the same side of the carriageway.
+    if(lane.pavement) return {...lane,from:lane.to,to:lane.from,start:lane.end,end:lane.start,
+      heading:Math.atan2(lane.start.x-lane.end.x,lane.end.z-lane.start.z)}
     // A waiting walker targets the return lane's far end directly.
     return this.exits.get(lane.to)?.find(other=>other.to===lane.from&&
       (!lane.foot||!this.walls||clear(this.walls,footEnd(lane),footEnd(other))))
+  }
+
+  // Some cul-de-sacs consist of several tiny edges. Check for enough
+  // continuous road to clear the junction before committing to the turn.
+  private canClear(lane:Lane,remaining:number,seen=new Set<string>()):boolean{
+    if(seen.has(lane.to)) return false
+    if(lane.length>=remaining) return true
+    seen.add(lane.to)
+    const open=this.exits.get(lane.to)?.some(out=>out.to!==lane.from&&
+      Math.cos(out.heading-lane.heading)>=-.42&&this.canClear(out,remaining-lane.length,seen))
+    seen.delete(lane.to)
+    return !!open
   }
 
   next(lane:Lane,random:()=>number){
@@ -212,11 +232,11 @@ export class Network {
       if(!lane.foot&&!lane.cycle){
         if(cosine<-.42) continue
         // Do not turn into short service stubs that have no legal exit.
-        if(option.length<15&&!this.exits.get(option.to)?.some(out=>out.to!==option.from)) continue
+        if(option.length<15&&!this.canClear(option,15)) continue
       }
       const rank=cosine+(option.road===lane.road?.4:0)+random()*1.8
       if(rank>score){best=option;score=rank}
     }
-    return best??(lane.foot||lane.cycle?back:undefined)
+    return best??(lane.pavement?this.reverse(lane):lane.foot||lane.cycle?back:undefined)
   }
 }

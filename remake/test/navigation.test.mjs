@@ -6,6 +6,8 @@ import {landmarkKey} from '../dist/world.js'
 import {bake} from '../dist/buildings.js'
 import {furniture} from '../dist/scenery.js'
 import {chase,reach} from '../dist/chase.js'
+import {bridgeFloor,onBridge} from '../dist/bridges.js'
+import {sameiroFloor} from '../sites/sameiroSteps.mjs'
 import {grade} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
 import {windowAt} from '../dist/cells.js'
@@ -32,6 +34,49 @@ test('outdoor arrivals face their landmark or entrance instead of the previous h
 
 test('outdoor sights connect to the centre and each other in both directions with GPS and collision',()=>{
   const {chunks,metadata:{grid}}=importCity()
+  // Crossing the side of the upper stairs used to trap the return walk
+  // from Sameiro. Check the support change separately from wall clearance.
+  const approach=world.centre.sights.find(s=>s.id==='sameiro').walk.slice(-6)
+  const height=(x,z)=>sameiroFloor(x,z)??grade(grid,x,z)
+  // The old cut measured just 0.51 m with a 20 cm stride. Resolve the
+  // narrow lip on the last riser, including the downhill approach.
+  function worstStep(points){
+    let worst=0
+    for(const [i,[x,z]] of points.slice(1).entries()){
+      const [u,v]=points[i]
+      const count=Math.ceil(Math.hypot(x-u,z-v)/.05)
+      let previous=height(u,v)
+      for(let n=1;n<=count;n++){
+        const y=height(u+(x-u)*n/count,v+(z-v)*n/count)
+        worst=Math.max(worst,Math.abs(y-previous))
+        previous=y
+      }
+    }
+    return worst
+  }
+  assert.ok(worstStep([[4582,887],[4574,899],[4566,925]])>.55,'Probe misses the former Sameiro stair cut')
+  for(const path of [approach,approach.slice().reverse()])
+    assert.ok(worstStep(path)<=.55,'Sameiro landing exceeds the viewer step limit')
+  // Stay on the mapped footbridge, including both short landing links.
+  const approachEast=world.centre.sights.find(s=>s.id==='cegid').walk
+  const crossing=approachEast.slice(approachEast.findIndex(([x])=>x===1699),approachEast.findIndex(([x])=>x===1819)+1)
+  const {roads}=chunks.get('18,9')
+  assert.equal(crossing.length,6)
+  for(const path of [crossing,crossing.slice().reverse()]){
+    let previous
+    for(const [i,[x,z]] of path.slice(1).entries()){
+      const [u,v]=path[i]
+      const count=Math.ceil(Math.hypot(x-u,z-v)/.1)
+      for(let n=0;n<=count;n++){
+        const a=u+(x-u)*n/count,b=v+(z-v)*n/count
+        const base=grade(grid,a,b)
+        const y=onBridge(bridgeFloor(roads,a,b,previous),base,previous)??base
+        if(previous!==undefined) assert.ok(Math.abs(y-previous)<=.55,'Unsafe bridge landing at '+[a,b])
+        if(a>1760&&a<1810) assert.ok(y>base,'Route fell below the bridge')
+        previous=y
+      }
+    }
+  }
   const keys=new Set([...world.picoto.boardwalk,...world.centre.links.flat(),...world.centre.sights.flatMap(s=>s.walk),...world.centre.walk,...world.centre.fromCafe,
     ...world.centre.fromAvenue].flatMap(([x,z])=>windowAt(x,z)))
   const buildings=new Map([...keys].flatMap(k=>chunks.get(k).buildings.map(b=>[b.row,b])))

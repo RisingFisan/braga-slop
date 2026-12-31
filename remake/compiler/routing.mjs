@@ -1,4 +1,4 @@
-import {roadAccess} from '../dist/world/access.js'
+import {roadAccess,DRIVE} from '../dist/world/access.js'
 
 // Each overview row supplies its coordinates. Store just endpoint IDs and
 // permissions. Only shared endpoints connect, never geometric intersections.
@@ -11,7 +11,7 @@ export function routeIndex(sources,ground){
     return nodes.get(key)
   }
   for(const [i,r] of sources.entries()){
-    const access=roadAccess(r)
+    const access=r.bore?DRIVE:roadAccess(r)
     if(!access) continue
     const profile=r.deck?.profile
     edges[i*2]=node(r.x,r.z,profile?.[0][1])*8+access

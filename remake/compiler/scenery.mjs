@@ -75,11 +75,30 @@ export function compileScenery(world,chunks,openCuts=new Set()){
     counts[prop.kind]=(counts[prop.kind]||0)+1
   }
   cycleLinks(chunks)
+  // The original paving pass uses crossing points (kind 3). The two
+  // signal nodes on the mapped BragaShopping crosswalk are kind 5.
+  // Match the endpoints, then take both centre lines from the snapshot.
+  const {garden,shop,length}=config.centralCrossing
+  const link=world.crosswalks.find(({p})=>p[0]===garden[0]&&p[1]===garden[1]&&
+    p.at(-2)===shop[0]&&p.at(-1)===shop[1])
+  if(!link) throw Error('Avenida Central crossing endpoints changed')
+  const signals=[]
+  for(let i=2;i<link.p.length-2;i+=2){
+    const x=link.p[i],z=link.p[i+1]
+    const q=world.nearestRoad(x,z,{maxKind:4,limit:1})
+    if(q&&q.dist<.1) signals.push({x,z,road:q.road,dir:q.segment.dir,half:q.road.width/2,length})
+  }
+  if(signals.length!==2) throw Error('Avenida Central must cross two carriageways')
   const crossings=new Map(),access=new Map()
   for(const [key,tile] of chunks){
     const [i,j]=key.split(',').map(Number)
     const x=(i+.5)*cellSize,z=(j+.5)*cellSize
-    const {parts,ramps}=world.paving.cell(i,j)
+    const {parts,ramps:base}=world.paving.cell(i,j)
+    // Keep the original paving cache immutable. The southern kerb and
+    // stripes cross a cell edge, so both sides need the same ramp field.
+    const extra=signals.filter(s=>Math.abs(s.x-x)<cellSize/2+6&&Math.abs(s.z-z)<cellSize/2+6&&
+      !base.some(r=>Math.hypot(s.x-r.x,s.z-r.z)<1))
+    const ramps=extra.length?[...base,...extra]:base
     tile.props=[]
     tile.paint=[]
     tile.yellow=[]

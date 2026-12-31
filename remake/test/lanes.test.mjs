@@ -31,8 +31,12 @@ test('Praça Municipal checks the middle of the pavement past the corner of 1083
     assert.ok(walls.clear(blocked.start)&&walls.clear(blocked.end)&&!clear(walls,blocked))
     const checked=new Network([tile,tile],walls)
     assert.deepEqual(checked.lanes,[opposite,car])
-    assert.equal(checked.reverse(opposite),undefined)
-    assert.equal(checked.next(opposite,()=>0),undefined)
+    // A turn-back is allowed only on the already clear pavement.
+    const back=checked.reverse(opposite)
+    assert.deepEqual(back.start,opposite.end)
+    assert.deepEqual(back.end,opposite.start)
+    assert.ok(clear(walls,back))
+    assert.deepEqual(checked.next(opposite,()=>0),back)
   }
 })
 

@@ -12,6 +12,7 @@ import {resolveGarden} from './authoring.js'
 import {portaNova} from '../sites/portaNova.mjs'
 import {vinha} from '../sites/vinha.mjs'
 import {hortas} from '../sites/hortas.mjs'
+import {centralBandstand} from '../sites/centralBandstand.mjs'
 import {republica} from '../sites/republica.mjs'
 import {municipalFountain} from '../sites/municipal.mjs'
 import {terrace} from '../sites/terraces.mjs'
@@ -141,7 +142,8 @@ export function furniture(grid:HeightGrid,props:Prop[],key?:string,tracks?:numbe
     if(finish) tags.push({first:base,data:new Uint8Array(4).fill(finish)})
   }
   let outdoors=false
-  function append(mesh:{positions:number[];colors:number[];indices:number[];blocks:typeof blocks;masonry?:Uint8Array}){
+  function append(mesh:{positions:number[];colors:number[];indices:number[];blocks:typeof blocks;masonry?:Uint8Array;lamps?:typeof lamps}){
+    if(mesh.lamps) lamps.push(...mesh.lamps)
     const offset=positions.length/3
     if(mesh.masonry){
       tags.push({first:offset,data:mesh.masonry})
@@ -159,7 +161,7 @@ export function furniture(grid:HeightGrid,props:Prop[],key?:string,tracks?:numbe
   if(key&&roads?.some(r=>r.deck)) append(bridgeShell(roads,bounds(key)))
   for(const [site,build] of [[city.portaNova,portaNova],[city.hortas,hortas],[city.republica,republica],
     [city.municipalFountain,municipalFountain],[city.paco,paco],[city.seChapel,seChapel],
-    [city.santaBarbara,santaBarbara]] as const){
+    [city.santaBarbara,santaBarbara],[city.centralBandstand,centralBandstand]] as const){
     if(key===cell(site.x,site.z).join(',')) append(build(site,grade(grid,site.x,site.z)))
   }
   for(const site of city.vinhaFountains) if(key===cell(site.x,site.z).join(','))

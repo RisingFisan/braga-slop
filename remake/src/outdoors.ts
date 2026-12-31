@@ -9,6 +9,7 @@ import {escadaria,stairFloor} from '../sites/escadaria.mjs'
 import {approach,approachFloor} from '../sites/sanctuaryApproach.mjs'
 import {pelicano,pelicanoFloor} from '../sites/pelicano.mjs'
 import {courtOwner} from './sanctuaryView.js'
+import {liberdadePonte} from '../sites/liberdadePonte.mjs'
 import {ponteGarden} from '../sites/ponteGarden.mjs'
 import {picoto,picotoFloor} from '../sites/picoto.mjs'
 import {sameiroKeys,sameiroSteps} from '../sites/sameiroSteps.mjs'
@@ -39,6 +40,7 @@ railCentres.forEach(([x,z],part)=>register({x,z},floor=>elevador(part,floor)))
 register(steps,floor=>escadaria(steps,null,floor))
 register({x:steps.x-30*Math.sin(steps.angle),z:steps.z+30*Math.cos(steps.angle)},()=>approach(steps))
 register(courtOwner,()=>pelicano(world.bom))
+register(world.liberdadePonte,floor=>liberdadePonte(world.liberdadePonte,null,floor))
 register(garden,floor=>ponteGarden(garden,null,floor))
 register(lake,floor=>ponteLake(lake,lake,floor))
 for(const {centre:[x,z],build} of garages) register({x,z},build)

@@ -335,6 +335,33 @@ Remake road 474 remains an active prototype check only. Tested eastbound from -3
 
 ## Exploring the extended map
 
+Press **M** and choose **Explore a route** to browse seven walks. The dashed
+line follows the walking route. The solid line guides you to the selected
+stop. The sidebar lists the stops in visit order and keeps their normal map
+numbers. Pick any stop and choose **Start route**. GPS advances as you arrive.
+Use **Reverse route** before starting to go the other way. Search or filter
+to switch back to a single waypoint. **Clear waypoint** ends guidance.
+
+| Route | Stops along the way |
+| --- | --- |
+| Old town to BragaShopping | Arco da Porta Nova, Sé, Largo do Paço, Torre de Menagem, Arcada, Praça da República and Avenida Central |
+| Liberdade to Parque da Ponte | Theatro Circo, Palácio do Raio, bandstand, lake and island |
+| Centre to Braga Parque | Congregados, Guadalupe and Imaculada |
+| Hortas to the railway station | Arco da Porta Nova, Campo das Hortas and Largo da Estação |
+| Gualtar to Sameiro | Universidade do Minho, INL, the funicular and Bom Jesus |
+| Market to Nova Arcada | Via da Liberdade, the stadium and Dume |
+| Liberdade to Minho Center | Palácio do Raio, Carandá and Escola Secundária Alberto Sampaio |
+
+These are optional, session-only waypoints. They leave the saved delivery
+and balance untouched. Walking stops can lie beyond vehicle access. Park and
+continue on foot for pedestrian sections. The routes are inferred for play.
+
+For longer offline checks use `npm --prefix remake run test:routes` or
+`npm --prefix remake run test:routes -- historic gardens` for selected routes.
+Route IDs are `historic`, `gardens`, `parque`, `railway`, `hills`, `north` and `east`.
+Use `npm --prefix remake run test:flight` for the continuous flight and landing loop.
+These checks advance the simulation in controlled steps with activity off.
+
 Press **M** to search 116 numbered destinations. Zoom in to see place
 numbers. The district view keeps the route and manual waypoints visible
 and hides the numbered dots. The map includes the

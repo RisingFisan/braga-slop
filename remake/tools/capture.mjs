@@ -33,7 +33,7 @@ try{
   if(params.get('backend')==='webgl') assert.equal(backend,'webgl2')
   await page.waitForFunction(()=>window.renderedActivity)
   if(name&&!params.has('y')) assert(initial.walking&&initial.clear,'Blocked walking preset')
-  if(name==='tunnel') assert(await page.evaluate(()=>window.lower))
+  if(['tunnel','central-bend','central-night','central-ramp'].includes(name)) assert(await page.evaluate(()=>window.lower))
   if(name==='drive') assert(await page.evaluate(()=>window.drive?.clear))
   if(name==='cafe-room') assert(await page.evaluate(()=>window.indoors))
   if(opts.hud) await page.waitForTimeout(1200)

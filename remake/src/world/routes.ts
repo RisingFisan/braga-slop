@@ -4,7 +4,7 @@ import type {Walls} from '../walk.js'
 import {distance} from './itineraries.js'
 import {WALK,DRIVE,REVERSE} from './access.js'
 
-export interface RouteIndex {nodes:number;edges:string}
+export interface RouteIndex {nodes:number;edges:string;bores?:number[]}
 type Snap={edge:number;t:number;point:Point;distance:number}
 type Entry={id:number;cost:number}
 
@@ -64,13 +64,20 @@ export function cityRoutes(roads:number[][],index:RouteIndex){
         buckets.get(id)!.push(i)
       }
   }
+  const bores=new Set(index.bores)
+  const underground=new Set<Point>()
+  for(const i of bores){
+    underground.add(nodes[a(i)]!)
+    underground.add(nodes[b(i)]!)
+  }
   const clear=(walls:Walls|undefined,p:Point,q:Point)=>!walls||
     walls.clear(p)&&walls.clear(q)&&distance(walls.move(p,q.x-p.x,q.z-p.z,false),q)<1e-5
-  function snap(p:Point,car:boolean,walls?:Walls){
+  function snap(p:Point,car:boolean,walls?:Walls,below=false){
     let best:Snap|undefined
     const x=Math.floor(p.x/64),z=Math.floor(p.z/64)
     for(let j=x-1;j<=x+1;j++) for(let k=z-1;k<=z+1;k++){
       for(const edge of buckets.get(key(j,k))??[]){
+        if(bores.has(edge)&&!below) continue
         if(!(permissions(edge)&(car?DRIVE:WALK))) continue
         const l=nodes[a(edge)]!,r=nodes[b(edge)]!,dx=r.x-l.x,dz=r.z-l.z
         const d=dx*dx+dz*dz
@@ -111,8 +118,8 @@ export function cityRoutes(roads:number[][],index:RouteIndex){
       }
     }
   }
-  return (start:Point,end:Point,car=false,walls?:Walls)=>{
-    const from=snap(start,car,walls),to=snap(end,car,walls)
+  return (start:Point,end:Point,car=false,walls?:Walls,below=false)=>{
+    const from=snap(start,car,walls,below),to=snap(end,car,below?undefined:walls)
     if(!from||!to) return
     const path:Point[]=[from.point]
     const reverse=!car||!!(permissions(from.edge)&REVERSE)
@@ -130,6 +137,17 @@ export function cityRoutes(roads:number[][],index:RouteIndex){
     if(!car) path.push(end)
     for(let i=path.length-2;i>=0;i--){
       if(distance(path[i]!,path[i+1]!)<.05) path.splice(i,1)
+      // Surface walls cross the tunnel mouth. The fixed lower roadway
+      // between its surveyed nodes has its own continuous retaining walls.
+      else if(car&&(underground.has(path[i]!)||underground.has(path[i+1]!))){
+        // Test the surface portion of either ramp, stopping short of
+        // its protective rail across the roof of the portal.
+        const p=path[i]!,q=path[i+1]!
+        if(underground.has(p)&&underground.has(q)) continue
+        const base=underground.has(p)?q:p,portal=base===p?q:p
+        const t=1-2/distance(base,portal)
+        if(t>0&&!clear(walls,base,{x:base.x+(portal.x-base.x)*t,z:base.z+(portal.z-base.z)*t})) return
+      }
       else if(!clear(walls,path[i]!,path[i+1]!)) return
     }
     while(path.length>1&&distance(start,path[0]!)<1&&clear(walls,start,path[1]!)) path.shift()

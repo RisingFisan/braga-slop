@@ -128,6 +128,21 @@ export function importCity(){
       }
     }
   }
+  // The rendered tunnel is a separate lower surface. Include only its
+  // verified one-way links in the map, never as streets on the gardens.
+  const bores=[]
+  for(const way of [132951671,235834891]){
+    const road=world.roads.find(r=>r.meta?.[0]===way)
+    if(!road?.underground||!(road.flags&1)) throw Error('Review tunnel direction '+way)
+    const {p,width,name}=road
+    if(!streetNames.has(name)) streetNames.set(name,streetNames.size)
+    for(let i=2;i<p.length;i+=2){
+      const [x,z,u,v]=p.slice(i-2,i+2)
+      bores.push(sources.length)
+      sources.push({x,z,u,v,width,bore:true})
+      overview.push([x,z,u,v,width,streetNames.get(name)])
+    }
+  }
   // Attach crossing context once per segment, including both sides of a
   // cell boundary and both approaches when the crossing sits on a bend.
   const access=compileScenery(world,chunks,openCuts)
@@ -139,6 +154,6 @@ export function importCity(){
     })
     if(crossings?.length) road.crossings=crossings
   }
-  return {chunks,metadata:{routing:routeIndex(sources,(x,z)=>grade(grid,x,z)),grid,cafe:venues.cafe,venues,overview,footprints:mapFootprints(chunks),landcover:mapLandcover(world,chunks,grid),
+  return {chunks,metadata:{routing:{...routeIndex(sources,(x,z)=>grade(grid,x,z)),bores},grid,cafe:venues.cafe,venues,overview,footprints:mapFootprints(chunks),landcover:mapLandcover(world,chunks,grid),
     streetNames:[...streetNames.keys()],skyline:skyline(world,chunks,grid,height),skyAO:bakeSkyAO(world,grid)},segments,buildingCount}
 }

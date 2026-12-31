@@ -29,7 +29,7 @@ async function bundle(name) {
 
 const manifest=await compileWorld()
 const page=await readFile('index.html','utf8')
-const engine='window.fixture.worker='+JSON.stringify(await bundle('worker'))+';'+await bundle('viewer')
+const engine='window.fixture.surfaceWorker='+JSON.stringify(await bundle('surfaceWorker'))+';window.fixture.worker='+JSON.stringify(await bundle('worker'))+';'+await bundle('viewer')
 await writeFile('dist/engine.js',engine)
 await writeFile('dist/index.html',page.replace('<!--app-->','<script src="world/manifest.js"></script><script src="engine.js"></script>'))
 console.log('Open remake/dist/index.html')

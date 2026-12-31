@@ -1,9 +1,10 @@
+import {centralTunnelMesh,nearCentralTunnel,type Point3} from './centralTunnel.js'
 import * as T from 'three'
 import {MeshStandardNodeMaterial,type LightsNode,type Node} from 'three/webgpu'
 import {abs,attribute,clamp,cos,dot,float,floor,fract,max,mix,positionWorld,screenCoordinate,sin,smoothstep,step,uniform,vec2,vec3,vertexColor} from 'three/tsl'
 import {bounds} from './district.js'
 import {cellSize} from './cells.js'
-import {boundsOverlap,crossingMesh,nearCrossing,openings} from './crossing.js'
+import {boundsOverlap,bridgeOverlap,crossingMesh,nearCrossing,openings} from './crossing.js'
 import {bakeRoof,farRoof} from './roof.js'
 import {world} from './world.js'
 import {distantBasilica,distantSanctuary} from './sanctuaryView.js'
@@ -158,8 +159,12 @@ function terrain(grid:HeightGrid,area:ReturnType<typeof bounds>,{ground}:Skyline
     indices.length=0
     for(let k=0;k<cut.length;k+=3){
       const x=cut[k]!,z=cut[k+2]!,i=(x-left)/terrainStep,j=(z-top)/terrainStep
-      if(Number.isInteger(i)&&Number.isInteger(j)) indices.push(j*(cellSize/terrainStep+1)+i)
-      else{
+      if(Number.isInteger(i)&&Number.isInteger(j)){
+        const knot=j*(cellSize/terrainStep+1)+i
+        // Match the interpolated worker height even at signed-zero knots.
+        vertices[3*knot+1]=cut[k+1]!
+        indices.push(knot)
+      }else{
         indices.push(vertices.length/3)
         vertices.push(x,cut[k+1]!,z)
       }
@@ -378,7 +383,7 @@ function emitRoads(face:FarFace,grid:HeightGrid,tile:SkylineTile,left:number,top
 // Only the landmark silhouettes are permanent. Detailed cells take over
 // in the same frame as the new collision window, including on return.
 export type BackdropLod = {lod1Build:number;lod1Keep:number;lod2Build:number;lod2Keep:number;impostorRadius:number}
-export type BackdropUpdater = ((window:ReadonlyMap<string,unknown>,detailed:ReadonlySet<number>)=>void) & {tick?:(dt:number)=>void;setLod?:(cfg:BackdropLod)=>void}
+export type BackdropUpdater = ((window:ReadonlyMap<string,unknown>,detailed:ReadonlySet<number>)=>void) & {tunnelLights:Point3[];tick?:(dt:number)=>void;setLod?:(cfg:BackdropLod)=>void}
 export function backdrop(scene:T.Scene,skyline:Skyline,grid:HeightGrid,options?:{lampGain?:Node<'float'>;skyAO?:SkyAO;enhanced?:boolean;lod?:BackdropLod;outdoorLights?:LightsNode}):BackdropUpdater{
   const enhanced=options?.enhanced===true
   let lod1Build=options?.lod?.lod1Build??5
@@ -453,7 +458,37 @@ export function backdrop(scene:T.Scene,skyline:Skyline,grid:HeightGrid,options?:
   const crossing=farBatch(surface,face=>crossingMesh(grid,face))
   crossing.receiveShadow=crossing.castShadow=true
   crossing.visible=false
-  scene.add(crossing)
+  // Keep the tunnel light field on its own geometry. The surface above
+  // never receives a pool from below, even when both share one cell.
+  const lining=new MeshStandardNodeMaterial({side:T.DoubleSide,roughness:.92})
+  if(options?.outdoorLights) lining.lightsNode=options.outdoorLights
+  const fixture=step(1.5,fw.w),outside=clamp(fw.w,0,1).sub(fixture)
+  const overhead=fixture.sub(step(2.5,fw.w))
+  const marker=step(2.5,fw.w).sub(step(3.5,fw.w))
+  const stud=step(3.5,fw.w)
+  const phase=cos(fw.x.sub(.5).mul(Math.PI/3)).mul(.5).add(.5)
+  const wallTop=smoothstep(.15,4.4,fw.z)
+  const paired=smoothstep(2.7,3.35,abs(fw.y))
+  const side=mix(smoothstep(-2.2,1.4,fw.y),float(1),paired)
+  // Diffuse bounce spreads farther from the lamp near the floor.
+  const pool=mix(phase,phase.pow(2),wallTop).mul(side.mul(.7).add(.3))
+  const warm=vec3(1,.875,.70).mul(pool.mul(wallTop.mul(.54).add(.25)).add(.34))
+  const green=vec3(.025,.43,.16).mul(phase.pow(6)).mul(smoothstep(3.35,3.8,abs(fw.y)))
+    .mul(float(1).sub(smoothstep(0,.68,abs(fw.z.sub(1.31)))))
+  const road=float(1).sub(smoothstep(.04,.09,fw.z))
+  const bounce=vec3(.22,.225,.23).mul(road)
+  const lightSpill=float(1).sub(outside)
+  const seam=abs(fract(fw.x).sub(.5))
+  const joint=smoothstep(.48,.5,seam).mul(smoothstep(.3,1,fw.z)).mul(.16)
+  lining.colorNode=baseColor.mul(outside.mul(.98).add(.02))
+  lining.emissiveNode=baseColor.mul(warm.add(green).add(bounce)).mul(lightSpill).mul(float(1).sub(joint))
+    .add(vec3(4.6,3.75,2.52).mul(overhead))
+    .add(vec3(.23,4,1.75).mul(marker)).add(vec3(4,1.32,.08).mul(stud))
+  let tunnelLights:Point3[]=[]
+  const central=farBatch(lining,face=>{tunnelLights=centralTunnelMesh(grid,face)})
+  central.receiveShadow=central.castShadow=true
+  central.visible=false
+  scene.add(crossing,central)
   const tiles=new Map<string,T.Mesh>()
   const superTiles=new Map<string,{mesh:T.Mesh;mask:number}>()
   const fadingOut=new Set<T.Mesh>(),fadingIn=new Set<T.Mesh>()
@@ -753,7 +788,8 @@ export function backdrop(scene:T.Scene,skyline:Skyline,grid:HeightGrid,options?:
           else if(!window.has(key)) buildTile(key,tile,true)
         }
       }
-      crossing.visible=nearCrossing(window.keys())||nearCrossing(keep)
+      central.visible=nearCrossing(window.keys(),nearCentralTunnel)||nearCrossing(keep,nearCentralTunnel)
+      crossing.visible=nearCrossing(window.keys(),bridgeOverlap)||nearCrossing(keep,bridgeOverlap)
       for(const [key,mesh] of tiles) if(!keep.has(key)){
         scene.remove(mesh)
         mesh.geometry.dispose()
@@ -840,7 +876,8 @@ export function backdrop(scene:T.Scene,skyline:Skyline,grid:HeightGrid,options?:
     }
     lod1Queue=nextLod1Queue
     superQueue=nextSuperQueue
-    crossing.visible=nearCrossing(window.keys())||nearCrossing(keepLod1)
+    central.visible=nearCrossing(window.keys(),nearCentralTunnel)||nearCrossing(keepLod1,nearCentralTunnel)
+    crossing.visible=nearCrossing(window.keys(),bridgeOverlap)||nearCrossing(keepLod1,bridgeOverlap)
     for(const [key,mesh] of tiles) if(!keepLod1.has(key)){
       fadingOut.delete(mesh);fadingIn.delete(mesh)
       scene.remove(mesh)
@@ -925,5 +962,5 @@ export function backdrop(scene:T.Scene,skyline:Skyline,grid:HeightGrid,options?:
       update(currentWindow,lastDetailed)
     }
   }
-  return Object.assign(update,{tick:enhanced?tick:undefined,setLod:enhanced?setLod:undefined})
+  return Object.assign(update,{tunnelLights,tick:enhanced?tick:undefined,setLod:enhanced?setLod:undefined})
 }

@@ -1,3 +1,4 @@
+import {world} from './world.js'
 import type {Road,Point} from './terrain.js'
 
 export type Deck={
@@ -175,6 +176,31 @@ export function bridgeShell(roads:Road[],area:Area){
       const at=(t:number):Vertex=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
       const n=Math.ceil(length/1.65)
       for(let j=0;j<n;j++) edge(at(j/n),at(Math.min(1,j/n+.052/length)),.2,1.07,.09)
+    }
+    // On Avenida Robert Smith only the outer edges of the two footways
+    // are enclosed. Follow the deck knots and clip each bay to its cell.
+    // Keep the road underneath open. The walking floor already stops at
+    // the drop along the exposed edge of the deck.
+    const {north,south}=world.smithParapets
+    if(r.way===north||r.way===south){
+      const outer=(r.way===north)===(r.u>r.x)?0:2
+      for(let i=1;i<rows.length;i++){
+        const a=rows[i-1]![outer],b=rows[i]![outer]
+        const length=Math.hypot(b[0]-a[0],b[2]-a[2]),n=Math.ceil(length/2.5)
+        const at=(t:number):Vertex=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+        const strip=(u:Vertex,v:Vertex,lo:number,hi:number,tint:number)=>{
+          const quad=[lift(u,lo),lift(v,lo),lift(v,hi),lift(u,hi)]
+          face(quad,tint)
+          face(quad.reverse(),tint)
+        }
+        strip(a,b,0,.13,.39)
+        strip(a,b,1.02,1.105,.73)
+        strip(a,b,.13,.2,.62)
+        for(let j=0;j<n;j++){
+          strip(at(j/n),at((j+.05)/n),.2,1.02,.68)
+          strip(at((j+.05)/n),at((j+1)/n),.2,1.02,.49)
+        }
+      }
     }
     function side(a:Vertex,b:Vertex){
       face([a,down(a),down(b),b],.39)
