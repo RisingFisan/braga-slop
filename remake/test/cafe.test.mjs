@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferAttribute,BufferGeometry,DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
+import {BufferAttribute,BufferGeometry,FrontSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {bake} from '../dist/buildings.js'
 import {cafeSite,ceiling,depth,halfWidth,inVenue as inCafe,locateCafe,point,reveal,roomShell,walkingHeight} from '../dist/cafe.js'
@@ -61,7 +61,8 @@ test('only the door admits walkers, with collision at chairs, tables, counter an
 test('rendered doorway stays open at eye height and the room has a ceiling and back wall',()=>{
   const geometry=new BufferGeometry()
   geometry.setAttribute('position',new BufferAttribute(packet.positions,3))
-  const mesh=new Mesh(geometry,new MeshBasicMaterial({side:DoubleSide}))
+  geometry.setIndex(new BufferAttribute(packet.indices,1))
+  const mesh=new Mesh(geometry,new MeshBasicMaterial({side:FrontSide}))
   function ray(v,y,direction){
     const p=at(0,v)
     return new Raycaster(new Vector3(p.x,cafe.y+y,p.z),direction).intersectObject(mesh)[0].distance

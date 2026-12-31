@@ -8,6 +8,11 @@ function local(car:Car,side:number,forward:number){
   return {x:car.x+side*c+forward*s,z:car.z+side*s-forward*c}
 }
 
+export function nearestDoor(car:Car,p:Point){
+  const side=(p.x-car.x)*Math.cos(car.a)+(p.z-car.z)*Math.sin(car.a)
+  return local(car,(side>0?1:-1)*(car.spec.w/2+radius+.32),.35)
+}
+
 export function footprint(car:Car){
   const w=car.spec.w/2,l=car.spec.len/2
   const corners=[[-w,l],[w,l],[w,-l],[-w,-l]] as const

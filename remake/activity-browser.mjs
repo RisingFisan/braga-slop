@@ -31,7 +31,7 @@ try{
         prev=now
       }
       times.sort((a,b)=>a-b)
-      const agents=window.activity.agents
+      const agents=window.activity.agents.filter(a=>!a.rider)
       const count=foot=>agents.filter(a=>a.foot===foot).length
       const moved=foot=>agents.some(a=>a.foot===foot&&initial.has(a)&&
         Math.hypot(a.x-initial.get(a).x,a.z-initial.get(a).z)>1)

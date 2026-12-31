@@ -6,7 +6,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}})
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
-  await page.goto(new URL('./dist/index.html',import.meta.url).href)
+  await page.goto(new URL('./dist/index.html?play',import.meta.url).href)
   const stats=()=>page.evaluate(()=>window.stats)
   const keyboard=page.keyboard
   await page.waitForFunction(()=>window.ready&&window.stats?.walking)

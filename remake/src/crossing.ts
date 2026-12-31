@@ -1,6 +1,8 @@
 import {world} from './world.js'
+import {inLot,garageLevel,garageDrop,garageWalls} from '../minhoLot.mjs'
 import {bounds} from './district.js'
-import {clip,grade,type Point} from './terrain.js'
+import {clip,grade,type HeightGrid,type Point} from './terrain.js'
+import {abutments,underStairs} from '../sanctuaryApproach.mjs'
 
 // Shared straightened section of João XXI (1740 / 5002). s increases east,
 // t increases to the driver's right. The bridge on 5416 stays at surface grade.
@@ -16,7 +18,10 @@ const extentX=end*Math.abs(dx)+half*Math.abs(dz),extentZ=end*Math.abs(dz)+half*M
 export const along=(x:number,z:number)=>(x-cx)*dx+(z-cz)*dz
 export const across=(x:number,z:number)=>(z-cz)*dx-(x-cx)*dz
 export const site=(s:number,t:number)=>({x:cx+s*dx-t*dz,z:cz+s*dz+t*dx})
-export function below(x:number,z:number,wasBelow:boolean){
+export function below(x:number,z:number,wasBelow:boolean,walking=false){
+  if(inLot(x,z)) return garageLevel(x,z,wasBelow,walking)
+  if(Math.abs(x-world.escadaria.x)<50&&Math.abs(z-world.escadaria.z)<36)
+    return underStairs(world.escadaria,x,z,wasBelow)
   if(Math.abs(x-cx)>end||Math.abs(z-cz)>end) return false
   const s=Math.abs(along(x,z))
   return s<end&&Math.abs(across(x,z))<half&&(s>span||wasBelow)
@@ -26,6 +31,7 @@ export function depression(s:number){
   return drop*u*u*(3-2*u)
 }
 export function lowered(x:number,z:number){
+  if(inLot(x,z)) return garageDrop(x,z)
   return Math.abs(across(x,z))<half+.1?depression(along(x,z)):0
 }
 export function boundsOverlap(area:{left:number;top:number;right:number;bottom:number}){
@@ -34,7 +40,7 @@ export function boundsOverlap(area:{left:number;top:number;right:number;bottom:n
 
 // Cut the two open ramps from every surface layer. Keep the original grid
 // diagonal by splitting individual triangles against four vertical planes.
-export function openings(grid:number[],positions:number[],indices?:number[]){
+export function openings(grid:HeightGrid,positions:number[],indices?:number[]){
   const result:number[]=[]
   const planes=[1,-1].map(sign=>[
     (x:number,z:number)=>sign*along(x,z)-span,(x:number,z:number)=>end-sign*along(x,z),
@@ -71,14 +77,15 @@ export function barrier(a:number,b:number,l:number,r:number){
   return {rings:[ring]}
 }
 export const entrances=[-1,1].map(k=>barrier(k*span,k*end,-half,half))
-export const retaining=[-1,1].map(k=>barrier(-end,end,k*half,k*(half+.36)))
+export const retaining=[...[-1,1].map(k=>barrier(-end,end,k*half,k*(half+.36))),
+  ...abutments(world.escadaria),...garageWalls]
 export const rails=[-1,1].flatMap(k=>[
   barrier(k*span,k*(span+.45),-half-.36,half+.36),
   ...[-1,1].map(side=>barrier(k*span,k*end,side*half,side*(half+.36)))
 ])
 
 type Vertex=[number,number,number]
-export function crossingMesh(grid:number[],face:(t:number,a:Vertex,b:Vertex,c:Vertex,d:Vertex)=>void){
+export function crossingMesh(grid:HeightGrid,face:(t:number,a:Vertex,b:Vertex,c:Vertex,d:Vertex)=>void){
   const at=(s:number,t:number,h:number,deck=false):Vertex=>{
     const {x,z}=site(s,t)
     return [x,grade(grid,x,z)+h-(deck?0:depression(s)),z]

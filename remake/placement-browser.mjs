@@ -66,7 +66,7 @@ try{
   // A vertical ray through the centre falls in the gap between seat slats.
   await visit({...aerial,x:moved.edits[id].x,z:moved.edits[id].z})
   await page.keyboard.press('p')
-  assert.equal(await page.getByLabel('Object').inputValue(),'Bench')
+  assert.equal(await page.locator('#tools').getByLabel('Object').inputValue(),'Bench')
   await visit({x:bench.x,z:bench.z})
   assert(await page.evaluate(()=>window.stats.clear))
   await visit({x:moved.edits[id].x,z:moved.edits[id].z})

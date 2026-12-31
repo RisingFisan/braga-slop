@@ -4,18 +4,59 @@ import {Scene,DirectionalLight} from 'three'
 import {distribution,summarize} from '../profile-report.mjs'
 import {installProbe} from '../profile-page.mjs'
 import {parseBackend} from '../dist/display.js'
-import {daylight} from '../dist/daylight.js'
+import {daylight,lightingAt} from '../dist/daylight.js'
+
+test('daily light and lamps fade through sunrise and sunset and repeat after midnight',()=>{
+  const scene=new Scene(),light=daylight(scene)
+  const sun=scene.children.find(o=>o instanceof DirectionalLight)
+  const at=h=>lightingAt(h*3600)
+  assert.deepEqual([6,7,8,17,18,19,24].map(h=>at(h).name),['Night','Sunrise','Day','Day','Sunset','Night','Night'])
+  for(let m=0;m<=120;m++){
+    const level=at(17+m/60).level
+    assert.ok(Math.abs(at(8-m/60).level-level)<1e-8)
+    assert.ok(at(17+(m+1)/60).level>=level)
+  }
+  light.set(at(18.5).level)
+  assert.ok(light.glass.emissiveIntensity>0)
+  const dusk=sun.intensity
+  light.set(at(24).level)
+  assert.ok(sun.intensity<dusk)
+  light.set(at(32).level)
+  assert.equal(light.glass.emissiveIntensity,0)
+  assert.equal(sun.intensity,2.55)
+})
+
+test('indoor fixtures survive distant venue culling, eviction and dawn while streetlights are handled separately',()=>{
+  const scene=new Scene(),light=daylight(scene)
+  const points=scene.children.filter(o=>o.isPointLight)
+  light.set(2)
+  const street={x:15,y:7,z:0}
+  const nearIndoor={x:13,y:2.5,z:0,indoor:true}
+  light.publish([street,nearIndoor])
+  light.nearby(0,0)
+  assert.ok(points.every(p=>p.position.x!==street.x||p.intensity===0),'outdoor streetlights are shaded via lampGrid, not PointLight pool')
+  assert.ok(points.some(p=>p.visible&&p.position.x===nearIndoor.x&&p.intensity>0))
+  light.publish([])
+  light.nearby(0,0)
+  assert.ok(points.every(p=>!p.intensity))
+  light.publish([{x:1,y:2.5,z:0,indoor:true}])
+  light.nearby(0,0)
+  assert.ok(points.some(p=>p.intensity>0&&p.distance<=8))
+  light.set(0)
+  assert.ok(points.every(p=>p.visible&&p.intensity===0))
+  assert.equal(light.lampGain.value,0)
+})
 
 test('shadow frustum snaps to light-space texels to prevent shadow shimmer',()=>{
   const scene=new Scene()
   const light=daylight(scene)
-  light.set(false)
+  light.set(0)
   const sun=scene.children.find(o=>o instanceof DirectionalLight)
   assert.ok(sun)
   light.centre(10,0,20)
   const first=sun.target.position.clone()
-  // Tiny horizontal movement inside one shadow texel (~9.3 cm) keeps target locked.
-  light.centre(10.01,0,20.01)
+  // Tiny horizontal movement inside half a shadow texel from the snapped target keeps it locked.
+  light.centre(first.x+.01,first.y,first.z+.01)
   assert.ok(sun.target.position.distanceTo(first)<1e-3)
   // Larger movement shifts the shadow frustum along with the player.
   light.centre(25,0,20)
@@ -23,14 +64,19 @@ test('shadow frustum snaps to light-space texels to prevent shadow shimmer',()=>
   assert.ok(Math.abs(sun.position.distanceTo(sun.target.position)-195)<1e-6)
 })
 
-test('backend query parsing defaults to WebGPU and honours WebGL 2 and post overrides',()=>{
-  assert.deepEqual(parseBackend(''),{forceWebGL:false,post:true})
-  assert.deepEqual(parseBackend('?backend=webgpu'),{forceWebGL:false,post:true})
-  assert.deepEqual(parseBackend('?backend=webgl'),{forceWebGL:true,post:true})
-  assert.deepEqual(parseBackend('?backend=webgl2'),{forceWebGL:true,post:true})
-  assert.deepEqual(parseBackend('?webgl=1'),{forceWebGL:true,post:true})
-  assert.deepEqual(parseBackend('?post=0'),{forceWebGL:false,post:false})
-  assert.deepEqual(parseBackend('?backend=webgl&post=off'),{forceWebGL:true,post:false})
+test('backend query parsing defaults to WebGPU without post-processing and honours overrides',()=>{
+  assert.deepEqual(parseBackend(''),{forceWebGL:false,post:false,ao:undefined,bloom:undefined})
+  assert.deepEqual(parseBackend('?backend=webgpu'),{forceWebGL:false,post:false,ao:undefined,bloom:undefined})
+  assert.deepEqual(parseBackend('?backend=webgl'),{forceWebGL:true,post:false,ao:undefined,bloom:undefined})
+  assert.deepEqual(parseBackend('?backend=webgl2'),{forceWebGL:true,post:false,ao:undefined,bloom:undefined})
+  assert.deepEqual(parseBackend('?webgl=1'),{forceWebGL:true,post:false,ao:undefined,bloom:undefined})
+  assert.deepEqual(parseBackend('?post=0'),{forceWebGL:false,post:false,ao:false,bloom:false})
+  assert.deepEqual(parseBackend('?post=1'),{forceWebGL:false,post:true,ao:true,bloom:true})
+  assert.deepEqual(parseBackend('?backend=webgl&post=on'),{forceWebGL:true,post:true,ao:true,bloom:true})
+  assert.deepEqual(parseBackend('?post=true'),{forceWebGL:false,post:true,ao:true,bloom:true})
+  assert.deepEqual(parseBackend('?ao=1&bloom=0'),{forceWebGL:false,post:false,ao:true,bloom:false})
+  assert.deepEqual(parseBackend('?post=1&bloom=0'),{forceWebGL:false,post:true,ao:true,bloom:false})
+  assert.deepEqual(parseBackend('?post=0&ao=1'),{forceWebGL:false,post:false,ao:true,bloom:false})
 })
 
 test('startup records the first playable drawing buffer after the canvas resize',()=>{

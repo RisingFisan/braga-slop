@@ -1,7 +1,8 @@
 import {BufferAttribute,BufferGeometry,DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {History,identity,profile,encode,decode,canEdge} from '../dist/authoring.js'
+import {readFileSync} from 'node:fs'
+import {History,identity,ownerKey,profile,encode,decode,canEdge} from '../dist/authoring.js'
 import {project,roadAt} from '../dist/preview.js'
 import {Network} from '../dist/lanes.js'
 import {Walls} from '../dist/walk.js'
@@ -127,6 +128,7 @@ test('one offset edit moves visible jambs, collision and the entry path together
     const walls=new Walls(packet.walk)
     const geometry=new BufferGeometry()
     geometry.setAttribute('position',new BufferAttribute(packet.positions,3))
+    geometry.setIndex(new BufferAttribute(packet.indices,1))
     const material=new MeshBasicMaterial({side:DoubleSide})
     const mesh=new Mesh(geometry,material)
     const path=network.approach(access(c),walls)
@@ -147,4 +149,106 @@ test('one offset edit moves visible jambs, collision and the entry path together
   history.redo()
   previous.clear()
   refresh(decode(encode(history.edits)))
+})
+
+test('all 226 authored city records still decode unchanged (house kit golden test)',()=>{
+  const text=readFileSync(new URL('../world/authored/city.json',import.meta.url),'utf8')
+  const raw=JSON.parse(text)
+  const edits=decode(text)
+  assert.equal(Object.keys(raw.edits).length,226)
+  assert.equal(edits.size,226)
+  // March 2024 owner views looking east and north across Robert Smith.
+  const fronts=[178313003,178313016].map(id=>edits.get('building/'+id))
+  assert.deepEqual(fronts.map(f=>f.storeys),[4,9])
+  assert.ok(fronts.every(f=>f.roofFinish==='Flat terrace'))
+  // Decoding preserves every record's JSON content exactly. decode may add
+  // undefined optional fields, which JSON drops again on encode.
+  for(const [key,value] of Object.entries(raw.edits))
+    assert.equal(JSON.stringify(edits.get(key)),JSON.stringify(value),key)
+  assert.deepEqual([...decode(encode(edits))],[...edits])
+})
+
+test('house records round-trip with catalogue-validated overrides only',()=>{
+  const full={kind:'house',archetype:'modern-flat',front:{angleRad:0,edge:'auto'},
+    massing:{homes:2,eaves:8.321,floors:3},facade:{tint:13355200,finish:'limestone'},
+    roof:{type:'flat',solar:'pv'},openings:{door:'auto',garage:true},
+    garden:{gateAlignment:-7.189,wallType:'stucco',wallHeight:1.39},entrances:[-1,1]}
+  const ring='house/ring:-1483.11,2691.52,-1472.57,2681.61,-1463.82,2690.87,-1474.54,2700.79'
+  const minimal={kind:'house',archetype:'garden-shed'}
+  const directed={kind:'house',archetype:'corner-villa',front:{angleRad:1.5708,edge:[0,0,10,0]}}
+  const matched={kind:'house',archetype:'terrace-bold',massing:{homes:2},entrances:[1,-1]}
+  const variant={kind:'house',archetype:'modern-flat',variant:'quarry',facade:{tint:13355200}}
+  const text=encode(new Map([['house/1354968119',full],[ring,minimal],
+    ['house/1288991567',directed],['house/1354968101',matched],['house/159151909',variant]]))
+  const edits=decode(text)
+  assert.deepEqual(edits.get('house/1354968119'),full)
+  assert.deepEqual(edits.get(ring),minimal)
+  assert.deepEqual(edits.get('house/1288991567'),directed)
+  assert.deepEqual(edits.get('house/1354968101'),matched)
+  assert.deepEqual(edits.get('house/159151909'),variant)
+  assert.deepEqual([...decode(encode(edits))],[...edits])
+  assert.equal(ownerKey('house/1354968119'),'building/1354968119')
+  assert.equal(ownerKey(ring),'building/-1483.11,2691.52,-1472.57,2681.61,-1463.82,2690.87,-1474.54,2700.79')
+  assert.equal(ownerKey('building/5'),'building/5')
+  assert.equal(ownerKey('road/1,2,3,4,5,6'),'road/1,2,3,4,5,6')
+})
+
+test('house records reject malformed keys, unknown archetypes and fields, and out-of-range overrides',()=>{
+  const house=(key,edit)=>decode(encode(new Map([[key,edit]])))
+  const valid={kind:'house',archetype:'modern-flat'}
+  for(const key of ['house/abc','house/','house/12a','house/ring:','house/ring:1,2,3','house/ring:1,2,3,4,5',
+    'house/ring:1,2,3,4,5,x','xhouse/123','house/123/extra','House/123','building/123','road/1,2,3,4,5,6'])
+    assert.throws(()=>house(key,valid),/house/i,key)
+  const bad=[
+    [{...valid,archetype:'ribbon'},/Unknown house archetype/],
+    [{...valid,archetype:'modern'},/Unknown house archetype/],
+    [{...valid,archetype:42},/Unknown house archetype/],
+    [{...valid,variant:'cream'},/Unknown house variant/],
+    [{...valid,variant:42},/Unknown house variant/],
+    [{...valid,surprise:1},/Unknown house field/],
+    [{...valid,front:{angleRad:0,surprise:1}},/Unknown house front field/],
+    [{...valid,front:{angleRad:7}},/front angle/],
+    [{...valid,front:{angleRad:'0'}},/front angle/],
+    [{...valid,front:{edge:[0,0,10]}},/front edge/],
+    [{...valid,front:{edge:[0,0,null,0]}},/front edge/],
+    [{...valid,front:{edge:'left'}},/front edge/],
+    [{...valid,front:'auto'},/Invalid house front/],
+    [{...valid,massing:{homes:0}},/massing.homes/],
+    [{...valid,massing:{homes:9}},/massing.homes/],
+    [{...valid,massing:{homes:1.5}},/massing.homes/],
+    [{...valid,massing:{floors:0}},/massing.floors/],
+    [{...valid,massing:{floors:5}},/massing.floors/],
+    [{...valid,massing:{eaves:2.3}},/massing.eaves/],
+    [{...valid,massing:{eaves:12.1}},/massing.eaves/],
+    [{...valid,massing:[]},/Invalid house massing/],
+    [{...valid,facade:{tint:0x1000000}},/facade.tint/],
+    [{...valid,facade:{tint:-1}},/facade.tint/],
+    [{...valid,facade:{finish:'wood'}},/facade.finish/],
+    [{...valid,facade:{trim:'gold'}},/facade.trim/],
+    [{...valid,facade:{base:2.6}},/facade.base/],
+    [{...valid,facade:{surprise:1}},/unknown house field facade.surprise/],
+    [{...valid,roof:{type:'pitched'}},/roof.type/],
+    [{...valid,roof:{rise:2.6}},/roof.rise/],
+    [{...valid,roof:{overhangFront:1.7}},/roof.overhangFront/],
+    [{...valid,roof:{solar:'thermal'}},/roof.solar/],
+    [{...valid,roof:{parapet:1}},/roof.parapet/],
+    [{...valid,openings:{door:'middle'}},/openings.door/],
+    [{...valid,openings:{windowStyle:'round'}},/openings.windowStyle/],
+    [{...valid,openings:{windowSpacing:4.6}},/openings.windowSpacing/],
+    [{...valid,openings:{balcony:'open'}},/openings.balcony/],
+    [{...valid,openings:{garage:'yes'}},/openings.garage/],
+    [{...valid,garden:{wallHeight:2.3}},/garden.wallHeight/],
+    [{...valid,garden:{wallColour:0x1000000}},/garden.wallColour/],
+    [{...valid,garden:{wallType:'stone'}},/garden.wallType/],
+    [{...valid,garden:{gateType:'swing'}},/garden.gateType/],
+    [{...valid,garden:{gateAlignment:null}},/garden.gateAlignment/],
+    [{...valid,garden:{planting:'cactus'}},/garden.planting/],
+    [{...valid,garden:{driveway:1}},/garden.driveway/],
+    [{...valid,entrances:[1,1]},/entrances/],
+    [{...valid,entrances:[0]},/entrances/],
+    [{...valid,entrances:'left'},/entrances/],
+    [{...valid,massing:{homes:2},entrances:[1]},/entrances/],
+    [{...valid,massing:{homes:2},entrances:[1,-1,1]},/entrances/],
+  ]
+  for(const [edit,expected] of bad) assert.throws(()=>house('house/1354968119',edit),expected)
 })

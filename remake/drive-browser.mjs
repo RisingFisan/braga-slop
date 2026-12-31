@@ -8,7 +8,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   page.setDefaultTimeout(15000)
-  await page.goto(new URL('./dist/index.html',import.meta.url).href)
+  await page.goto(new URL('./dist/index.html?play',import.meta.url).href)
   const key=page.keyboard
   await page.waitForFunction(()=>window.ready&&window.stats?.walking)
   const start=await page.evaluate(()=>window.stats)

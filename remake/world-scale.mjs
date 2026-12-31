@@ -22,7 +22,7 @@ function add(left,top,right,bottom,kind,item){
 for(const [row,b] of source.allBuildings.entries()){
   const {minX,minZ,maxX,maxZ,id,rings,height,floors,roof}=b
   const base=source.height(minX,minZ)
-  add(minX,minZ,maxX,maxZ,'buildings',{row,id,rings,height,floors,roof,base,low:base})
+  add(minX,minZ,maxX,maxZ,'buildings',{row,id,rings,height,floors,roof,exterior:b.exterior,base,low:base})
 }
 let segments=0
 for(const {index:id,p,width,kind,name} of source.roads){
@@ -49,7 +49,7 @@ const worker=await bundle(`
   import {bake} from './dist/buildings.js'
   self.onmessage=({data:{id,raw}})=>{
     const {buildings,roads}=JSON.parse(raw)
-    const packets=buildings.map(bake)
+    const packets=buildings.map(source=>bake(source))
     self.postMessage({id,packets,roads},packets.flatMap(p=>[p.colors.buffer,p.positions.buffer]))
   }
 `)

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Braga landmark"
+  short_description: "Port, texture and verify Braga Open City landmarks"
+  default_prompt: "Use $braga-landmark to adapt a Braga landmark, reuse its surface textures and check terrain fit, object elevations, routes and streaming."

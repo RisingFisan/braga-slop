@@ -82,10 +82,12 @@ test('placements have a single owner and drive starts clear the actual scenery',
     assert.ok(props.some(p=>p.kind===kind),kind)
   for(const [key,{props}] of chunks){
     const area=bounds(key)
-    const {positions,colors,lamps,glass,blocks}=furniture(grid,props)
+    const {positions,colors,indices,lamps,glass,glassIndices,blocks}=furniture(grid,props)
     assert.ok(positions.length===colors.length&&positions.every(Number.isFinite))
+    assert.ok(!positions.length||indices.length>positions.length/3)
     assert.equal(lamps.length,props.filter(p=>p.kind==='lamp'||p.kind==='classicLamp').length)
-    assert.equal(glass.length,lamps.length*36*3)
+    assert.equal(glass.length,lamps.length*24*3)
+    assert.equal(glassIndices.length,lamps.length*36)
     const walking=new Walls(blocks),driving=new Walls(blocks,.92)
     for(const p of props){
       assert.ok(p.x>=area.left&&p.x<area.right&&p.z>=area.top&&p.z<area.bottom)

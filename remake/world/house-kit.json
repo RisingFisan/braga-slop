@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "units": "metres",
+  "axes": "x-east,z-south,y-up",
+  "status": "validated",
+  "note": "General single-family house kit catalogue, consolidated from the original game's per-street treatment modules (src/streets/solnascente/*) into reusable parameterized archetypes. Validated as the stage 2A foundation; the rendering baker lands in stage 2B after integrator review. Angles in radians unless suffixed _deg. Colours are 0xRRGGBB integers, matching the facade edit tint format (0..0xffffff). A parameter default of null means the value is derived at bake time (see the parameter note); house edit records store overrides only.",
+  "parameterSchema": {
+    "massing": {
+      "homes": { "type": "int", "min": 1, "max": 8, "default": 1, "note": "dwellings sharing one mapped outline; lot width = frontage / homes" },
+      "floors": { "type": "int", "min": 1, "max": 4, "default": 2, "note": "original rule: shed=1, eaves>=7.4 -> 3, else 2" },
+      "eaves": { "type": "number", "unit": "m", "min": 2.4, "max": 12, "default": 7.5, "note": "height to eaves above each home's datum; floors step with gradient" },
+      "footprint": { "type": "enum", "values": ["snapshot-ring"], "default": "snapshot-ring", "note": "kit always builds inside the snapshot ring so collision and routing stay valid; infill plots supply an explicit ring" }
+    },
+    "roof": {
+      "type": { "type": "enum", "values": ["flat", "pitched-hip", "pitched-gable", "mono-pitch"], "default": "pitched-hip" },
+      "rise": { "type": "number", "unit": "m", "min": 0, "max": 2.5, "default": null, "note": "derived at bake time: clamp(depth*0.12, 0.481, 1.866), the original roofUnit rise rule" },
+      "overhangFront": { "type": "number", "unit": "m", "min": 0, "max": 1.6, "default": 0.292 },
+      "overhangSide": { "type": "number", "unit": "m", "min": 0, "max": 0.8, "default": 0.292 },
+      "colour": { "type": "colour", "default": 13263434, "note": "terracotta 0xca6e4a base, per-home tint jitter in original" },
+      "parapet": { "type": "bool", "default": false, "note": "flat-roof perimeter upstand" },
+      "hipEnds": { "type": "bool", "default": true, "note": "hip the two end homes of a row; party-wall step between height changes" },
+      "chimney": { "type": "bool", "default": true },
+      "solar": { "type": "enum", "values": ["none", "pv", "pv-thermal"], "default": "none" }
+    },
+    "facade": {
+      "finish": { "type": "enum", "values": ["stucco", "limestone", "brick", "ceramic", "ashlar", "glass"], "default": "stucco" },
+      "tint": { "type": "colour", "default": 16077024, "note": "per-house masonry colour from the plot table" },
+      "trim": { "type": "enum", "values": ["ivory", "zinc", "slate", "metal", "white"], "default": "ivory" },
+      "base": { "type": "number", "unit": "m", "min": 0, "max": 2.5, "default": 0.35, "note": "ground-floor sill height; garage stores sit lower" }
+    },
+    "openings": {
+      "windowStyle": { "type": "enum", "values": ["sash", "ribbon", "shutter", "porthole", "glass-wall", "none"], "default": "sash" },
+      "windowSpacing": { "type": "number", "unit": "m", "min": 1.8, "max": 4.5, "default": 2.55, "note": "bay pitch along the frontage" },
+      "door": { "type": "enum", "values": ["auto", "left", "centre", "right", "none"], "default": "auto", "note": "auto mirrors the original seeded side choice; entrances[] overrides per home" },
+      "garage": { "type": "bool", "default": true },
+      "balcony": { "type": "enum", "values": ["none", "rail", "glass", "recessed", "solid-parapet"], "default": "rail" }
+    },
+    "garden": {
+      "wallHeight": { "type": "number", "unit": "m", "min": 0.8, "max": 2.2, "default": 1.35 },
+      "wallColour": { "type": "colour", "default": 14992323, "note": "cream 0xe4dac3 family" },
+      "wallType": { "type": "enum", "values": ["stucco", "rail", "portal", "screen", "vine", "none"], "default": "stucco" },
+      "gateAlignment": { "type": "number", "unit": "m along street frame", "default": null, "note": "gate centre offset in the street grid frame; null = no forecourt wall (rear/side plots)" },
+      "gateType": { "type": "enum", "values": ["wicket", "sliding", "portal", "none"], "default": "wicket" },
+      "driveway": { "type": "bool", "default": true, "note": "dropped-kerb interlock crossing over the verge" },
+      "planting": { "type": "enum", "values": ["none", "shrub", "tree", "hedge", "flowers"], "default": "shrub" }
+    }
+  },
+  "archetypes": [
+    {
+      "id": "modern-flat",
+      "label": "Cubic modern villa (flat roof, parapet)",
+      "treatments": ["quarry", "cube", "glass", "aqua"],
+      "rationale": "Original privateFront 'modern' branch: limestone/stucco body, slate trim, recessed garage, large windows, glass or metal balcony rails; roofUnit gives quarry/aqua a flat roof with parapet and roof plant. One massing family, four finish variants.",
+      "defaults": {
+        "massing": { "homes": 1, "floors": 3, "eaves": 7.9 },
+        "roof": { "type": "flat", "parapet": true, "hipEnds": false, "chimney": false, "solar": "pv" },
+        "facade": { "finish": "limestone", "trim": "slate" },
+        "openings": { "windowStyle": "ribbon", "windowSpacing": 2.6, "garage": true, "balcony": "glass" },
+        "garden": { "wallHeight": 1.394, "wallType": "stucco", "gateType": "wicket", "planting": "shrub" }
+      },
+      "variants": {
+        "quarry": { "facade": { "finish": "limestone" }, "roof": { "solar": "pv" }, "note": "granite-quarry render, roof plant box" },
+        "cube": { "facade": { "finish": "stucco" }, "openings": { "balcony": "rail" } },
+        "glass": { "facade": { "finish": "glass" }, "openings": { "windowStyle": "glass-wall", "balcony": "glass" }, "note": "body 0xc5b39a, full-height glazing bays" },
+        "aqua": { "roof": { "colour": 10406773 }, "note": "infill only; pale aqua flat roof 0x9ec9cb" }
+      }
+    },
+    {
+      "id": "classic-pitched",
+      "label": "Rendered house, pitched tile roof",
+      "treatments": ["cream", "villa", "shell"],
+      "rationale": "Original privateFront classic branch (ivory stucco, zinc trim) plus roofUnit pitched roof with hip ends for exactly these styles. Cream/villa/shell differ only in end-face window layout and eaves height.",
+      "defaults": {
+        "massing": { "homes": 2, "floors": 2, "eaves": 7.2 },
+        "roof": { "type": "pitched-hip", "hipEnds": true, "chimney": true, "solar": "none" },
+        "facade": { "finish": "stucco", "trim": "zinc" },
+        "openings": { "windowStyle": "sash", "windowSpacing": 2.55, "garage": false, "balcony": "rail" },
+        "garden": { "wallHeight": 1.35, "wallType": "stucco", "gateType": "wicket", "planting": "tree" }
+      },
+      "variants": {
+        "cream": { "note": "warm cream render; paired end-face windows" },
+        "villa": { "massing": { "eaves": 6.4 }, "note": "lower eaves, single-storey feel" },
+        "shell": { "facade": { "tint": 15658710 }, "note": "pale shell render 0xeee8da, small high windows" }
+      }
+    },
+    {
+      "id": "terrace-bold",
+      "label": "Two-storey terrace house, projecting porch bay",
+      "treatments": ["terrace", "oxide", "ochre", "white"],
+      "rationale": "Original terraceFront: garage + entry door + projecting textured fin bay, long first-floor window band with rail or solid parapet, bold brick/ceramic accent. Four colour/texture variants of one massing.",
+      "defaults": {
+        "massing": { "homes": 3, "floors": 3, "eaves": 8.1 },
+        "roof": { "type": "pitched-gable", "hipEnds": false, "chimney": true },
+        "facade": { "finish": "ceramic", "trim": "ivory" },
+        "openings": { "windowStyle": "sash", "windowSpacing": 2.4, "garage": true, "balcony": "solid-parapet" },
+        "garden": { "wallHeight": 1.45, "wallType": "stucco", "gateType": "sliding", "planting": "flowers" }
+      },
+      "variants": {
+        "terrace": { "facade": { "finish": "brick", "tint": 14494852 }, "note": "terracotta brick accent 0xdcaa84" },
+        "oxide": { "facade": { "finish": "ceramic", "tint": 11423555 }, "note": "oxide red 0xae5143" },
+        "ochre": { "facade": { "finish": "limestone", "tint": 15192239 }, "massing": { "homes": 4 }, "note": "ochre 0xe7d2af, raised base 1.723" },
+        "white": { "facade": { "finish": "stucco", "tint": 16052974, "trim": "white" }, "massing": { "homes": 4 }, "openings": { "balcony": "rail" }, "note": "white 0xf4f3ec, slate rails" }
+      }
+    },
+    {
+      "id": "brick-pier",
+      "label": "Brick pier house, recessed balconies",
+      "treatments": ["brick"],
+      "rationale": "Original brickFront: full-height brick pier with porthole, two long recessed balconies with brick spandrels, white garden wall. Distinct silhouette from terrace-bold (pier vs porch fin).",
+      "defaults": {
+        "massing": { "homes": 5, "floors": 3, "eaves": 8.05 },
+        "roof": { "type": "pitched-gable", "overhangFront": 1.457, "chimney": true },
+        "facade": { "finish": "brick", "trim": "ivory" },
+        "openings": { "windowStyle": "sash", "windowSpacing": 2.3, "garage": false, "balcony": "recessed" },
+        "garden": { "wallHeight": 1.113, "wallType": "stucco", "gateType": "wicket", "planting": "tree" }
+      },
+      "variants": {
+        "brick": { "note": "row of 5-7 homes on Rua Planalto de Quintela end; pier width min(2.178, lot*0.287)" }
+      }
+    },
+    {
+      "id": "brick-tower",
+      "label": "Flagship house, brick stair tower + glass balconies",
+      "treatments": ["brickpanel"],
+      "rationale": "Original brickPanelFront (Sol Nascente 33): projecting terracotta-brick stair tower through the eaves, stacked-stone entry porch with external stair, cantilevered frosted-glass balconies, roller shutters, recessed garage, hipped roof with PV. Fully parameterized in principle but the most complex module; keep semi-bespoke until the pilot proves the schema.",
+      "defaults": {
+        "massing": { "homes": 1, "floors": 3, "eaves": 8.25 },
+        "roof": { "type": "pitched-hip", "rise": 1.92, "overhangFront": 0.68, "overhangSide": 0.54, "chimney": true, "solar": "pv-thermal" },
+        "facade": { "finish": "brick", "trim": "ivory" },
+        "openings": { "windowStyle": "shutter", "garage": true, "balcony": "glass" },
+        "garden": { "wallHeight": 1.46, "wallType": "stucco", "gateType": "sliding", "planting": "hedge" }
+      },
+      "variants": {
+        "brickpanel": { "note": "tower fraction 0.245..0.600 of frontage; entry stair from pedestrian gate; house-number pier" }
+      }
+    },
+    {
+      "id": "corner-villa",
+      "label": "Corner villa, wrap balcony rail",
+      "treatments": ["corredoura"],
+      "rationale": "Original yellowVilla: yellow render, wrap-around first-floor rail, hipped roof, garage + side entry door. Only two instances (Rua da Corredoura) but a clean parameter set.",
+      "defaults": {
+        "massing": { "homes": 1, "floors": 2, "eaves": 6.83 },
+        "roof": { "type": "pitched-hip", "hipEnds": true, "chimney": true },
+        "facade": { "finish": "stucco", "trim": "white" },
+        "openings": { "windowStyle": "sash", "garage": true, "balcony": "rail" },
+        "garden": { "wallHeight": 1.4, "wallType": "rail", "gateType": "portal", "planting": "tree" }
+      },
+      "variants": {
+        "corredoura": { "facade": { "tint": 15981407 }, "note": "yellow 0xf3da9f / 0xecd095 pair" }
+      }
+    },
+    {
+      "id": "garden-shed",
+      "label": "Garden outbuilding",
+      "treatments": ["shed"],
+      "rationale": "Original row() sub branch: single-storey, low eaves (2.6-2.8 m), flat/mono-pitch roof, plain door. Rear-garden annexes, not street frontage.",
+      "defaults": {
+        "massing": { "homes": 1, "floors": 1, "eaves": 2.7 },
+        "roof": { "type": "mono-pitch", "parapet": false, "chimney": false, "solar": "none" },
+        "facade": { "finish": "stucco", "trim": "slate" },
+        "openings": { "windowStyle": "none", "garage": false, "balcony": "none" },
+        "garden": { "wallType": "none", "gateType": "none", "planting": "none" }
+      },
+      "variants": {
+        "shed": { "note": "stone 0xe6d7bf / 0xc7c0b4 pair behind the terrace row" }
+      }
+    }
+  ],
+  "bespokeExcluded": [
+    {
+      "treatment": "ribbon",
+      "building": 1354968109,
+      "reason": "Three-storey corner block closing the Rua Jose Vidal da Costa view: arcade with public through-walk, ribbon glazing, two lift overruns, cafe frontage. Multi-family/commercial massing, not a single-family house; keep as a bespoke landmark adapter."
+    }
+  ],
+  "treatmentToArchetype": {
+    "quarry": "modern-flat",
+    "cube": "modern-flat",
+    "glass": "modern-flat",
+    "aqua": "modern-flat",
+    "cream": "classic-pitched",
+    "villa": "classic-pitched",
+    "shell": "classic-pitched",
+    "terrace": "terrace-bold",
+    "oxide": "terrace-bold",
+    "ochre": "terrace-bold",
+    "white": "terrace-bold",
+    "brick": "brick-pier",
+    "brickpanel": "brick-tower",
+    "corredoura": "corner-villa",
+    "shed": "garden-shed",
+    "ribbon": "bespoke"
+  }
+}

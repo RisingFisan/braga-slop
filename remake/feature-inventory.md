@@ -2,7 +2,7 @@
 
 This is a proposed migration plan for the [original game](../README.md), checked against its [job guide](../LANDMARKS.md#jobs-in-braga), [contracts](../src/jobs/contracts.js), [profile](../src/progress/profile.js) and source modules. A decision describes the intended player experience. The last column is a playable acceptance test, including for features that have no remake implementation yet.
 
-**Retained** keeps the original behaviour. **Redesigned** keeps the goal and changes how it works. **Deferred** waits for a named dependency. **Retired** removes an old approach. No original player activity is proposed for retirement. The original game and saves remain available.
+**Retained** keeps the original behaviour. **Redesigned** keeps the goal and changes how it works. **Deferred** waits for a named dependency. **Retired** removes an old approach. The original game and saves remain available.
 
 ## Exploration, controls and travel
 
@@ -17,10 +17,11 @@ This is a proposed migration plan for the [original game](../README.md), checked
 | Mouse, keyboard and camera preferences | Redesigned to separate editing from play | Switch drag and captured look, zoom, look back while driving and close a panel without moving. |
 | Touch | Deferred until the desktop interaction loop settles | Walk, turn, collect a parcel, pinch the map and board a vehicle without a keyboard. |
 | Controller, prompts and vibration | Deferred until actions have stable bindings | Complete pickup and parking with a pad, navigate menus, disable rumble and check optional DualSense USB feedback on supported hardware. |
-| Map, minimap, search, pins and discovery | Redesigned around stable destinations and live doors | Find Sé by name, pin a venue, move its door and check map, route, visited marker and restored job target. |
-| Fast travel and recovery | Redesigned to wait for ground and collision | Travel to an unloaded district, recover a stuck car and reject shortcuts during a timed or passenger job. |
-| Braga landmarks, featured streets and directories | Deferred until connected districts are ready | Search a street alias, visit a monument and find a tenant by category and floor. Check each expanded district against its own references. |
-| TecMaia and offices | Deferred until cross-map persistence works | Shuttle from Minho Center, reach Critical reception and Génesis, reload there and resume the Braga job on return. |
+| Map, minimap, search, pins and discovery | Redesigned in Phase 2.3 around stable destinations and live doors | Find Sé by name, pin a venue, move its door and check map, route, visited marker and restored job target. |
+| Fast travel and recovery | Redesigned to wait for ground and collision. Fast travel is due by the end of Phase 4 | Travel to an unloaded district, recover a stuck car and reject shortcuts during a timed or passenger job. |
+| Braga landmarks | Retained as outdoor visits across the extended district | Search for a sight, follow its GPS route and return after the area unloads. |
+| Featured streets and directories | Deferred until street and venue reviews | Search a street alias and find a tenant by category and floor. |
+| TecMaia and offices | Retired from the remake at the owner’s request | Minho Center remains a Braga destination, with no transfer to Maia. |
 
 ## Vehicles, venues and city life
 
@@ -34,11 +35,11 @@ This is a proposed migration plan for the [original game](../README.md), checked
 | Helicopter | Deferred for rotorcraft handling | Take off, strafe and land level before exiting. |
 | Train and funicular | Deferred until passenger transfers exist | Ride Braga to Ferreiros and back, then ride Bom Jesus both ways. Check disembarkation and control. |
 | Ambient people, cars and parking | Redesigned for bounded local simulation | Switch activity levels, watch a car yield, leave and return. Parked cars stay put and actors do not duplicate. |
-| Buses and boarding | Redesigned around scheduled trips in Phase 3 | Stop on the correct side, open doors, wait for boarding and check a delayed arrival. |
+| Buses and boarding | Redesigned around scheduled trips in Phase 4 | Stop on the correct side, open doors, wait for boarding and check a delayed arrival. |
 | Walk-in venues, counters and tenants | Redesigned around shared approach and service points | Move a door, enter on foot, select a tenant, use its counter and exit. Cars stay outside. |
 | Food, shopping, kiosks, seating and energy | Deferred until transactions persist | Order at a kiosk, sit, finish the order and verify one debit and one energy update. |
 | Hotels and gyms | Deferred for time and activity state | Check in, use the assigned bed to change time, then complete a paced exercise and a rep set. |
-| Shopping centres and multi-level access | Deferred until floors and vertical travel work | Visit Nova Arcada’s terrace, use a Braga Parque lift and return to Minho Center’s underground parking via the gallery. |
+| Shopping centres and multi-level access | Redesigned for seamless entry and editable stores at Braga Parque, Minho Center and Nova Arcada. Lifts, terrace access and underground parking remain deferred. | Walk in, climb the stairs, edit one unit, unload the mall and return. Check the floor plan and exit on foot. |
 | Heritage rooms and exhibits | Deferred for landmark interiors | Enter a museum, inspect an exhibit and return through its entrance. |
 
 ## Progress and presentation
@@ -47,13 +48,13 @@ This is a proposed migration plan for the [original game](../README.md), checked
 | --- | --- | --- |
 | Jobs, stages, money, visits and records | Redesigned for resumable Phase 2 deliveries | Save after pickup, resume, finish, reload and verify exactly one payment. Replay for the correct repeat reward. |
 | Browser saves and migration | Redesigned to isolate original profiles | Use a disposable profile, save in each game, reload both and compare the original key byte for byte. Test unavailable storage separately. Import policy remains open. |
-| Character customisation | Deferred until avatar equipment is stable | Change appearance, walk, drive and reload with the same outfit. |
+| Character customisation | Deferred until avatar equipment is stable in Phase 4. Shops and wardrobes follow in Phase 5 | Change appearance, walk, drive and reload with the same outfit. |
 | Photography and album | Deferred until camera capture is independent of the inspector | Frame a landmark, take 13 postcards and verify the newest 12 previews after reload. |
 | Cheats | Deferred until the wallet and movement limits exist | Adjust sprint and money, enable flight, then reset movement without losing purchases or job progress. |
 | Radio, music and soundscape | Deferred for offline audio packaging and licence checks | Cycle all six stations and Off, set volume, mute, reload and check street and vehicle sounds. |
 | Time, lighting and weather | Redesigned around a shared clock | Switch daylight and sunset, then check scheduled time, rain, storm and return to dynamic weather when available. |
 | Graphics, textures and activity controls | Redesigned for renderer portability | Change quality, frame limit, resolution and crowd level. Repeat without optional HD assets and verify fallback. |
-| Dynamic HUD, settings, help and accessibility | Deferred until gameplay prompts settle | Set a minimal HUD, reveal it temporarily, change scale and sensitivity, then reload preferences. |
+| Dynamic HUD, settings, help and accessibility | Redesigned from Phase 2.2 with preferences saved in 2.5. Finish accessibility and HUD controls in Phase 5 | Set a minimal HUD, reveal it temporarily, change scale and sensitivity, then reload preferences. |
 | European Portuguese and English | Retained to serve both audiences | Switch language mid-job and verify directions, menus and controller prompts after reload. |
 | Credits, licences and data export | Retained for offline attribution | Open credits offline and retrieve the licence texts and adapted geographic data. |
 

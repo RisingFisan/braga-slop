@@ -1,8 +1,8 @@
-# Braga Open City · Phase 2 playable centre
+# Braga Open City · Phase 3 city and exploration
 
-See the [Phase 1 acceptance review](phase1-review.md) for verified behaviour and the next delivery slice. The [original feature inventory](feature-inventory.md) tracks proposed migration decisions and playable tests.
+The [Phase 3 plan](../REMAKE.md#phase-3--city-and-exploration) prioritises exploring the centre, improving the map and connecting districts before adding jobs and economic systems. The controls below describe the current build. See the [Phase 2 acceptance review](phase2-review.md) for the playable centre and the [Phase 1 review](phase1-review.md) for city tools. The [original feature inventory](feature-inventory.md) tracks proposed migration decisions and playable tests.
 
-The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=0` disables GTAO and bloom). The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
+The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=1` enables GTAO and bloom). The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
 
 Run from the repository root with Node 22 or newer.
 
@@ -12,7 +12,50 @@ npm --prefix remake ci
 npm --prefix remake run check
 ```
 
-Open `remake/dist/index.html`. Find the red Ria at Praça Municipal using **M**, walk up to either front door and press **E** to drive. Hold **Space** to stop and press **E** to get out where you parked. For a quick start, press **1** and then **E** to stand beside the car. Press **I** to face the café or **B** for the bookshop, then **P** to open the inspector.
+Open `remake/dist/index.html` directly. Choose **New Game** to start in the historic centre or **Continue** to resume a saved game. The title screen shows the current activity and balance. Starting over requires confirmation when progress exists. It resets the route, balance, player and Ria, keeping settings and city edits.
+
+Explore freely or press **G** for the centre walk or **J** for the café delivery. The minimap rotates with the camera. **Settings → HUD → Minimap size** switches between **Default** (the clock width) and **Large**. See the [HUD style guide](HUD.md) for sizing and layout. The white **N** on the minimap border marks north. Turn off **Auto-rotate minimap** under **Settings → HUD** to keep north at the top. The lavender GPS arrow at the bottom centre points to the next turn. Distances are in metres.
+
+## District time and café hours
+
+The top-left panel shows the day, 24-hour clock and balance. Café hours appear as a separate four-second notice below the clock when you approach the café, when it opens or closes, or when you request an order after hours. Arrival notices stay below the objective. New games and existing Phase 2 profiles start at 09:00 on Day 1. Three seconds of play advance one game minute. Pausing, browsing the map and leaving the tab stop the clock. Lighting follows the clock, including after waits and reloads.
+
+Press **Esc** and choose **Wait 1 hour** or wait until the next opening or closing time. The café on Rua Dom Diogo de Sousa accepts new orders from 08:00 until 18:00 daily. These hours are fictional. You can finish or cancel an accepted order after closing. The building stays accessible.
+
+Run `npm --prefix remake run test:clock` to check the HUD, opening through play and waiting, overnight rollover, pause, active orders and Phase 2 save migration.
+
+## Pause, navigation and settings
+
+**Esc** pauses play. Continue resumes the game. Map and Settings open from pause. **Return to menu** freezes the session and saves your position on foot or in the Ria. Flight can resume in the same session only. For direct gameplay checks, append `?play` to the file URL. Camera, driving, activity, clean capture and profiling launches also skip the title screen.
+
+**Settings** is available from both the title and pause screens. Gameplay adjusts mouse look, HUD toggles the minimap, objective, route and control hints, Video adjusts brightness and Audio controls menu sounds. Preferences use the separate `braga.remake.axis.v1` browser key.
+
+**M** opens the map directly. Scroll over the map to zoom at the pointer or use **+** and **−**. Drag to pan and use **⟲** to reset the view. Click a point on the map or search the list on the right. **Set waypoint** guides you along the walking network. Away from those paths the GPS shows a direct bearing. Guided activities take priority over a custom waypoint. **Fast Travel** is free and available on foot outside guided activities. The Ria stays parked. The destination must load and have a clear arrival point or you stay where you were.
+
+The map has 62 destinations. Filter by **Parks and gardens** for Parque da Ponte, Monte do Picoto, Rodovia and Sete Fontes. Look under **Landmarks** for the foot of the Bom Jesus stairs, the sanctuary and Sameiro. Pick the lower **Escadórios do Bom Jesus** pin for the climb. Face uphill near either stair lane and hold **W** to follow the turns. Face downhill to descend. Turning away or strafing gives you direct control again.
+
+For the funicular, select **Transport** on the map. Visit **Elevador do Bom Jesus · Tenões** at the bottom or **Elevador do Bom Jesus · Topo** beside Largo do Pelicano. Press **E** on the platform to board and **C** to switch between the cabin and the outside camera. On touchscreens tap the prompt. The 16-second ride is accelerated for play. Opening the map pauses the car and fast travel stays disabled until you step off.
+
+## Centre walk and café delivery
+
+The walk starts at **Arco da Porta Nova**, a short walk west of the starting view. It passes Sé de Braga, follows Rua do Cabido and Rua do Souto to Praça da República and finishes on Avenida da Liberdade. The stops mark locations in the stylised district. Detailed landmark reconstruction remains open. Press **G** again to stop the walk.
+
+Start the delivery on foot with **J**, either directly from the starting street or after the walk. The order and pickup are fictional.
+
+1. Follow the guide to Praça Municipal. At the pickup, press **E** to collect the coffee beans.
+2. Walk to a front door of the red Ria and press **E** to get in. Follow the four checkpoints around the square. Take the bends slowly.
+3. Return to the parking marker. Hold **Space** until stopped and press **E** to get out.
+4. Follow the guide back to Rua Dom Diogo de Sousa. Enter the café beneath the awning and press **E** at the counter to earn **€12**. Each new order pays once.
+
+Press **J** during a delivery to cancel without payment and continue exploring. Travel shortcuts are suspended during guided play. Free roam retains **I** for the café, **B** for the bookshop and **P** for the inspector. To try the edited route, move the café door in the inspector, then start a delivery. A blocked café approach disables the handoff until the obstruction is cleared.
+
+The browser saves the clock, route, player and Ria positions and paid order count under `braga.remake.centre.v1`. The version 2 record keeps the existing key. Normal play saves every two seconds, on stage changes, when waiting and when leaving the page. Open the same file in the same browser profile to resume. Driving resumes at rest. Explicit camera and driving URLs bypass automatic position restoration. If storage is unavailable or the profile fails validation, the HUD shows **SESSION ONLY**. The original game's saves and city editor drafts use separate keys.
+
+Run `npm --prefix remake run test:phase2` from the repository root for the unit tests, offline build, menu and map checks, uninterrupted centre trip and Standard traffic delivery. The browser uses disposable profiles. Captures go to `.cache/remake/`.
+
+- `npm --prefix remake run test:centre` starts from New Game, walks all four stops with activity off, collects the beans, drives the loop, parks and delivers without reloading. It then reloads and checks the balance through Continue.
+- `npm --prefix remake run test:delivery` starts near the café and tests resume after pickup, after parking and after payment. It replays the parking checkpoint with a moved door and checks that a blocked entrance prevents service.
+- `npm --prefix remake run test:delivery -- --traffic` runs the delivery with Standard cars and pedestrians. The centre and traffic checks use 50 ms animation steps. Append `--realtime` after the argument separator for browser timing. Traffic can queue at merges. Leave space for joining cars and step around waiting pedestrians. **T** cycles traffic levels.
 
 ## World data
 
@@ -32,19 +75,24 @@ After building, run these from the repository root.
 npm --prefix remake run capture -- --list
 npm --prefix remake run capture -- --preset cafe --hud
 npm --prefix remake run capture -- --preset tunnel
+npm --prefix remake run capture -- --preset escadaria
+npm --prefix remake run capture -- --preset bom-estrada
+npm --prefix remake run capture -- --preset bom-largo
+npm --prefix remake run capture -- --preset elevador-topo
 ```
 
 Choose `start`, `sunset`, `skyline`, `facade`, `cafe`, `cafe-room`, `bookshop`, `bookshop-room`, `bridge`, `tunnel` or `drive`. Presets turn off ambient activity and ignore camera and traffic settings left in the shell. Each writes its own PNG in `.cache/remake/presets/`. Use `--out` for a different path, `--size 1920x1080` for a larger frame or `--backend webgl` to capture the WebGL 2 fallback. Manual `--at` captures still use the environment settings described below.
 
 ## Editing the city
 
-The inspector selects the feature at the centre when opened. Click a nearby building or road to switch targets. Drag to look around as usual. **P** or **Esc** closes the panel. Controls apply immediately.
+The inspector selects the feature at the centre when opened. Click a nearby building or road to switch targets. Drag to look around as usual. **P** or **Esc** closes the panel. Building and road controls apply immediately. Store changes apply when you save the form.
 
 - **Add prop** places a fictional bench, bin, bollard, tree or lamp. Choose the object and heading, then click the ground. Click a placed object to change it or use **Move prop** and click a new location. **Remove draft** deletes a local placement or restores the reviewed version. Imported scenery is read-only. Check space around the whole object and walk the route before promotion.
+- At **Braga Parque**, **Nova Arcada**, **BragaShopping** or **Minho Center**, press **P** and click a shop or the mall itself. Select a floor and a unit, then change the name, type, colour or fittings and choose **Save changes**. **Finish** sets the material, **Display** sets the furniture, **Frontage** changes the entrance or counter shape and **Stock** adjusts the amount of merchandise. **Automatic** uses the default for each setting. **Remove store** shutters a shop or clears a kiosk. Use **Find vacant unit** to add a tenant, or refill a unit you emptied. **Restore** returns that unit to its reviewed state. Undo, redo, export and import work across floors. Stand outside the shop before closing it.
 - **Reference** opens a local PNG, JPEG or WebP over the current view. Drag it into position and adjust scale, rotation and opacity. **Lock image** lets clicks pass through for placement. **Align image** resumes dragging. The overlay stays fixed on screen when the camera moves. Closing the inspector hides it. **Remove** or reloading releases it. Keep study images in ignored `.cache/` storage. Images and alignment settings never enter exported edits or world builds.
 - Pick a façade colour. **Façade style** adds granite surrounds, divided windows, shutters and a stepped cornice. Choose **Granite & plaster**, **Blue azulejo** or **Green azulejo**. The azulejo options add geometric tile bands. **Balconies** offers individual iron balconies, a shared balcony or none on buildings with a first upper floor and at least 2.8 m per storey. Select **Original** to return to the simple façade.
 - **Roof** independently selects red tile, weathered tile or a flat terrace. Tile roofs use a hip on convex four-sided footprints without courtyards. Other shapes keep a flat top with the selected colour. These inferred details apply to the exterior of the selected building and leave its walkable footprint unchanged. Balconies are decorative.
-- Edit the entrance. At the fictional café or bookshop on Rua Dom Diogo de Sousa, choose a door width from 1.2 to 2.8 m, move it up to 0.6 m left or right as seen from outside, and add up to two stone steps. Each step raises the interior by 14 cm. The window bays, pedestrian clearance, walking height and **I** or **B** shortcut follow the entrance. The local walking network checks a path from a nearby foot lane to the counter. This path is available to future jobs and does not divert passing pedestrians. Cars still see the building as solid.
+- Edit the entrance. At the fictional café or bookshop on Rua Dom Diogo de Sousa, choose a door width from 1.2 to 2.8 m, move it up to 0.6 m left or right as seen from outside, and add up to two stone steps. Each step raises the interior by 14 cm. The window bays, pedestrian clearance, walking height and **I** or **B** shortcut follow the entrance. The local walking network checks a path from a nearby foot lane to the counter. A passing café customer can use the same path as the delivery when the player is away from the door. Cars still see the building as solid.
 - Select a surface segment and follow the arrow to identify its left and right sides. Choose a raised kerb and its width. This adds a solid edge to the selected side and moves the lane centres into the remaining width. Narrow, short and layered sections are read-only. An edit that would trap the current player is rejected. Applying edits refreshes nearby traffic.
 - **Pavement per side** allocates equal paved strips inside the mapped width of eligible streets, leaving at least 3.8 m of carriageway before kerbs. The inspector shows the remaining carriageway width. Pavements are level and walkable. A raised kerb is optional and takes additional space on its selected side. The two walking lines follow the new pavement centres where pedestrian traffic is allowed. Existing paint, separate footpaths and parked cars stay at their imported locations.
 - To continue a kerb, edit the matching edge on the next segment. At a junction the two adjacent edges facing the same corner meet automatically. Follow each segment's arrow, since the source direction can reverse. Tight bends, long mitres and incompatible widths can leave a gap. Unpaired kerbs stop short of side streets.
@@ -61,7 +109,7 @@ npm --prefix remake run capture -- --at 660.2,-353 --aerial 71 --edits ../.cache
 
 The same export includes a fictional blue azulejo treatment above the café on Rua Dom Diogo de Sousa. Run `npm --prefix remake run capture -- --preset facade --edits ../.cache/remake/edited-roads.json` to see the upper floors.
 
-Use `--edits` with any exported file, relative to `remake/`. The capture browser has its own temporary storage. These are geometry checks for the remake only. Street approvals are unchanged. The editor supports one kerb side per segment. Use [world:reconcile](world/README.md#review-a-changed-snapshot) to review moved, reversed and split segments on reimport.
+Use `--edits` with any exported file, relative to `remake/`. The capture browser has its own temporary storage. These are geometry checks for the remake only. Street approvals are unchanged. The editor supports one kerb side per segment, or both sides at once. Use [world:reconcile](world/README.md#review-a-changed-snapshot) to review moved, reversed and split segments on reimport.
 
 ## Streaming
 
@@ -80,17 +128,19 @@ npm --prefix remake run profile
 
 The profiler rebuilds the offline page, opens three fresh Chromium processes per size and uses the last for one warm-up loop followed by the measured laps. It drives the normal controls through a sprint, boosted flight, 180° turn, return flight, drive across a tile boundary and four rapid teleports. It then drives through the underpass, crosses the café threshold in both directions and returns to the same spawn before sampling memory. A missed waypoint or a missed draw during movement fails the coverage check. Timings that miss provisional thresholds are flagged in the report.
 
-Use `--sizes=720,1080,1440`, `--activity=busy`, `--backend=webgl` (or `fallback`), `--nopost`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, WebGPU with post-processing, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
+Use `--sizes=720,1080,1440`, `--activity=busy`, `--backend=webgl` (or `fallback`), `--post`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, WebGPU without post-processing, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
 
 Each resolution gets a report, metadata, summary and compressed samples in `.cache/remake/profile/<height>/`. Lap zero is the warm-up. See [the desktop measurements](performance.md) for limitations and the streaming change.
 
 ## Visual prototype
 
-Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGPU or WebGL 2 browser (`?backend=webgl` forces WebGL 2). Rebuild after source changes. The world manifest holds the elevation grid, skyline, overview and an index of 396 cell files. The playable rectangle spans 20 × 16 cells (1,920 × 1,536 m) plus one outer scenery ring. A worker generates terrain, road surfaces and buildings for the nine requested cells. The renderer disposes of departing meshes and retains shared buildings by snapshot row. The original 21-cell headless fixture remains a separate smoke test.
+Run `npm --prefix remake run visual` at the repository root and open `remake/dist/index.html` directly in a WebGPU or WebGL 2 browser (`?backend=webgl` forces WebGL 2). Rebuild after source changes. The world manifest holds the elevation grid, skyline, overview and an index of 13,728 cell files. The playable rectangle spans 102 × 130 cells (9,792 × 12,480 m) plus one outer scenery ring. A worker generates terrain, road surfaces and buildings for the nine requested cells. The renderer disposes of departing meshes and retains shared buildings by snapshot row. The original 21-cell headless fixture remains a separate smoke test.
 
-Simplified silhouettes and terrain extend four more cells beyond the detailed district. The viewer hides each coarse tile as its detailed replacement publishes. These distant meshes are visual only.
+Simplified silhouettes and terrain extend four more cells beyond the detailed district. The viewer keeps a 13 × 13 window of nearby backdrop tiles and hides each as its detailed replacement publishes. These distant meshes are visual only. Nearby grass and leaf clusters use two shared, bounded instance pools. The closed canopies supply the shadows and distant silhouettes.
 
-Press M for the district overview, with a heading marker, a blue P for the parked Ria and six numbered driving starts. Movement continues with the map open. The overview shows surface roads. Keys 1–6 start a test drive. R resets the selected start while driving.
+Press M to pause and view the map. The arrow shows your heading and P marks the parked Ria. Keys 1–6 start a test drive. R resets the selected start while driving.
+
+In free roam outdoors, press **Y** for a bicycle or **U** for an electric scooter. Use **W/S** to accelerate or reverse, **A/D** to steer, **Space** to brake and **E** to dismount. Hold **Shift** to pedal harder. Leaving a cycle track does not reduce your riding speed. Ambient cyclists and scooter riders keep right on these tracks and slow for other traffic. Press **T** to cycle through activity levels, including off. Riding is temporary and resuming a save puts you on foot.
 
 Start in third person on foot at the west end of Rua Dom Diogo de Sousa. Use WASD to walk, Shift to sprint, drag or use the arrow keys to look around and R to reset. C toggles first and third person. F switches to free flight. Q/E descend and ascend in flight. Press F over clear ground to land.
 
@@ -108,6 +158,14 @@ npm run capture -- --at -184,-27 --aerial 80 --out ../.cache/remake/top.png
 ```
 
 [Original Balanced baseline](original-baseline.md) records one 30-second run per scenario. Git maintenance overlapped part of the run. Driving ended at 0.4 m/s, so repeat with a sustained driving replay before using this as a stress comparison.
+
+## Shopping centres
+
+Search the map for Braga Parque, Nova Arcada or Minho Center. Each arrival faces the open doors. Walk in and explore on foot. Stairs connect the two floors of Braga Parque and the three floors of Nova Arcada. The upper Braga Parque exit is near h3. At BragaShopping, enter from Avenida Central and follow the ground-floor arcade to Pingo Doce toward Rua de Santo André. Minho Center has one sales floor and two entrances. Outdoor escalators beside its front wall connect to underground parking. The minimap follows the current floor. Braga Parque uses floors 1 and 2, Nova Arcada uses 0 to 2 BragaShopping uses 0 and 1, and Minho Center uses 0. Mint lines mark shopfronts, orange lines mark food counters, stripes indicate stairs and green squares mark exits. The HUD shows the nearest store at its entrance.
+
+These inferred interiors support exploration and [store editing](world/README.md#shopping-centres). Shopping transactions, lifts and venue activities remain outside this phase.
+
+After a visual build, run `node remake/mall-browser.mjs`, `node remake/mall-editor-browser.mjs`, `node remake/parque-exit-browser.mjs` and `node remake/minho-walk-browser.mjs` to check offline access and editing.
 
 ## Walk-in café and bookshop
 
@@ -181,7 +239,7 @@ Walking check for 6693 passed. Sprinting east from -359.8,-27.1 at heading 82 cr
 
 ## Street detail and lighting
 
-Press **5** for Avenida 31 de Janeiro heading towards Avenida João XXI. **L** switches between daylight and sunset. For sunset on load use `?drive=5&sunset`. Four nearby streetlights illuminate their surroundings at a time. The two lighting settings are fixed, with no simulation clock.
+Press **5** for Avenida 31 de Janeiro heading towards Avenida João XXI. The stylised sunrise runs from 06:00 to 08:00 and sunset from 17:00 to 19:00. Streetlights and venue fixtures fade in at dusk and out at dawn. Up to four nearby fixtures cast light on surrounding surfaces. The café and bookshop retain warm interior lighting overnight. **L** toggles a fixed sunset preview without changing game time. Press it again to follow the clock. For sunset preview on load use `?drive=5&sunset`.
 
 The compiler takes planting, furniture and parking rows from the original world layout. Some of these placements are procedural. The worker makes one mesh for solid props per cell, a separate mesh for lamp glass, and a ground colour map from the original paving and area polygons. Markings are clipped onto the terrain triangles. Footprints block the player, camera and ambient actors. Scenery cars stay in their assigned bays when T changes the moving population. Only the player's Ria can be driven.
 
@@ -228,7 +286,7 @@ Junctions use local yielding. Queues can stall and there is no signal timing yet
 
 Walk to a side door and press **E** when the entry prompt appears. Hold W to accelerate or S to reverse. The opposite input brakes to a stop before changing direction. A/D steer, Space holds the brake and X looks back. Drag to look around.
 
-At rest, **E** parks the Ria and lets you out on the driver's side or, if obstructed, the passenger side. If both sides are blocked, move the car and try again. The car stays in place while you walk away and return, even after the surrounding streets unload. Reloading the page starts a new session at the original locations. Delivery progress, payment and persistent saves are upcoming Phase 2 work.
+At rest, **E** parks the Ria and lets you out on the driver's side or, if obstructed, the passenger side. If both sides are blocked, move the car and try again. The car stays in place while you walk away and return, even after the surrounding streets unload. Reloading restores the last saved route checkpoint if one exists.
 
 For testing, press V from walking or flight to try the last selected start (initially Praça Municipal), or use 1–6 to select a start. During a test drive, V restores the previous location, view and parked car. Using E to get out instead keeps the car at its new location and ends the test drive. Run `npm --prefix remake run test:trip` to check the continuous trip offline.
 
@@ -244,9 +302,21 @@ Remove-Item Env:DRIVE
 
 Remake road 474 remains an active prototype check only. Tested eastbound from -300.95,-83.23 across the x=-288 streaming boundary, then braked, reversed and tested wall contact after reset. Next check starts at -262.9,-87.2 and follows the bend toward the northern fixture limit. No original street approvals changed.
 
+## Exploring the extended map
+
+Press **M** to search 116 numbered destinations. Zoom in to see place
+numbers. The district view keeps the route and manual waypoints visible
+and hides the numbered dots. The map includes the
+original game's 106 Braga places. Try **Circuito Vasco Sameiro** and
+**Santuário de Nossa Senhora do Sameiro** to see how search distinguishes
+similarly named places. Choose **Set waypoint** for a walking route or
+**Fast Travel** for a direct visit. New landmarks are exterior visits.
+See the [world guide](world/README.md#landmark-coverage) for the areas
+covered and limits of the reconstruction.
+
 ## Expanded district checks
 
-Run `npm --prefix remake run test:district` to rebuild and test the five original starts, the overview, three streaming transitions and the return to walking. The separate crossing test covers the sixth start. The 2026-12-22 build contains 5,570 building records and 12,180 surface road segments including surrounding scenery.
+Run `npm --prefix remake run test:district` to rebuild and test the five original starts, the overview, three streaming transitions and the return to walking. The separate crossing test covers the sixth start. The expanded build contains 47,426 building records and 99,843 surface road segments including surrounding scenery. The [world guide](world/README.md#parks-and-sanctuaries) describes the outdoor sites and the distinction between mapped and inferred features.
 
 | Key | Road | ID | Start | Prototype evidence |
 | --- | --- | --- | --- | --- |

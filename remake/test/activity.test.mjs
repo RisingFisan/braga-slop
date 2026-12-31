@@ -43,6 +43,25 @@ test('walkers can pass a façade intruding into the outer walking line',()=>{
   assert.deepEqual(walls.move(lane.start,160,0,false),lane.end)
 })
 
+test('a customer follows the edited café threshold to service and returns to the walking lane',()=>{
+  for(const x of [-.6,.6]){
+    const sim=new Activity('quiet')
+    const lane=network(pedestrian).lanes[0]
+    const customer={x:0,z:8,a:0,foot:true,pace:1,speed:1,slot:0,waited:0,lane,path:[lane.end]}
+    sim.agents.push(customer)
+    const route=[{x:0,z:8},{x,z:7},{x,z:5},{x,z:4},{x:0,z:2}]
+    sim.cafeAccess(route)
+    const seen=new Set()
+    for(let i=0;i<240;i++){
+      sim.update(.05,{...focus,x:22},blank,blank)
+      route.forEach((p,j)=>{if(Math.hypot(p.x-customer.x,p.z-customer.z)<.001) seen.add(j)})
+    }
+    assert.equal(seen.size,route.length)
+    assert.equal(customer.visit,undefined)
+    assert.ok(customer.x>0)
+  }
+})
+
 test('traffic keeps boarding clearance while the driver walks away and activity resets',()=>{
   const sim=new Activity('quiet')
   const lane=network(road).lanes[0]

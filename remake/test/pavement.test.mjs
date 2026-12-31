@@ -79,15 +79,26 @@ test('paving and asphalt agree across seams and retire on undo and eviction',t=>
   publish(new Map())
   assert.equal(scene.children.length,0)
   assert.equal(evicted,surfaceCount)
-  // Also verify building and prop meshes emit Object3D dispose for WebGPU RenderObject cleanup.
+  // Also verify building and prop meshes batch per cell and emit Object3D dispose for WebGPU RenderObject cleanup.
   const {buildings,publishBuildings,placedMeshes,publishProps}=cityMeshes(scene,null,grid)
-  const packet={row:1,positions:new Float32Array([0,0,0,1,0,0,0,1,0]),colors:new Float32Array([1,1,1,1,1,1,1,1,1]),source:{}}
-  const first=new Map([[1,packet]])
+  const packetA={row:1,rings:[[0,0,1,0,0,1]],positions:new Float32Array([0,0,0,1,0,0,0,1,0]),colors:new Float32Array([1,1,1,1,1,1,1,1,1]),source:{id:10}}
+  const packetB={row:2,rings:[[5,5,6,5,5,6]],positions:new Float32Array([5,0,5,6,0,5,5,1,5]),colors:new Float32Array([1,1,1,1,1,1,1,1,1]),source:{id:20}}
+  const packetC={row:3,rings:[[100,0,101,0,100,1]],positions:new Float32Array([100,0,0,101,0,0,100,1,0]),colors:new Float32Array([1,1,1,1,1,1,1,1,1]),source:{id:30}}
+  const first=new Map([[1,packetA],[2,packetB],[3,packetC]])
   publishBuildings(first,new Map())
+  assert.equal(buildings.size,2)
+  const cell0=buildings.get('0,0'),cell1=buildings.get('1,0')
+  assert.deepEqual(cell0.userData.buildings.map(r=>[r.end,r.source.id]),[[1,10],[2,20]])
+  // Unchanged cell keeps its mesh instance across handover.
   let bDisposed=0
-  buildings.get(1).addEventListener('dispose',()=>bDisposed++)
-  publishBuildings(new Map(),first)
+  cell0.addEventListener('dispose',()=>bDisposed++)
+  cell1.addEventListener('dispose',()=>bDisposed++)
+  const second=new Map([[1,packetA],[2,packetB]])
+  publishBuildings(second,first)
+  assert.equal(buildings.get('0,0'),cell0)
   assert.equal(bDisposed,1)
+  publishBuildings(new Map(),second)
+  assert.equal(bDisposed,2)
   const prop={edit:{},mesh:{positions:new Float32Array([0,0,0,1,0,0,0,1,0]),colors:new Float32Array([1,1,1,1,1,1,1,1,1]),glass:new Float32Array(),blocks:[],lamps:[]}}
   const props=new Map([['p/1',prop]])
   publishProps(props,new Map())

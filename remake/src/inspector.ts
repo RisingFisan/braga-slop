@@ -1,4 +1,7 @@
+import {malls,units,type Unit} from './malls.js'
+import {storeInspector} from './storeInspector.js'
 import {reference} from './reference.js'
+import {landmarkKey} from './world.js'
 import {Walls} from './walk.js'
 import {inside} from './district.js'
 import type {Placed} from './placements.js'
@@ -10,7 +13,7 @@ import {roadAt} from './preview.js'
 import type {Tile} from './worker.js'
 
 export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene,
-  targets:()=>{placed:Map<string,Placed>;placedMeshes:Map<string,T.Mesh[]>;buildings:Map<number,T.Mesh>;surfaces:Map<string,T.Mesh[]>;tiles:ReadonlyMap<string,Tile>},
+  targets:()=>{placed:Map<string,Placed>;placedMeshes:Map<string,T.Mesh[]>;buildings:Map<string,T.Mesh>;surfaces:Map<string,T.Mesh[]>;tiles:ReadonlyMap<string,Tile>},
   floor:(x:number,z:number)=>number,apply:(next:Overrides)=>void){
   const panel=document.querySelector<HTMLElement>('#tools')!
   const find=(attr:string)=>panel.querySelector<HTMLElement>('[data-'+attr+']')!
@@ -23,7 +26,8 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
     placing=false
   }
   const fields=find('fields'),feedback=find('feedback')
-  const file=panel.querySelector('input')!
+  const file=panel.querySelector<HTMLInputElement>('input[type=file]')!
+  let unit:Unit|undefined
   let selected:Feature|undefined,initial:Overrides=new Map(),storage=true,station=0
   try{
     const saved=localStorage.getItem(storageKey)
@@ -107,6 +111,7 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
     button('undo').disabled=!history.canUndo
     button('redo').disabled=!history.canRedo
     button('revert').disabled=!local
+    panel.classList.toggle('store-editor',!!unit)
     fields.replaceChildren()
     const title=panel.querySelector('h2')!,meta=find('meta')
     title.textContent='Inspector'
@@ -119,13 +124,24 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
       renderProp(prop)
       return
     }
-    if(!item) return
+    if(!item&&!unit) return
     const points:number[]=[]
-    if('rings' in item){
+    if(unit){
+      const edits=new Map([...targets().tiles.values()].flatMap(t=>Object.entries(t.reviewed)))
+      for(const [key,value] of history.edits) edits.set(key,value)
+      title.textContent=malls.get(unit.building)!.name
+      meta.textContent='Click a shop or choose a unit.'
+      points.push(...storeInspector(unit,fields,history,edits,q=>{unit=q;render()},change,floor))
+      outline.visible=!panel.hidden
+      button('revert').disabled=!history.edits.has(unit.key)
+    }else if(!item) return
+    else if('rings' in item){
       title.textContent=item.venue?.name??'Building'
-      meta.textContent=(item.id?'Source '+item.id:'Local footprint')+' · '+item.height.toFixed(1)+' m · '+item.floors+' floors'
-      const tint=edit?.kind==='facade'?edit.tint:plaster[item.row*13%plaster.length]!
+      const tint=edit?.kind==='facade'?edit.tint:item.exterior?.colour||plaster[item.row*13%plaster.length]!
       const settings=edit?.kind==='facade'?edit:{kind:'facade' as const,tint}
+      const height=item.venue?item.height:settings.height??item.height
+      const floors=item.venue?item.floors:settings.storeys??item.floors
+      meta.textContent=(item.id?'Source '+item.id:'Local footprint')+' · '+height.toFixed(1)+' m · '+floors+' floors'
       const {door,offset=0,steps=0}=settings
       const palette=document.createElement('div')
       palette.className='palette'
@@ -138,9 +154,11 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
         swatch.onclick=()=>change(()=>history.set(item,{...settings,tint:value}))
         palette.append(swatch)
       })
-      if(item.height>=2.5) choose('Façade style',['Original',...finishes],settings.finish??'Original',
-        v=>history.set(item,{...settings,finish:finishes.find(f=>f===v)}))
-      if(settings.finish&&canBalcony(item.height,storeys(item.height,item.floors)))
+      if(height>=2.5) choose('Façade style',['Original',...finishes],settings.finish??'Original',v=>{
+        const finish=finishes.find(f=>f===v)
+        history.set(item,{...settings,finish,secondFront:finish?settings.secondFront:undefined,frontage:finish?settings.frontage:undefined})
+      })
+      if(settings.finish&&canBalcony(height,storeys(height,floors)))
         choose('Balconies',[...balconies],settings.balconies??'Individual',
           v=>history.set(item,{...settings,balconies:balconies.find(b=>b===v)}))
       choose('Roof',['Original',...roofs],settings.roofFinish??'Original',
@@ -152,7 +170,7 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
           v=>history.set(item,{...settings,offset:parseFloat(v)}))
         choose('Entrance steps',['0','1','2'],String(steps),v=>history.set(item,{...settings,steps:Number(v)}))
       }
-      const top=item.base+item.height
+      const top=item.base+height
       for(const ring of item.rings) for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
         const x=ring[i]!,z=ring[i+1]!
         points.push(x,top,z,ring[j]!,top,ring[j+1]!,x,floor(x,z),z,x,top,z)
@@ -167,9 +185,10 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
         const options=pavementWidths.filter(w=>fitsPavement(item,w))
         const carriage=width-2*(pavement??0)
         if(pavement) meta.textContent+=' · '+carriage.toFixed(1)+' m carriageway'
-        choose('Raised kerb',reviewed?.kind==='kerb'?['Left','Right']:['None','Left','Right'],kerb?(kerb.side<0?'Left':'Right'):'None',
+        choose('Raised kerb',reviewed?.kind==='kerb'?['Left','Right','Both']:['None','Left','Right','Both'],
+          kerb?(kerb.side<0?'Left':kerb.side===0?'Both':'Right'):'None',
           v=>history.set(item,v==='None'?(pavement?{kind:'pavement',pavement}:undefined):
-            {...kerb,kind:'kerb',side:v==='Left'?-1:1,inset:kerb?.inset??.45,pavement}))
+            {...kerb,kind:'kerb',side:v==='Left'?-1:v==='Both'?0:1,inset:kerb?.inset??.45,pavement}))
         if(options.length){
           const values=options.map(w=>w.toFixed(1)+' m')
           if(kerb||reviewed?.kind!=='pavement') values.unshift('None')
@@ -183,7 +202,7 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
             v=>history.set(item,{...kerb,inset:parseFloat(v)}))
           const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length
           const at=station,opens=kerb.openings??[]
-          for(const d of [0,kerb.side*(carriage/2+.3)]){
+          for(const d of kerb.side===0?[-(carriage/2+.3),carriage/2+.3]:[0,kerb.side*(carriage/2+.3)]){
             const a=x+dx*at-dz*d,b=z+dz*at+dx*d
             points.push(a,floor(a,b)+.28,b)
           }
@@ -248,13 +267,30 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
       return
     }
     cancelProp()
+    unit=undefined
     selected=undefined
     if(hit){
-      const {layer,key,source}=hit.object.userData
+      const {layer,key,source,buildings:ranges}=hit.object.userData
+      let building=source
+      if(!building&&ranges&&hit.faceIndex!=null){
+        let lo=0,hi=ranges.length-1
+        while(lo<hi){
+          const mid=(lo+hi)>>1
+          if(hit.faceIndex<ranges[mid].end) hi=mid
+          else lo=mid+1
+        }
+        building=ranges[lo]?.source
+      }
       if(picked) propId=picked
-      else if(source) selected=source
+      else if(building&&malls.has(building.id)){
+        const {site,plan}=malls.get(building.id)!
+        const level=Math.max(0,Math.min(plan.levels-1,Math.floor((hit.point.y-floor(site.x,site.z)-plan.sill+.05)/plan.rise)))
+        unit=units.get(building.store)??[...units.values()].filter(q=>q.building===building.id&&q.level===level)
+          .sort((a,b)=>Math.hypot(a.x-hit.point.x,a.z-hit.point.z)-Math.hypot(b.x-hit.point.x,b.z-hit.point.z))[0]
+      }
+      else if(building&&landmarkKey(building)===undefined) selected=building
       else if(layer>0){
-        selected=roadAt(tiles.get(key)!.roads,hit.point.x,hit.point.z,layer<=2)
+        selected=roadAt(tiles.get(key)!.roads,hit.point.x,hit.point.z,layer<=2||layer===8||layer===10)
         if(selected){
           const {x,z,u,v}=selected,dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
           const along=((hit.point.x-x)*dx+(hit.point.z-z)*dz)/len
@@ -274,11 +310,12 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
     panel.hidden=!panel.hidden
     document.body.classList.toggle('editing',!panel.hidden)
     showReference(!panel.hidden)
-    if(panel.hidden){outline.visible=false;selected=undefined;cancelProp()}
+    if(panel.hidden){outline.visible=false;selected=undefined;unit=undefined;cancelProp()}
     else pick(innerWidth/2,innerHeight/2)
   }
   button('add').onclick=()=>{
     selected=undefined
+    unit=undefined
     propId=undefined
     placing=true
     render()
@@ -286,7 +323,7 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
   button('close').onclick=toggle
   button('undo').onclick=()=>change(()=>history.undo())
   button('redo').onclick=()=>change(()=>history.redo())
-  button('revert').onclick=()=>change(()=>{if(propId) history.set(propId);else if(selected) history.set(selected)})
+  button('revert').onclick=()=>change(()=>{if(unit) history.set(unit.key);else if(propId) history.set(propId);else if(selected) history.set(selected)})
   button('download').onclick=()=>{
     const link=document.createElement('a')
     link.href=URL.createObjectURL(new Blob([encode(history.edits)],{type:'application/json'}))
@@ -306,6 +343,7 @@ export function inspector(canvas:HTMLCanvasElement,camera:T.Camera,scene:T.Scene
   }
   return {toggle,history,get open(){return !panel.hidden},refresh(active:Set<string>){
     if(propId&&!targets().placed.has(propId)){cancelProp();render()}
+    if(unit&&!active.has('building/'+unit.building)){unit=undefined;render()}
     if(selected&&!active.has(identity(selected))){selected=undefined;render()}
   }}
 }

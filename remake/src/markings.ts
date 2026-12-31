@@ -10,7 +10,7 @@ export function bar(x:number,z:number,a:number,w:number,len:number):Point[]{
 
 // Keep dash phase across short bends and cell seams. The worker clips the
 // resulting rectangles to each tile, including bars that straddle an edge.
-export function stripes({p,kind,lanes,flags,info,style,width}:Street,crossings:Zebra[]=[]){
+export function stripes({p,kind,lanes,flags,info,style,width}:Street,crossings:Zebra[]=[],allowDash?:(dash:Point[])=>boolean){
   const paint:Point[][]=[]
   for(const {x,z,dir,half,length} of crossings){
     const count=Math.max(3,Math.floor((half*2-.16)/.87)),pitch=(half*2-.16)/count
@@ -34,7 +34,8 @@ export function stripes({p,kind,lanes,flags,info,style,width}:Street,crossings:Z
       if(crossings.some(q=>Math.hypot(q.x-X,q.z-Z)<(end-start+q.length)/2+.35)) continue
       for(let j=1;j<lanes;j++){
         const side=width*(j/lanes-.5)
-        paint.push(bar(X-dz/length*side,Z+dx/length*side,a,.135,end-start))
+        const dash=bar(X-dz/length*side,Z+dx/length*side,a,.135,end-start)
+        if(!allowDash||allowDash(dash)) paint.push(dash)
       }
     }
     distance+=length

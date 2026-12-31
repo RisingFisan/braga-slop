@@ -1,5 +1,5 @@
 import {compatible} from './world-compiler.mjs'
-import {openingWidth} from './dist/authoring.js'
+import {openingWidth,ownerKey} from './dist/authoring.js'
 
 function segment(id){
   const fields=id.slice(5).split(',')
@@ -63,6 +63,20 @@ export function reconcile(index,edits){
   }
   for(const [id,edit] of edits){
     if(edit.kind==='prop'){proposal.set(id,edit);continue}
+    if(edit.kind==='house'){
+      // House keys address their building owner directly (id or exterior ring),
+      // so a reimport carries them through exactly like facade records. A facade
+      // record on the same source conflicts: the house wins at bake time, so the
+      // pair is flagged here for the reviewer instead of applying both silently.
+      const owner=index[ownerKey(id)]
+      if(!owner||owner.ambiguous) issues.push({id,reason:'Missing or ambiguous source'})
+      else if(!compatible(owner,edit)) issues.push({id,reason:'Incompatible source'})
+      else if(proposal.has(id)) issues.push({id,reason:'Conflicting edits'})
+      else proposal.set(id,edit)
+      if(edits.get(ownerKey(id))?.kind==='facade')
+        issues.push({id:ownerKey(id),key:id,reason:'House edit takes precedence over this facade record; remove one at review'})
+      continue
+    }
     const candidates=[]
     let targets=new Map([[id,edit]])
     if(!index[id]&&edit.kind!=='facade'){

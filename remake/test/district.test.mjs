@@ -6,14 +6,16 @@ import {sampleGrid,groundMesh,roadMesh} from '../dist/terrain.js'
 
 test('all playable cells have a full scenery ring, including corners',()=>{
   const keys=new Set(districtKeys())
-  assert.equal(keys.size,396)
+  const width=(east-west)/cellSize,depth=(south-north)/cellSize
+  assert.equal(keys.size,(width+2)*(depth+2))
   let count=0
   for(let x=west;x<east;x+=cellSize) for(let z=north;z<south;z+=cellSize){
     assert.ok(inside(x,z))
     for(const key of windowAt(x,z)) assert.ok(keys.has(key))
     count++
   }
-  assert.equal(count,320)
+  assert.equal(count,width*depth)
+  for(const [x,z] of [[-912,-706],[1920,-2262],[4601,905],[899,1349]]) assert.ok(inside(x,z,2*cellSize))
   assert.ok(!inside(east,0)&&!inside(0,south)&&!inside(west-.01,0)&&!inside(0,north-.01))
 })
 

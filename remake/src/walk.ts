@@ -3,6 +3,12 @@ export const eyeHeight=1.7
 type Point={x:number;z:number}
 type Footprint={rings:number[][]}
 const skin=.0001
+const bucketSize=16
+let stamp=0
+
+function bucketKey(cx:number,cz:number){
+  return (cx+32768)*65536+(cz+32768)
+}
 
 function edges({rings}:Footprint){
   const list=[]
@@ -25,24 +31,45 @@ function collider(shape:Footprint,radius:number){
     top=Math.min(top,z-radius)
     bottom=Math.max(bottom,z+radius)
   }
-  return {sides,left,right,top,bottom}
+  return {sides,left,right,top,bottom,stamp:0}
+}
+type Block=ReturnType<typeof collider>
+
+function insert(grid:Map<number,Block[]>,block:Block,copyOnWrite=false){
+  if(!block.sides.length) return
+  const x0=Math.floor(block.left/bucketSize),x1=Math.floor(block.right/bucketSize)
+  const z0=Math.floor(block.top/bucketSize),z1=Math.floor(block.bottom/bucketSize)
+  for(let cx=x0;cx<=x1;cx++) for(let cz=z0;cz<=z1;cz++){
+    const key=bucketKey(cx,cz)
+    const list=grid.get(key)
+    if(!list) grid.set(key,[block])
+    else if(copyOnWrite) grid.set(key,[...list,block])
+    else list.push(block)
+  }
 }
 
 export class Walls {
-  private blocks:ReturnType<typeof collider>[]
+  private blocks:Block[]
+  private grid=new Map<number,Block[]>()
   constructor(shapes:Iterable<Footprint>,private clearance=radius){
     this.blocks=Array.from(shapes,shape=>collider(shape,clearance))
+    for(const block of this.blocks) insert(this.grid,block)
   }
 
   withObstacle(shape:Footprint){
     const walls=new Walls([],this.clearance)
-    walls.blocks=[...this.blocks,collider(shape,this.clearance)]
+    const extra=collider(shape,this.clearance)
+    walls.blocks=[...this.blocks,extra]
+    walls.grid=new Map(this.grid)
+    insert(walls.grid,extra,true)
     return walls
   }
 
   clear({x,z}:Point){
+    const list=this.grid.get(bucketKey(Math.floor(x/bucketSize),Math.floor(z/bucketSize)))
+    if(!list) return true
     const radius=this.clearance
-    for(const block of this.blocks){
+    for(const block of list){
       if(x<block.left||x>block.right||z<block.top||z>block.bottom) continue
       // Even-odd fill leaves courtyard rings walkable, regardless of winding.
       let inside=false
@@ -67,8 +94,10 @@ export class Walls {
       let hit=1,nx=0,nz=0
       const left=Math.min(x,x+dx),right=Math.max(x,x+dx)
       const top=Math.min(z,z+dz),bottom=Math.max(z,z+dz)
-      for(const block of this.blocks){
-        if(right<block.left||left>block.right||bottom<block.top||top>block.bottom) continue
+      const x0=Math.floor(left/bucketSize),x1=Math.floor(right/bucketSize)
+      const z0=Math.floor(top/bucketSize),z1=Math.floor(bottom/bucketSize)
+      const test=(block:Block)=>{
+        if(right<block.left||left>block.right||bottom<block.top||top>block.bottom) return
         for(const s of block.sides){
           const u=x-s.x,v=z-s.z
           const cross=u*s.tz-v*s.tx,rate=dx*s.tz-dz*s.tx
@@ -92,6 +121,21 @@ export class Walls {
             hit=Math.max(0,t)
             nx=(u+t*dx)/radius
             nz=(v+t*dz)/radius
+          }
+        }
+      }
+      if(x0===x1&&z0===z1){
+        const list=this.grid.get(bucketKey(x0,z0))
+        if(list) for(const block of list) test(block)
+      }else{
+        const id=++stamp
+        for(let cx=x0;cx<=x1;cx++) for(let cz=z0;cz<=z1;cz++){
+          const list=this.grid.get(bucketKey(cx,cz))
+          if(!list) continue
+          for(const block of list){
+            if(block.stamp===id) continue
+            block.stamp=id
+            test(block)
           }
         }
       }

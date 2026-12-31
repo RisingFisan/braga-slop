@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cell, Stream, windowAt } from '../dist/cells.js'
 import { BakerQueue } from '../dist/bakerQueue.js'
+import { cellLoader } from '../dist/cellLoader.js'
 
 test('negative coordinates and exact edges have unambiguous ownership', () => {
   assert.deepEqual(cell(-0.1, -96), [-1, -1])
@@ -71,4 +72,53 @@ test('a failed worker rejects both posted and queued cells without losing covera
   await assert.rejects(move,/worker stopped/)
   assert.equal(queue.size,0)
   assert.deepEqual([...stream.resident.keys()],windowAt(0,0))
+})
+
+test('a failed terrain script retries in place and publishes the complete replacement window once',async t=>{
+  let now=0,broken=false,reads=0,published=0
+  const flush=()=>new Promise(resolve=>setImmediate(resolve))
+  const doc={createElement:()=>({remove(){}}),querySelector:()=>({}),
+    head:{append(script){
+      reads++
+      queueMicrotask(()=>{
+        if(broken) return script.onerror()
+        script.receive(script.src.slice(6),'{}',{})
+        script.onload()
+      })
+    }}}
+  let landmarks=0
+  class Baker {
+    postMessage(data){
+      if(data.grid) queueMicrotask(()=>this.onmessage({data:{landmarks:[{}]}}))
+      if(data.key) queueMicrotask(()=>this.onmessage({data}))
+    }
+  }
+  for(const [key,value] of Object.entries({Worker:Baker,window:{},document:doc})){
+    const saved=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{configurable:true,value})
+    t.after(()=>saved?Object.defineProperty(globalThis,key,saved):delete globalThis[key])
+  }
+  t.mock.method(performance,'now',()=>now)
+  t.mock.method(console,'error',()=>{})
+  const files=Object.fromEntries([...windowAt(0,0),...windowAt(96,0)].map(k=>[k,k]))
+  const {stream,loadAt}=cellLoader({version:1,grid:[],files,worker:'',world:{}},undefined,parts=>{landmarks+=parts.length})
+  const load=x=>loadAt(x,0,()=>{},()=>published++)
+  load(0)
+  await flush()
+  broken=true
+  load(96)
+  await flush()
+  assert.equal(published,1)
+  assert.deepEqual([...stream.resident.keys()],windowAt(0,0))
+  const failedReads=reads
+  broken=false
+  now=499
+  load(96)
+  assert.equal(reads,failedReads)
+  now=500
+  load(96)
+  await flush()
+  assert.equal(published,2)
+  assert.equal(landmarks,1)
+  assert.deepEqual([...stream.resident.keys()],windowAt(96,0))
 })

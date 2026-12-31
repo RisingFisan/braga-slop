@@ -4,7 +4,7 @@ import type {Road,Point} from './terrain.js'
 type Profile=NonNullable<ReturnType<typeof profile>>
 type End={inner:number;outer:number}
 type Strip=Profile & {start:End;finish:End}
-type Arm={angle:number;width:number;reverse:boolean;strip?:Strip}
+type Arm={angle:number;width:number;reverse:boolean;strips?:ReadonlyMap<number,Strip>}
 type Section=readonly [Point,Point]
 export type Piece={from:Section;to:Section;rings:number[][]}
 export type Kerb={road:Road;pieces:Piece[]}
@@ -12,9 +12,9 @@ export type Kerb={road:Road;pieces:Piece[]}
 // Distances at a node are measured away from the node on both arms.
 // Intersect the two offset lines separately for the inner and outer mitres.
 function corner(a:Arm,b:Arm){
-  const first=a.strip,second=b.strip
-  const right=first&&first.side===(a.reverse?-1:1)?first:undefined
-  const left=second&&second.side===(b.reverse?1:-1)?second:undefined
+  // Each arm offers the strip on the side facing this sector, if it is edged.
+  const right=a.strips?.get(a.reverse?-1:1)
+  const left=b.strips?.get(b.reverse?1:-1)
   if(!right&&!left) return
   const angle=(b.angle-a.angle+2*Math.PI)%(2*Math.PI)
   const sin=Math.sin(angle),cos=Math.cos(angle)
@@ -44,7 +44,8 @@ function corner(a:Arm,b:Arm){
     const half=p.road.width/2
     // At an obtuse bend the infinite lines may meet behind the branch.
     const limit=cos<0?-half*sin/cos:Infinity
-    const gap=Math.max(p.gap,Math.min(limit,Math.max(intersection(half,width/2),intersection(half-p.inset,width/2))))
+    // Keep the same reach limit as a mitre so a mouth never consumes a short segment whole.
+    const gap=Math.min(Math.max(p.gap,Math.min(limit,Math.max(intersection(half,width/2),intersection(half-p.inset,width/2)))),p.len*.42)
     p[reverse?'finish':'start']={inner:gap,outer:gap}
   }
   if(right) trim(right,a.reverse,b.width)
@@ -77,26 +78,31 @@ function split({start,finish,cuts,len,section}:Strip){
 export const segmentKey=(r:Road)=>[r.id,r.x,r.z,r.u,r.v].join(',')
 
 export function kerbLayout(roads:Iterable<Road>,edits:Overrides){
-  const strips=new Map<string,Strip>(),nodes=new Map<string,Arm[]>()
+  const strips=new Map<string,Strip[]>(),nodes=new Map<string,Arm[]>()
   const sources=new Map<string,Road>()
   for(const r of roads){
     const key=segmentKey(r)
     if(sources.has(key)) continue
     sources.set(key,r)
     const edit=edits.get(identity(r))
-    const p=edit&&profile(r,edit)
-    if(!p) continue
-    const cap={inner:p.gap,outer:p.gap}
-    strips.set(key,{...p,start:cap,finish:cap})
+    if(edit?.kind!=='kerb') continue
+    // A side of 0 edges both sides of the segment with the same inset.
+    const list:Strip[]=[],sides:readonly(0|1|-1)[]=edit.side===0?[1,-1]:[edit.side]
+    for(const side of sides){
+      const p=profile(r,side===edit.side?edit:{...edit,side})
+      if(p) list.push({...p,start:{inner:p.gap,outer:p.gap},finish:{inner:p.gap,outer:p.gap}})
+    }
+    if(!list.length) continue
+    strips.set(key,list)
     nodes.set(r.x+','+r.z,[])
     nodes.set(r.u+','+r.v,[])
   }
   // Include unedited arms so that a through pair never bridges a branch.
   for(const [key,{x,z,u,v,width}] of sources){
     if(x===u&&z===v) continue
-    const strip=strips.get(key)
-    nodes.get(x+','+z)?.push({angle:Math.atan2(v-z,u-x),width,reverse:false,strip})
-    nodes.get(u+','+v)?.push({angle:Math.atan2(z-v,x-u),width,reverse:true,strip})
+    const bySide=new Map(strips.get(key)?.map(strip=>[strip.side,strip] as const))
+    nodes.get(x+','+z)?.push({angle:Math.atan2(v-z,u-x),width,reverse:false,strips:bySide})
+    nodes.get(u+','+v)?.push({angle:Math.atan2(z-v,x-u),width,reverse:true,strips:bySide})
   }
   for(const arms of nodes.values()){
     if(arms.length<2) continue
@@ -104,9 +110,13 @@ export function kerbLayout(roads:Iterable<Road>,edits:Overrides){
     arms.forEach((arm,i)=>corner(arm,arms[(i+1)%arms.length]!))
   }
   const kerbs=new Map<string,Kerb>()
-  for(const [key,strip] of strips){
-    const pieces=split(strip)
-    if(pieces.length) kerbs.set(key,{road:strip.road,pieces})
+  for(const [key,list] of strips){
+    const pieces=list.flatMap(strip=>split(strip))
+    if(!pieces.length) continue
+    const first=list[0]!
+    // Both sides share one network record; each edge keeps its own sign.
+    const road=list.length>1?{...first.road,edge2:list.find(strip=>strip.side===-1)?.road.edge}:first.road
+    kerbs.set(key,{road,pieces})
   }
   return kerbs
 }

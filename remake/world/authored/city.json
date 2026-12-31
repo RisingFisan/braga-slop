@@ -1,5 +1,2286 @@
 {
   "version": 1,
   "units": "metres",
-  "edits": {}
+  "edits": {
+    "building/104692153": {
+      "kind": "facade",
+      "tint": 11881043,
+      "ironTint": 5584181,
+      "trimTint": 14268323,
+      "frontage": {
+        "front": [
+          -367.1,
+          -30.1,
+          -371.7,
+          -30.2
+        ],
+        "bays": 3,
+        "centreRail": 2
+      },
+      "height": 10.4,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535465": {
+      "kind": "facade",
+      "tint": 14666665,
+      "ironTint": 14732171,
+      "trimTint": 11441787,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535471": {
+      "kind": "facade",
+      "tint": 14858600,
+      "finish": "Pediment shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535472": {
+      "kind": "facade",
+      "tint": 14070154,
+      "finish": "Flat shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535473": {
+      "kind": "facade",
+      "tint": 5658971,
+      "finish": "Flat shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535474": {
+      "kind": "facade",
+      "tint": 4408648,
+      "finish": "Flat shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535475": {
+      "kind": "facade",
+      "tint": 15517048,
+      "finish": "Pediment shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535476": {
+      "kind": "facade",
+      "tint": 15516272,
+      "finish": "Pediment shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535477": {
+      "kind": "facade",
+      "tint": 14133849,
+      "finish": "Pediment shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/1257535511": {
+      "kind": "facade",
+      "tint": 11314847,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535512": {
+      "kind": "facade",
+      "tint": 15449968,
+      "trimTint": 15789799,
+      "height": 10.2,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535513": {
+      "kind": "facade",
+      "tint": 9276557,
+      "height": 10.15,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535514": {
+      "kind": "facade",
+      "tint": 15129037,
+      "ironTint": 12893360,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535515": {
+      "kind": "facade",
+      "tint": 15388580,
+      "height": 10.3,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535516": {
+      "kind": "facade",
+      "tint": 14801612,
+      "ironTint": 2639161,
+      "height": 10.3,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/1257535517": {
+      "kind": "facade",
+      "tint": 10397095,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535518": {
+      "kind": "facade",
+      "tint": 14932430,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535519": {
+      "kind": "facade",
+      "tint": 15589834,
+      "ironTint": 2043946,
+      "trimTint": 11836031,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/1257535520": {
+      "kind": "facade",
+      "tint": 12152722,
+      "ironTint": 15328218,
+      "height": 10.2,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535521": {
+      "kind": "facade",
+      "tint": 15843678,
+      "ironTint": 1528901,
+      "trimTint": 10521717,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/1257535541": {
+      "kind": "facade",
+      "tint": 11586460,
+      "ironTint": 2117957,
+      "trimTint": 10261125,
+      "height": 10.45,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/1257535542": {
+      "kind": "facade",
+      "tint": 15127502,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535543": {
+      "kind": "facade",
+      "tint": 15657439,
+      "ironTint": 11368269,
+      "balconyStorey": 2,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535544": {
+      "kind": "facade",
+      "tint": 15262174,
+      "ironTint": 15196630,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535545": {
+      "kind": "facade",
+      "tint": 15785422,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535546": {
+      "kind": "facade",
+      "tint": 16052711,
+      "height": 10.45,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535547": {
+      "kind": "facade",
+      "tint": 15920605,
+      "balconyStorey": 2,
+      "height": 10.7,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535548": {
+      "kind": "facade",
+      "tint": 14467983,
+      "ironTint": 2641986,
+      "balconyStorey": 2,
+      "height": 10.5,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535551": {
+      "kind": "facade",
+      "tint": 15720631,
+      "balconyStorey": 2,
+      "height": 10.55,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535552": {
+      "kind": "facade",
+      "tint": 15721675,
+      "ironTint": 3428420,
+      "balconyStorey": 2,
+      "height": 10.85,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535553": {
+      "kind": "facade",
+      "tint": 15580532,
+      "balconyStorey": 2,
+      "height": 10.85,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535562": {
+      "kind": "facade",
+      "tint": 14469301,
+      "ironTint": 14802129,
+      "balconyStorey": 2,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535563": {
+      "kind": "facade",
+      "tint": 15053633,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535564": {
+      "kind": "facade",
+      "tint": 15196113,
+      "trimTint": 11244410,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535565": {
+      "kind": "facade",
+      "tint": 14467243,
+      "balconyStorey": 2,
+      "height": 10.25,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535566": {
+      "kind": "facade",
+      "tint": 16051164,
+      "height": 12.95,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535567": {
+      "kind": "facade",
+      "tint": 12954529,
+      "ironTint": 8607293,
+      "balconyStorey": 2,
+      "height": 12.55,
+      "storeys": 4,
+      "finish": "Granite & plaster",
+      "balconies": "Shared"
+    },
+    "building/1257535568": {
+      "kind": "facade",
+      "tint": 12887184,
+      "ironTint": 8607293,
+      "balconyStorey": 2,
+      "height": 12.7,
+      "storeys": 4,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/1257535569": {
+      "kind": "facade",
+      "tint": 11914211,
+      "ironTint": 7839380,
+      "height": 13.5,
+      "storeys": 4,
+      "finish": "Blue azulejo",
+      "balconies": "Shared"
+    },
+    "building/1257535570": {
+      "kind": "facade",
+      "tint": 11848162,
+      "ironTint": 1976368,
+      "height": 13.5,
+      "storeys": 4,
+      "finish": "Blue azulejo",
+      "balconies": "Shared"
+    },
+    "building/1257535571": {
+      "kind": "facade",
+      "tint": 15063748,
+      "ironTint": 15657180,
+      "height": 13.45,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535572": {
+      "kind": "facade",
+      "tint": 14602686,
+      "ironTint": 2115384,
+      "trimTint": 13087639,
+      "balconyStorey": 2,
+      "height": 13.05,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535573": {
+      "kind": "facade",
+      "tint": 3246712,
+      "ironTint": 2173994,
+      "trimTint": 13087639,
+      "balconyStorey": 2,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Green azulejo",
+      "balconies": "Shared"
+    },
+    "building/1257535574": {
+      "kind": "facade",
+      "tint": 11426158,
+      "ironTint": 15460060,
+      "trimTint": 13087639,
+      "balconyStorey": 2,
+      "height": 13.3,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535575": {
+      "kind": "facade",
+      "tint": 14660728,
+      "trimTint": 13087639,
+      "balconyStorey": 2,
+      "height": 13.35,
+      "storeys": 4,
+      "secondFront": {
+        "front": [
+          -123.5,
+          -56.1,
+          -114.7,
+          -57.9
+        ],
+        "fraction": 0.51,
+        "tint": 3506780,
+        "finish": "Green azulejo",
+        "storeys": 4,
+        "balconies": "Shared"
+      },
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535581": {
+      "kind": "facade",
+      "tint": 15721942,
+      "ironTint": 2565927,
+      "balconyStorey": 2,
+      "height": 13.6,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535612": {
+      "kind": "facade",
+      "tint": 16117989,
+      "finish": "Arched granite",
+      "balconies": "Shared"
+    },
+    "building/1257535613": {
+      "kind": "facade",
+      "tint": 15120027,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/1257535614": {
+      "kind": "facade",
+      "tint": 15920867,
+      "height": 11.2,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535615": {
+      "kind": "facade",
+      "tint": 15246989,
+      "height": 10.5,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535616": {
+      "kind": "facade",
+      "tint": 13686228,
+      "height": 10.2,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535621": {
+      "kind": "facade",
+      "tint": 15855845,
+      "height": 7.9,
+      "storeys": 2,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535631": {
+      "kind": "facade",
+      "tint": 14738647,
+      "height": 10.6,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535634": {
+      "kind": "facade",
+      "tint": 13681580,
+      "height": 10.5,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535635": {
+      "kind": "facade",
+      "tint": 12168344,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535637": {
+      "kind": "facade",
+      "tint": 14866115,
+      "height": 8.9,
+      "storeys": 3,
+      "secondFront": {
+        "front": [
+          -282.1,
+          29.2,
+          -289.4,
+          32
+        ],
+        "fraction": 0.55,
+        "tint": 12366498,
+        "finish": "Granite shopfront",
+        "storeys": 2,
+        "balconies": "None"
+      },
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/1257535638": {
+      "kind": "facade",
+      "tint": 15114894,
+      "height": 9.9,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535639": {
+      "kind": "facade",
+      "tint": 15854562,
+      "height": 9.8,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535658": {
+      "kind": "facade",
+      "tint": 14930854,
+      "height": 11.5,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/1257535670": {
+      "kind": "facade",
+      "tint": 14912116,
+      "height": 10.1,
+      "storeys": 2,
+      "secondFront": {
+        "front": [
+          -286.5,
+          47.7,
+          -260.8,
+          38.4
+        ],
+        "fraction": 0.54,
+        "tint": 14405029,
+        "finish": "Granite & plaster",
+        "storeys": 3,
+        "balconies": "Shared"
+      },
+      "finish": "Granite & plaster",
+      "balconies": "Shared"
+    },
+    "building/1365554307": {
+      "kind": "facade",
+      "tint": 14994339,
+      "balconies": "None"
+    },
+    "building/1410349026": {
+      "kind": "facade",
+      "tint": 14861461,
+      "finish": "Ribbon windows",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/146339335": {
+      "kind": "facade",
+      "tint": 16312517,
+      "height": 8.2,
+      "storeys": 2,
+      "finish": "Granite shopfront",
+      "balconies": "None",
+      "roofFinish": "Red tile"
+    },
+    "building/150359357": {
+      "kind": "facade",
+      "tint": 11980767,
+      "balconies": "Shared"
+    },
+    "building/1579786614": {
+      "kind": "facade",
+      "tint": 15198435,
+      "balconies": "None"
+    },
+    "building/167119670": {
+      "kind": "facade",
+      "tint": 15571870,
+      "ironTint": 11313550,
+      "trimTint": 11049350,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/167191938": {
+      "kind": "facade",
+      "tint": 16250092,
+      "balconyStorey": 4,
+      "height": 16.4,
+      "storeys": 5,
+      "finish": "Granite shopfront",
+      "balconies": "Shared",
+      "roofFinish": "Flat terrace"
+    },
+    "building/167191944": {
+      "kind": "facade",
+      "tint": 15657178,
+      "height": 13,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/167195709": {
+      "kind": "facade",
+      "tint": 4689277,
+      "trimTint": 13153695,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Green azulejo",
+      "balconies": "Shared"
+    },
+    "building/167195710": {
+      "kind": "facade",
+      "tint": 16184041,
+      "trimTint": 10521457,
+      "balconyStorey": 2,
+      "height": 10.9,
+      "storeys": 3,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/167195713": {
+      "kind": "facade",
+      "tint": 15986406,
+      "ironTint": 2181177,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/167197841": {
+      "kind": "facade",
+      "tint": 14645614,
+      "ironTint": 15855333,
+      "trimTint": 16118505,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/167197844": {
+      "kind": "facade",
+      "tint": 15920353,
+      "height": 13.26,
+      "storeys": 4,
+      "secondFront": {
+        "front": [
+          -58.6,
+          -71.8,
+          -76.8,
+          -69.1
+        ],
+        "fraction": 0.746,
+        "tint": 8560064,
+        "finish": "Blue azulejo",
+        "storeys": 4,
+        "balconies": "Individual"
+      },
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/167197845": {
+      "kind": "facade",
+      "tint": 11957601,
+      "ironTint": 7685440,
+      "height": 10.3,
+      "storeys": 3,
+      "secondFront": {
+        "front": [
+          -50.3,
+          -73.4,
+          -58.6,
+          -71.8
+        ],
+        "fraction": 0.59,
+        "tint": 13293751,
+        "finish": "Granite shopfront",
+        "storeys": 3,
+        "balconies": "None"
+      },
+      "finish": "Granite shopfront",
+      "balconies": "Shared",
+      "roofFinish": "Weathered tile"
+    },
+    "building/171151431": {
+      "kind": "facade",
+      "tint": 15783594,
+      "height": 10.6,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/178313003": {
+      "kind": "facade",
+      "tint": 14861232,
+      "ironTint": 7300459,
+      "trimTint": 16051668,
+      "height": 13.6,
+      "storeys": 4,
+      "finish": "Flat shop",
+      "balconies": "Individual",
+      "roofFinish": "Flat terrace"
+    },
+    "building/178313016": {
+      "kind": "facade",
+      "tint": 12820365,
+      "ironTint": 6905943,
+      "trimTint": 15522754,
+      "height": 27.1,
+      "storeys": 9,
+      "finish": "Granite & plaster",
+      "balconies": "Individual",
+      "roofFinish": "Flat terrace"
+    },
+    "building/200526458": {
+      "kind": "facade",
+      "tint": 13680040,
+      "finish": "Ribbon windows",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/20123877": {
+      "kind": "facade",
+      "tint": 13614500,
+      "height": 10.03,
+      "storeys": 2,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/224695928": {
+      "kind": "facade",
+      "tint": 12668227,
+      "height": 9.4,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/250.6,90.6,239.5,67.1,242.2,65.7,247.8,75.4,253.5,89.2": {
+      "kind": "facade",
+      "tint": 14405047,
+      "finish": "Arched granite"
+    },
+    "building/446995749": {
+      "kind": "facade",
+      "tint": 15262938,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/446995750": {
+      "kind": "facade",
+      "tint": 9868373,
+      "trimTint": 15197400,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/446995751": {
+      "kind": "facade",
+      "tint": 15450220,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/446995752": {
+      "kind": "facade",
+      "tint": 15855076,
+      "ironTint": 2378049,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/446995764": {
+      "kind": "facade",
+      "tint": 10399696,
+      "ironTint": 3946804,
+      "trimTint": 11379084,
+      "frontage": {
+        "front": [
+          -371.7,
+          -30.2,
+          -385.2,
+          -31.2
+        ],
+        "bays": 5,
+        "centreRail": 1,
+        "pediment": true,
+        "tiles": "Cobalt"
+      },
+      "balconyStorey": 2,
+      "height": 14.15,
+      "storeys": 4,
+      "finish": "Blue azulejo",
+      "balconies": "Shared"
+    },
+    "building/446995765": {
+      "kind": "facade",
+      "tint": 13738594,
+      "trimTint": 11245179,
+      "frontage": {
+        "front": [
+          -362.1,
+          -30,
+          -367.1,
+          -30.1
+        ],
+        "bays": 2,
+        "tiles": "Ochre"
+      },
+      "height": 10.15,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/446995813": {
+      "kind": "facade",
+      "tint": 15656144,
+      "finish": "Granite & plaster",
+      "balconies": "Shared"
+    },
+    "building/446995816": {
+      "kind": "facade",
+      "tint": 3159094,
+      "finish": "Flat shop",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/446995855": {
+      "kind": "facade",
+      "tint": 15654852,
+      "height": 10.7,
+      "storeys": 3,
+      "finish": "Arched granite & red iron",
+      "balconies": "Shared"
+    },
+    "building/473574894": {
+      "kind": "facade",
+      "tint": 13287597,
+      "finish": "Arched granite",
+      "balconies": "Individual"
+    },
+    "building/473574898": {
+      "kind": "facade",
+      "tint": 15788504,
+      "height": 9.7,
+      "storeys": 3,
+      "secondFront": {
+        "front": [
+          -261.8,
+          21.4,
+          -274.1,
+          26.1
+        ],
+        "fraction": 0.55,
+        "tint": 11121784,
+        "finish": "Granite shopfront",
+        "storeys": 3,
+        "balconies": "None"
+      },
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/473595763": {
+      "kind": "facade",
+      "tint": 14735821,
+      "finish": "Granite shopfront",
+      "balconies": "None"
+    },
+    "building/473595764": {
+      "kind": "facade",
+      "tint": 14078939,
+      "ironTint": 6900803,
+      "trimTint": 11376256,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473595765": {
+      "kind": "facade",
+      "tint": 15724262,
+      "ironTint": 13615014,
+      "height": 10.5,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728916": {
+      "kind": "facade",
+      "tint": 15847051,
+      "finish": "Arched granite & red iron",
+      "balconies": "Shared"
+    },
+    "building/473728933": {
+      "kind": "facade",
+      "tint": 15986403,
+      "height": 10.3,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/473728934": {
+      "kind": "facade",
+      "tint": 13746860,
+      "height": 10.4,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/473728935": {
+      "kind": "facade",
+      "tint": 8957801,
+      "height": 10.8,
+      "storeys": 3,
+      "finish": "Green azulejo",
+      "balconies": "Shared"
+    },
+    "building/473728936": {
+      "kind": "facade",
+      "tint": 6522221,
+      "ironTint": 2830381,
+      "trimTint": 9537404,
+      "finish": "Granite shopfront",
+      "balconies": "Individual"
+    },
+    "building/473728937": {
+      "kind": "facade",
+      "tint": 15526369,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728944": {
+      "kind": "facade",
+      "tint": 15783854,
+      "ironTint": 14930606,
+      "balconyStorey": 2,
+      "height": 10.25,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728945": {
+      "kind": "facade",
+      "tint": 14986150,
+      "ironTint": 2641986,
+      "balconyStorey": 2,
+      "height": 10.1,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728946": {
+      "kind": "facade",
+      "tint": 4956042,
+      "ironTint": 12105380,
+      "height": 10.7,
+      "storeys": 3,
+      "finish": "Green azulejo",
+      "balconies": "Shared"
+    },
+    "building/473728947": {
+      "kind": "facade",
+      "tint": 15329761,
+      "ironTint": 14800828,
+      "trimTint": 15657696,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728948": {
+      "kind": "facade",
+      "tint": 11183517,
+      "trimTint": 15066077,
+      "balconyStorey": 2,
+      "height": 12.9,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728949": {
+      "kind": "facade",
+      "tint": 14272169,
+      "trimTint": 11836283,
+      "balconyStorey": 2,
+      "height": 13.4,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728952": {
+      "kind": "facade",
+      "tint": 15655890,
+      "ironTint": 2638136,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728953": {
+      "kind": "facade",
+      "tint": 15194310,
+      "ironTint": 11372131,
+      "height": 10.55,
+      "storeys": 3,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/473728954": {
+      "kind": "facade",
+      "tint": 15592414,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/484144991": {
+      "kind": "facade",
+      "tint": 16118504,
+      "finish": "Arched granite",
+      "balconies": "None"
+    },
+    "building/506664699": {
+      "kind": "facade",
+      "tint": 14539989,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/507228235": {
+      "kind": "facade",
+      "tint": 11259840,
+      "balconies": "None"
+    },
+    "building/507228240": {
+      "kind": "facade",
+      "tint": 14857909,
+      "balconies": "None"
+    },
+    "building/507228254": {
+      "kind": "facade",
+      "tint": 9025234,
+      "finish": "Blue azulejo",
+      "balconies": "None"
+    },
+    "building/823991691": {
+      "kind": "facade",
+      "tint": 15654852,
+      "height": 10.7,
+      "storeys": 3,
+      "finish": "Arched granite & red iron",
+      "balconies": "Shared"
+    },
+    "building/823991692": {
+      "kind": "facade",
+      "tint": 15380137,
+      "finish": "Granite & plaster",
+      "balconies": "Shared"
+    },
+    "building/823991693": {
+      "kind": "facade",
+      "tint": 15915390,
+      "finish": "Granite & plaster",
+      "balconies": "None"
+    },
+    "building/824284413": {
+      "kind": "facade",
+      "tint": 14932937,
+      "finish": "Ribbon windows",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/824284414": {
+      "kind": "facade",
+      "tint": 14932937,
+      "finish": "Ribbon windows",
+      "balconies": "None",
+      "roofFinish": "Flat terrace"
+    },
+    "building/824386501": {
+      "kind": "facade",
+      "tint": 14272696,
+      "finish": "Granite & plaster",
+      "balconies": "Shared"
+    },
+    "building/824386506": {
+      "kind": "facade",
+      "tint": 13745068,
+      "balconies": "None"
+    },
+    "building/824386516": {
+      "kind": "facade",
+      "tint": 11259840,
+      "finish": "Green azulejo",
+      "balconies": "Individual"
+    },
+    "building/824386517": {
+      "kind": "facade",
+      "tint": 14857909,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/825149633": {
+      "kind": "facade",
+      "tint": 16118506,
+      "height": 12,
+      "storeys": 2,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "building/947890110": {
+      "kind": "facade",
+      "tint": 15326665,
+      "balconyStorey": 2,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/947890111": {
+      "kind": "facade",
+      "tint": 14799803,
+      "balconyStorey": 2,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/947890112": {
+      "kind": "facade",
+      "tint": 3378295,
+      "trimTint": 13090221,
+      "balconyStorey": 2,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Green azulejo",
+      "balconies": "Shared"
+    },
+    "building/947890113": {
+      "kind": "facade",
+      "tint": 15919320,
+      "ironTint": 2638136,
+      "height": 13.2,
+      "storeys": 4,
+      "finish": "Granite shopfront",
+      "balconies": "Shared"
+    },
+    "building/953084301": {
+      "kind": "facade",
+      "tint": 16183783,
+      "height": 11.4,
+      "storeys": 3,
+      "finish": "Granite & plaster",
+      "balconies": "None"
+    },
+    "building/953084302": {
+      "kind": "facade",
+      "tint": 11244668,
+      "ironTint": 3157803,
+      "trimTint": 9666672,
+      "balconyStorey": 2,
+      "height": 11.4,
+      "storeys": 3,
+      "finish": "Granite & plaster",
+      "balconies": "Individual"
+    },
+    "house/1288991566": {
+      "kind": "house",
+      "archetype": "corner-villa",
+      "variant": "corredoura",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1449.4,
+          2730.7,
+          -1458.1,
+          2731.4
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 6.829,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 15519893
+      }
+    },
+    "house/1288991567": {
+      "kind": "house",
+      "archetype": "corner-villa",
+      "variant": "corredoura",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1458.1,
+          2731.4,
+          -1467.1,
+          2732.4
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 6.829,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 15981215
+      }
+    },
+    "house/1304886877": {
+      "kind": "house",
+      "archetype": "brick-pier",
+      "variant": "brick",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1360.2,
+          2535.9,
+          -1312.2,
+          2505.2
+        ]
+      },
+      "massing": {
+        "homes": 7,
+        "eaves": 7.978,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 12685420
+      },
+      "garden": {
+        "gateAlignment": 3.116
+      }
+    },
+    "house/1354968100": {
+      "kind": "house",
+      "archetype": "terrace-bold",
+      "variant": "oxide",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1407.1,
+          2666.5,
+          -1426.4,
+          2684.7
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 8.321,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 11424067
+      },
+      "garden": {
+        "gateAlignment": 6.031
+      },
+      "entrances": [
+        -1,
+        1,
+        -1
+      ]
+    },
+    "house/1354968101": {
+      "kind": "house",
+      "archetype": "terrace-bold",
+      "variant": "terrace",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1432.3,
+          2688.5,
+          -1451.7,
+          2707.2
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 8.142,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 14461572
+      },
+      "garden": {
+        "gateAlignment": 5.811
+      },
+      "entrances": [
+        -1,
+        1,
+        1
+      ]
+    },
+    "house/1354968102": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "villa",
+      "front": {
+        "angleRad": 1.5708,
+        "edge": [
+          -1430.2,
+          2722.8,
+          -1421.8,
+          2725
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 5.958,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 14797997
+      }
+    },
+    "house/1354968104": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "cream",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1376,
+          2638.5,
+          -1388,
+          2649.7
+        ]
+      },
+      "massing": {
+        "homes": 2,
+        "eaves": 7.763,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15655368
+      },
+      "garden": {
+        "gateAlignment": 6.078
+      },
+      "entrances": [
+        -1,
+        1
+      ]
+    },
+    "house/1354968105": {
+      "kind": "house",
+      "archetype": "terrace-bold",
+      "variant": "ochre",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1345.7,
+          2609.9,
+          -1369.8,
+          2632.8
+        ]
+      },
+      "massing": {
+        "homes": 4,
+        "eaves": 7.936,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15192751
+      },
+      "garden": {
+        "gateAlignment": 6.068
+      },
+      "entrances": [
+        -1,
+        1,
+        1,
+        1
+      ]
+    },
+    "house/1354968106": {
+      "kind": "house",
+      "archetype": "garden-shed",
+      "variant": "shed",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1351.3,
+          2648.5,
+          -1346.9,
+          2644.7
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 2.837,
+        "floors": 1
+      },
+      "facade": {
+        "tint": 15128511
+      }
+    },
+    "house/1354968107": {
+      "kind": "house",
+      "archetype": "garden-shed",
+      "variant": "shed",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1324.4,
+          2624.9,
+          -1321.1,
+          2622.4
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 2.599,
+        "floors": 1
+      },
+      "facade": {
+        "tint": 13090996
+      }
+    },
+    "house/1354968108": {
+      "kind": "house",
+      "archetype": "terrace-bold",
+      "variant": "white",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1315.3,
+          2580.9,
+          -1338.9,
+          2603.9
+        ]
+      },
+      "massing": {
+        "homes": 4,
+        "eaves": 8.241,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 16053228
+      },
+      "garden": {
+        "gateAlignment": 5.97
+      },
+      "entrances": [
+        1,
+        -1,
+        1,
+        -1
+      ]
+    },
+    "house/1354968110": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "cream",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1340.8,
+          2544.5,
+          -1352,
+          2555.4
+        ]
+      },
+      "massing": {
+        "homes": 2,
+        "eaves": 6.486,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 16116694
+      },
+      "garden": {
+        "gateAlignment": -37.175
+      }
+    },
+    "house/1354968111": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "cream",
+      "front": {
+        "angleRad": -1.5708,
+        "edge": [
+          -1415.5,
+          2646.9,
+          -1432.8,
+          2628.4
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 7.591,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 16048580
+      },
+      "garden": {
+        "gateAlignment": 94.712
+      }
+    },
+    "house/1354968112": {
+      "kind": "house",
+      "archetype": "brick-pier",
+      "variant": "brick",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1478.9,
+          2645.4,
+          -1443.1,
+          2613.8
+        ]
+      },
+      "massing": {
+        "homes": 6,
+        "eaves": 8.054,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 13476740
+      },
+      "garden": {
+        "gateAlignment": 3.246
+      }
+    },
+    "house/1354968113": {
+      "kind": "house",
+      "archetype": "brick-pier",
+      "variant": "brick",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1437.2,
+          2607.9,
+          -1408.9,
+          2582.2
+        ]
+      },
+      "massing": {
+        "homes": 5,
+        "eaves": 8.052,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 12951676
+      },
+      "garden": {
+        "gateAlignment": 3.175
+      }
+    },
+    "house/1354968114": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "cube",
+      "front": {
+        "angleRad": 1.5708,
+        "edge": [
+          -1418.6,
+          2615.9,
+          -1401.8,
+          2634.6
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 7.875,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15128774
+      },
+      "garden": {
+        "gateAlignment": 106.597
+      }
+    },
+    "house/1354968115": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "glass",
+      "front": {
+        "angleRad": -1.5708,
+        "edge": [
+          -1368.2,
+          2604.4,
+          -1386.1,
+          2585.4
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 8.087,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 13942956
+      },
+      "garden": {
+        "gateAlignment": 157.621
+      }
+    },
+    "house/1354968116": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "shell",
+      "front": {
+        "angleRad": 1.5708,
+        "edge": [
+          -1372.4,
+          2573.5,
+          -1356.4,
+          2592.3
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 7.916,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15657178
+      },
+      "garden": {
+        "gateAlignment": 170.122
+      }
+    },
+    "house/1354968119": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "quarry",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1480.3,
+          2706,
+          -1474.7,
+          2700.7
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 8.321,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 13355200
+      },
+      "garden": {
+        "gateAlignment": -7.189
+      }
+    },
+    "house/1354968120": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "quarry",
+      "front": {
+        "angleRad": -1.5708,
+        "edge": [
+          -1477.6,
+          2675.9,
+          -1488.2,
+          2664.4
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 6.835,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 13289924
+      },
+      "garden": {
+        "gateAlignment": 31.617
+      }
+    },
+    "house/159151907": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "villa",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1403.2,
+          2575.2,
+          -1394.2,
+          2567.1
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 6.81,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 16116694
+      },
+      "garden": {
+        "gateAlignment": 3.895
+      }
+    },
+    "house/159151909": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "cube",
+      "front": {
+        "angleRad": 1.5708,
+        "edge": [
+          -1453.8,
+          2670.6,
+          -1448.3,
+          2676.6
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 7.743,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 14866118
+      },
+      "garden": {
+        "gateAlignment": 43.866
+      }
+    },
+    "house/340340880": {
+      "kind": "house",
+      "archetype": "brick-tower",
+      "variant": "brickpanel",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1394.2,
+          2654.7,
+          -1400.9,
+          2660.8
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 8.25,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15590608
+      },
+      "garden": {
+        "gateAlignment": 6.044
+      },
+      "entrances": [
+        1
+      ]
+    },
+    "house/ring:-1464.672112757301,2659.0917897614754,-1453.794105954677,2649.145048737297,-1442.9276711126736,2660.914952552728,-1453.8980847174707,2670.53786803296": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "aqua",
+      "front": {
+        "angleRad": 1.5708,
+        "edge": [
+          -1464.672112757301,
+          2659.0917897614754,
+          -1453.8980847174707,
+          2670.53786803296
+        ]
+      },
+      "massing": {
+        "homes": 2,
+        "eaves": 7.157,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 15855069
+      },
+      "garden": {
+        "gateAlignment": 43.872
+      }
+    },
+    "house/ring:-1483.10987630832,2691.5237765682787,-1472.5720990121533,2681.60575631944,-1463.8194421461249,2690.870343454632,-1474.537579286375,2700.7856569263677": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "quarry",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1474.537579286375,
+          2700.7856569263677,
+          -1463.8194421461249,
+          2690.870343454632
+        ]
+      },
+      "massing": {
+        "homes": 2,
+        "eaves": 8.262,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 14405051
+      },
+      "garden": {
+        "gateAlignment": -7.481
+      }
+    },
+    "prop/00e075c2-cd5d-4b0f-a063-bd65b580b224": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 220.276,
+      "z": -16.038,
+      "heading": 66
+    },
+    "prop/0575c97a-5be8-434c-b327-dca29512f6f1": {
+      "kind": "prop",
+      "model": "bin",
+      "x": 258.74,
+      "z": 87.627,
+      "heading": 0
+    },
+    "prop/05e80dde-373f-496a-9d5c-2a1a229be930": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 215.173,
+      "z": -12.565,
+      "heading": 156
+    },
+    "prop/08780b2f-e686-4d52-8bef-e56895204a19": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 282.166,
+      "z": 99.919,
+      "heading": 0
+    },
+    "prop/09b2d83a-4fc5-5e71-a6bd-cfcc15b24a63": {
+      "kind": "prop",
+      "model": "gardenGate",
+      "x": -1396.4761,
+      "z": 2653.3306,
+      "heading": 137.432,
+      "length": 0.9786,
+      "height": 1.42,
+      "variant": "panel",
+      "tint": 14144197
+    },
+    "prop/23b5ad2c-f1ba-4c15-a20d-5927323c3966": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 275.681,
+      "z": 87.699,
+      "heading": 0
+    },
+    "prop/24b83683-1a63-575c-adef-8ea0279b7f05": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1401.9014,
+      "z": 2658.3138,
+      "heading": 137.432,
+      "length": 1.3591,
+      "height": 1.34,
+      "variant": "sloped",
+      "tint": 15591125
+    },
+    "prop/29cb3db6-2065-4603-bdfa-43edcae46e9a": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 230.02,
+      "z": 5.676,
+      "heading": 66
+    },
+    "prop/2e456234-8f16-45fb-950b-014bd39ebe95": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 260.763,
+      "z": 54.277,
+      "heading": 0
+    },
+    "prop/31dff3c0-8486-4d73-ae63-c008031dd175": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 217.157,
+      "z": -7.647,
+      "heading": 0
+    },
+    "prop/35683cff-55d5-4c6a-bf02-c08cdfa5b6fd": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 255.249,
+      "z": 63.953,
+      "heading": 66
+    },
+    "prop/35908b63-b1a3-5f98-a36b-c6172a8ce23e": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1393.0109,
+      "z": 2650.1709,
+      "heading": 317.675,
+      "length": 8.0191,
+      "height": 1.444,
+      "depth": 0.187,
+      "variant": "vine",
+      "index": 21
+    },
+    "prop/3a436bdc-264c-4b0c-98e6-3f919a17ef22": {
+      "kind": "prop",
+      "model": "bin",
+      "x": -1457.91,
+      "z": 2694.76,
+      "heading": 137
+    },
+    "prop/3f044169-fe9b-4110-9beb-436bf32f1acd": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 260.259,
+      "z": 75.405,
+      "heading": 66
+    },
+    "prop/4cbd57e7-a64d-4a6c-8f00-46e58059837e": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 255.744,
+      "z": 42.698,
+      "heading": 156
+    },
+    "prop/4cdb2fde-2308-5f80-ab6f-92d407531a1e": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1397.5438,
+      "z": 2654.3113,
+      "heading": 137.432,
+      "length": 1.3773,
+      "height": 1.36,
+      "variant": "sloped",
+      "tint": 15591125
+    },
+    "prop/4d9008db-a15f-4a07-b32e-2ecf1dce5ebd": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 237.769,
+      "z": 2.23,
+      "heading": 0
+    },
+    "prop/5588b397-496c-467f-bf5e-3ffa36e67d68": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 235.125,
+      "z": 32.299,
+      "heading": 156
+    },
+    "prop/561cabb8-5d9a-4e45-9f64-8e1a87df2cce": {
+      "kind": "prop",
+      "model": "bin",
+      "x": 250.308,
+      "z": 67.19,
+      "heading": 0
+    },
+    "prop/5ba53fad-ffe7-4ee9-a5ae-de7639b1bd22": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 236.645,
+      "z": -0.247,
+      "heading": 156
+    },
+    "prop/5d1a0e83-6bf9-4c4d-9282-1910d248f1bd": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 246.24,
+      "z": 21.008,
+      "heading": 0
+    },
+    "prop/63b248a7-797b-538f-a303-93781f74b4ce": {
+      "kind": "prop",
+      "model": "planting",
+      "x": -1396.7405,
+      "z": 2649.5896,
+      "heading": 317.432,
+      "variant": "tree",
+      "scale": 1,
+      "index": 27
+    },
+    "prop/666f11d4-27d2-45a6-87ec-9fba70dfeb0c": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 273.715,
+      "z": 84.065,
+      "heading": 156
+    },
+    "prop/674944a0-7785-4078-b85f-447918a2277f": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 261.954,
+      "z": 96.65,
+      "heading": 0
+    },
+    "prop/739a380e-b98e-505f-a47d-9481cd20f01b": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1405.7005,
+      "z": 2661.7945,
+      "heading": 317.521,
+      "length": 8.372,
+      "height": 1.416,
+      "depth": 0.187,
+      "variant": "cream",
+      "index": 20
+    },
+    "prop/7fa2558f-897b-437e-8cdb-91f2da45f69d": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 248.617,
+      "z": 47.093,
+      "heading": 66
+    },
+    "prop/831ed9ba-ad6c-44bf-ba85-bd1ebb79dcda": {
+      "kind": "prop",
+      "model": "tree",
+      "x": -1465.74,
+      "z": 2702.51,
+      "heading": 0
+    },
+    "prop/8403e36d-b3c9-4190-904a-5aa425c40024": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 247.048,
+      "z": 23.144,
+      "heading": 156
+    },
+    "prop/84d8d4a3-0240-5fda-a4eb-730263a4f7e4": {
+      "kind": "prop",
+      "model": "planting",
+      "x": -1404.5295,
+      "z": 2657.1268,
+      "heading": 317.432,
+      "variant": "tree",
+      "scale": 1,
+      "index": 25
+    },
+    "prop/88d32864-a22d-4ed2-a0e9-2e6b1d8bdb1f": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 253.712,
+      "z": 75.362,
+      "heading": 0
+    },
+    "prop/97edd3f5-65b6-4038-bc71-43df592fd1db": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 264.576,
+      "z": 103.801,
+      "heading": 156
+    },
+    "prop/97ee8871-538d-4ede-8532-2a32a8f3dd95": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 226.822,
+      "z": -21.598,
+      "heading": 156
+    },
+    "prop/a65f3dcb-5ff2-445d-b167-6dcad7c070fa": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 243.822,
+      "z": 51.852,
+      "heading": 156
+    },
+    "prop/ad7bf425-cef6-4bb5-aeee-71d8d2086328": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 267.469,
+      "z": 92.337,
+      "heading": 66
+    },
+    "prop/b0d7e555-9ba3-4bc7-8d62-cec607623e78": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 250.084,
+      "z": 66.688,
+      "heading": 156
+    },
+    "prop/c2f09233-4f99-4952-b24a-a139b063e9ff": {
+      "kind": "prop",
+      "model": "tree",
+      "x": -1460.31,
+      "z": 2696.63,
+      "heading": 0
+    },
+    "prop/c326b216-cd48-4cfd-9e79-94525240f0df": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 222.988,
+      "z": 4.973,
+      "heading": 0
+    },
+    "prop/c5e673f0-bc40-586b-a926-7b7b54bbfe4f": {
+      "kind": "prop",
+      "model": "gardenShed",
+      "x": -1388.7561,
+      "z": 2677.4246,
+      "heading": 315.026,
+      "length": 3.364,
+      "height": 2.176,
+      "depth": 3.684,
+      "variant": "leanToRibbed",
+      "tint": 13943976,
+      "index": 3
+    },
+    "prop/cba8ab2f-ec7b-4faf-8552-8dde8fb4e0d5": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 224.723,
+      "z": 8.907,
+      "heading": 156
+    },
+    "prop/d04d9357-972a-5d91-a64e-08f4ace1da1a": {
+      "kind": "prop",
+      "model": "pool",
+      "x": -1386.4956,
+      "z": 2673.3266,
+      "heading": 317.432,
+      "length": 3.384,
+      "variant": "circular"
+    },
+    "prop/d1913d25-28f7-4776-a894-46230f38e67b": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 229.846,
+      "z": -14.822,
+      "heading": 0
+    },
+    "prop/d65255ce-f748-4a36-b78f-ed1e69680abc": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 267.977,
+      "z": 71.754,
+      "heading": 0
+    },
+    "prop/da8e0695-37c1-4020-a88e-515610f134b3": {
+      "kind": "prop",
+      "model": "tree",
+      "x": -1471.06,
+      "z": 2707.82,
+      "heading": 0
+    },
+    "prop/dd47ea32-30ab-4819-afbf-22ceb40572db": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 254.288,
+      "z": 38.661,
+      "heading": 0
+    },
+    "prop/e066bdd0-4466-59e3-a358-56e5d8185843": {
+      "kind": "prop",
+      "model": "gardenGate",
+      "x": -1399.7193,
+      "z": 2656.3095,
+      "heading": 137.432,
+      "length": 3.9868,
+      "height": 1.34,
+      "variant": "car",
+      "tint": 11646908
+    },
+    "prop/e9f42e69-1691-46c4-845a-1fd4de56dc0e": {
+      "kind": "prop",
+      "model": "bench",
+      "x": 243.664,
+      "z": 28.72,
+      "heading": 66
+    },
+    "prop/ebd4c8d6-e1d9-4dc8-b70f-3d7883e08def": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 264.076,
+      "z": 63.179,
+      "heading": 156
+    },
+    "prop/efb9128f-45f1-4037-9401-72f200291130": {
+      "kind": "prop",
+      "model": "classicLamp",
+      "x": 258.964,
+      "z": 88.13,
+      "heading": 156
+    },
+    "prop/f69ce0fb-62f7-463b-a4a0-58ca13b56371": {
+      "kind": "prop",
+      "model": "tree",
+      "x": 247.496,
+      "z": 60.178,
+      "heading": 0
+    },
+    "road/0,6,218.4,-0.1,209.3,-20.7": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,227.6,20.9,218.4,-0.1": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,228,-3.9,218.7,-24.7": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,235.6,-7.6,226.4,-28.7": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    },
+    "road/0,6,237.3,17,228,-3.9": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,237.7,43.8,227.6,20.9": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,240.1,49.3,237.7,43.8": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,244.7,13.3,235.6,-7.6": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    },
+    "road/0,6,246.5,63.7,240.1,49.3": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,247.5,39.8,237.3,17": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,254.7,36.2,244.7,13.3": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    },
+    "road/0,6,255.5,84.1,246.5,63.7": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,255.79061148000002,62.07045591999999,256.5,60": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,256.5,60,247.5,39.8": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,263.7,56.8,254.7,36.2": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    },
+    "road/0,6,264.17790252000003,80.92965736,255.79061148000002,62.07045591999999": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,266.6,117.4,255.5,84.1": {
+      "kind": "kerb",
+      "side": 1,
+      "inset": 0.25
+    },
+    "road/0,6,272.93904568,100.62948211999999,264.17790252000003,80.92965736": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,273.8,78.3,263.7,56.8": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    },
+    "road/0,6,278.5,108.6,272.93904568,100.62948211999999": {
+      "kind": "kerb",
+      "side": 0,
+      "inset": 0.25
+    },
+    "road/0,6,287,102.6,273.8,78.3": {
+      "kind": "kerb",
+      "side": -1,
+      "inset": 0.25
+    }
+  }
 }

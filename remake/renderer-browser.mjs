@@ -17,9 +17,13 @@ async function verifySession({label,query='',disableWebGPU=false,hideNavigatorGp
     url.search=new URLSearchParams({activity:'off',...Object.fromEntries(new URLSearchParams(query))})
     await page.goto(url.href)
     await page.waitForFunction(()=>window.ready&&window.renderedActivity&&window.stats?.cells===9)
-    const state=await page.evaluate(()=>({backend:window.backend,stats:window.stats}))
+    const state=await page.evaluate(()=>({backend:window.backend,stats:window.stats,graphics:window.graphics}))
     assert.equal(state.backend,expectedBackend,`${label}: expected ${expectedBackend}, got ${state.backend}`)
     assert.ok(state.stats.walking&&state.stats.clear&&state.stats.buildings>0)
+    if(query.includes('ao=1')&&query.includes('bloom=0')) assert.equal(state.graphics.ao,true)
+    if(query.includes('ao=1')&&query.includes('bloom=0')) assert.equal(state.graphics.bloom,false)
+    if(query.includes('ao=0')&&query.includes('bloom=1')) assert.equal(state.graphics.ao,false)
+    if(query.includes('ao=0')&&query.includes('bloom=1')) assert.equal(state.graphics.bloom,true)
     // Exercise lighting toggle and inspector raycast picking on this backend.
     await page.keyboard.press('l')
     await page.waitForFunction(()=>document.querySelector('#activity')?.textContent.includes('Sunset'))
@@ -30,12 +34,14 @@ async function verifySession({label,query='',disableWebGPU=false,hideNavigatorGp
     await page.getByLabel('Door width').waitFor()
     await page.keyboard.press('p')
     assert.deepEqual(errors,[])
-    console.log(label,'passed',{backend:state.backend,buildings:state.stats.buildings})
+    console.log(label,'passed',{backend:state.backend,buildings:state.stats.buildings,ao:state.graphics.ao,bloom:state.graphics.bloom})
   }finally{await browser.close()}
 }
 
 await verifySession({label:'WebGPU default',expectedBackend:'webgpu'})
-await verifySession({label:'WebGPU without post-processing (?post=0)',query:'post=0',expectedBackend:'webgpu'})
+await verifySession({label:'WebGPU with post-processing (?post=1)',query:'post=1',expectedBackend:'webgpu'})
+await verifySession({label:'WebGPU with AO only (?ao=1&bloom=0)',query:'ao=1&bloom=0',expectedBackend:'webgpu'})
+await verifySession({label:'WebGPU with bloom only (?ao=0&bloom=1)',query:'ao=0&bloom=1',expectedBackend:'webgpu'})
 await verifySession({label:'Forced WebGL 2 (?backend=webgl)',query:'backend=webgl',expectedBackend:'webgl2'})
 await verifySession({label:'No WebGPU adapter fallback',disableWebGPU:true,expectedBackend:'webgl2'})
 await verifySession({label:'No navigator.gpu fallback',hideNavigatorGpu:true,expectedBackend:'webgl2'})

@@ -12,7 +12,7 @@ const {values}=parseArgs({options:{
   sizes:{type:'string',default:'1080,1440'},runs:{type:'string',default:'3'},
   activity:{type:'string',default:'standard'},out:{type:'string',default:'../.cache/remake/profile'},
   backend:{type:'string',default:'webgpu'},
-  vsync:{type:'boolean'},sunset:{type:'boolean'},nopost:{type:'boolean'}
+  vsync:{type:'boolean'},sunset:{type:'boolean'},post:{type:'boolean'},nopost:{type:'boolean'}
 }})
 const sizes=values.sizes.split(',').map(Number),runs=Number(values.runs)
 if(!sizes.every(n=>[720,1080,1440].includes(n))||!Number.isInteger(runs)||runs<1||
@@ -24,7 +24,8 @@ const html=await readFile(url)
 url.searchParams.set('activity',values.activity)
 if(values.sunset) url.searchParams.set('sunset','1')
 if(values.backend==='webgl') url.searchParams.set('backend','webgl')
-if(values.nopost) url.searchParams.set('post','0')
+if(values.post&&!values.nopost) url.searchParams.set('post','1')
+else if(values.nopost) url.searchParams.set('post','0')
 const extraArgs=['--enable-precise-memory-info']
 if(!values.vsync) extraArgs.push('--disable-frame-rate-limit','--disable-gpu-vsync')
 const launch=()=>launchBrowser({args:extraArgs,disableWebGPU:values.backend==='fallback'})

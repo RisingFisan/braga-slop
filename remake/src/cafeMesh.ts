@@ -11,7 +11,8 @@ const oak=0xb3673e, walnut=0x744332, marble=0xfff1d8, clay=0xd35d39, jade=0x3686
 // are emitted alongside their tops, so a layout edit also moves collision.
 export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],colors:number[]){
   const {halfWidth:w,depth}=c,bookshop=c.layout==='bookshop'
-  const start=positions.length,lights:Vertex[]=[]
+  const start=positions.length,lights:{pos:Vertex;hero:boolean}[]=[]
+  const bulbs:[number,number][]=[]
   const blocks=[roomShell(c,rings)]
   function at(u:number,y:number,v:number):Vertex {
     const p=point(c,u,v)
@@ -52,8 +53,10 @@ export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],co
   for(let i=0;i<19;i++){
     const width=2*w+.34
     const l=(i/19-.5)*width,r=((i+1)/19-.5)*width,t=bookshop?(i%2?0x344c73:frame):i%2?cream:clay
-    face(t,at(l,2.76,-canopy),at(r,2.76,-canopy),at(r,3.1,-.07),at(l,3.1,-.07))
-    face(t,at(l,2.56,-canopy),at(r,2.56,-canopy),at(r,2.76,-canopy),at(l,2.76,-canopy))
+    const a=at(l,2.76,-canopy),b=at(r,2.76,-canopy),d=at(r,3.1,-.07),e=at(l,3.1,-.07)
+    const f=at(l,2.56,-canopy),g=at(r,2.56,-canopy)
+    face(t,a,b,d,e);face(t,b,a,e,d)
+    face(t,f,g,b,a);face(t,g,f,a,b)
   }
 
   // The floor is one flat surface above the pedestrian paving.
@@ -81,10 +84,12 @@ export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],co
     box(marble,x+.081,y+.075,z,.055,.045,.026)
   }
   function pendant(x:number,z:number){
-    lights.push(at(x,2.48,z))
+    lights.push({pos:at(x,2.48,z),hero:true})
     round(iron,x,2.76,z,.014,.38)
     round(brass,x,2.53,z,.28,.25,.07,16)
-    round(0xffedac,x,2.49,z,.235,.04)
+    const first=positions.length/3
+    round(0xffedac,x,2.46,z,.235,.07)
+    bulbs.push([first,positions.length/3])
   }
   for(const s of [-1,1]) box(cream,s*(w+.05),ceiling/2,depth/2,.1,ceiling,depth)
   if(bookshop){
@@ -119,7 +124,7 @@ export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],co
     round(brass,-.88,1.06,bar,.145,.045)
     round(brass,-.88,1.105,bar,.019,.36)
     round(jade,-.88,1.405,bar,.22,.21,.115)
-    lights.push(at(-.88,1.39,bar))
+    lights.push({pos:at(-.88,1.39,bar),hero:false})
     for(let i=-3;i<=3;i++){
       box(walnut,i*.64,1.85,depth-.05,.55,.8,.06)
       box(cream,i*.64,1.85,depth-.09,.49,.74,.03)
@@ -194,14 +199,15 @@ export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],co
   return finish()
 
   function finish(){
-    // Bake warm pools of light into the vertex colours. No additional light
-    // sources in the street shader, and no separate draw pass for the room.
+    // Keep indirect light independent of the sun. Only furnished vertices
+    // receive it, even when the host shares a draw call with other buildings.
+    const emission=new Float32Array(positions.length/3)
     for(let i=start;i<positions.length;i+=3){
       const x=positions[i]!,y=positions[i+1]!,z=positions[i+2]!
       const v=(x-c.x)*c.sin-(z-c.z)*c.cos
       if(v<reveal) continue
       let glow=0
-      for(const [u,h,d] of lights){
+      for(const {pos:[u,h,d]} of lights){
         const r2=(x-u)**2+(z-d)**2+(y-h)**2
         glow+=Math.max(0,1-r2/10)**2/(.4+r2)
       }
@@ -210,7 +216,9 @@ export function furnish(c:Venue,rings:number[][],face:Face,positions:number[],co
       colors[i]=colors[i]!*shade*(1+glow*2.7)
       colors[i+1]=colors[i+1]!*shade*(1+glow*1.6)
       colors[i+2]=colors[i+2]!*shade*(1+glow*.6)
+      emission[i/3]=.28+Math.min(.5,glow*.6)
     }
-    return blocks
+    for(const [first,end] of bulbs) emission.fill(2,first,end)
+    return {walk:blocks,emission,fixtures:lights.map(({pos:[x,y,z],hero})=>({x,y,z,indoor:true,...(hero?{hero:true}:{})}))}
   }
 }

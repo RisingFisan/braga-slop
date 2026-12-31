@@ -1,6 +1,6 @@
 # Braga Open City remake
 
-The remake lives in [remake/](remake/README.md) alongside the playable original. The goal is a recognisable, living Braga where people can explore freely or build a life through work, travel and relationships. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
+The remake lives in [remake/](remake/README.md) alongside the playable original. Exploration is the main draw. Make Braga a place where players want to turn down a side street, recognise where they are and find their own way home. Work, travel and relationships can build on that city later. This stylised reconstruction is unsuitable for navigation, cadastral use or survey measurement.
 
 ## Platform decision
 
@@ -45,6 +45,7 @@ building and road streaming separately from the rendered district.
 
 ## Architecture
 
+- **Seamless interiors** — Build every enterable interior at its physical location on the main map. As at the café and bookshop, players can walk straight in from the street and back out without a loading screen, teleport or scene change. Apply this to all future districts and venues adapted from the original.
 - **Authoring** — Preserve source IDs, survey dates where known, local corrections and reference provenance separately. Store editable records with stable IDs, explicit units, coordinate conventions and versioned schemas. Keep photos and tokens local.
 - **City compiler** — Combine imported data with reviewed overrides. Derive meshes, terrain cuts, collision, lane and pedestrian graphs, entrances, map symbols and levels of detail from shared records. Build only affected cells and neighbours. Check seams and cross-cell links. Start with files and a spatial index. Add a database if editing demands it.
 - **Runtime** — Keep a lightweight city graph resident. Prioritise ground and collision before decoration. Load, cancel and evict detail by predicted travel, with bounded uploads and a fallback for fast travel. Use local coordinates for rendering. Keep engine-specific objects out of source data.
@@ -58,14 +59,63 @@ building and road streaming separately from the rendered district.
 | --- | --- | --- |
 | 0. Platform prototype · complete | Benchmarks, small compiler, streaming, basic inspector | Platform decision recorded above |
 | 1. City tools · complete | Road profiles, junctions, pavements, Portuguese architectural kit, doors and stairs | A single edit updates visuals, collision, routing and editor preview. Reimport preserves local edits |
-| 2. Playable centre · active | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, plus a nearby drivable loop | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
-| 3. Living district | One bus line, commuters, opening hours, demand and traffic | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
-| 4. City expansion | Import remaining Braga districts, landmarks, transport and interiors in connected batches | Each batch passes route, visual, performance and reference checks. Rehearse a full-city flight and return trip |
+| 2. Playable centre · complete | Arco da Porta Nova → Sé → Praça da República → Avenida da Liberdade, a nearby drivable loop, player UI and minimap | Complete a café delivery using walking and driving, enter the venue, park, earn money, save and resume. Free roam works independently |
+| 3. City and exploration · active | Refine the centre, improve the map and connect the remaining Braga districts in playable batches | Explore beyond the centre without a job, discover a place and return by a different route. Check the full city in flight and back at street level |
+| 4. Living district | Demand, jobs, one bus line, commuters, traffic, character customisation and fast travel | Follow a resident to work. A delayed bus changes arrival time and a closed café changes available jobs. Time skips preserve state |
 | 5. Game and release | Restore remaining activities, TecMaia, controls, localisation, accessibility, graphics, audio and offline packaging | Complete feature inventory, save compatibility decision, licences, clean install, offline and long-session tests |
 
 **22 December 2026 · Phase 1 closed by owner decision.** The [acceptance review](remake/phase1-review.md) records the verified city tools. The [original feature inventory](remake/feature-inventory.md) tracks proposed migration decisions and playable tests, including all 22 jobs. Street approvals remain separate.
 
-Phase 2 begins with a continuous trip on foot and by car. Connect the centre route and a nearby driving loop, then use the café's shared access points for the map and delivery prompts. Save and resume in an isolated remake profile and check that each delivery pays exactly once. Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
+**23 December 2026 · Phase 2 closed by owner decision.** The [acceptance review](remake/phase2-review.md) records the continuous centre trip, Standard traffic delivery and save checks. Phase 3 is active. Street approvals remain separate.
+
+### Phase 2 · Playable centre
+
+| Milestone | Playable check |
+| --- | --- |
+| 2.1 Centre route | Walk the centre route, drive the nearby loop, park and continue on foot in one trip. |
+| 2.2 UI foundation | Start from the main menu, pause and resume. Use a consistent HUD, notifications and interaction prompts on foot and in a car. |
+| 2.3 Navigation | Find Sé on the full-screen map, pin a venue and follow GPS guidance on the minimap. Both maps and delivery prompts use the same current entrance. |
+| 2.4 Café delivery | Collect an order, follow the objective, park, enter the café and see the reward reflected in the balance. |
+| 2.5 Persistence | Resume progress and preferences from an isolated remake profile. Reload before and after payment and confirm each delivery pays exactly once. |
+
+Establish the visual style in 2.2. From then on, include the player-facing interface in each feature's acceptance check. Keep free roam available independently of jobs.
+
+### Phase 3 · City and exploration
+
+**23 December 2026 · Roadmap change.** Improve the city and the map before expanding the economy or adding jobs. Keep the existing delivery playable. Judge each area first in free roam, with no active objective.
+
+| Proposed milestone | Playable check |
+| --- | --- |
+| 3.1 Shared clock and café hours · complete | Show the time and café status. Cross opening and closing time through play or a time skip. Pause freezes the clock. Reload restores it. Existing Phase 2 saves still load. |
+| 3.2 Explore the centre · next | Walk from Arco da Porta Nova towards Sé and Praça da República with GPS off. Take a side street and find the way back. Use the turns where the route becomes confusing or repetitive to prioritise landmark silhouettes, façades, paving, crossings and sightlines. |
+| 3.3 Find places on the map | Match visible streets and landmarks to the minimap and full map. Browse destinations by category, pin a place, take a detour and reach the entrance shown on both maps. |
+| 3.4 Connect the districts | Extend outwards along continuous walking and driving routes. Give each area a distinctive place to discover, such as a square, viewpoint or accessible interior. Add its destinations and transport hubs to the map as it opens. |
+| 3.5 Explore across Braga | Drive from the centre into another district, park, explore on foot and return by a different route without a job or fast travel. Fly across the city and return to check ground, detail and collision after streaming. |
+
+For each expansion, repeat the street and map checks in both directions. Review street-level captures against references and check routing, seams and performance before extending the next route. Keep street approvals separate.
+
+The [clock test](remake/clock-browser.mjs) checks opening, closing, waiting, reloading and Phase 2 saves at the café on Rua Dom Diogo de Sousa. The [night lighting test](remake/lighting-browser.mjs) checks rendered fixtures and illuminated surfaces in the café, bookshop and street.
+
+### Phase 4 · Living district
+
+Follow one resident from home to work. A traffic delay should change when they reach work, and the café's opening hours should change which jobs the player can take.
+
+| Proposed milestone | Playable check |
+| --- | --- |
+| 4.1 Demand and jobs | Offer a delivery when the café is open and needs supplies. Show why an order is unavailable. Test closing during an accepted job and prevent duplicate rewards after a time skip. |
+| 4.2 One scheduled bus line | Watch a bus stop on the correct side, open its doors, board passengers and depart. Compare scheduled and actual arrival times. |
+| 4.3 Commuters and traffic | Follow a resident on foot, onto the bus and into work. Repeat with a traffic delay. Check that leaving the area, skipping time and reloading preserve the resident's trip. |
+| 4.4 Character customisation | Change appearance once avatar equipment is stable. Check the same outfit on foot, in the Ria and after reloading. |
+| 4.5 Fast travel | Extend the existing free map shortcut with discovery, elapsed time and any fare. Check that residents, buses and venues advance consistently and that the destination is safe to enter. |
+
+- **Character customisation** starts once avatar equipment is stable. Let players choose facial features, skin tone, hair, clothing and accessories. Verify that appearance survives walking, driving and reloading.
+- **Fast travel** closes Phase 4 once scheduled trips are working. Select a discovered destination on the map, show elapsed travel time and any fare, then advance the simulation. Wait for destination ground and collision before placing the player. Test an unloaded destination and block shortcuts during timed or passenger jobs.
+
+### Phase 5 · Game and release
+
+Introduce clothing shops and wardrobes. Finish advanced character options, UI animations, controller navigation, localisation and accessibility, including HUD visibility and scaling.
+
+Keep housing, business ownership and deeper careers as separate expansions until the first district is fun to revisit.
 
 ## What survives the rewrite
 
@@ -73,6 +123,6 @@ Reuse verified geographical corrections, original artwork, licensed assets, tran
 
 For street work follow [STREETS.md](STREETS.md), including the progress report before and after each batch, missing-view requests and explicit user approval. Track remake verification separately from original approvals. Follow [AGENTS.md](AGENTS.md) for lettering, capture and bug regression requirements. Use [DEVELOPMENT.md](DEVELOPMENT.md) and [GRAPHICS.md](GRAPHICS.md) for the original comparison workflow.
 
-## First playable proof
+## First playable proof · Phase 2
 
 The first demo ends when a player can collect an order, recognise the destination from the street, park nearby, walk inside, get paid and reload the save. Then change that café's entrance in the editor and repeat the job. The player, pedestrians, map and delivery prompt must all find the new door without hand-editing gameplay code.

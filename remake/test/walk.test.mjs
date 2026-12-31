@@ -24,3 +24,13 @@ test('landing needs clearance from every footprint including overlapping ones',(
   for(const x of [0,5,9.5,12,13.2]) assert.equal(blocks.clear({x,z:4}),false)
   assert.ok(blocks.clear({x:14,z:4}))
 })
+test('spatial grid isolates withObstacle and handles negative multi-bucket sweeps',()=>{
+  const neg=[[-40,-40,-30,-40,-30,-30,-40,-30]]
+  const base=new Walls([{rings:neg}])
+  const extended=base.withObstacle({rings:[box]})
+  assert.ok(base.clear({x:5,z:5}))
+  assert.ok(!extended.clear({x:5,z:5}))
+  const hit=extended.move({x:-60,z:-35},80,0,false)
+  assert.ok(Math.abs(hit.x-(-40-radius))<.001)
+  assert.ok(extended.clear(hit))
+})

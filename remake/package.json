@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "test": "npm run build && node test/run.mjs",
     "fixture": "npm run build && node fixture.mjs",
     "visual": "npm run build && node visual.mjs",
     "profile": "npm run visual && node profile.mjs",
@@ -15,6 +15,11 @@
     "test:editor": "npm run visual && node editor-browser.mjs",
     "test:drive": "npm run visual && node drive-browser.mjs",
     "test:trip": "npm run visual && node trip-browser.mjs",
+    "test:delivery": "npm run visual && node delivery-browser.mjs",
+    "test:centre": "npm run visual && node delivery-browser.mjs --walk",
+    "test:clock": "npm run visual && node clock-browser.mjs",
+    "test:phase3": "npm run check && node clock-browser.mjs && node axis-browser.mjs && node roam-browser.mjs && node station-browser.mjs && node exploration-browser.mjs",
+    "test:phase2": "npm run check && node axis-browser.mjs && node delivery-browser.mjs --walk && node delivery-browser.mjs --traffic",
     "test:district": "npm run visual && node district-browser.mjs",
     "test:activity": "npm run visual && node activity-browser.mjs",
     "check": "npm test && node visual.mjs",
@@ -24,6 +29,7 @@
     "world:review": "npm run build && node review.mjs",
     "world:build": "npm run build && node world-build.mjs",
     "world:scale": "npm run build && node world-scale.mjs",
+    "world:terrain": "npm run build && node terrain-audit.mjs",
     "world:portable": "npm run build && node visual.mjs --portable"
   },
   "devDependencies": {
@@ -32,6 +38,9 @@
     "typescript": "6.0.3"
   },
   "dependencies": {
+    "@types/earcut": "^3.0.0",
+    "clipper-lib": "^6.4.2",
+    "earcut": "^3.3.0",
     "three": "^0.187.0"
   }
 }

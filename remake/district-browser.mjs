@@ -7,7 +7,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  await page.goto(new URL('./dist/index.html',import.meta.url).href)
+  await page.goto(new URL('./dist/index.html?play',import.meta.url).href)
   await page.waitForFunction(()=>window.ready&&window.stats?.walking)
   await page.keyboard.press('m')
   await page.waitForSelector('aside:visible')

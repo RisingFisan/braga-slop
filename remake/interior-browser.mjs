@@ -7,7 +7,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-  const url=new URL('./dist/index.html',import.meta.url)
+  const url=new URL('./dist/index.html?play',import.meta.url)
   await page.goto(url.href)
   await page.waitForFunction(()=>window.ready&&window.stats?.walking)
   const {keyboard}=page

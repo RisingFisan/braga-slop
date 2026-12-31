@@ -8,8 +8,13 @@ export class BakerQueue<T> {
     resolve:(tile:T)=>void
     reject:(error:Error)=>void
   }>()
-  constructor(private send:(id:number,key:string)=>void){}
+  constructor(private send:(id:number,key:string)=>void,private maxActive=2){}
   get size(){return this.jobs.size}
+  has(id:number){return this.jobs.has(id)}
+  release(id:number){
+    this.active.delete(id)
+    this.pump()
+  }
 
   load=(key:string,signal:AbortSignal)=>new Promise<T>((resolve,reject)=>{
     signal.throwIfAborted()
@@ -23,7 +28,7 @@ export class BakerQueue<T> {
 
   private pump(){
     for(const [id,{key}] of this.jobs){
-      if(this.active.size>=2) break
+      if(this.active.size>=this.maxActive) break
       if(this.active.has(id)) continue
       this.active.add(id)
       this.send(id,key)
