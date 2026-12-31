@@ -1,6 +1,7 @@
 import {launchBrowser} from '../../tools/browser.mjs'
 import {boarding,INCLINE,railLocal,stationFloor} from '../../sites/elevador.mjs'
 import {eyeHeight} from '../../dist/walk.js'
+import {stepSeconds} from '../../dist/game/simulation.js'
 import {rideSeconds} from '../../dist/funicular.js'
 import {mkdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -33,7 +34,12 @@ try{
       cb(stamp)
     })
   },rideSeconds)
-  const hold=async progress=>{
+  // The trip advances in whole simulation ticks. Stop at the first
+  // representable instant at or after each requested inspection point.
+  const ticks=rideSeconds/stepSeconds
+  const checkpoint=fraction=>Math.ceil(fraction*ticks)/ticks
+  const hold=async fraction=>{
+    const progress=checkpoint(fraction)
     await page.evaluate(t=>{window.rideTarget=t},progress)
     await page.waitForFunction(t=>Math.abs(window.funicular?.progress-t)<1e-7,progress)
     assert.ok(Math.abs((await state()).trip.progress-progress)<1e-7)
@@ -60,7 +66,7 @@ try{
   await shot('tenoes')
   for(const up of [true,false]){
     const label=up?'up':'down'
-    await page.evaluate(()=>{window.rideTarget=.024})
+    await page.evaluate(t=>{window.rideTarget=t},checkpoint(.024))
     await page.keyboard.press('e')
     await hold(.024)
     assert.equal((await state()).trip.up,up)
