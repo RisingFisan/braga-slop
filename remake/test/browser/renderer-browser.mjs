@@ -17,6 +17,9 @@ async function verifySession({label,query='',disableWebGPU=false,hideNavigatorGp
     url.search=new URLSearchParams({activity:'off',...Object.fromEntries(new URLSearchParams(query))})
     await page.goto(url.href)
     await page.waitForFunction(()=>window.ready&&window.renderedActivity&&window.stats?.cells===9)
+    const marks=await page.evaluate(()=>performance.getEntriesByType('mark').map(e=>e.name))
+    assert.deepEqual(marks.filter(m=>['city-prepare','city-prepared','city-submitted','city-presented'].includes(m)),
+      ['city-prepare','city-prepared','city-submitted','city-presented'])
     const state=await page.evaluate(()=>({backend:window.backend,stats:window.stats,graphics:window.graphics}))
     assert.equal(state.backend,expectedBackend,`${label}: expected ${expectedBackend}, got ${state.backend}`)
     assert.ok(state.stats.walking&&state.stats.clear&&state.stats.buildings>0)

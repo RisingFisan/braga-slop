@@ -802,13 +802,17 @@ function frame(now:number){
     if(window.ready) prefetch(p.x+Math.sin(yaw)*48,p.z-Math.cos(yaw)*48)
     updateVegetation(camera)
     probe?.draw()
-    display.draw(camera)
-    flushRetired()
     if(!hadDraw){
       window.ready=false
       status.textContent='Preparing first frame…'
-      performance.mark('city-submitted')
-      display.firstPresentation().then(()=>{
+      performance.mark('city-prepare')
+      display.prepare(camera).then(()=>{
+        performance.mark('city-prepared')
+        display.draw(camera)
+        flushRetired()
+        performance.mark('city-submitted')
+        return display.firstPresentation()
+      }).then(()=>{
         performance.mark('city-presented')
         hadDraw=true
         for(const button of launchButtons) button.disabled=false
@@ -820,6 +824,8 @@ function frame(now:number){
       probe?.end(false,waiting.size)
       return
     }
+    display.draw(camera)
+    flushRetired()
     if(window.ready&&!pause.paused){
       const targetScale=scaler.sample(elapsed,dt,settings.renderScale/100,settings.dynamicRes)
       if(Math.abs(targetScale-display.scale)>=.005) display.setScale(targetScale)

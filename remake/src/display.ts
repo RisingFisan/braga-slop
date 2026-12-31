@@ -22,6 +22,7 @@ export interface Display {
   setPost(enabled:boolean):void
   setEffects(effects:{ao?:boolean;bloom?:boolean}):void
   draw(camera:Camera):void
+  prepare(camera:Camera):Promise<void>
   firstPresentation():Promise<void>
   bakeEnvironment(envScene:Scene):void
 }
@@ -154,6 +155,11 @@ export function createDisplay(scene:Scene,probe?:{init(renderer:unknown,scene:Sc
       if(effects.ao!==undefined) useAO=effects.ao
       if(effects.bloom!==undefined) useBloom=effects.bloom
       if(!useAO&&!useBloom) disposePipeline()
+    },
+    async prepare(camera){
+      // Submit independent WebGPU pipeline builds in parallel. Keep the
+      // WebGL path synchronous and still wait for the real first draw.
+      if(backend==='webgpu') await renderer.compileAsync(scene,camera)
     },
     async firstPresentation(){
       // A WebGPU submission can return while the driver still has seconds
