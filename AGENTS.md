@@ -1,11 +1,14 @@
 # Braga Open City remake
 
-Work in `remake/`. The root game, snapshot, assets and save keys belong to the
-playable original. Reuse them through adapters and preserve existing saves.
+Work in `remake/`. The original game is archived on `original-game` at `54735f4`.
+Read original source with `git show 54735f4:src/main.js` or the relevant path.
+Keep the snapshot in `assets/` read-only, reuse `remake/shared/` through
+adapters and preserve existing saves.
 Keep the remake playable offline by opening `remake/dist/index.html` directly.
 
 - **Scope and architecture** — Read [REMAKE.md](REMAKE.md) before changing
-  the platform, data model or phase plan. Phase 2 builds the playable centre.
+  the platform, data model or phase plan. Phase 3 prioritises city exploration and the map.
+  New jobs and economic systems follow in Phase 4.
   Preserve offline play, WebGPU and the WebGL 2 fallback.
   Keep backend setup in `remake/src/display.ts`.
 - **City edits** — Read the [world guide](remake/world/README.md). Keep
@@ -27,8 +30,7 @@ Run `npm --prefix remake test` and `npm --prefix remake run visual`.
 For the full suite, `npm --prefix remake run verify` runs both checks and
 all offline browser suites with one build.
 See [remake/README.md](remake/README.md) for setup, browser tests, controls and
-short performance checks. Test affected original components when changing
-shared code. Every bug fix needs a regression test or invariant covering all
+short performance checks. Test affected consumers when changing shared code. Every bug fix needs a regression test or invariant covering all
 affected components.
 
 For every map addition inspect an in-game capture at 1280 × 720 or larger.
