@@ -4,9 +4,9 @@ import {BufferGeometry,Float32BufferAttribute,Mesh,Raycaster} from 'three'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
-import {Finish} from '../finishes.mjs'
-import {santiago} from '../santiago.mjs'
-import {seminary} from '../seminary.mjs'
+import {Finish} from '../sites/finishes.mjs'
+import {santiago} from '../sites/santiago.mjs'
+import {seminary} from '../sites/seminary.mjs'
 
 const site={x:-104.424,z:201.177,angle:-.565,pio:{x:-56.87,z:179.29,angle:.681}}
 const tower={x:-128.137,z:222.389,angle:-.398}

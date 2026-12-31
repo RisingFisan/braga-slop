@@ -33,3 +33,8 @@ jobs:
         run: npm --prefix remake run check
       - name: Smoke-test offline launch in Chrome
         run: npm --prefix remake run capture -- --preset cafe
+      - name: Check centre detours and edited venue re-entry offline
+        working-directory: remake
+        run: |
+          node test/browser/detours-browser.mjs
+          node test/browser/venue-browser.mjs

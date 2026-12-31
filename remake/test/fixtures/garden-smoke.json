@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "units": "metres",
+  "edits": {
+    "prop/09b2d83a-4fc5-5e71-a6bd-cfcc15b24a63": {
+      "kind": "prop",
+      "model": "gardenGate",
+      "x": -1396.4761,
+      "z": 2653.3306,
+      "heading": 137.432,
+      "length": 0.9786,
+      "height": 1.42,
+      "variant": "panel",
+      "tint": 14144197
+    },
+    "prop/e066bdd0-4466-59e3-a358-56e5d8185843": {
+      "kind": "prop",
+      "model": "gardenGate",
+      "x": -1399.7193,
+      "z": 2656.3095,
+      "heading": 137.432,
+      "length": 3.9868,
+      "height": 1.34,
+      "variant": "car",
+      "tint": 11646908
+    },
+    "prop/4cdb2fde-2308-5f80-ab6f-92d407531a1e": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1397.5438,
+      "z": 2654.3113,
+      "heading": 137.432,
+      "length": 1.3773,
+      "height": 1.36,
+      "variant": "sloped",
+      "tint": 15591125
+    },
+    "prop/24b83683-1a63-575c-adef-8ea0279b7f05": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1401.9014,
+      "z": 2658.3138,
+      "heading": 137.432,
+      "length": 1.3591,
+      "height": 1.34,
+      "variant": "sloped",
+      "tint": 15591125
+    },
+    "prop/739a380e-b98e-505f-a47d-9481cd20f01b": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1405.7005,
+      "z": 2661.7945,
+      "heading": 317.521,
+      "length": 8.372,
+      "height": 1.416,
+      "depth": 0.187,
+      "variant": "cream",
+      "index": 20
+    },
+    "prop/35908b63-b1a3-5f98-a36b-c6172a8ce23e": {
+      "kind": "prop",
+      "model": "gardenWall",
+      "x": -1393.0109,
+      "z": 2650.1709,
+      "heading": 317.675,
+      "length": 8.0191,
+      "height": 1.444,
+      "depth": 0.187,
+      "variant": "vine",
+      "index": 21
+    },
+    "prop/d04d9357-972a-5d91-a64e-08f4ace1da1a": {
+      "kind": "prop",
+      "model": "pool",
+      "x": -1386.4956,
+      "z": 2673.3266,
+      "heading": 317.432,
+      "length": 3.384,
+      "variant": "circular"
+    },
+    "prop/c5e673f0-bc40-586b-a926-7b7b54bbfe4f": {
+      "kind": "prop",
+      "model": "gardenShed",
+      "x": -1388.7561,
+      "z": 2677.4246,
+      "heading": 315.026,
+      "length": 3.364,
+      "depth": 3.684,
+      "height": 2.176,
+      "variant": "leanToRibbed",
+      "tint": 13943976,
+      "index": 3
+    },
+    "prop/84d8d4a3-0240-5fda-a4eb-730263a4f7e4": {
+      "kind": "prop",
+      "model": "planting",
+      "x": -1404.5295,
+      "z": 2657.1268,
+      "heading": 317.432,
+      "variant": "tree",
+      "scale": 1,
+      "index": 25
+    },
+    "prop/63b248a7-797b-538f-a303-93781f74b4ce": {
+      "kind": "prop",
+      "model": "planting",
+      "x": -1396.7405,
+      "z": 2649.5896,
+      "heading": 317.432,
+      "variant": "tree",
+      "scale": 1,
+      "index": 27
+    }
+  }
+}

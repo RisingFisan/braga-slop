@@ -5,7 +5,7 @@ open. This stylised model is unsuitable for navigation or survey measurement.
 
 ## Placement
 
-The [manifest](manifest.json) places the [model](../castelo.mjs) on one
+The [manifest](manifest.json) places the [model](../sites/castelo.mjs) on one
 imported way. The model uses the terrain grade at its origin. The returned
 mesh and collision replace the generic building and its solid footprint.
 

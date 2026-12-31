@@ -1,36 +1,14 @@
 import {world} from './world.js'
 import type {Point} from './lanes.js'
-import {inside} from './district.js'
-import {startTime} from './clock.js'
+import {walk,loop,west,east,pickup,bay,distance} from './world/itineraries.js'
+export {walk,loop,pickup,bay,distance}
+export {profileKey,decodeProfile,type Profile,type Pose} from './game/profile.js'
 
 const centre=world.centre
-const points=(line:number[][])=>line.map(p=>({x:p[0]!,z:p[1]!}))
-export const walk=points(centre.walk),loop=points(centre.loop)
-const west=points(centre.fromCafe),east=points(centre.fromAvenue)
-export const pickup=west.at(-1)!,bay=loop.at(-1)!
-export const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const reward=12
-export const profileKey='braga.remake.centre.v1'
 export type Stage='free'|'walk'|'collect'|'drive'|'park'|'counter'
 export type Progress={stage:Stage;index:number;paid:number}
 export const initial:Progress={stage:'free',index:0,paid:0}
-export type Pose=Point&{a:number;lower:boolean;surface?:number}
-export type Profile={version:2;seconds:number;progress:Progress;driving:boolean;player:Pose;ria:Pose}
-
-export function decodeProfile(raw:string):Profile{
-  const rawData=JSON.parse(raw)
-  const data:Profile=rawData.version===1?{...rawData,version:2,seconds:startTime}:rawData
-  const {stage,index,paid}=data.progress
-  const limits={free:1,walk:centre.stops.length,collect:1,drive:centre.turns.length-1,park:1,counter:1}
-  if(data.version!==2||!Number.isSafeInteger(data.seconds)||data.seconds<0||data.seconds>1e12||
-    !Object.hasOwn(limits,stage)||!Number.isInteger(index)||index<0||index>=limits[stage]||
-    !Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(paid*reward)||typeof data.driving!=='boolean'||
-    [data.player,data.ria].some(p=>![p.x,p.z,p.a].every(Number.isFinite)||!inside(p.x,p.z)||typeof p.lower!=='boolean'||
-      p.surface!==undefined&&!Number.isFinite(p.surface)))
-    throw Error('Invalid centre profile')
-  return data
-}
-
 export type Trip={p:Point;driving:boolean;ria:Point;door:Point;indoors:boolean;route?:Point[];resident:boolean}
 export function action(state:Progress,t:Trip){
   if(t.driving) return

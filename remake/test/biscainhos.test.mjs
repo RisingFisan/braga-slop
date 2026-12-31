@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {biscainhos} from '../biscainhos.mjs'
+import {biscainhos} from '../sites/biscainhos.mjs'
 
 test('Biscainhos keeps the courtyard open and blocks the plinth and closed entrance',()=>{
   const snapshot=loadWorld(),host=snapshot.byId.get(13337528)

@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {districtTerrain} from '../districtTerrain.mjs'
-import {districtSamples,readSurvey} from '../terrainSurvey.mjs'
-import {compileRailway,railway} from '../railway.mjs'
-import {inspectTerrain,roadProfile} from '../terrain-audit.mjs'
-import {entrancePaving,landmarkPath} from '../sidewalk-plan.mjs'
+import {districtTerrain} from '../compiler/districtTerrain.mjs'
+import {districtSamples,readSurvey} from '../compiler/terrainSurvey.mjs'
+import {compileRailway,railway} from '../sites/railway.mjs'
+import {inspectTerrain,roadProfile} from '../tools/terrain-audit.mjs'
+import {entrancePaving,landmarkPath} from '../compiler/sidewalk-plan.mjs'
 import {grade,columns,rows,roadLayer} from '../dist/terrain.js'
 import {bridgeFloor,deckSurface,onBridge,bridgeShell} from '../dist/bridges.js'
 import {bounds,districtKeys} from '../dist/district.js'
 import {sidewalkHeight} from '../dist/sidewalk.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 const city=loadWorld(),{grid,decks,openCuts}=districtTerrain(city)
 const chunks=new Map(districtKeys().map(key=>[key,{}]))

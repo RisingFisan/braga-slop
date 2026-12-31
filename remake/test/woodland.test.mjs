@@ -1,5 +1,5 @@
 import test from 'node:test'
-import {localSpecies} from '../planting.mjs'
+import {localSpecies} from '../compiler/planting.mjs'
 import assert from 'node:assert/strict'
 import {dist2,dSegment2,extents,frame,inside,rect} from '../../src/core/math.js'
 import {inClearing} from '../../src/world/sites/parque.js'
@@ -12,11 +12,11 @@ import {cell,windowAt} from '../dist/cells.js'
 import {columns,grade,north,step,west} from '../dist/terrain.js'
 import {tree} from '../dist/tree.js'
 import {world as city} from '../dist/world.js'
-import {Finish} from '../finishes.mjs'
-import {parkHeight} from '../parkTerrain.mjs'
-import {summitWoods} from '../sidewalk-plan.mjs'
-import {compileScenery} from '../scenery.mjs'
-import {stairClearance,woodland} from '../woodland.mjs'
+import {Finish} from '../sites/finishes.mjs'
+import {parkHeight} from '../compiler/parkTerrain.mjs'
+import {summitWoods} from '../compiler/sidewalk-plan.mjs'
+import {compileScenery} from '../compiler/scenery.mjs'
+import {stairClearance,woodland} from '../compiler/woodland.mjs'
 
 test('forest and meadow densities vary across clearings and repeat exactly across seams',()=>{
   const world=new World()

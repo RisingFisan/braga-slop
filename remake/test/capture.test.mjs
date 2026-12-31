@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {captureOptions,presets} from '../capture-options.mjs'
+import {captureOptions,presets} from '../tools/capture-options.mjs'
 
 test('named captures isolate shell settings and keep separate outputs',()=>{
   for(const name of Object.keys(presets)){

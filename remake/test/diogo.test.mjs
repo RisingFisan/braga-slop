@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {diogo} from '../diogo.mjs'
-import {Finish} from '../finishes.mjs'
+import {diogo} from '../sites/diogo.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const snapshot=loadWorld(),host=snapshot.byId.get(108351556)

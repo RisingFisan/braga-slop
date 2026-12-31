@@ -13,12 +13,12 @@ Make BragaShopping on Avenida Central enterable seamlessly. The owner spotted Br
 ## Draft changes in remake/
 
 - world/manifest.json and world/malls.json add two levels, two stair flights, 34 occupied units and two editable vacancies. world/README.md documents inference.
-- commercial.mjs opens the two lanes around the original central column. mallGeometry.mjs creates centralCourt, a gallery opening and an inner perimeter for the front wing. Full footprint remains for terrain and vehicle blocking. src/malls.ts clips the indoor map to the arcade. masonry.mjs and src/galleryFinish.ts reuse limestone with a separate projected lighting frame.
-- test/commercial.test.mjs, test/malls.test.mjs and mall-browser.mjs cover entry, both doorways, shop edits and stair travel. The browser route uses the left entrance.
+- sites/commercial.mjs opens the two lanes around the original central column. sites/mallGeometry.mjs creates centralCourt, a gallery opening and an inner perimeter for the front wing. Full footprint remains for terrain and vehicle blocking. src/malls.ts clips the indoor map to the arcade. sites/masonry.mjs and src/galleryFinish.ts reuse limestone with a separate projected lighting frame.
+- test/commercial.test.mjs, test/malls.test.mjs and test/browser/mall-browser.mjs cover entry, both doorways, shop edits and stair travel. The browser route uses the left entrance.
 
 ## Verification to resume
 
 Stopped the running suite, browser run and rebuild. Do not claim a final pass. An earlier visual build succeeded. A later overlapping build failed with EPERM renaming dist/world/manifest.js, so rebuild serially. Generated dist may be stale. Check/remove only this run's leftover dist/world/manifest.js.67756.tmp if still present.
-- Run npm --prefix remake test and npm --prefix remake run visual separately. Then from remake run node mall-browser.mjs and repeat with MALL_BACKEND=webgl. Run graphify update . after changes. Check for other processes building concurrently.
+- Run npm --prefix remake test and npm --prefix remake run visual separately. Then from remake run node test/browser/mall-browser.mjs and repeat with MALL_BACKEND=webgl. Run graphify update . after changes. Check for other processes building concurrently.
 - The focused run passed 38 of 39. The vacant shop assertion was ground-only for an upstairs bay. Updated to select the correct floor, pending retest. Both street lanes, tenant approaches, stair heights and terrain cuts passed before final tweaks. Commercial tests passed. Browser run had only confirmed Braga Parque when stopped. Logs .cache/remake/bs-*.log.
 - Inspected .cache/remake/mall-bs-front.png, mall-bs-entrance.png, mall-bs-court.png and mall-bs-upper.png at 1280 × 720 before final wall, depth and planter tweaks. Recapture after rebuild. Check the right-side wall near the bend, café circulation, stair exit and rear market. Verify two-way entry after eviction. Photos and captures stay ignored.

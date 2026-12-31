@@ -1,4 +1,5 @@
 import {fileURLToPath} from 'node:url'
+import {resolve} from 'node:path'
 import {build} from 'esbuild'
 import {readFile, writeFile} from 'node:fs/promises'
 import {compileWorld} from './world-compiler.mjs'
@@ -6,6 +7,11 @@ import {compileWorld} from './world-compiler.mjs'
 // Node tools import the JSON directly. Both browser bundles use the same
 // manifest as the cell index, so rebuilding map data needs no engine bundle.
 const worldData={name:'world-data',setup(builder){
+  // The same site builders run in Node against tsc output and in both
+  // browser bundles against TypeScript. Never evaluate both module trees.
+  builder.onResolve({filter:/^\.\.\/dist\/.*\.js$/},args=>({
+    path:resolve(args.resolveDir,args.path.replace('../dist/','../src/').replace(/\.js$/,'.ts'))
+  }))
   builder.onLoad({filter:/[\\/]world[\\/]manifest\.json$/},()=>({
     contents:'export default globalThis.fixture.world',loader:'js'
   }))
@@ -17,7 +23,12 @@ async function bundle(name) {
     'three/webgpu':fileURLToPath(new URL('./node_modules/three/build/three.webgpu.js',import.meta.url)),
     'three/tsl':fileURLToPath(new URL('./node_modules/three/build/three.tsl.js',import.meta.url)),
     three:fileURLToPath(new URL("./node_modules/three/build/three.module.js",import.meta.url))
-  },minify:true,write:false,format:'iife',legalComments:'inline'})
+  },minify:true,metafile:true,write:false,format:'iife',legalComments:'inline'})
+  for(const [path,input] of Object.entries(result.metafile.inputs)){
+    if(path.startsWith('dist/')) throw Error('Generated module in '+name+': '+path)
+    if(!path.startsWith('../')&&!path.startsWith('adapters/')&&input.imports.some(i=>i.path.startsWith('../src/')))
+      throw Error('Import original records through adapters: '+path)
+  }
   if(!result.outputFiles[0].text.trim()) throw new Error('Empty browser bundle for '+name)
   return result.outputFiles[0].text
 }

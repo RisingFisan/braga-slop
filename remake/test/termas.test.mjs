@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Walls} from '../dist/walk.js'
-import {termas} from '../termas.mjs'
+import {termas} from '../sites/termas.mjs'
 
 test('Termas repeats its broken masonry and leaves open gaps under the roof trusses',()=>{
   const site={x:0,z:0,angle:0}

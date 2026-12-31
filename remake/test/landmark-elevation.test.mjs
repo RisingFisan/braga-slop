@@ -4,11 +4,11 @@ import {sampleGrid,grade} from '../dist/terrain.js'
 import {world} from '../dist/world.js'
 import {cellBaker} from '../dist/cellBaker.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {compileScenery} from '../scenery.mjs'
+import {compileScenery} from '../compiler/scenery.mjs'
 import {windowAt} from '../dist/cells.js'
 import {edgeSamples,elevationProbe,footingRange} from './landmark-elevation.mjs'
 import {stoneCoords} from '../dist/granite.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 test('contact checks catch downhill gaps and buried uphill lips between corners and across owner cells',()=>{
   const grid=sampleGrid((x,z)=>3+.04*(x-96)+.08*z)

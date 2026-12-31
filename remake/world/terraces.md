@@ -43,7 +43,7 @@ map. The angle in radians turns local +Z towards the street. Each site
 describes one seating group. The open green roof and the two tied green
 covers share a group.
 
-[The model](../terraces.mjs) samples the grade at each stand, table and
+[The model](../sites/terraces.mjs) samples the grade at each stand, table and
 chair, then fits the chair legs individually. The canopy height allows
 for the uphill corners. Each stand, seat and table has its own footprint.
 The overhanging canvas leaves the space beneath it walkable. All groups

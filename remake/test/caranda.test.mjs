@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {caranda} from '../caranda.mjs'
+import {caranda} from '../sites/caranda.mjs'
 
 test('Carandá encloses the hall and leaves every gap under the old beams walkable',()=>{
   const snapshot=loadWorld()

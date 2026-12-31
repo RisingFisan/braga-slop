@@ -28,10 +28,10 @@ export function decodeBase64(b64:string):Uint8Array<ArrayBuffer>{
   for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i)
   return bytes
 }
-export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=columns,rowCount=rows):Float64Array{
+export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=columns,rowCount=rows,compact=false){
   const d16=new Int16Array(buf),n=cols*rowCount
   if(d16.length!==n) throw new Error(`Unexpected terrain grid size: ${d16.length} !== ${n}`)
-  const out=new Float64Array(n),prev=new Int32Array(cols)
+  const out=compact?new Int32Array(n):new Float64Array(n),prev=new Int32Array(cols)
   let oi=0
   if(rowCount>0&&cols>0){
     let left=0
@@ -42,7 +42,7 @@ export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=
       else cur=left+d
       left=cur
       prev[i]=cur
-      out[i]=cur/1000
+      out[i]=compact?cur:cur/1000
     }
     for(let j=1;j<rowCount;j++){
       const row=j*cols
@@ -52,7 +52,7 @@ export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=
       else cur=upLeft+d
       let rowLeft=cur
       prev[0]=cur
-      out[row]=cur/1000
+      out[row]=compact?cur:cur/1000
       for(let i=1;i<cols;i++){
         const k=row+i,up=prev[i]!
         d=d16[k]!
@@ -61,17 +61,23 @@ export function reconstructGrid(buf:ArrayBuffer,overflow:readonly number[],cols=
         upLeft=up
         rowLeft=cur
         prev[i]=cur
-        out[k]=cur/1000
+        out[k]=compact?cur:cur/1000
       }
     }
   }
   return out
 }
-export async function unpackGrid(packed:PackedGrid):Promise<{grid:Float64Array;compressed:Uint8Array<ArrayBuffer>}>{
+export async function unpackGrid(packed:PackedGrid):Promise<{grid:HeightGrid;compressed:Uint8Array<ArrayBuffer>}>{
   if(typeof DecompressionStream!=='function') throw new Error('DecompressionStream unavailable')
   const compressed=decodeBase64(packed.data)
   const buf=await new Response(new Response(compressed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   return {grid:reconstructGrid(buf,packed.overflow,packed.cols,packed.rows),compressed}
+}
+
+// Workers keep millimetres. Convert each sample before interpolation so
+// adjacent worker and viewer triangles are identical even at negative heights.
+export function metres(grid:HeightGrid,k:number){
+  return grid instanceof Int32Array?grid[k]!/1000:grid[k]!
 }
 
 // Match the NW–SE diagonal used by both the ground and the road meshes.
@@ -80,8 +86,8 @@ export function grade(grid:HeightGrid,x:number,z:number){
   const v=Math.max(0,Math.min(rows-1,(z-north)/step))
   const i=Math.min(columns-2,Math.floor(u)), j=Math.min(rows-2,Math.floor(v))
   const a=u-i,b=v-j,k=i+j*columns
-  return grid[k]!*(1-Math.max(a,b))+grid[k+columns+1]!*Math.min(a,b)
-    +(a>b?grid[k+1]!*(a-b):grid[k+columns]!*(b-a))
+  return metres(grid,k)*(1-Math.max(a,b))+metres(grid,k+columns+1)*Math.min(a,b)
+    +(a>b?metres(grid,k+1)*(a-b):metres(grid,k+columns)*(b-a))
 }
 
 // Sum the six incident NW–SE triangle normals, even when some of them
@@ -91,8 +97,8 @@ export function groundNormal(grid:HeightGrid,x:number,z:number):[number,number,n
   const i=(x-west)/step,j=(z-north)/step,k=i+j*columns
   let dx,dz,dy
   if(Number.isInteger(i)&&Number.isInteger(j)&&i>0&&i<columns-1&&j>0&&j<rows-1){
-    const e=grid[k+1]!,w=grid[k-1]!,n=grid[k-columns]!,s=grid[k+columns]!
-    const diagonal=grid[k+columns+1]!-grid[k-columns-1]!
+    const e=metres(grid,k+1),w=metres(grid,k-1),n=metres(grid,k-columns),s=metres(grid,k+columns)
+    const diagonal=metres(grid,k+columns+1)-metres(grid,k-columns-1)
     dx=2*(e-w)+diagonal+n-s
     dz=2*(s-n)+diagonal+w-e
     dy=6*step
@@ -112,7 +118,7 @@ export function groundMesh(grid:HeightGrid,area=full){
   const stride=(area.right-area.left)/step+1
   for(let z=area.top;z<=area.bottom;z+=step) for(let x=area.left;x<=area.right;x+=step){
     const k=positions.length/3
-    positions.push(x,grid[(z-north)/step*columns+(x-west)/step]!,z)
+    positions.push(x,metres(grid,(z-north)/step*columns+(x-west)/step),z)
     if(x<area.right&&z<area.bottom) indices.push(k,k+stride,k+stride+1,k,k+stride+1,k+1)
   }
   return {positions,indices}

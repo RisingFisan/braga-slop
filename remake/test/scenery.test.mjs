@@ -8,7 +8,7 @@ import {Walls} from '../dist/walk.js'
 import {Network} from '../dist/lanes.js'
 import {Car,drives} from '../dist/drive.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {compileScenery,trafficData} from '../scenery.mjs'
+import {compileScenery,trafficData} from '../compiler/scenery.mjs'
 import {windowAt} from '../dist/cells.js'
 import {CARS} from '../../src/vehicles/models.js'
 

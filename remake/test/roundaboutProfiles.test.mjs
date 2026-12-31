@@ -3,7 +3,7 @@ import {bounds,inside} from '../dist/district.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {roundaboutProfiles} from '../roundaboutProfiles.mjs'
+import {roundaboutProfiles} from '../compiler/roundaboutProfiles.mjs'
 import {roadLayer,roadMesh,roadOutlines,sampleGrid} from '../dist/terrain.js'
 
 const {roads}=loadWorld()

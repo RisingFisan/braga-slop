@@ -33,7 +33,7 @@ export class Stream<T> {
       z-margin>=(j-1)*cellSize&&z+margin<(j+2)*cellSize
   }
 
-  async move(x: number, z: number, load: (key: string, signal: AbortSignal) => Promise<T>) {
+  async move(x: number, z: number, load: (key: string, signal: AbortSignal) => Promise<T>, publish?:()=>void) {
     const keys = windowAt(x, z)
     this.pending?.abort()
     const request = this.pending = new AbortController()
@@ -43,8 +43,17 @@ export class Stream<T> {
         return [key, value] as const
       }))
       if (request.signal.aborted) return false
-      this.current = new Map(entries)
+      const previous=this.current,centre=this.centre
+      this.current=new Map(entries)
       this.centre=cell(x,z)
+      // Publish synchronously. A rejected candidate must leave coverage on
+      // the window whose collision and meshes are still active.
+      try{publish?.()}
+      catch(error){
+        this.current=previous
+        this.centre=centre
+        throw error
+      }
       return true
     } catch (error) {
       if (request.signal.aborted) return false

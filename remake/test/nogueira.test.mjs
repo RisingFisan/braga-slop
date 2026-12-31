@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {nogueira} from '../nogueira.mjs'
+import {nogueira} from '../sites/nogueira.mjs'
 import {Walls} from '../dist/walk.js'
 
 test('Nogueira closes both house doors but leaves the formal garden paths open',()=>{

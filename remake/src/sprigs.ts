@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {MeshStandardNodeMaterial,type LightsNode} from 'three/webgpu'
 import {normalViewGeometry} from 'three/tsl'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {grade,type HeightGrid} from './terrain.js'
 import {treeByVariant} from './tree.js'
 import {binKey,crownCover,offset,sprigFrame} from './sprigCover.js'

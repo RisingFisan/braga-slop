@@ -2,7 +2,7 @@ import {DataTexture,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from '
 import type {Node} from 'three/webgpu'
 import {float,mix,normalWorldGeometry,positionWorld,step,texture,vec2,vec3} from 'three/tsl'
 import type {paving} from './paving.js'
-import {Finish as F} from '../finishes.mjs'
+import {Finish as F} from '../sites/finishes.mjs'
 import {aggregateMap} from './aggregate.js'
 
 type Paving=ReturnType<typeof paving>

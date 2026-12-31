@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sidewalkPlan,cycleLinks} from '../sidewalk-plan.mjs'
+import {sidewalkPlan,cycleLinks} from '../compiler/sidewalk-plan.mjs'
 import {kerbUV,sidewalkHeight,sidewalkMesh} from '../dist/sidewalk.js'
 import {pointInRing} from '../../src/core/math.js'
 import {sampleGrid,grade,roadOutlines} from '../dist/terrain.js'
-import {mapLandcover} from '../map-footprints.mjs'
+import {mapLandcover} from '../compiler/map-footprints.mjs'
 import {Network} from '../dist/lanes.js'
 
 const grid=sampleGrid((x,z)=>x*.01+z*.02)
@@ -190,7 +190,7 @@ test('rounding a junction never cuts a wedge away from a kerb or cycle track',()
   }
 })
 
-import {cycleCrossings,clearOfCycles} from '../sidewalk-plan.mjs'
+import {cycleCrossings,clearOfCycles} from '../compiler/sidewalk-plan.mjs'
 import {stripes} from '../dist/markings.js'
 
 test('realigned track crosses the kerb on a continuous deck even without a mapped ramp',()=>{

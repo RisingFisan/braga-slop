@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {amarante,convent} from '../amarante.mjs'
+import {amarante,convent} from '../sites/amarante.mjs'
 import {Walls} from '../dist/walk.js'
 import {bake} from '../dist/buildings.js'
 import world from '../world/manifest.json' with {type:'json'}

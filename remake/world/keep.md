@@ -6,7 +6,7 @@ or survey measurement.
 
 ## Host and scope
 
-The [adapter](../keep.mjs) replaces snapshot way 828265603 on the boundary of
+The [adapter](../sites/keep.mjs) replaces snapshot way 828265603 on the boundary of
 cells (0, −2) and (1, −2). Its [manifest](manifest.json) origin is
 (93.05, −149.65) at −0.315 radians, fitted to the four imported corners.
 The 9.44 × 9.49 m shaft sits on the shared terrain grid. The generic

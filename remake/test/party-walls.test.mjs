@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
-import {markPartyWalls} from '../party-walls.mjs'
+import {markPartyWalls} from '../compiler/party-walls.mjs'
 import {bake} from '../dist/buildings.js'
 import {facade,identity} from '../dist/authoring.js'
 import {windowAt} from '../dist/cells.js'
@@ -116,7 +116,7 @@ test('party walls retain the high gable, roof, street detail and deliberate spli
 
 // Opt in after a world build. The regular unit suite does not require cells.
 if(process.env.PARTY_WALL_STATS==='1')test('measure compiled party walls',()=>{
-  const read=file=>readFileSync(new URL('../dist/world/'+file,import.meta.url),'utf8')
+  const read=file=>readFileSync(new URL('../dist/world'+file,import.meta.url),'utf8')
   const {world,grid,files}=JSON.parse(read('manifest.js').slice('window.fixture='.length))
   const resident=new Set(windowAt(...world.centre.walk[4]))
   const seen=new Set(),local=new Set(),chunks=new Map(),edits=new Map()

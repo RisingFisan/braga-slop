@@ -1,5 +1,5 @@
 // Retain the original wheel stations, steering pivots and sprung body.
-import {Vehicle} from '../../src/vehicles/vehicles.js'
+import {Vehicle} from '../adapters/vehicles.mjs'
 import {contactShadow} from './contactShadow.js'
 import {DoubleSide,MeshStandardMaterial} from 'three'
 import {MeshStandardNodeMaterial} from 'three/webgpu'

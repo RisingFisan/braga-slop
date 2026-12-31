@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Color} from 'three'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {bake} from '../dist/buildings.js'
 import {bakeHouse,houseEditFor,resolveHouse} from '../dist/houseKit.js'
 import {decode,encode,houseKey,identity,ownerKey} from '../dist/authoring.js'
@@ -283,8 +283,8 @@ test('house dispatch never targets landmarks, walk-in venues or store units',()=
 
 // Independent source data: the original plot table and the pilot extraction.
 const plotsSrc=readFileSync(new URL('../../src/world/sites/solnascentePlots.js',import.meta.url),'utf8')
-const pilot=JSON.parse(readFileSync(new URL('../../.cache/remake/house-kit/solnascente-pilot.json',import.meta.url),'utf8'))
-const smoke=JSON.parse(readFileSync(new URL('../../.cache/remake/proposals/solnascente-house-smoke.json',import.meta.url),'utf8'))
+const pilot=JSON.parse(readFileSync(new URL('./fixtures/pilot.json',import.meta.url),'utf8'))
+const smoke=JSON.parse(readFileSync(new URL('./fixtures/house-smoke.json',import.meta.url),'utf8'))
 const colours={stone:0xe6d7bf,bone:0xf5ebd6,white:0xf4f3ec}
 const table=new Map()
 for(const m of plotsSrc.matchAll(/\[(\d+),'(\w+)',([^,]+),(\d+),([\d.]+),(0x[0-9a-fA-F]+|\w+)(?:,(-?[\d.]+))?\]/g)){
@@ -326,7 +326,7 @@ test('smoke records match the original plot table and pilot extraction',()=>{
 })
 
 test('smoke records decode and distribute against the real snapshot owners',async()=>{
-  const text=readFileSync(new URL('../../.cache/remake/proposals/solnascente-house-smoke.json',import.meta.url),'utf8')
+  const text=readFileSync(new URL('./fixtures/house-smoke.json',import.meta.url),'utf8')
   const edits=decode(text)
   assert.equal(edits.size,7)
   let index,keys
@@ -353,7 +353,7 @@ test('smoke records decode and distribute against the real snapshot owners',asyn
 })
 
 test('a real snapshot plot bakes through the kit with its resolved eaves',async()=>{
-  const text=readFileSync(new URL('../../.cache/remake/proposals/solnascente-house-smoke.json',import.meta.url),'utf8')
+  const text=readFileSync(new URL('./fixtures/house-smoke.json',import.meta.url),'utf8')
   const edits=decode(text)
   let base
   if(process.env.BRAGA_TEST_IMPORT){

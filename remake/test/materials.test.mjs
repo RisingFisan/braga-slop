@@ -6,7 +6,7 @@ import {cityFinishes} from '../dist/materials.js'
 import {paving} from '../dist/paving.js'
 import {createSkyAO} from '../dist/skyOcclusion.js'
 import {createLampGrid,lampLightNode} from '../dist/lampGrid.js'
-import {bakeSkyAO} from '../sky-ao.mjs'
+import {bakeSkyAO} from '../compiler/sky-ao.mjs'
 
 // Inspect the TSL nodes before a backend expands triplanar projections.
 // The critical gradient is the sampled scalar height. Differentiating

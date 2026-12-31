@@ -68,7 +68,7 @@ stay in `review` until then.
    `test`, `visual`, `world:*` or any command that writes shared `dist/` or
    source files. Do not stage or commit anything. Allowed commands include
    `node tools/street-progress.mjs`, the root `npm run refs` imagery helper,
-   and `node capture.mjs` from `remake/` (writes PNGs only; use unique
+   and `node tools/capture.mjs` from `remake/` (writes PNGs only; use unique
    `<street>-` prefixed output names).
 8. **Proposal format:** mirror the envelope of
    `remake/world/authored/city.json` — `{"version":1,"units":"metres","edits":{…}}`.

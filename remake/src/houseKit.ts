@@ -1,5 +1,5 @@
 import {Color,ShapeUtils,Vector2} from 'three'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {storeys} from './architecture.js'
 import {houseKey,identity,type Edit,type HouseEdit} from './authoring.js'
 import {archetypes,houseSchema} from './houseCatalog.js'

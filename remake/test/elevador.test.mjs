@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {inside} from '../../src/core/math.js'
 import {INCLINE as I,railY,railXY,railLocal,railOffset,carStart,carEnd,carEye,passengerEye,
-  boarding,carriage,elevador,stationFloor,stationAprons} from '../elevador.mjs'
-import {parkHeight} from '../parkTerrain.mjs'
+  boarding,carriage,elevador,stationFloor,stationAprons} from '../sites/elevador.mjs'
+import {parkHeight} from '../compiler/parkTerrain.mjs'
 import {computeNormals,grade,west,north,columns,step} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay,landmarkUVScale} from './landmark-ray.mjs'
 
 // Sample only the railway corridor on the game's actual triangular grid.

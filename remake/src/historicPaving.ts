@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {MeshStandardNodeMaterial,type LightsNode,type Node} from 'three/webgpu'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import type {GroundDetail} from './groundDetail.js'
 import {relief} from './materials.js'
 import {addLampLight} from './lampGrid.js'

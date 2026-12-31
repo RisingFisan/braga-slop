@@ -1,4 +1,4 @@
-import {stairFloor,stairPath} from '../escadaria.mjs'
+import {stairFloor,stairPath} from '../sites/escadaria.mjs'
 import {world} from './world.js'
 
 const site=world.escadaria

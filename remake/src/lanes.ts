@@ -1,4 +1,5 @@
 import {radius,type Walls} from './walk.js'
+import {DRIVE,REVERSE,streetAccess} from './world/access.js'
 import type {Road} from './terrain.js'
 
 export interface Point {x:number; z:number}
@@ -78,7 +79,7 @@ export class Network {
       const {x,z,u,v,kind,id,activity,edge=0,edge2=0}=road
       const width=road.width-Math.abs(edge)-Math.abs(edge2)
       if(!activity||activity.flags&(4|32)||activity.info&128) continue
-      const {flags,info,lanes,sides,limit}=activity
+      const {info,lanes,sides,limit}=activity
       const length=Math.hypot(u-x,v-z)
       if(length<.05) continue
       const key=id+':'+[x,z,u,v].join(',')
@@ -142,8 +143,9 @@ export class Network {
           if(road.pavement||((sides>>2)&3)===1) add(true,false,walk,1.38)
           if(road.pavement||(sides&3)===1) add(true,true,walk,1.38)
         }
-        if(width<2.95||info&16) continue
-        const oneWay=!!(flags&9)
+        const access=streetAccess(road)
+        if(!(access&DRIVE)) continue
+        const oneWay=!(access&REVERSE)
         // Keep through traffic centred in the outer lane on wide avenues.
         const offset=lanes>=2?width*(.5-.5/lanes):oneWay?0:Math.min(1.76,width*.25)
         const speed=Math.min([16,12,10,7.8,4.5][kind]!,limit>0?limit/3.6:Infinity)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {memorial} from '../memorial.mjs'
+import {memorial} from '../sites/memorial.mjs'
 
 test('Campo da Vinha retains the building and blocks the rotated bust garden up to its curb',()=>{
   const site={x:-167.95,z:-289.56,angle:-.05}

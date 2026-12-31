@@ -22,6 +22,7 @@ export interface Display {
   setPost(enabled:boolean):void
   setEffects(effects:{ao?:boolean;bloom?:boolean}):void
   draw(camera:Camera):void
+  firstPresentation():Promise<void>
   bakeEnvironment(envScene:Scene):void
 }
 export interface DisplayOptions {
@@ -153,6 +154,14 @@ export function createDisplay(scene:Scene,probe?:{init(renderer:unknown,scene:Sc
       if(effects.ao!==undefined) useAO=effects.ao
       if(effects.bloom!==undefined) useBloom=effects.bloom
       if(!useAO&&!useBloom) disposePipeline()
+    },
+    async firstPresentation(){
+      // A WebGPU submission can return while the driver still has seconds
+      // of initial work queued. Synchronise only the first playable frame.
+      if(backend==='webgpu'){
+        const gpu=renderer.backend as unknown as {device:GPUDevice}
+        await gpu.device.queue.onSubmittedWorkDone()
+      }
     },
     draw:camera=>{
       if(useAO||useBloom) ensurePipeline(camera).render()

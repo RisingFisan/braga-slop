@@ -41,7 +41,7 @@ The raster drops by more than four metres across the shed footprint.
 The yard uses the first buffer's terrain elevation as an inferred level
 datum with an eight-metre shoulder blend. At the six buffers the rear
 footway shares grid triangles with the track bed. The [station terrain
-fit](../stationGrade.mjs) sets those triangles to the yard level before
+fit](../compiler/stationGrade.mjs) sets those triangles to the yard level before
 the railway compiler protects street and path heights. The old building's
 [inferred platform](station.md) ends before the gravel shoulder.
 Rails and sleepers are visual details over

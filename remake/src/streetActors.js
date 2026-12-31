@@ -1,10 +1,10 @@
 import {BoxGeometry,BufferAttribute,BufferGeometry,Color,DoubleSide,Euler,InstancedBufferAttribute,InstancedMesh,MathUtils,Matrix4,Quaternion,Vector3} from 'three'
 import {MeshStandardNodeMaterial} from 'three/webgpu'
-import {MODELS} from '../../src/vehicles/models.js'
-import {rideCycle} from '../../src/vehicles/cycles.js'
-import {Walker} from '../../src/game/actors.js'
+import {MODELS} from '../adapters/models.mjs'
+import {rideCycle} from '../adapters/cycles.mjs'
+import {Walker} from '../adapters/actors.mjs'
 import {contactShadow} from './contactShadow.js'
-import {Vehicle} from '../../src/vehicles/vehicles.js'
+import {Vehicle} from '../adapters/vehicles.mjs'
 
 const paints=[0x305889,0xf5ebd7,0x99392a,0x438577,0xcacdd0,0x32353e,0x9b813c,0x882c43]
 const walkerColors=[0x3f607d,0xa84c41,0x4d735b,0xc2a159,0x5f5578,0x886b54,0x3a4048,0xd4cbc0]

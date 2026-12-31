@@ -1,6 +1,6 @@
 import {DataTexture,RepeatWrapping,LinearFilter,LinearMipmapLinearFilter} from 'three'
 import type {Packet} from './buildings.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 // Four metres per repeat. Red/green carry relief and tone for ashlar,
 // blue/alpha carry the same pair without joints for carved or separate stones.

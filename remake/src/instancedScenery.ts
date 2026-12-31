@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {stoneCoords} from './granite.js'
 import {computeNormals} from './terrain.js'
 import {isPineVariant,treeByVariant} from './tree.js'

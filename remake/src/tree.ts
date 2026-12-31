@@ -1,5 +1,5 @@
 import {Color,Vector3} from 'three'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 const turn=Math.PI*2
 // Species from the Câmara Municipal's Guia Verde de Braga, pp. 62–66.

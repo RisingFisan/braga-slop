@@ -1,5 +1,5 @@
 import {Box3,Vector3} from 'three'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 // Keep the base of each spray tucked into its parent, with a slight upward
 // curl. Both the worker's overlap test and the draw use this exact frame.

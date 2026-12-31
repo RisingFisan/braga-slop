@@ -19,7 +19,7 @@ the horizontal offset is `(u cos a − v sin a, u sin a + v cos a)`.
 | Glass headhouse facing Largo da Estação | 570465035 | −755.53, 123.82 | −2.786 | −26.623 | 8123 |
 | Old passenger building west of the tracks | 267328255 | −802.4, 169.8 | 1.928 | −26.270 | 2595 |
 
-Call [`station(site, grade(grid, site.x, site.z))`](../station.mjs) once per
+Call [`station(site, grade(grid, site.x, site.z))`](../sites/station.mjs) once per
 source host. The site carries `building`, `x`, `z` and `angle`. Use the source
 way to replace that building's generic bake. Use the row only to deduplicate
 packets within one import. Keep the original rings on the source record for
@@ -42,7 +42,7 @@ an 11 cm sill above the paving. Seven lower granite treads descend to the
 yard, each 30 cm deep with a 16 cm rise. The ground covers the lower steps
 on the uphill sides. The building mesh and `platformFloor` use the same
 rectangles. The outer step ends at local V −11.45 m, clear of the ballast.
-The [terrain fit](../stationGrade.mjs) continues the concourse towards
+The [terrain fit](../compiler/stationGrade.mjs) continues the concourse towards
 the north entrance, easing back into the parking loop. The buffer ends
 follow the first track's datum where the ground triangles also carry the
 rear footway. These levels, stairs and edges are inferred for free roam.

@@ -41,7 +41,7 @@ the decoder. The game substitutes separate models for landmarks.
 
 ## Geometry and precedence
 
-- [The importer](../import-city.mjs) passes the original flag and survey
+- [The importer](../compiler/import-city.mjs) passes the original flag and survey
   record through. [Building baking](../src/buildings.ts) feeds the same
   [roof builder](../src/roof.ts) to streamed cells and editor previews.
   No source rings, venue indices, height data, collision or routing change.

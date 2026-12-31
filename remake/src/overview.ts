@@ -1,9 +1,11 @@
-import {distance,pickup,walk,type Guide} from './delivery.js'
+import {distance,pickup,walk} from './world/itineraries.js'
+import type {Guide} from './delivery.js'
 import {world} from './world.js'
 import {access,type Venue} from './cafe.js'
 import {settings,ui} from './menu.js'
 import type {Point} from './lanes.js'
 import {inside,west,east,north,south} from './district.js'
+import {cityRoutes,type RouteIndex} from './world/routes.js'
 import {directions,northMarker,sights} from './navigation.js'
 import {drawStreetLabels} from './mapLabels.js'
 import {footprintLayer,landcoverLayer,type Landcover} from './mapFootprints.js'
@@ -36,7 +38,9 @@ export function nearbyPins(places:Place[],player:Point,scale:number,radius:numbe
   })
   return indices
 }
-export function overview(roads:number[][],venues:()=>Venue[],footprints:number[],travelReason:()=>string,streetNames:string[]=[],walls?:()=>Walls,landcover?:Landcover){
+export function overview(roads:number[][],venues:()=>Venue[],footprints:number[],travelReason:()=>string,streetNames:string[]=[],walls?:()=>Walls,landcover?:Landcover,
+  routing?:RouteIndex,approaches:()=>Readonly<Record<string,Point[]|undefined>>=()=>({}),isDriving=()=>false){
+  let streets:ReturnType<typeof cityRoutes>|undefined
   const drawFootprints=footprintLayer(footprints)
   const drawLandcover=landcover&&landcoverLayer(landcover)
   const drawLandmarks=landcover&&footprintLayer(landcover.landmarks)
@@ -67,10 +71,13 @@ export function overview(roads:number[][],venues:()=>Venue[],footprints:number[]
     }
   }
   function route(place:Place){
-    const live=place.venue?window.venueRoutes?.[place.venue]:undefined
-    if(place.venue&&window.venueRoutes&&Object.hasOwn(window.venueRoutes,place.venue)&&!live) return []
-    const path=directions(player,live?.[1]??place.point,walls?.())
-    if(path&&live) path.push(live[2]!)
+    const routes=approaches(),live=place.venue?routes[place.venue]:undefined
+    if(place.venue&&Object.hasOwn(routes,place.venue)&&!live) return []
+    const end=live?.[1]??place.point,car=isDriving()
+    const curated=car?undefined:directions(player,end,walls?.())
+    if(!curated&&routing) streets??=cityRoutes(roads,routing)
+    const path=curated??streets?.(player,end,car,walls?.())
+    if(path&&live&&!car) path.push(live[2]!)
     return path
   }
   let view:{x:number;z:number;scale:number}|undefined

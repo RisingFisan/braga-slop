@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {imaculada} from '../imaculada.mjs'
-import {Finish} from '../finishes.mjs'
+import {imaculada} from '../sites/imaculada.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const site={x:905.72,z:-637.462,angle:1.249}

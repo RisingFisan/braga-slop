@@ -1,6 +1,6 @@
 # Shared building walls
 
-The [import pass](../party-walls.mjs) marks exterior edges that meet a
+The [import pass](../compiler/party-walls.mjs) marks exterior edges that meet a
 neighbour for their entire length. A party wall still has its full solid
 panel, including any blank gable above a lower adjoining building. The
 [building baker](../src/buildings.ts) skips decorative doors, glazing,

@@ -24,7 +24,7 @@ For ports, comparisons and revisions to an existing feature, do this before edit
 For example, at Braga Parque read `banks` and `voids` in
 `src/world/sites/bragaParque.js`, `escalator` in `src/landmarks/bragaInterior.js`,
 the mall and lease records in `remake/world/`, and `gallery` in
-`remake/mallGeometry.mjs`. An escalator seen through a gallery opening
+`remake/sites/mallGeometry.mjs`. An escalator seen through a gallery opening
 may cross the far end of that opening.
 
 ## Street reconstruction

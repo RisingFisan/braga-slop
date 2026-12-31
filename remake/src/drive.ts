@@ -1,3 +1,4 @@
+import {stepSeconds as tick} from './game/simulation.js'
 import {world} from './world.js'
 import {inside} from './district.js'
 import type {Walls} from './walk.js'
@@ -12,7 +13,6 @@ export const drives=[
 ]
 const {x,z,a}=drives[0]!
 export const start={x,z,a}
-const tick=1/120
 const clamp=(x:number,limit:number)=>Math.max(-limit,Math.min(limit,x))
 function approach(x:number,target:number,amount:number){
   return x+clamp(target-x,amount)

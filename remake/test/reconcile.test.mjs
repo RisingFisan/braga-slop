@@ -4,7 +4,7 @@ import {decode,encode,identity} from '../dist/authoring.js'
 import {project} from '../dist/preview.js'
 import {Walls} from '../dist/walk.js'
 import {spatialIndex,distribute} from '../world-compiler.mjs'
-import {reconcile} from '../reconcile.mjs'
+import {reconcile} from '../compiler/reconcile.mjs'
 
 const old={id:1,way:42,kind:2,x:76,z:10,u:116,v:10,width:6}
 const west={...old,id:5,u:96},east={...old,id:6,x:116,u:96}

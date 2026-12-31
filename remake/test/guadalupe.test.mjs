@@ -3,8 +3,8 @@ import test from 'node:test'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
-import {guadalupe} from '../guadalupe.mjs'
-import {Finish} from '../finishes.mjs'
+import {guadalupe} from '../sites/guadalupe.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const site={x:572.926,z:-376.348,angle:.979}

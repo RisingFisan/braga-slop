@@ -6,8 +6,8 @@ import {decode,encode,identity,canEdge,fitsPavement,ownerKey,propCells} from './
 import {units} from './dist/malls.js'
 import {landmarkKey,world} from './dist/world.js'
 import {frontageEdge} from './dist/cafe.js'
-import {importCity} from './import-city.mjs'
-import {surveyFile} from './terrainSurvey.mjs'
+import {importCity} from './compiler/import-city.mjs'
+import {surveyFile} from './compiler/terrainSurvey.mjs'
 import {cell,cellSize,windowAt} from './dist/cells.js'
 import {columns,rows} from './dist/terrain.js'
 
@@ -22,7 +22,7 @@ function save(path,value){
 
 // Track the entire transitive importer, including original game adapters.
 async function fingerprint(){
-  const {metafile}=await build({entryPoints:['import-city.mjs'],bundle:true,platform:'node',format:'esm',
+  const {metafile}=await build({entryPoints:['compiler/import-city.mjs'],bundle:true,platform:'node',format:'esm',
     packages:'external',write:false,metafile:true})
   const files=[...Object.keys(metafile.inputs),'world-compiler.mjs','dist/authoring.js','dist/malls.js','world/malls.json',
     'dist/houseCatalog.js','world/house-kit.json',

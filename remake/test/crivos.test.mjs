@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {crivos} from '../crivos.mjs'
+import {crivos} from '../sites/crivos.mjs'
 import {bake} from '../dist/buildings.js'
 import {Walls} from '../dist/walk.js'
 import world from '../world/manifest.json' with {type:'json'}

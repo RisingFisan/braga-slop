@@ -9,7 +9,7 @@ import {Walls} from '../dist/walk.js'
 import {sampleGrid,roadMesh} from '../dist/terrain.js'
 import {bounds} from '../dist/district.js'
 import {distribute,spatialIndex} from '../world-compiler.mjs'
-import {reconcile} from '../reconcile.mjs'
+import {reconcile} from '../compiler/reconcile.mjs'
 
 const road={id:3,way:44,x:76,z:10,u:116,v:10,width:7,kind:2,
   activity:{flags:0,lanes:2,limit:40,info:0,sides:0}}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {world} from '../dist/world.js'
 import {Walls} from '../dist/walk.js'
-import {santaBarbara} from '../santaBarbara.mjs'
+import {santaBarbara} from '../sites/santaBarbara.mjs'
 
 test('Santa Bárbara paths clear the parterres, arcade and fountain in both directions',()=>{
   const site=world.santaBarbara,snapshot=loadWorld()

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {frame} from '../../src/core/math.js'
 import {banks,voids,xy} from '../../src/world/sites/bragaParque.js'
-import {commercial} from '../commercial.mjs'
+import {commercial} from '../sites/commercial.mjs'
 import {world} from '../dist/world.js'
 import {bakeStore,galleryHeight,units} from '../dist/malls.js'
 import {Walls} from '../dist/walk.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const site=world.commercial.find(s=>s.id==='bragaparque')

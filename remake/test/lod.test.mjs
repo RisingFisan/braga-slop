@@ -14,7 +14,7 @@ import {outdoorCoverage} from '../dist/outdoors.js'
 import {parking,streetActors} from '../src/streetActors.js'
 import {sampleGrid} from '../dist/terrain.js'
 import {world} from '../dist/world.js'
-import {skyline} from '../skyline.mjs'
+import {skyline} from '../compiler/skyline.mjs'
 
 const grid=sampleGrid(()=>0)
 const resident=(ci,cj)=>new Map(windowAt(ci*cellSize+10,cj*cellSize+10).map(k=>[k,true]))

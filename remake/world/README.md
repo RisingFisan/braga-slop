@@ -58,7 +58,7 @@ give east and north components. The café and bookshop are fictional.
 Furniture positions are relative to the midpoint of each shopfront. The temporary road layout uses a March 2024
 reference and inferred dimensions. Neither record constitutes street approval.
 
-The `portaNova` record places the [gateway](../portaNova.mjs) using the
+The `portaNova` record places the [gateway](../sites/portaNova.mjs) using the
 original model's inferred position and rotation in radians. Its cell bakes
 the stonework and both pier footprints together. Use the `arco` and
 `arco-return` capture presets to check both approaches after edits.
@@ -105,7 +105,7 @@ aisle open under the high end. See the [source checks](../AGENTS.md) before
 revising a layout and [crossing tests](../test/bragaCourt.test.mjs) for both
 walking layers. The wider food court descent is inferred.
 
-The ground-floor BragaShopping supermarket uses [a dedicated fit-out](../pingoDoce.mjs)
+The ground-floor BragaShopping supermarket uses [a dedicated fit-out](../sites/pingoDoce.mjs)
 only for Pingo Doce in the `1-anchor` market lease. The 2025 press views
 inform the patterned fresh counter and the row of self-checkouts. Their
 arrangement is inferred. Replacing the tenant restores the standard shop kit.
@@ -134,9 +134,9 @@ Largo Carlos Amarante. Follow the map towards Rua do Raio for `raio`, or
 head east from Praça da República along Avenida Central for `congregados`.
 All four pins mark outdoor viewpoints. Their walking paths are inferred.
 
-The [church adapter](../amarante.mjs) uses the original twin-tower models.
+The [church adapter](../sites/amarante.mjs) uses the original twin-tower models.
 The Santa Cruz threshold and São Marcos wings are adjusted for the remake
-terrain and hospital frontage. The [palace](../raio.mjs) keeps the imported
+terrain and hospital frontage. The [palace](../sites/raio.mjs) keeps the imported
 rear footprint with an inferred tiled façade and roof. The maps use the
 same ground-level solids as walking. These are stylised reconstructions
 and carry no street approval.
@@ -217,7 +217,7 @@ water levels and some structures are inferred. Street approvals are unchanged.
   church threshold from both directions. Behind the church, the three
   mapped ponds have level banks and two clear pedestrian crossings.
   Sameiro has a separate outdoor destination.
-- The [funicular](../elevador.mjs) has three static sections. Its two cars
+- The [funicular](../sites/elevador.mjs) has three static sections. Its two cars
   share one mesh and move in opposite directions. The original incline
   provides the axis and rise. The station frames, terrace levels, planting,
   foundations and stair proportions are inferred. Grade the terrain below
@@ -225,16 +225,16 @@ water levels and some structures are inferred. Street approvals are unchanged.
   with its own walking surface. Check both ends of each ride and return
   to the platforms after unloading the area.
 
-Keep the source snapshot intact. [Park terrain](../parkTerrain.mjs)
+Keep the source snapshot intact. [Park terrain](../compiler/parkTerrain.mjs)
 adjusts the grid before the importer seats the buildings, paths and
 trees. The [outdoor mesh registry](../src/outdoors.ts) assigns each structure to
-one streamed cell. [Map plans](../map-footprints.mjs) use ground solids
+one streamed cell. [Map plans](../compiler/map-footprints.mjs) use ground solids
 and preserve water and open crossings. Check walking from both directions
 before and after unloading each owner.
 
-The [planting rules](../planting.mjs) preserve mapped pines and use
+The [planting rules](../compiler/planting.mjs) preserve mapped pines and use
 documented street groups where available. Other species and the additional
-[woodland](../woodland.mjs) are inferred. The species palette draws on
+[woodland](../compiler/woodland.mjs) are inferred. The species palette draws on
 the municipal [Guia Verde de Braga, pp. 62–66](https://www.cm-braga.pt/archive/doc/GUIA_VERDE_DE_BRAGA.pdf#page=63).
 The [municipal fountain guide](https://www.cm-braga.pt/archive/doc/Roteiro_fontes_jornadas_2023.pdf#page=2)
 informs the grouping of the figures beneath the Paço bowl.
@@ -325,7 +325,7 @@ For browser drafts, import the checked file in the inspector.
 
 ## Builds and runtime
 
-[The importer](../import-city.mjs) partitions records by intersected cells.
+[The importer](../compiler/import-city.mjs) partitions records by intersected cells.
 [The compiler](../world-compiler.mjs) caches this import and the feature index
 in `.cache/remake/import/`. A changed snapshot, importer dependency or manifest
 triggers a fresh import. An edit in the reviewed file reuses that import.
@@ -371,7 +371,7 @@ and [its cycle track](https://www.mapillary.com/app/?pKey=1094224229675617).
 Widths, tree surrounds, corner curves and ramp gradients are inferred.
 The same links guide ambient riders and connect crossings. They do
 not create pedestrian or motor traffic lanes. Test both vehicles offline
-with `node cycle-browser.mjs` from the remake directory.
+with `node test/browser/cycle-browser.mjs` from the remake directory.
 
 The worker clips each deck to the terrain and uses the same triangles for
 walking height and furniture placement. Inspect crossings from both sides

@@ -1,9 +1,9 @@
-import {distance,walk} from './delivery.js'
+import {distance,walk} from './world/itineraries.js'
 import type {Point} from './lanes.js'
 import type {Walls} from './walk.js'
 import {world} from './world.js'
-import {stairPath} from '../escadaria.mjs'
-import {gardenPath} from '../pelicano.mjs'
+import {stairPath} from '../sites/escadaria.mjs'
+import {gardenPath} from '../sites/pelicano.mjs'
 
 // Intersect the north ray with the minimap border. Positive yaw faces east.
 export function northMarker(angle:number,width:number,height:number){

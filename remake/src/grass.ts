@@ -2,7 +2,7 @@ import {grade,type HeightGrid,type Road} from './terrain.js'
 import {cellSize} from './cells.js'
 import {outdoorFloor} from './outdoors.js'
 import {world} from './world.js'
-import {beachCover} from '../landmarks.mjs'
+import {beachCover} from '../sites/landmarks.mjs'
 
 const beach=world.cavado.find(s=>s.part==='shore')
 

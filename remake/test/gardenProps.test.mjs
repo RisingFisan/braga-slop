@@ -419,7 +419,7 @@ test('a wall crossing a cell between its endpoints stays live and distributed th
 })
 
 test('garden smoke proposal decodes, distributes, bakes and dedups against houses',()=>{
-  const text=readFileSync(new URL('../../.cache/remake/proposals/solnascente-garden-smoke.json',import.meta.url),'utf8')
+  const text=readFileSync(new URL('./fixtures/garden-smoke.json',import.meta.url),'utf8')
   const edits=decode(text)
   assert.ok(edits.size>=8,'smoke proposal record count')
   for(const [key,edit] of edits){
@@ -451,7 +451,7 @@ test('garden smoke proposal decodes, distributes, bakes and dedups against house
   // Dedup: no prop FOOTPRINT point inside a house ring from the validated
   // full proposal (centre-only checks missed edge overlaps). Sample points
   // come from the shared propFootprint extents, mirroring the generator.
-  const full=JSON.parse(readFileSync(new URL('../../.cache/remake/proposals/solnascente-house-full.json',import.meta.url),'utf8'))
+  const full=JSON.parse(readFileSync(new URL('../world/authored/city.json',import.meta.url),'utf8'))
   const inside=(ring,x,z)=>{
     let inside=false
     for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
@@ -470,7 +470,7 @@ test('garden smoke proposal decodes, distributes, bakes and dedups against house
     return pts
   }
   for(const [key,edit] of edits){
-    for(const houseKey of Object.keys(full.edits)){
+    for(const houseKey of Object.keys(full.edits).filter(id=>id.startsWith("house/"))){
       const owner=index[houseKey.replace('house/','building/')]
       if(owner?.ring) for(const [px,pz] of samplePoints(edit))
         assert.equal(inside(owner.ring,px,pz),false,key+' footprint inside '+houseKey)

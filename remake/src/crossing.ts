@@ -1,8 +1,8 @@
 import {world} from './world.js'
-import {inLot,garageLevel,garageDrop,garageWalls} from '../minhoLot.mjs'
+import {garages} from './sites/garages.js'
 import {bounds} from './district.js'
 import {clip,grade,type HeightGrid,type Point} from './terrain.js'
-import {abutments,underStairs} from '../sanctuaryApproach.mjs'
+import {abutments,underStairs} from '../sites/sanctuaryApproach.mjs'
 
 // Shared straightened section of João XXI (1740 / 5002). s increases east,
 // t increases to the driver's right. The bridge on 5416 stays at surface grade.
@@ -19,7 +19,7 @@ export const along=(x:number,z:number)=>(x-cx)*dx+(z-cz)*dz
 export const across=(x:number,z:number)=>(z-cz)*dx-(x-cx)*dz
 export const site=(s:number,t:number)=>({x:cx+s*dx-t*dz,z:cz+s*dz+t*dx})
 export function below(x:number,z:number,wasBelow:boolean,walking=false){
-  if(inLot(x,z)) return garageLevel(x,z,wasBelow,walking)
+  for(const g of garages) if(g.contains(x,z)) return g.level(x,z,wasBelow,walking)
   if(Math.abs(x-world.escadaria.x)<50&&Math.abs(z-world.escadaria.z)<36)
     return underStairs(world.escadaria,x,z,wasBelow)
   if(Math.abs(x-cx)>end||Math.abs(z-cz)>end) return false
@@ -31,7 +31,7 @@ export function depression(s:number){
   return drop*u*u*(3-2*u)
 }
 export function lowered(x:number,z:number){
-  if(inLot(x,z)) return garageDrop(x,z)
+  for(const g of garages) if(g.contains(x,z)) return g.drop(x,z)
   return Math.abs(across(x,z))<half+.1?depression(along(x,z)):0
 }
 export function boundsOverlap(area:{left:number;top:number;right:number;bottom:number}){
@@ -78,7 +78,7 @@ export function barrier(a:number,b:number,l:number,r:number){
 }
 export const entrances=[-1,1].map(k=>barrier(k*span,k*end,-half,half))
 export const retaining=[...[-1,1].map(k=>barrier(-end,end,k*half,k*(half+.36))),
-  ...abutments(world.escadaria),...garageWalls]
+  ...abutments(world.escadaria),...garages.flatMap(g=>g.walls)]
 export const rails=[-1,1].flatMap(k=>[
   barrier(k*span,k*(span+.45),-half-.36,half+.36),
   ...[-1,1].map(side=>barrier(k*span,k*end,side*half,side*(half+.36)))

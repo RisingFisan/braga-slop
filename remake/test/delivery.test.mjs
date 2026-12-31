@@ -64,7 +64,7 @@ test('profile has an isolated key and rejects corrupted positions, money and pro
   assert.notEqual(profileKey,storageKey)
   const pose={...bay,a:0,lower:false}
   const record={version:1,progress:initial,driving:false,player:pose,ria:pose}
-  const migrated={...record,version:2,seconds:9*3600}
+  const migrated={...record,version:3,ledger:{balance:0,settled:{cafe:0}},seconds:9*3600}
   assert.deepEqual(decodeProfile(JSON.stringify(record)),migrated)
   for(const seconds of [-1,0.5,null,1e16]) assert.throws(()=>decodeProfile(JSON.stringify({...migrated,seconds})))
   for(const patch of [{version:2},{player:{...pose,x:1e6}},{ria:null},{progress:{...initial,paid:-1}},

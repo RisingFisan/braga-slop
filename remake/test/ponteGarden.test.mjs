@@ -5,8 +5,8 @@ import {BufferGeometry,Float32BufferAttribute,Mesh,Raycaster,Vector3} from 'thre
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {cellSize,cell,Stream} from '../dist/cells.js'
 import {Walls,radius} from '../dist/walk.js'
-import {ponteGarden} from '../ponteGarden.mjs'
-import {Finish} from '../finishes.mjs'
+import {ponteGarden} from '../sites/ponteGarden.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 // Use snapshot heights directly so an old district grid cannot clamp this
 // location to the last row of the previous playable area.

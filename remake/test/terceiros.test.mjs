@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {terceiros} from '../terceiros.mjs'
+import {terceiros} from '../sites/terceiros.mjs'
 import {Walls} from '../dist/walk.js'
 
 test('Terceiros keeps the nave, rear volumes and stairs solid and the Largo approach open',()=>{

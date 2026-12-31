@@ -1,0 +1,74 @@
+{
+  "plots": [
+    {
+      "key": "house/1354968119",
+      "massing": {
+        "eaves": 8.321,
+        "homes": 1
+      },
+      "facade": {
+        "tint": 13355200
+      }
+    },
+    {
+      "key": "house/1354968111",
+      "massing": {
+        "eaves": 7.591,
+        "homes": 3
+      },
+      "facade": {
+        "tint": 16048580
+      }
+    },
+    {
+      "key": "house/1354968101",
+      "massing": {
+        "eaves": 8.142,
+        "homes": 3
+      },
+      "facade": {
+        "tint": 14461572
+      }
+    },
+    {
+      "key": "house/340340880",
+      "massing": {
+        "eaves": 8.25,
+        "homes": 1
+      },
+      "facade": {
+        "tint": 15590608
+      }
+    },
+    {
+      "key": "house/1304886877",
+      "massing": {
+        "eaves": 7.978,
+        "homes": 7
+      },
+      "facade": {
+        "tint": 12685420
+      }
+    },
+    {
+      "key": "house/1288991567",
+      "massing": {
+        "eaves": 6.829,
+        "homes": 1
+      },
+      "facade": {
+        "tint": 15981215
+      }
+    },
+    {
+      "key": "house/1354968106",
+      "massing": {
+        "eaves": 2.837,
+        "homes": 1
+      },
+      "facade": {
+        "tint": 15128511
+      }
+    }
+  ]
+}

@@ -4,6 +4,17 @@ The [Phase 3 plan](../REMAKE.md#phase-3--city-and-exploration) prioritises explo
 
 The [platform decision](../REMAKE.md#platform-decision) is desktop browser with offline launch. Three.js `WebGPURenderer` runs the game on WebGPU with automatic WebGL 2 fallback (`?backend=webgl` forces WebGL 2, `?post=1` enables GTAO and bloom). The original snapshot at 54735f410e5ede8923f9e7ff2047d2375418a033 pins the original HTML, city and elevation inputs.
 
+## Project layout
+
+- [World data](world/README.md) contains the manifest, reviewed records and terrain inputs. [Compiler tools](compiler/) read the pinned snapshot, reconcile records and pack the district. The [world compiler](world-compiler.mjs) and [offline build](visual.mjs) are the entry points.
+- [Adapters](adapters/) expose selected original assets and helpers to the remake. [Site modules](sites/) build geometry in Node and in the browser. Node reads emitted JavaScript. The browser build resolves those modules to TypeScript sources and rejects duplicate generated inputs.
+- [World logic](src/world/) prepares resident collision, edits, terrain queries and lanes. [Site registrations](src/sites/) supply shared surfaces, openings and obstacles. The [worker protocol](src/streaming/protocol.ts) describes transfers. A failed candidate leaves the previous cell window available.
+- [Session code](src/game/) owns the clock, progress, save migrations and payment ledger. Movement, traffic and game time advance in 120 Hz steps with at most 200 ms of catch-up per frame. Pausing discards elapsed time. Waiting moves the clock explicitly and resets local traffic.
+- [Viewer](src/viewer.ts) connects the renderer, world, session and HUD. Backend selection stays in [display](src/display.ts). [Tools](tools/) contain capture and profiling scripts. [Offline scenarios](test/browser/) run against the built game.
+- [Curated walking routes](src/navigation.ts) include the authored stair and garden approaches. [Street guidance](src/world/routes.ts) uses the compiled street network for detours and one-way driving. It checks connectors and route segments against resident collision. A bearing means there is no checked route. A blocked local entrance disables the pin.
+
+## Setup
+
 Run from the repository root with Node 22 or newer.
 
 ```sh
@@ -49,7 +60,7 @@ Start the delivery on foot with **J**, either directly from the starting street 
 
 Press **J** during a delivery to cancel without payment and continue exploring. Travel shortcuts are suspended during guided play. Free roam retains **I** for the café, **B** for the bookshop and **P** for the inspector. To try the edited route, move the café door in the inspector, then start a delivery. A blocked café approach disables the handoff until the obstruction is cleared.
 
-The browser saves the clock, route, player and Ria positions and paid order count under `braga.remake.centre.v1`. The version 2 record keeps the existing key. Normal play saves every two seconds, on stage changes, when waiting and when leaving the page. Open the same file in the same browser profile to resume. Driving resumes at rest. Explicit camera and driving URLs bypass automatic position restoration. If storage is unavailable or the profile fails validation, the HUD shows **SESSION ONLY**. The original game's saves and city editor drafts use separate keys.
+The browser saves the clock, route, player and Ria positions and paid order count under `braga.remake.centre.v1`. Version 3 stores the balance and the last settled café order separately. It upgrades versions 1 and 2 at the historical €12 per order and keeps the existing key. Normal play saves every two seconds, on stage changes, when waiting and when leaving the page. Open the same file in the same browser profile to resume. Driving resumes at rest. Explicit camera and driving URLs bypass automatic position restoration. If storage is unavailable or the profile fails validation, the HUD shows **SESSION ONLY**. The original game's saves and city editor drafts use separate keys.
 
 Run `npm --prefix remake run test:phase2` from the repository root for the unit tests, offline build, menu and map checks, uninterrupted centre trip and Standard traffic delivery. The browser uses disposable profiles. Captures go to `.cache/remake/`.
 
@@ -126,7 +137,9 @@ npm --prefix remake run profile -- --sizes=1080 --runs=1
 npm --prefix remake run profile
 ```
 
-The profiler rebuilds the offline page, opens three fresh Chromium processes per size and uses the last for one warm-up loop followed by the measured laps. It drives the normal controls through a sprint, boosted flight, 180° turn, return flight, drive across a tile boundary and four rapid teleports. It then drives through the underpass, crosses the café threshold in both directions and returns to the same spawn before sampling memory. A missed waypoint or a missed draw during movement fails the coverage check. Timings that miss provisional thresholds are flagged in the report.
+After a visual build, run `npm --prefix remake run profile:first` for a four-second sprint through New Game and another with the menu bypassed. Add `-- --fallback` to disable WebGPU. The results in `.cache/remake/first-move-*.json` include page load to first movement and the longest frame interval. Run `npm --prefix remake run world:routes` to count named street midpoints with guidance back to Arco da Porta Nova before collision checks. The browser scenarios separately cover local obstacles.
+
+The profiler rebuilds the offline page, opens three fresh Chromium processes per size and uses the last for one warm-up loop followed by the measured laps. It drives the normal controls through a sprint, boosted flight, 180° turn, return flight, drive across a tile boundary and four rapid teleports. It then drives through the underpass, crosses the café threshold in both directions and returns to the same spawn before sampling memory. A missed waypoint or a missed draw during movement fails the coverage check. The first sprint must reach its target without a missed draw or a frame over 100 ms. Warm-up coverage and first movement affect the exit code. The report flags other missed timing targets separately. It records startup marks, worker terrain bytes, engine and manifest hashes, and the render scale throughout each lap.
 
 Use `--sizes=720,1080,1440`, `--activity=busy`, `--backend=webgl` (or `fallback`), `--post`, `--sunset` or `--vsync` to change the workload. Defaults are 1080p and 1440p, Standard activity, WebGPU without post-processing, daylight and uncapped frames. Use `--out=../.cache/remake/another-run` to retain previous results. Paths are relative to the remake directory.
 
@@ -165,13 +178,13 @@ Search the map for Braga Parque, Nova Arcada or Minho Center. Each arrival faces
 
 These inferred interiors support exploration and [store editing](world/README.md#shopping-centres). Shopping transactions, lifts and venue activities remain outside this phase.
 
-After a visual build, run `node remake/mall-browser.mjs`, `node remake/mall-editor-browser.mjs`, `node remake/parque-exit-browser.mjs` and `node remake/minho-walk-browser.mjs` to check offline access and editing.
+After a visual build, run `node remake/test/browser/mall-browser.mjs`, `node remake/test/browser/mall-editor-browser.mjs`, `node remake/test/browser/parque-exit-browser.mjs` and `node remake/test/browser/minho-walk-browser.mjs` to check offline access and editing.
 
 ## Walk-in café and bookshop
 
 Across Rua Dom Diogo de Sousa from the café, the fictional bookshop has a navy awning, display tables, shelves and a counter. Press **B** on foot to face its entrance. Press **P** to change the selected building's door. Both venues use their own approach, threshold, interior point and service position. Each route is available only when the building is resident and a clear walking connection exists. There are no purchases or delivery jobs yet.
 
-The offline suite includes **venue-browser.mjs** for independent entrance edits, stairs and routes across eviction and reload. Use `npm --prefix remake run capture -- --preset bookshop` or `--preset bookshop-room` for the two reference views.
+The offline suite includes **test/browser/venue-browser.mjs** for independent entrance edits, stairs and routes across eviction and reload. Use `npm --prefix remake run capture -- --preset bookshop` or `--preset bookshop-room` for the two reference views.
 
 Look left at the walking start on Rua Dom Diogo de Sousa for the striped awning. Press **I** on foot to line up outside the entrance. Hold **W** to reach the counter and **S** to back out. **C** switches camera views. The door is always open. You can also approach it directly from the street.
 

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {salvador} from '../salvador.mjs'
+import {salvador} from '../sites/salvador.mjs'
 import world from '../world/manifest.json' with {type:'json'}
 
 test('Salvador retains three courtyards and blocks its projecting façades without occupying Campo da Vinha',()=>{

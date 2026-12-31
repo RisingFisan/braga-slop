@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls,radius} from '../dist/walk.js'
-import {domus} from '../domus.mjs'
-import {Finish} from '../finishes.mjs'
+import {domus} from '../sites/domus.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 // This fixture comes from the street edge of the snapshot, independently of

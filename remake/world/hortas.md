@@ -136,7 +136,7 @@ posts camera (-494,-9), 83° looks east past the longer run along the garden.
 The garden-east and corvo captures show setts on 18901 and 15784 respectively.
 
 The seven house, vegetation and navigation tests passed. Running
-`node station-browser.mjs` from the remake directory also passed the
+`node test/browser/station-browser.mjs` from the remake directory also passed the
 offline trip to Rotunda Estação I and back through Arco da Porta Nova
 on this build. This covers the walking guide, not every junction or mode.
 

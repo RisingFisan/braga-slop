@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {world} from '../dist/world.js'
-import {brasileira} from '../brasileira.mjs'
+import {brasileira} from '../sites/brasileira.mjs'
 
 test('A Brasileira wraps both street faces and retains the closed snapshot footprint',()=>{
   const host=loadWorld().byId.get(108252055)

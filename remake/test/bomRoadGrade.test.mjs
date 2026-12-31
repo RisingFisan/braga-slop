@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {INCLINE,railLocal,railY} from '../../src/world/sites/incline.js'
 import {hillPoint,localHill} from '../../src/world/sites/hills.js'
-import {districtTerrain} from '../districtTerrain.mjs'
+import {districtTerrain} from '../compiler/districtTerrain.mjs'
 import {world as city} from '../dist/world.js'
 import {edgeSamples,footingRange} from './landmark-elevation.mjs'
 

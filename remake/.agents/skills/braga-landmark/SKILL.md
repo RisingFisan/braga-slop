@@ -11,13 +11,13 @@ Work from the Braga Open City repository root. Read its AGENTS.md. When graphify
 
 - Inspect the source footprint, holes, original landmark builder, adjacent buildings, paths and props. Identify collisions and imported duplicates. Check the original vertical datum. World units are metres, X east, Z south, Y up. Site rotations use radians and capture headings use degrees.
 - Keep locations in `remake/world/manifest.json`. Keep reviewed edits in `remake/world/authored/city.json`. Use stable source identities, with snapshot rows for in-build deduplication. Never assume a source ID owns only one polygon.
-- For a building, follow `remake/seminary.mjs`, `src/world.ts`, `src/buildings.ts` and `skyline.mjs` inside the remake. Register the host once. For a freestanding site, follow `src/outdoors.ts` and `src/scenery.ts`. Keep geometry, collision and walk height resident together. Split very large installations by owner cell when necessary.
+- For a building, follow `remake/sites/seminary.mjs`, `src/world.ts`, `src/buildings.ts` and `compiler/skyline.mjs` inside the remake. Register the host once. For a freestanding site, follow `src/outdoors.ts` and `src/scenery.ts`. Keep geometry, collision and walk height resident together. Split very large installations by owner cell when necessary.
 - Match the level of detail of neighbouring finished buildings. Check sides, roofs and back views. Give openings depth, articulate silhouettes and model the details that cast visible shadows. Enterable sites follow the café and bookshop with seamless two-way entry.
-- Add a reachable approach, clear arrival point, facing direction and capture preset. Check `centre.sights`, `centre.links`, `src/navigation.ts`, `map-footprints.mjs` and `capture-options.mjs`. Preserve existing pin numbers and check the distant silhouette.
+- Add a reachable approach, clear arrival point, facing direction and capture preset. Check `centre.sights`, `centre.links`, `src/navigation.ts`, `compiler/map-footprints.mjs` and `tools/capture-options.mjs`. Preserve existing pin numbers and check the distant silhouette.
 
 ## Reuse the shared finishes
 
-Check `remake/masonry.mjs`, `remake/finishes.mjs` and `remake/src/materials.ts` before making a texture. Use the existing surface tags on the geometry players actually see. Preserve the tags in any helper that replaces a textured panel with 3D details.
+Check `remake/sites/masonry.mjs`, `remake/sites/finishes.mjs` and `remake/src/materials.ts` before making a texture. Use the existing surface tags on the geometry players actually see. Preserve the tags in any helper that replaces a textured panel with 3D details.
 
 | Surface | Batch tag | Visual check |
 | --- | --- | --- |
@@ -29,13 +29,13 @@ Check `remake/masonry.mjs`, `remake/finishes.mjs` and `remake/src/materials.ts` 
 | Limewash, clay roofs and glazing | `S.stucco`, `S.roof`, `S.glass` | Subtle plaster grain, tiles aligned to eaves, readable panes |
 | Flags and setts | `S.slabs`, `S.calçada` | Human scale and continuous joints |
 | Lawns, soil and pools | `S.grass`, `S.earth`, `S.water` | Natural variation, clean shoreline and path edges |
-| Sand, gravel and uncut rock | `loose.sand`, `loose.gravel`, `loose.rock` from `remake/masonry.mjs` | Distinct grain and wear without cut paving joints |
+| Sand, gravel and uncut rock | `loose.sand`, `loose.gravel`, `loose.rock` from `remake/sites/masonry.mjs` | Distinct grain and wear without cut paving joints |
 | Trees and shrubs | `src/tree.ts`, `S.leaves`, `S.sprig` | Distinct silhouettes, bark, leaf scale and ground contact |
 
 For a remake adapter in `remake/`, a typical fragment is
 
 ```js
-import {S} from '../src/render/surfaces.js'
+import {S} from '../../src/render/surfaces.js'
 import {landmarkMesh} from './masonry.mjs'
 
 // Inside the adapter with a Batch in local coordinates and world-space blocks
@@ -46,18 +46,18 @@ return landmarkMesh(b,blocks)
 
 The packet's historical `masonry` field carries a finish ID for each vertex. Keep it through worker transfer, caching and rebaking. Test visible faces by ray or selected vertices. A populated texture library alone cannot show whether a door uses it. Keep matching materials shared across buildings, props and cells. If no suitable finish exists, add one to the shared registry with deterministic wrapping, metre-scale UVs, relief and roughness where appropriate. Check the sampler budget on both renderers.
 
-Use `tiledHipRoof` from `remake/masonry.mjs` for the whole clay hip roof, including its ridge. Check box undersides, cylinder caps, reveals, soffits and the backs of visible frames. Source geometry helpers sometimes omit the finish on these faces. Inspect first visible hits with `landmarkRay(mesh,site,worldBase)` in `remake/test/landmark-ray.mjs`. Its `.hit()` method returns site-local coordinates. Run `landmarkUVScale` on the packed mesh after rotation and translation to catch a grain change or a long jump in texture coordinates across a short edge.
+Use `tiledHipRoof` from `remake/sites/masonry.mjs` for the whole clay hip roof, including its ridge. Check box undersides, cylinder caps, reveals, soffits and the backs of visible frames. Source geometry helpers sometimes omit the finish on these faces. Inspect first visible hits with `landmarkRay(mesh,site,worldBase)` in `remake/test/landmark-ray.mjs`. Its `.hit()` method returns site-local coordinates. Run `landmarkUVScale` on the packed mesh after rotation and translation to catch a grain change or a long jump in texture coordinates across a short edge.
 
 - Match terrain, draped roads, raised walks and model floors separately. Check the first surface visible to the player. Keep `src/groundCover.ts` in sync with the snapshot material indices and route finishes. For a new granular surface reuse `src/aggregate.ts` first. Do not silently substitute laid stone on an unclassified bank. Check for antialiased edge strips, steep paving folds and texture overlays after streaming.
 - Use `parkBench` for the shared timber slats and iron castings. Limit `finishPlain` to a group made from one material. Check posts, handrails, tread tops and undersides separately. The bridge tests in `remake/test/ponteLake.test.mjs` check the direction of the grain on real visible faces.
-- Use `remake/sculpture.mjs` for statues, reliefs and fountain figures. Select a detail level for the closest accessible view. Check the hands, feet, pedestal joints and cast shadows, including grazing views of the stone grain. Keep the forms stylised.
-- For a planted area, reuse `clump` and `flowerHead` in `remake/shrub.mjs`. A leafy finish supplies the textured core and feeds the shared nearby leaf cutouts in `remake/src/sprigs.ts`. Preserve the seam, poles and outward winding. On a bank pass the world-space floor to `clump`. Check the entire downhill skirt and the roots of each tree. Keep the lowest leafy ring clear of planter walls.
-- For a pond or fountain, confirm which object owns the water. Retire a superseded footprint consistently in ground colour, map and skyline. Keep each connected pool level, check the full bank and preserve dry crossing corridors in collision and the map. Reuse `remake/pond.mjs` for water, reeds and lilies. In nested transforms add the water elevation only once.
+- Use `remake/sites/sculpture.mjs` for statues, reliefs and fountain figures. Select a detail level for the closest accessible view. Check the hands, feet, pedestal joints and cast shadows, including grazing views of the stone grain. Keep the forms stylised.
+- For a planted area, reuse `clump` and `flowerHead` in `remake/sites/shrub.mjs`. A leafy finish supplies the textured core and feeds the shared nearby leaf cutouts in `remake/src/sprigs.ts`. Preserve the seam, poles and outward winding. On a bank pass the world-space floor to `clump`. Check the entire downhill skirt and the roots of each tree. Keep the lowest leafy ring clear of planter walls.
+- For a pond or fountain, confirm which object owns the water. Retire a superseded footprint consistently in ground colour, map and skyline. Keep each connected pool level, check the full bank and preserve dry crossing corridors in collision and the map. Reuse `remake/sites/pond.mjs` for water, reeds and lilies. In nested transforms add the water elevation only once.
 
 ## Keep curves smooth and rendering affordable
 
-- Separate silhouette, lighting and pixel aliasing. A soft normal can hide a lighting seam, but an outline needs well-placed vertices. Preserve sharp creases on cut stone, slats and steps. For a curved rim or dome, use `turned` in `remake/turned.mjs` and follow the chapel in `remake/seminary.mjs`. Specify the visible caps, taper the ring count near the crown and use whole texture repeats at the seam. Compare against the original triangle, vertex and draw counts. Inspect views from below and above.
-- Reuse the building, street or mixed material variant. Use the shared `relief` helper on packed height channels. A matching colour map can hide a broken normal calculation. Check grazing light on both backends. Batch static objects per cell. For grass, reuse `src/grass.ts` and `src/tufts.ts`. Preserve surveyed tree positions and known pines. Use `remake/planting.mjs` for inferred local groups. Verify root clearance and canopy visibility over the nearest signs and entrance.
+- Separate silhouette, lighting and pixel aliasing. A soft normal can hide a lighting seam, but an outline needs well-placed vertices. Preserve sharp creases on cut stone, slats and steps. For a curved rim or dome, use `turned` in `remake/sites/turned.mjs` and follow the chapel in `remake/sites/seminary.mjs`. Specify the visible caps, taper the ring count near the crown and use whole texture repeats at the seam. Compare against the original triangle, vertex and draw counts. Inspect views from below and above.
+- Reuse the building, street or mixed material variant. Use the shared `relief` helper on packed height channels. A matching colour map can hide a broken normal calculation. Check grazing light on both backends. Batch static objects per cell. For grass, reuse `src/grass.ts` and `src/tufts.ts`. Preserve surveyed tree positions and known pines. Use `remake/compiler/planting.mjs` for inferred local groups. Verify root clearance and canopy visibility over the nearest signs and entrance.
 - Compare draw calls, triangle counts and texture bindings before and after the change at the same camera, resolution and backend. Keep near-only details distance-limited. Check that stationary frames avoid repeated uploads and leaving an area retires its instances. Report frame-rate changes only when measured with a representative run.
 
 ## Check elevation before accepting a placement
@@ -81,7 +81,7 @@ A positive gap indicates a floating base. A negative reveal means the lip is bur
 ## Inspect what the player can actually see
 
 - For any moving viewpoint, use fixed points along the actual trip. Review both travel directions at departure, midpoint, just before arrival and at the stop in every available camera. For the funicular include 91% of the ascent in the cabin. Check normal gameplay with the HUD as well as an unobstructed view. Reproduce the supplied angle before changing camera framing.
-- After rebuilding, run `node remake/elevador-browser.mjs` for Bom Jesus. Repeat with `ELEVADOR_BACKEND=webgl` in the environment. Check the renderer in the log. Inspect the `funicular-*` captures in `.cache/remake/presets/`, including both `arrival` and `arrival-clear`. The assertions check the ride, camera, map pause, destination and reload. They cannot judge visual quality.
+- After rebuilding, run `node remake/test/browser/elevador-browser.mjs` for Bom Jesus. Repeat with `ELEVADOR_BACKEND=webgl` in the environment. Check the renderer in the log. Inspect the `funicular-*` captures in `.cache/remake/presets/`, including both `arrival` and `arrival-clear`. The assertions check the ride, camera, map pause, destination and reload. They cannot judge visual quality.
 - Match planting and ornament to their specific section of the route. Compare the same spot from the road, landing and overhead before extending a pattern around a corner. At Bom Jesus, use `escadaria`, `bom-estrada` and `bom-estrada-norte` to check the clear sides of the straight flight over the Estrada. The clipped gardens are higher up the hill.
 - Look at the whole frame. Include the adjoining terrace, terrain, background buildings and trees in the review. Check the front and back of roof trusses, beam ends, plinths, guardrails, eaves and retaining walls. Look along the coping and under each stair from low, side and downhill angles. Check for daylight through solid structures, disconnected members, unfinished wall ends, repeated flat fills, coplanar surfaces, hard seams and silhouettes changing at cell boundaries.
 - Add geometry assertions at the visible fault. Cover joints and backing faces with first-hit rays from the affected side. Confirm the face has the intended finish and the spacing and orientation of the UVs make sense. Record the test and recapture the same view. A reachable platform or tagged mesh cannot establish visual quality.

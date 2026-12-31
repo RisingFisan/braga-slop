@@ -34,7 +34,7 @@ set the height of the court and Jardim de Santa Bárbara façades. The
 separate wing supplies the west-facing doors, windows, collision and map
 outline. The hip dimensions and distant roof shapes are inferred.
 
-The [fountain and west gallery](../paco.mjs) stream from cell `-2,-1`.
+The [fountain and west gallery](../sites/paco.mjs) stream from cell `-2,-1`.
 The fountain uses the kind 8 snapshot point (-112.4, -78.8), 0.45 m from
 the original `palace()` placement in [squares.js](../../src/landmarks/squares.js).
 The local negative Z axis follows the 31.51 m west wall. The rotation is

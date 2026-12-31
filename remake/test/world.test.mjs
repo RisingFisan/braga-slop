@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {world,validateWorld} from '../dist/world.js'
 import {spatialIndex,distribute} from '../world-compiler.mjs'
-import {janeiro} from '../scenery.mjs'
+import {janeiro} from '../compiler/scenery.mjs'
 import {identity} from '../dist/authoring.js'
 
 test('world schema rejects mismatched units, versions, invalid sites and extents',()=>{

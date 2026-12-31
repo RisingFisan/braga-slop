@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {Color} from 'three'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls,radius} from '../dist/walk.js'
-import {sete} from '../sete.mjs'
-import {Finish} from '../finishes.mjs'
+import {sete} from '../sites/sete.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 // Original fontes positions and colours, with entrances inferred from the

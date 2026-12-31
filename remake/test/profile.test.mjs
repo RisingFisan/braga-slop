@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Scene,DirectionalLight} from 'three'
-import {distribution,summarize} from '../profile-report.mjs'
-import {installProbe} from '../profile-page.mjs'
+import {distribution,summarize,firstMovement} from '../tools/profile-report.mjs'
+import {installProbe} from '../tools/profile-page.mjs'
 import {parseBackend} from '../dist/display.js'
 import {daylight,lightingAt} from '../dist/daylight.js'
 
@@ -178,4 +178,12 @@ test('wall time, coverage, residency and teleports are measured separately',()=>
   pending.at(-1).z=17.6
   assert.deepEqual(summarize({...lap,frames:pending},lap).problems,[])
   assert.throws(()=>summarize({...lap,frames:[]},lap),/Missing frame/)
+})
+
+test('the first sprint fails on a stall, a missed draw or an incomplete leg',()=>{
+  const lap={byLeg:{sprint:{over100:0}},legs:[{name:'sprint',reached:true,skips:0}]}
+  assert.equal(firstMovement(lap),true)
+  assert.equal(firstMovement({...lap,byLeg:{sprint:{over100:1}}}),false)
+  for(const change of [{skips:1},{reached:false},{name:'drive'}])
+    assert.equal(firstMovement({...lap,legs:[{...lap.legs[0],...change}]}),false)
 })

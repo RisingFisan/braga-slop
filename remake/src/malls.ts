@@ -6,8 +6,8 @@ import {computeNormals,grade,type HeightGrid} from './terrain.js'
 import type {Block} from './cafe.js'
 import type {Building,Packet} from './buildings.js'
 import type {Overrides} from './authoring.js'
-import {storeMesh,containsPoint,stairSteps} from '../mallGeometry.mjs'
-import {northExit,mallPlanFrame} from '../bragaNorthExit.mjs'
+import {storeMesh,containsPoint,stairSteps} from '../sites/mallGeometry.mjs'
+import {northExit,mallPlanFrame} from '../sites/bragaNorthExit.mjs'
 
 export const categories=['Fashion','Beauty','Technology','Home','Market','Gifts','Dining','Services'] as const
 export const shopFinishes=['Oak','Slats','Tile','Stone','Metal'] as const

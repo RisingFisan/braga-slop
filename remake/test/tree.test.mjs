@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {tree} from '../dist/tree.js'
 import {foliageMap} from '../dist/foliage.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 const kinds=['plane','elm','linden','oak','chestnut','horseChestnut','pine','stonePine','willow','orange']
 const variants=kind=>new Set(Array.from({length:256},(_,seed)=>

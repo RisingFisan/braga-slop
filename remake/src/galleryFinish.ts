@@ -1,6 +1,6 @@
 import {attribute,cameraPosition,float,mix,normalWorldGeometry,positionWorld,step,vec2,vec3,varying} from 'three/tsl'
 import type {MeshStandardNodeMaterial,Node} from 'three/webgpu'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {world} from './world.js'
 import {grade,type HeightGrid} from './terrain.js'
 

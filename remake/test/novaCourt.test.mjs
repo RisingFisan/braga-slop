@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {frame,pointInRing} from '../../src/core/math.js'
 import {units,unitRing} from '../dist/malls.js'
-import {commercial} from '../commercial.mjs'
+import {commercial} from '../sites/commercial.mjs'
 import {world} from '../dist/world.js'
 import {Walls} from '../dist/walk.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const site=world.commercial.find(s=>s.id==='nova')

@@ -6,7 +6,7 @@ import {cell} from '../dist/cells.js'
 import {Walls} from '../dist/walk.js'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {bake} from '../dist/buildings.js'
-import {theatro,theatroBeds} from '../theatro.mjs'
+import {theatro,theatroBeds} from '../sites/theatro.mjs'
 
 test('Theatro Circo keeps the two outlines and leaves both approaches clear',()=>{
   const snapshot=loadWorld(),site=world.theatro

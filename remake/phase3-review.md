@@ -1,14 +1,14 @@
 # Phase 3 · City and exploration
 
 **29 December 2026 · Awaiting owner review.** Earlier offline runs of
-[roam](roam-browser.mjs), [station](station-browser.mjs),
-[exploration](exploration-browser.mjs) and [axis](axis-browser.mjs) passed.
+[roam](test/browser/roam-browser.mjs), [station](test/browser/station-browser.mjs),
+[exploration](test/browser/exploration-browser.mjs) and [axis](test/browser/axis-browser.mjs) passed.
 Final verification of the combined build is pending. The
 [roadmap](../REMAKE.md#phase-3--city-and-exploration) records 3.1 as complete.
 
 | Playable check | Evidence and limits |
 | --- | --- |
-| 3.1 Clock and café | The [clock suite](clock-browser.mjs) covers the HUD, opening at 08:00, closing at 18:00, waiting overnight, pause, reload and migration of a Phase 2 save with paid orders. No fresh clock result is recorded here. |
+| 3.1 Clock and café | The [clock suite](test/browser/clock-browser.mjs) covers the HUD, opening at 08:00, closing at 18:00, waiting overnight, pause, reload and migration of a Phase 2 save with paid orders. No fresh clock result is recorded here. |
 | 3.2 Centre walk | Roam reached Sé and Praça da República from Arco da Porta Nova with GPS hidden, then doubled back and turned off towards Praça Municipal. Scripted turns leave landmark recognition and wayfinding for player review. |
 | 3.3 Map and detours | Axis checked search, categories, pan, zoom, minimap rotation and turn guidance. Roam kept the café pin through a detour and cleared GPS at the doorway. Compare both maps with the street at each turn. |
 | 3.4 District connection | Station walked from the arch via Largo da Estação to Rotunda Estação I and back with a separate waypoint each way. Exploration drove the northern approach. This covers one corridor. Transport markers identify places only. Players cannot board buses or trains. |

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {rolao} from '../rolao.mjs'
+import {rolao} from '../sites/rolao.mjs'
 
 test('Casa Rolão keeps the rear setback and blocks the raised Avenida Central doorstep',()=>{
   const snapshot=loadWorld(),host=snapshot.byId.get(363504378)

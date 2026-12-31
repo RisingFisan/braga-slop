@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "units": "metres",
+  "edits": {
+    "house/1354968119": {
+      "kind": "house",
+      "archetype": "modern-flat",
+      "variant": "quarry",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1480.3,
+          2706,
+          -1474.7,
+          2700.7
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 8.321,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 13355200
+      },
+      "garden": {
+        "gateAlignment": -7.189
+      }
+    },
+    "house/1354968111": {
+      "kind": "house",
+      "archetype": "classic-pitched",
+      "variant": "cream",
+      "front": {
+        "angleRad": -1.5708,
+        "edge": [
+          -1415.5,
+          2646.9,
+          -1432.8,
+          2628.4
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 7.591,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 16048580
+      },
+      "garden": {
+        "gateAlignment": 94.712
+      }
+    },
+    "house/1354968101": {
+      "kind": "house",
+      "archetype": "terrace-bold",
+      "variant": "terrace",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1432.3,
+          2688.5,
+          -1451.7,
+          2707.2
+        ]
+      },
+      "massing": {
+        "homes": 3,
+        "eaves": 8.142,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 14461572
+      },
+      "garden": {
+        "gateAlignment": 5.811
+      },
+      "entrances": [
+        -1,
+        1,
+        1
+      ]
+    },
+    "house/1304886877": {
+      "kind": "house",
+      "archetype": "brick-pier",
+      "variant": "brick",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1360.2,
+          2535.9,
+          -1312.2,
+          2505.2
+        ]
+      },
+      "massing": {
+        "homes": 7,
+        "eaves": 7.978,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 12685420
+      },
+      "garden": {
+        "gateAlignment": 3.116
+      }
+    },
+    "house/340340880": {
+      "kind": "house",
+      "archetype": "brick-tower",
+      "variant": "brickpanel",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1394.2,
+          2654.7,
+          -1400.9,
+          2660.8
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 8.25,
+        "floors": 3
+      },
+      "facade": {
+        "tint": 15590608
+      },
+      "garden": {
+        "gateAlignment": 6.044
+      },
+      "entrances": [
+        1
+      ]
+    },
+    "house/1288991567": {
+      "kind": "house",
+      "archetype": "corner-villa",
+      "variant": "corredoura",
+      "front": {
+        "angleRad": 3.1416,
+        "edge": [
+          -1458.1,
+          2731.4,
+          -1467.1,
+          2732.4
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 6.829,
+        "floors": 2
+      },
+      "facade": {
+        "tint": 15981215
+      }
+    },
+    "house/1354968106": {
+      "kind": "house",
+      "archetype": "garden-shed",
+      "variant": "shed",
+      "front": {
+        "angleRad": 0,
+        "edge": [
+          -1351.3,
+          2648.5,
+          -1346.9,
+          2644.7
+        ]
+      },
+      "massing": {
+        "homes": 1,
+        "eaves": 2.837,
+        "floors": 1
+      },
+      "facade": {
+        "tint": 15128511
+      }
+    }
+  }
+}

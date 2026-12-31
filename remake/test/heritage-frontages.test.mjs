@@ -8,7 +8,7 @@ import {facade} from '../dist/authoring.js'
 import {cellBaker} from '../dist/cellBaker.js'
 import {Stream} from '../dist/cells.js'
 import {Walls} from '../dist/walk.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import reviewed from '../world/authored/city.json' with {type:'json'}
 import {importCity} from './compiled-city.mjs'
 import {landmarkRay} from './landmark-ray.mjs'

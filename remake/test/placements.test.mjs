@@ -5,7 +5,7 @@ import {placements} from '../dist/placements.js'
 import {sampleGrid} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
 import {distribute} from '../world-compiler.mjs'
-import {reconcile} from '../reconcile.mjs'
+import {reconcile} from '../compiler/reconcile.mjs'
 
 const grid=sampleGrid(()=>2)
 const id='prop/7bd63771-f678-40a8-97c3-85b59242ac12'

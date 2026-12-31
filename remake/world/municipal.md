@@ -6,7 +6,7 @@ metres on the current snapshot. The reconstruction is unsuitable for navigation 
 
 ## Placement and ownership
 
-`municipal(site,y)` and `municipalFountain(site,y)` in `../municipal.mjs` take
+`municipal(site,y)` and `municipalFountain(site,y)` in `../sites/municipal.mjs` take
 `{x,z,angle}` from the manifest and `y = grade(grid,x,z)` at each independent origin.
 Both return `{positions,colors,indices,blocks}` in world space. Each block contains a
 flat x,z ring inside `rings`. Angles are radians, with local +Z facing out.

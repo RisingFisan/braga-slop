@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
-import {raio} from '../raio.mjs'
+import {raio} from '../sites/raio.mjs'
 import {Walls} from '../dist/walk.js'
 import {world as manifest,landmarkKey} from '../dist/world.js'
 import {bake} from '../dist/buildings.js'

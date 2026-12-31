@@ -2,7 +2,7 @@ import type {LargeMesh} from './outdoors.js'
 import {cell,Stream,windowAt} from './cells.js'
 import {BakerQueue} from './bakerQueue.js'
 import type {HeightGrid} from './terrain.js'
-import type {Tile} from './worker.js'
+import type {Tile,WorkerRequest,WorkerReply} from './streaming/protocol.js'
 
 type Receive=(key:string,raw:string,reviewed:Tile['reviewed'])=>void
 export function readCell(key:string,file:string|undefined,done:Receive,fail:(error:Error)=>void){
@@ -38,15 +38,19 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
     const buildLandmarks=i===poolSize-1
     if(compressed){
       const copy=compressed.data.slice()
-      baker.postMessage({gridCompressed:copy,overflow:compressed.overflow,cols:compressed.cols,rows:compressed.rows,buildLandmarks},[copy.buffer])
+      baker.postMessage({gridCompressed:copy,overflow:compressed.overflow,cols:compressed.cols,rows:compressed.rows,buildLandmarks} satisfies WorkerRequest,[copy.buffer])
     }else{
-      // Avoid cloning three million boxed numbers into the worker. Keep the
+      // Avoid cloning boxed height samples into the worker. Keep the
       // imported millimetre precision for both sides of each terrain seam.
       const heights=Float64Array.from(grid)
-      baker.postMessage({grid:heights,buildLandmarks},[heights.buffer])
+      baker.postMessage({grid:heights,buildLandmarks} satisfies WorkerRequest,[heights.buffer])
     }
-    baker.onmessage=({data})=>{
-      if(data.landmarks){
+    baker.onmessage=({data}:MessageEvent<WorkerReply>)=>{
+      if('terrainBytes' in data){
+        performance.mark('city-worker-'+i+'-terrain',{detail:{bytes:data.terrainBytes}})
+        return
+      }
+      if('landmarks' in data){
         if(!landmarksPublished){landmarksPublished=true;publishLandmarks(data.landmarks)}
         return
       }
@@ -71,7 +75,7 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
       busy[pick]=busy[pick]!+1
       assigned.set(id,pick)
       probe?.request(id,key)
-      workers[pick]!.postMessage({id,key,raw,reviewed,profile:!!probe})
+      workers[pick]!.postMessage({id,key,raw,reviewed,profile:!!probe} satisfies WorkerRequest)
     },error=>{
       if(!waiting.has(id)){waiting.release(id);return}
       waiting.fail(error)
@@ -119,12 +123,13 @@ export function cellLoader({grid,files,worker,version,world}:Omit<Window['fixtur
       retryAt=Infinity
       target=key
       window.ready=false
-      stream.move(x,z,loadTile).then(ok=>{
-        if(!ok) return
+      stream.move(x,z,loadTile,()=>{
         const start=probe?performance.now():0
         publish()
-        failures=0
         probe?.publish(key,performance.now()-start)
+      }).then(ok=>{
+        if(!ok||target!==key) return
+        failures=0
         window.ready=true
         afterPublish()
       }).catch(error=>{

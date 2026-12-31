@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {coimbras,soutoChurch} from '../coimbras.mjs'
+import {coimbras,soutoChurch} from '../sites/coimbras.mjs'
 import {Walls} from '../dist/walk.js'
 import {bake} from '../dist/buildings.js'
 import world from '../world/manifest.json' with {type:'json'}

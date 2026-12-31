@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {INCLINE as I,boarding,carEnd,carStart,carriage,passengerEye,railCentres,railLocal,railOffset,railXY,railY,stationFloor} from '../elevador.mjs'
+import {INCLINE as I,boarding,carEnd,carStart,carriage,passengerEye,railCentres,railLocal,railOffset,railXY,railY,stationFloor} from '../sites/elevador.mjs'
 import {computeNormals} from './terrain.js'
 import {stoneCoords} from './granite.js'
 import {cell} from './cells.js'

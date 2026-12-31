@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {importCity as build} from '../import-city.mjs'
+import {importCity as build} from '../compiler/import-city.mjs'
 
 // The test runner supplies a fresh, fingerprinted import. Keep individual
 // test files runnable from a checkout without requiring a previous build.

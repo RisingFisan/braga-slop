@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BufferGeometry,Float32BufferAttribute,Mesh,Raycaster,Vector3} from 'three'
 import {hillPoint,localHill,terraceHeight} from '../../src/world/sites/hills.js'
-import {escadaria,stairFloor,stairGrade,stairPath} from '../escadaria.mjs'
-import {Finish} from '../finishes.mjs'
+import {escadaria,stairFloor,stairGrade,stairPath} from '../sites/escadaria.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {Walls,radius} from '../dist/walk.js'
 
 const site={x:3858,z:-504,angle:1.4222,inferred:true}

@@ -4,7 +4,7 @@ import {loadWorld} from '../../tools/snapshot.mjs'
 import {districtKeys} from '../dist/district.js'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {world as city} from '../dist/world.js'
-import {compileRailway,railShed,railway} from '../railway.mjs'
+import {compileRailway,railShed,railway} from '../sites/railway.mjs'
 
 test('Braga tracks keep platform grade, seam continuity and clear road edges on reimport',()=>{
   const world=loadWorld(),before=sampleGrid((x,z)=>world.height(x,z))

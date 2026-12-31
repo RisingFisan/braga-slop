@@ -1,7 +1,7 @@
 import type {DataTexture} from 'three'
 import {MeshStandardNodeMaterial,NodeMaterialInstance,type LightsNode,type Node} from 'three/webgpu'
 import {attribute,cameraPosition,cos,faceDirection,float,fract,materialReference,mix,normalView,normalWorldGeometry,positionView,positionWorld,reflect,sin,step,texture,triplanarTexture,uv,vec2,vec3,vertexColor} from 'three/tsl'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {asphalt} from './asphalt.js'
 import {groundDetail} from './groundDetail.js'
 import {glazeMap} from './azulejos.js'

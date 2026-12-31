@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {santiago} from '../santiago.mjs'
+import {santiago} from '../sites/santiago.mjs'
 import {Walls} from '../dist/walk.js'
 
 test('Santiago gate allows walking both ways between solid piers',()=>{

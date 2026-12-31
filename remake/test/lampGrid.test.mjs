@@ -4,7 +4,7 @@ import {FloatType,NearestFilter,Vector4} from 'three'
 import {uniform} from 'three/tsl'
 import {createLampGrid,LAMP_GRID_HEIGHT,LAMP_GRID_SIZE,LAMP_GRID_SPAN,LAMP_GRID_WIDTH,LAMP_SLOTS,lampLightNode,nearestLampNode} from '../dist/lampGrid.js'
 import {stoneCoords} from '../dist/granite.js'
-import {Finish} from '../finishes.mjs'
+import {Finish} from '../sites/finishes.mjs'
 
 function readCell(grid,wx,wz){
   const gx=Math.floor(wx/LAMP_GRID_SPAN)&(LAMP_GRID_SIZE-1)

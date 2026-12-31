@@ -4,7 +4,7 @@ import {Activity,levels,overlaps} from '../dist/activity.js'
 import {Network} from '../dist/lanes.js'
 import {Walls} from '../dist/walk.js'
 import {trackAt} from '../dist/movement.js'
-import {sidewalkPlan} from '../sidewalk-plan.mjs'
+import {sidewalkPlan} from '../compiler/sidewalk-plan.mjs'
 import {sidewalkMesh,sidewalkHeight} from '../dist/sidewalk.js'
 import {sampleGrid} from '../dist/terrain.js'
 

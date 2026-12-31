@@ -1,8 +1,8 @@
 // Adapt the original procedural rig without loading the full wardrobe atlas.
-import {Vehicle} from '../../src/vehicles/vehicles.js'
-import {MODELS} from '../../src/vehicles/models.js'
-import {rideCycle,dismountCycle,cycleDynamics} from '../../src/vehicles/cycles.js'
-import {Walker} from '../../src/game/actors.js'
+import {Vehicle} from '../adapters/vehicles.mjs'
+import {MODELS} from '../adapters/models.mjs'
+import {rideCycle,dismountCycle,cycleDynamics} from '../adapters/cycles.mjs'
+import {Walker} from '../adapters/actors.mjs'
 import {contactShadow} from './contactShadow.js'
 import {MeshStandardMaterial,DoubleSide} from 'three'
 import {MeshStandardNodeMaterial} from 'three/webgpu'

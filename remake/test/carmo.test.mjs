@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {carmo} from '../carmo.mjs'
+import {carmo} from '../sites/carmo.mjs'
 import {Walls} from '../dist/walk.js'
 
 test('Carmo keeps the approach open and blocks the portal, nave, side doors and narrower sacristy',()=>{
@@ -31,7 +31,7 @@ test('Carmo keeps the approach open and blocks the portal, nave, side doors and 
 })
 
 test('both parish fronts add shallow timber panels and fanlights without new walk obstacles',async()=>{
-  const {vicente}=await import('../vicente.mjs')
+  const {vicente}=await import('../sites/vicente.mjs')
   for(const [build,height,width,count] of [[carmo,14.359,13.386,19],[vicente,12.58,16.521,25]]){
     const mesh=build({x:0,z:0,angle:0},{rings:[]},()=>0)
     assert.equal(mesh.blocks.length,count)

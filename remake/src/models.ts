@@ -1,5 +1,5 @@
 import {world,modelGroups,type LandmarkSite} from './world.js'
-import {builders} from '../landmarks.mjs'
+import {builders} from '../sites/landmarks.mjs'
 
 // A complex may span many hosts. Bind each model to its own footprint or
 // owner cell and keep the map destination independent of those parts.

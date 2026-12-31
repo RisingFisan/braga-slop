@@ -1,4 +1,4 @@
-import {Finish as F} from '../finishes.mjs'
+import {Finish as F} from '../sites/finishes.mjs'
 
 // Indices 0–9 follow the snapshot's land uses. 10–23 are the original
 // paving kinds, offset by ten. The last three are local paint overrides.

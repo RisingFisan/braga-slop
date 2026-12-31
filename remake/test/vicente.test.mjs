@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Walls} from '../dist/walk.js'
-import {vicente} from '../vicente.mjs'
+import {vicente} from '../sites/vicente.mjs'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {world} from '../dist/world.js'
 

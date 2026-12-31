@@ -39,7 +39,7 @@ screen planters represent the visible groups. Species, dimensions, angles,
 counts and positions are estimates. Umbrellas and tables can move over time.
 
 The [manifest](manifest.json) stores `gateFurniture` sites in metres with
-angles in radians. The [adapter](../gateFurniture.mjs) samples the grade
+angles in radians. The [adapter](../sites/gateFurniture.mjs) samples the grade
 under each solid. Each table, chair and stand has its own footprint.
 The owner's cell publishes the mesh and collision together, including the
 table setting that projects over the seam at X = −384 m.

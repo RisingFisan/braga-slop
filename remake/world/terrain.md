@@ -49,7 +49,7 @@ npm --prefix remake test
 npm --prefix remake run visual
 ```
 
-The [audit](../terrain-audit.mjs) writes `summary.json`, `edges.csv` and
+The [audit](../tools/terrain-audit.mjs) writes `summary.json`, `edges.csv` and
 `roads.csv` to `.cache/remake/terrain/audit/`. Each edge appears once in the
 scan. The CSV keeps edges where either surface exceeds 45% grade or the
 change in grade exceeds 0.20. Both triangles of every quad are checked.

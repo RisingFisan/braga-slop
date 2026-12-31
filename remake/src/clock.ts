@@ -23,7 +23,7 @@ export class DistrictClock {
   // One fixed game second per 50 ms of play. Waiting uses the same timeline.
   tick(milliseconds:number){
     this.fraction+=milliseconds
-    const ticks=Math.floor(this.fraction/50)
+    const ticks=Math.floor((this.fraction+1e-8)/50)
     this.fraction-=ticks*50
     this.seconds+=ticks
   }

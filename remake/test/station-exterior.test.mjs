@@ -6,9 +6,9 @@ import {cellBaker} from '../dist/cellBaker.js'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {Walls} from '../dist/walk.js'
 import {world} from '../dist/world.js'
-import {outbound} from '../station-drive.mjs'
-import {station} from '../station.mjs'
-import {Finish} from '../finishes.mjs'
+import {outbound} from '../tools/station-drive.mjs'
+import {station} from '../sites/station.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay,landmarkUVScale} from './landmark-ray.mjs'
 
 const sites=world.station.exteriors

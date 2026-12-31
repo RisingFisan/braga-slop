@@ -94,7 +94,7 @@ Establish the visual style in 2.2. From then on, include the player-facing inter
 
 For each expansion, repeat the street and map checks in both directions. Review street-level captures against references and check routing, seams and performance before extending the next route. Keep street approvals separate.
 
-The [clock test](remake/clock-browser.mjs) checks opening, closing, waiting, reloading and Phase 2 saves at the café on Rua Dom Diogo de Sousa. The [night lighting test](remake/lighting-browser.mjs) checks rendered fixtures and illuminated surfaces in the café, bookshop and street.
+The [clock test](remake/test/browser/clock-browser.mjs) checks opening, closing, waiting, reloading and Phase 2 saves at the café on Rua Dom Diogo de Sousa. The [night lighting test](remake/test/browser/lighting-browser.mjs) checks rendered fixtures and illuminated surfaces in the café, bookshop and street.
 
 ### Phase 4 · Living district
 

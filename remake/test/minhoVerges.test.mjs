@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {minhoVergeInfill} from '../minhoVerges.mjs'
+import {minhoVergeInfill} from '../sites/minhoVerges.mjs'
 import {roadOutlines} from '../dist/terrain.js'
 import {cellSize} from '../dist/cells.js'
 import {world} from '../dist/world.js'

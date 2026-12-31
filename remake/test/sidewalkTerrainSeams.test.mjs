@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cycleCrossings,sidewalkPlan} from '../sidewalk-plan.mjs'
+import {cycleCrossings,sidewalkPlan} from '../compiler/sidewalk-plan.mjs'
 import {sidewalkHeight,sidewalkMesh} from '../dist/sidewalk.js'
 import {grade,sampleGrid} from '../dist/terrain.js'
 import {importCity} from './compiled-city.mjs'

@@ -1,5 +1,5 @@
 import {clip,grade,type HeightGrid,type Point} from './terrain.js'
-import {containsPoint} from '../mallGeometry.mjs'
+import {containsPoint} from '../sites/mallGeometry.mjs'
 
 type Bounds={left:number;top:number;right:number;bottom:number}
 type Vertex=[number,number,number]

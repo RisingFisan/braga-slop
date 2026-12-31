@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {ponte} from '../ponte.mjs'
-import {Finish} from '../finishes.mjs'
+import {ponte} from '../sites/ponte.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 // Use the original terrain and front edge so this also exercises the

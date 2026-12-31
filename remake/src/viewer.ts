@@ -1,10 +1,12 @@
+import {lightingController} from './render/lighting.js'
+import {clockHud} from './ui/clockHud.js'
 import {mallFloors,galleryAt,galleryHeight,malls} from './malls.js'
 import {landmarkKey,world} from './world.js'
 import {bindInput,lockPointer} from './input.js'
 import {Activity,levels,type Level} from './activity.js'
 import {Network} from './lanes.js'
 import {parking,streetActors} from './streetActors.js'
-import {daylight,lightingAt} from './daylight.js'
+import {daylight} from './daylight.js'
 import {cityMeshes} from './cityMeshes.js'
 import {menu,ui,settings} from './menu.js'
 import {streetAt} from './streetName.js'
@@ -14,22 +16,20 @@ import {movePlayer,moveRide,trackAt,rideFits} from './movement.js'
 import {Car,drives} from './drive.js'
 import {canBoard,exitPoint,footprint,nearestDoor} from './trip.js'
 import {atStation,Cable,platform} from './funicular.js'
-import {INCLINE} from '../elevador.mjs'
+import {INCLINE} from '../sites/elevador.mjs'
 import {journey} from './journey.js'
 import {hatch} from './hatch.js'
 import {character} from './actor.js'
 import {chase,reach,turn} from './chase.js'
 import * as T from 'three'
 import {cell} from './cells.js'
-import {sidewalkHeight} from './sidewalk.js'
 import {outdoorCoverage,outdoorFloor} from './outdoors.js'
-import {bridgeFloor,onBridge} from './bridges.js'
-import {sameiroFloor} from '../sameiroSteps.mjs'
+import {bridgeFloor} from './bridges.js'
+import {sameiroFloor} from '../sites/sameiroSteps.mjs'
 import {cellLoader,type CompressedGrid} from './cellLoader.js'
 import type {Packet} from './worker.js'
-import {grade,unpackGrid,type HeightGrid,type PackedGrid} from './terrain.js'
+import {unpackGrid,type HeightGrid,type PackedGrid} from './terrain.js'
 import {Walls,eyeHeight} from './walk.js'
-import {entrance} from './shopfront.js'
 import {canopy,inVenue as contains,access,walkingHeight,type Venue} from './cafe.js'
 import {backdrop,type SkylineTile} from './backdrop.js'
 import {createDisplay,parseBackend,type Backend} from './display.js'
@@ -39,11 +39,13 @@ import {createLampGrid,lampLightNode,nearestLampNode,type LampPoint} from './lam
 import {createLampHalos} from './lampHalos.js'
 import {uniform} from 'three/tsl'
 import {inspector} from './inspector.js'
-import {placements,type Placed} from './placements.js'
+import {type Placed} from './placements.js'
 import {identity,type Edit,type Overrides} from './authoring.js'
-import {previewKerbs,project} from './preview.js'
-import {nearCrossing,below,lowered,retaining,entrances,rails} from './crossing.js'
-import {garageCars,lotCentre,walkRings,deckOrigin,frontageHeight} from '../minhoLot.mjs'
+import {previewKerbs} from './preview.js'
+import {below,lowered,retaining} from './crossing.js'
+import {barriers} from './sites/garages.js'
+import {prepareWorld,validateEdit} from './world/resident.js'
+import {groundQueries} from './world/ground.js'
 
 declare global {
   interface Window {
@@ -57,7 +59,7 @@ declare global {
       result(id:number,bake:number,parse:number):void
       publish(key:string,ms:number):void
     }
-    fixture:{world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
+    fixture:{routing?:import('./world/routes.js').RouteIndex;world:typeof world;overview:number[][];footprints:number[];landcover:Landcover;streetNames?:string[];grid?:HeightGrid;gridData?:PackedGrid;version:number;files:Record<string,string>;worker:string;venueEdits:Record<string,Edit>;venues:Record<string,Venue>;cafe:Venue;skyline:Record<string,SkylineTile>;skyAO?:SkyAOSpec}
     lower?:boolean
     cafeRoute?:{x:number;z:number}[]|undefined
     venueRoutes?:Record<string,{x:number;z:number}[]|undefined>
@@ -83,8 +85,10 @@ let venues=Object.values(window.fixture.venues)
 const roomAt=(x:number,z:number,margin=0)=>venues.find(room=>contains(room,x,z,margin))
 const probe=window.probe
 let travelReasonFn=()=>'Loading streets…'
+let approaches:Record<string,{x:number;z:number}[]|undefined>={}
+let driving=false
 let collisionRef=()=>new Walls([])
-const {showMap,showCar,openMap,setPin,drawMap,destination,arrived,nearbyPlace}=overview(window.fixture.overview,()=>venues,window.fixture.footprints,()=>travelReasonFn(),window.fixture.streetNames,()=>collisionRef(),window.fixture.landcover)
+const {showMap,showCar,openMap,setPin,drawMap,destination,arrived,nearbyPlace}=overview(window.fixture.overview,()=>venues,window.fixture.footprints,()=>travelReasonFn(),window.fixture.streetNames,()=>collisionRef(),window.fixture.landcover,window.fixture.routing,()=>approaches,()=>driving)
 const status=document.querySelector('output')!
 
 const params=new URLSearchParams(location.search)
@@ -127,6 +131,7 @@ window.onresize=resize
 resize()
 
 gridPromise.then(({grid,compressed})=>{
+performance.mark('city-grid-ready')
 window.fixture.grid=grid
 delete window.fixture.gridData
 const updateBackdrop=backdrop(scene,window.fixture.skyline,grid,{
@@ -140,7 +145,7 @@ const {train,buildings,surfaces,publishLandmarks,publishSurfaces,publishBuilding
 setCityQuality(bootPreset)
 const {stream,waiting,loadAt,prefetch}=cellLoader({...window.fixture,grid},probe,publishLandmarks,compressed)
 let collision=new Walls([]), carWalls=new Walls([])
-collisionRef=()=>collision
+collisionRef=()=>driving?wheels():collision
 let trafficWalls=collision,trafficCars=carWalls
 let surfaceFeet=collision,lowerFeet:Walls
 const streetName=ui('#streetName'),placeName=ui('#placeName')
@@ -149,40 +154,19 @@ let labelX=Infinity,labelZ=Infinity,labelLower=false
 let streets=new Network([])
 let placed=new Map<string,Placed>()
 let current=new Map<number,Packet>()
-const escalatorBarriers=walkRings.map(ring=>({rings:[ring]}))
 let shopping=mallFloors([])
 const mallAt=(x:number,z:number)=>galleryAt(shopping.galleries,x,z)
 function publish(changes?:Overrides):void{
-  const tiles=[...stream.resident.values()]
-  const edits=new Map(tiles.flatMap(t=>Object.entries(t.reviewed)))
-  for(const [id,edit] of changes??editor.history.edits) edits.set(id,edit)
-  const {active,kerbs,network,profiles}=project(tiles,edits,current,grid)
-  const records=[...active.values()]
-  const nextPlaced=placements(grid,stream.resident,edits,placed)
-  const furniture=[...nextPlaced.values()].map(item=>item.mesh)
-  const props=[...furniture.flatMap(m=>m.blocks),...tiles.flatMap(t=>t.scenery.blocks),...rails,...[...kerbs.values()].flatMap(k=>k.pieces)]
-  const nextShopping=mallFloors(records)
-  const walkingShapes=[...nextShopping.ground,...props]
-  const nextFeet=new Walls(walkingShapes)
-  // Cars stop at the facade. Preserve projecting columns and the joined wing.
-  const carShapes=records.flatMap(b=>{
-    if(b.source.store) return []
-    if(b.mall) return [{rings:[b.mall.ring]},...b.walk??[]]
-    return b.source.venue?[b]:b.walk??[b]
-  })
-  const nextCars=new Walls([...carShapes,...props,...escalatorBarriers],vehicle.spec.w/2+.065)
+  const next=prepareWorld({resident:stream.resident,drafts:changes??editor.history.edits,current,placed,
+    grid,clearance:vehicle.spec.w/2+.065,tracks,source:window.fixture})
+  const {tiles,active,kerbs,profiles,records,nextPlaced,furniture,nextShopping,nextFeet,nextCars}=next
   if(changes){
     if(!window.ready) throw Error('Wait for the area to load.')
-    if(!lower&&((walking&&!(nextShopping.walls(player,support)??nextFeet).clear(player))||(car&&!car.fits(nextCars))))
-      throw Error('Move clear before editing this space.')
-    if(saved?.walking&&!saved.lower&&!(nextShopping.walls(saved.pos,saved.support)??nextFeet).clear(saved.pos)) throw Error('Your return position needs clearance.')
-    if((!car||saved)&&!parked.lower&&!parked.car.fits(nextCars)) throw Error('Move the parked Ria before editing this space.')
+    validateEdit(next,{player,walking,lower,support,car,saved,parked})
     activity.reset()
   }else{
     updateBackdrop(stream.resident,new Set(records.map(b=>landmarkKey(b.source)).filter(id=>id!==undefined)))
-    const bays=tiles.flatMap(t=>t.parked)
-    if(stream.resident.has(cell(...lotCentre).join(','))) bays.push(...garageCars)
-    park(bays,camera.position)
+    park(next.bays,camera.position)
   }
   publishProps(nextPlaced,placed)
   placed=nextPlaced
@@ -197,21 +181,16 @@ function publish(changes?:Overrides):void{
   train.publish(cable,stream.resident)
   publishBuildings(active,current)
   current=active
-  venues=Object.values(window.fixture.venues).map(site=>{
-    const edit=edits.get('building/'+site.building)??window.fixture.venueEdits[site.id]
-    return edit?.kind==='facade'?entrance(site,edit):site
-  })
+  venues=next.venues
   showKerbs(kerbs)
   shopping=nextShopping
   collision=nextFeet
   carWalls=nextCars
-  // Ambient routes stay on the bridge until the underground graph is connected.
-  const near=nearCrossing(stream.resident.keys())
-  trafficWalls=near?entrances.reduce((walls,e)=>walls.withObstacle(e),collision):collision
-  trafficCars=near?entrances.reduce((walls,e)=>walls.withObstacle(e),carWalls):carWalls
-  namedRoads=network.flatMap(t=>t.roads.filter(r=>r.name))
+  trafficWalls=next.trafficWalls
+  trafficCars=next.trafficCars
+  namedRoads=next.namedRoads
   labelX=Infinity
-  streets=new Network(network,trafficWalls,tracks)
+  streets=next.streets
   activity.publish(streets)
   refreshParking()
 }
@@ -225,33 +204,20 @@ function refreshParking(){
   activity.parked=!car&&(!parked.lower||lowered(x,z)<=2)?{x,z,a,foot:false}:undefined
   if(!car) vehicle.pose(parked.car,1)
   const routes=trafficWalls===collision?surfaceFeet:surface?trafficWalls.withObstacle(surface):trafficWalls
-  window.venueRoutes={}
+  driving=!!car
+  approaches={}
   for(const {source:{venue}} of current.values()) if(venue)
-    window.venueRoutes[venue.id]=streets.approach(access(venue),routes)
+    approaches[venue.id]=streets.approach(access(venue),routes)
+  window.venueRoutes=structuredClone(approaches)
   window.cafeRoute=window.venueRoutes[world.cafe.id]
-  activity.cafeAccess(window.cafeRoute)
+  activity.cafeAccess(approaches[world.cafe.id])
 }
 
 const player=new T.Vector3()
-const floor=(x:number,z:number)=>grade(grid,x,z)
-const minhoLevel=floor(...deckOrigin)
-const lowerFloor=(x:number,z:number)=>
-  (frontageHeight(x,z,minhoLevel)===undefined?floor(x,z):minhoLevel)-lowered(x,z)
+const {floor,lowerFloor,streetSurface,upper}=groundQueries(grid,()=>stream.resident)
 const showKerbs=previewKerbs(scene,floor)
 const editor=inspector(display.canvas,camera,scene,()=>({buildings,surfaces,placedMeshes,placed,tiles:stream.resident}),floor,publish)
 let lower=false,support:number|undefined
-function streetSurface(x:number,z:number){
-  const front=frontageHeight(x,z,minhoLevel)
-  if(front!==undefined) return front
-  const y=floor(x,z),tile=stream.resident.get(cell(x,z).join(','))
-  const paved=tile&&sidewalkHeight(tile.layers,x,z,8)
-  return paved!==undefined&&Math.abs(paved-y)<.24?paved:y
-}
-function upper(x:number,z:number,near?:number,driving=false){
-  const tile=stream.resident.get(cell(x,z).join(','))
-  const y=(!driving?sameiroFloor(x,z):undefined)??(tile&&bridgeFloor(tile.roads,x,z,near,undefined,driving))
-  return onBridge(y,floor(x,z),near)
-}
 function safeStep(x:number,z:number,driving=false){
   if(lower||support===undefined) return true
   const y=upper(x,z,support,driving),current=upper(player.x,player.z,support,driving)
@@ -280,7 +246,7 @@ park.setScale?.(bootPreset.actorScale)
 const vehicle=hatch((x:number,z:number)=>car?travelFloor(x,z):parked.lower?lowerFloor(x,z):
   upper(x,z,parked.surface,true)??streetSurface(x,z),playerLamp,light.outdoorLights)
 let parked:{car:Car;lower:boolean;surface?:number}={car:new Car(vehicle.spec),lower:false}
-const tunnelWalls=new Walls(retaining),tunnelCars=new Walls([...retaining,...escalatorBarriers],vehicle.spec.w/2+.065)
+const tunnelWalls=new Walls(retaining),tunnelCars=new Walls([...retaining,...barriers],vehicle.spec.w/2+.065)
 lowerFeet=tunnelWalls
 const feet=()=>lower?lowerFeet:shopping.walls(player,support)??surfaceFeet
 const customStart=params.has('x')||params.has('drive')||params.has('car')||params.has('y')
@@ -303,17 +269,7 @@ function dismount(){
 }
 let third=true,heading=0,boom=reach
 let previewSunset=params.has('sunset')
-let lighting=lightingAt(previewSunset?18*3600:job.clock.seconds)
-light.set(lighting.level)
-function updateLighting(){
-  const next=lightingAt(previewSunset?18*3600:job.clock.seconds)
-  if(next.level!==lighting.level){
-    light.set(next.level)
-    // Keep the expensive reflection bake off the per-second lighting path.
-    if(Math.round(next.level*4)!==Math.round(lighting.level*4)) display.bakeEnvironment(light.envScene)
-  }
-  lighting=next
-}
+const lighting=lightingController(light,display,lampHalos,nearestLampU,()=>previewSunset?18*3600:job.clock.seconds)
 const level=params.get('activity')??'standard'
 const activity=window.activity=new Activity(Object.hasOwn(levels,level)?level as Level:'standard',tracks)
 // Ambient walkers share the raised paths, but their bridge level comes
@@ -499,7 +455,7 @@ function trip(){
   const cafe=venues.find(v=>v.id===world.centre.destination)!
   return {p:player,ria,driving:!!car,door:nearestDoor(ria,player),
     indoors:walking&&!lower&&roomAt(player.x,player.z)?.id===cafe.id,
-    route:window.venueRoutes?.[cafe.id],resident:stream.covers(cafe.x,cafe.z,8)}
+    route:approaches[cafe.id],resident:stream.covers(cafe.x,cafe.z,8)}
 }
 function pose(){
   const ria=car??parked.car
@@ -534,45 +490,19 @@ function travelReason(){
   return cable.rider?'Wait for the next station':ride?'Dismount to fast travel':job.active?'End the activity to fast travel':!walking||car?'Travel on foot only':!window.ready?'Loading streets…':''
 }
 travelReasonFn=travelReason
-const timeLabel=ui('#clock time'),dayLabel=ui('#day'),balance=ui('#balance'),cafeStatus=ui('#cafeStatus')
-let shownMinute=-1,shownBalance=-1
-let nearCafe=false,cafeUntil=0
-function showCafeHours(){cafeUntil=performance.now()+4000}
-function showClock(){
-  const minute=Math.floor(job.clock.seconds/60)
-  if(minute!==shownMinute){
-    const {date,digital,status}=job.clock.current
-    dayLabel.textContent=date
-    timeLabel.textContent=digital
-    if(shownMinute!==-1&&cafeStatus.textContent!==status) showCafeHours()
-    cafeStatus.textContent=status
-    shownMinute=minute
-  }
-  const door=window.cafeRoute?.[2]
-  const nearby=!!door&&walking&&!lower&&Math.hypot(player.x-door.x,player.z-door.z)<12
-  if(nearby&&!nearCafe) showCafeHours()
-  nearCafe=nearby
-  cafeStatus.hidden=performance.now()>=cafeUntil
-  if(shownBalance!==job.balance){
-    shownBalance=job.balance
-    balance.textContent='€'+shownBalance
-  }
-}
-function showHours(){
-  const {label,status,open,boundary}=job.clock.current
-  ui('#hours b').textContent=label
-  ui('#hours span').textContent=status
-  ui('#hours p').textContent=job.delivering?'Order accepted · Finish even after closing':
-    open?'J · Café delivery available on foot':'No new orders until 08:00'
-  ui('#waitChange').textContent='Wait until '+boundary
-}
+const {showClock,showCafeHours,showHours,hideHours}=clockHud(job)
 function waitForTime(until:'hour'|'change'){
-  job.clock.wait(until)
+  job.wait(until)
+  activity.reset()
   if(walking||car) job.save(pose)
   showHours()
 }
 ui('#waitHour').onclick=()=>waitForTime('hour')
 ui('#waitChange').onclick=()=>waitForTime('change')
+// The title can paint during worker and GPU startup, but the session cannot
+// start before its first draw is complete.
+const launchButtons=[ui('#newGame'),ui('#continue')] as HTMLButtonElement[]
+for(const button of launchButtons) button.disabled=true
 const pause=menu(display.canvas,openMap,{
   showHours,
   showTitle:!['play','activity','x','y','drive','car','clean','profile'].some(key=>params.has(key)),
@@ -626,7 +556,7 @@ ui('#travel').onclick=()=>{
     if(window.ready) report()
   }
   function land(){
-    const route=place.venue?window.venueRoutes?.[place.venue]:undefined
+    const route=place.venue?approaches[place.venue]:undefined
     const point=place.venue?route?.[1]:place.point
     if(!point||!stream.covers(point.x,point.z,1)||!surfaceFeet.clear(point)) return restore()
     activity.reset()
@@ -645,7 +575,7 @@ ui('#travel').onclick=()=>{
     if(place.facing===undefined) notifyTrip('Arrived · '+place.name)
     else tripUntil=0
     if(place.venue===world.cafe.id) showCafeHours()
-    else cafeUntil=0
+    else hideHours()
   }
   loadAt(place.point.x,place.point.z,land,publish,restore)
   if(window.ready) land()
@@ -738,52 +668,68 @@ const input=bindInput(display.canvas,code=>{
 let last=performance.now(),frames=0,fps=0,sample=last,hadDraw=false
 document.addEventListener('visibilitychange',()=>{last=performance.now()})
 function frame(now:number){
-  if(travelling||(pause.paused&&window.ready&&window.stats)){last=now;requestAnimationFrame(frame);return}
+  if(travelling||(pause.paused&&hadDraw&&window.ready&&window.stats)){last=now;requestAnimationFrame(frame);return}
   probe?.begin()
   const elapsed=Math.max(0,now-last)
-  const dt=Math.min(.05,elapsed/1000)
   last=now
   const intent=input()
   const p=player
-  yaw+=dt*1.9*intent.turn
-  pitch=T.MathUtils.clamp(pitch+dt*1.4*intent.tilt,-Math.PI/2,1.45)
   const oldX=p.x,oldZ=p.z
-  const covered=stream.covers(p.x,p.z,cable.rider?18:8)&&
-    (window.ready||!walking&&!car||outdoorCoverage(stream.resident,p.x,p.z))
   const aboard=!!cable.rider
-  if(cable.rider){
-    const stop=cable.step(covered?dt:0)
-    train.position(cable,stream.resident)
-    if(stop!==undefined){
-      const exit=platform(stop)
-      p.set(exit.x,0,exit.z)
-      altitude=eyeHeight
-      yaw=heading=stop?INCLINE.a+Math.PI:exit.a+Math.PI
-      pitch=-.08
-      boom=reach
-      controls()
-      notifyTrip(stop?'Largo do Pelicano · Bom Jesus do Monte':'Tenões · Elevador do Bom Jesus')
-      if(autosave()) job.save(pose)
-    }else cable.passenger(p)
-  }else if(car){
-    if(covered) car.update(dt,{throttle:intent.forward,steering:intent.right,brake:intent.brake,free},wheels(),travelFloor)
-    lower=below(car.x,car.z,lower)
+  const coverage=()=>stream.covers(p.x,p.z,cable.rider?18:8)&&
+    (!hadDraw||window.ready||!walking&&!car||outdoorCoverage(stream.resident,p.x,p.z))
+  const covered=coverage()
+  const playing=hadDraw&&!pause.paused&&!document.hidden
+  const dt=job.simulation.advance(elapsed,playing,dt=>{
+    const covered=coverage()
+    yaw+=dt*1.9*intent.turn
+    pitch=T.MathUtils.clamp(pitch+dt*1.4*intent.tilt,-Math.PI/2,1.45)
+    if(!covered&&(walking||car||cable.rider)) return
+    if(cable.rider){
+      const stop=cable.step(covered?dt:0)
+      train.position(cable,stream.resident)
+      if(stop!==undefined){
+        const exit=platform(stop)
+        p.set(exit.x,0,exit.z)
+        altitude=eyeHeight
+        yaw=heading=stop?INCLINE.a+Math.PI:exit.a+Math.PI
+        pitch=-.08
+        boom=reach
+        controls()
+        notifyTrip(stop?'Largo do Pelicano · Bom Jesus do Monte':'Tenões · Elevador do Bom Jesus')
+        if(autosave()) job.save(pose)
+      }else cable.passenger(p)
+    }else if(car){
+      if(covered) car.update(dt,{throttle:intent.forward,steering:intent.right,brake:intent.brake,free},wheels(),travelFloor)
+      lower=below(car.x,car.z,lower)
+      p.x=car.x
+      p.z=car.z
+      look*=Math.exp(-dt*3)
+      yaw=car.a+look+(intent.rear?Math.PI:0)
+      pitch=T.MathUtils.clamp(pitch,-1.15,-.08)
+    }else if(ride){
+      const state=moveRide(ride,p,heading,dt,intent,covered,feet(),
+        q=>safeStep(q.x,q.z)&&!roomAt(q.x,q.z)&&!mallAt(q.x,q.z)&&!below(q.x,q.z,false)&&activity.allows({...q,a:heading,foot:true}))
+      yaw+=state.a-heading
+      heading=state.a
+      ride.pose(p.x,p.z,state,dt)
+    }else{
+      altitude=movePlayer(p,walking,altitude,yaw,dt,intent,covered,feet(),
+        next=>safeStep(next.x,next.z)&&(separated(next.x,next.z)||activity.allows({...next,a:heading,foot:true})))
+    }
+    lower=!cable.rider&&(walking||!!car)&&below(p.x,p.z,lower,walking)
+    if(covered){
+      support=cable.rider?undefined:walking?walkFloor(p.x,p.z):car?travelFloor(p.x,p.z):undefined
+      activity.update(dt,{x:p.x,z:p.z,a:car?.a??heading,foot:!car&&!ride&&!cable.rider,rider:ride?.kind,flying:!!cable.rider||(!car&&!walking)||separated(p.x,p.z)},trafficWalls,trafficCars)
+      if(!editor.open){
+        job.clock.tick(dt*1000)
+        if(job.active&&job.change('frame',trip(),pose)) controls()
+      }
+    }
+  })
+  if(car){
     const suspension=vehicle.pose(car,dt)
-    p.x=car.x
-    p.z=car.z
-    look*=Math.exp(-dt*3)
-    yaw=car.a+look+(intent.rear?Math.PI:0)
-    pitch=T.MathUtils.clamp(pitch,-1.15,-.08)
     window.drive={...suspension,speed:car.speed,a:car.a,steer:car.steer,braking:car.braking,blocked:car.blocked,clear:car.fits(wheels())}
-  }else if(ride){
-    const state=moveRide(ride,p,heading,dt,intent,covered,feet(),
-      q=>safeStep(q.x,q.z)&&!roomAt(q.x,q.z)&&!mallAt(q.x,q.z)&&!below(q.x,q.z,false)&&activity.allows({...q,a:heading,foot:true}))
-    yaw+=state.a-heading
-    heading=state.a
-    ride.pose(p.x,p.z,state,dt)
-  }else{
-    altitude=movePlayer(p,walking,altitude,yaw,dt,intent,covered,feet(),
-      next=>safeStep(next.x,next.z)&&(separated(next.x,next.z)||activity.allows({...next,a:heading,foot:true})))
   }
   window.funicular=cable.rider?{up:cable.rider.from===0,side:cable.rider.side,progress:cable.progress,exterior}:undefined
   window.lower=lower=!cable.rider&&(walking||!!car)&&below(p.x,p.z,lower,walking)
@@ -824,6 +770,7 @@ function frame(now:number){
   else camera.rotation.set(view?.pitch??pitch,-yaw,0,'YXZ')
   window.view={third:keyView,visible:actor.root.visible,distance:boom,clear:feet().clear(camera.position)}
   const key=loadAt(p.x,p.z,()=>{
+    if(!hadDraw) window.ready=false
     if(walking&&!cable.rider&&!feet().clear(p)){
       dismount()
       walking=false
@@ -838,7 +785,7 @@ function frame(now:number){
   const drawn=surfaces.has(key)
   if(drawn){
     if(covered){
-      activity.update(dt,{x:p.x,z:p.z,a:car?.a??heading,foot:!car&&!ride&&!cable.rider,rider:ride?.kind,flying:!!cable.rider||(!car&&!walking)||separated(p.x,p.z)},trafficWalls,trafficCars)
+      if(!hadDraw) activity.update(0,{x:p.x,z:p.z,a:car?.a??heading,foot:!car&&!ride&&!cable.rider,rider:ride?.kind,flying:!!cable.rider||(!car&&!walking)||separated(p.x,p.z)},trafficWalls,trafficCars)
       drawStreet(activity.agents,dt,camera.position)
       park.update(camera.position)
       window.renderedActivity=true
@@ -847,31 +794,32 @@ function frame(now:number){
       streetStatus.textContent=`T · ${activity.level}　 ${activity.agents.length-people-riders} cars　 ${people} people　 ${riders} riders　 L · ${lighting.name}`
     }
     if(window.ready&&!pause.paused&&!editor.open&&!document.hidden){
-      job.clock.tick(elapsed)
-      if(job.active&&job.change('frame',trip(),pose)) controls()
       if(autosave()&&job.due) job.save(pose)
     }
-    showClock()
-    updateLighting()
-    lampHalos.sync(light.lampGain.value)
-    light.centre(p.x,elevation,p.z)
-    light.nearby(p.x,p.z,indoors,p.y,hadDraw&&elapsed<250?dt:0)
-    if(light.lampGain.value>.001&&!indoors&&outdoorLampList.length){
-      let best:{x:number;y:number;z:number}|undefined,bestD2=18*18
-      for(const l of outdoorLampList){
-        const dx=l.x-p.x,dz=l.z-p.z,d2=dx*dx+dz*dz
-        if(d2<bestD2){bestD2=d2;best=l}
-      }
-      if(best) nearestLampU.value.set(best.x,best.y-.32,best.z,light.lampGain.value)
-      else nearestLampU.value.w=0
-    }else nearestLampU.value.w=0
+    showClock(player,walking&&!lower,approaches[world.cafe.id]?.[2])
+    lighting.update(p,elevation,indoors,hadDraw&&elapsed<250?dt:0,outdoorLampList)
     updateBackdrop.tick?.(dt)
     if(window.ready) prefetch(p.x+Math.sin(yaw)*48,p.z-Math.cos(yaw)*48)
     updateVegetation(camera)
     probe?.draw()
     display.draw(camera)
     flushRetired()
-    hadDraw=true
+    if(!hadDraw){
+      window.ready=false
+      status.textContent='Preparing first frame…'
+      performance.mark('city-submitted')
+      display.firstPresentation().then(()=>{
+        performance.mark('city-presented')
+        hadDraw=true
+        for(const button of launchButtons) button.disabled=false
+        if(pause.atTitle) launchButtons.find(b=>!b.hidden)?.focus()
+        last=performance.now()
+        window.ready=true
+        requestAnimationFrame(frame)
+      }).catch(error=>{status.textContent=String(error);console.error(error)})
+      probe?.end(false,waiting.size)
+      return
+    }
     if(window.ready&&!pause.paused){
       const targetScale=scaler.sample(elapsed,dt,settings.renderScale/100,settings.dynamicRes)
       if(Math.abs(targetScale-display.scale)>=.005) display.setScale(targetScale)
@@ -927,6 +875,7 @@ function frame(now:number){
   requestAnimationFrame(frame)
 }
 Promise.all([display.ready,skyAO?.ready]).then(()=>{
+  performance.mark('city-display-ready')
   window.backend=display.backend
   display.bakeEnvironment(light.envScene)
   requestAnimationFrame(frame)

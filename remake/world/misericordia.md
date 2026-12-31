@@ -35,7 +35,7 @@ python tools/extract_pano.py .cache/refs/accuracy-se-misericordia/01.jpg --headi
 
 ## Model and checks
 
-The [remake adapter](../misericordia.mjs) uses the original church kit's
+The [remake adapter](../sites/misericordia.mjs) uses the original church kit's
 stone pillars, arch rims, cornices, pediment and cross. The original
 [generic church](../../src/landmarks/churches.js) locates the entrance around
 (-169, -48.6). The adapter derives that centre and the facing direction
@@ -84,7 +84,7 @@ on the ashlar base, with pale frames and four separate iron balconies above.
 The low door sills follow the local grade. The model omits lettering,
 plaques, temporary overhead decorations and unresolved ironwork detail.
 
-The [chapel adapter](../seChapel.mjs) places the lower pointed portal east
+The [chapel adapter](../sites/seChapel.mjs) places the lower pointed portal east
 of Misericórdia at (-152.65, -45.5), angle 2.978 radians. The imported
 snapshot lacks a separate frontage here. The end of path 7542 at
 (-152.8, -47.2) and the existing tree at (-144.2, -43.1) constrain the

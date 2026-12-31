@@ -1,4 +1,4 @@
-import {INCLINE as I,railCentres,railOffset,railXY,railY} from '../elevador.mjs'
+import {INCLINE as I,railCentres,railOffset,railXY,railY} from '../sites/elevador.mjs'
 import {cell} from './cells.js'
 import {world} from './world.js'
 

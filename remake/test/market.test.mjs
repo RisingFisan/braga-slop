@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {market} from '../market.mjs'
+import {market} from '../sites/market.mjs'
 import {marketXY} from '../../src/world/sites/market.js'
 import {bake} from '../dist/buildings.js'
 import {Walls} from '../dist/walk.js'

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mapFootprints,mapLandcover} from '../map-footprints.mjs'
+import {mapFootprints,mapLandcover} from '../compiler/map-footprints.mjs'
 import {footprintLayer,landcoverLayer} from '../dist/mapFootprints.js'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {cell} from '../dist/cells.js'

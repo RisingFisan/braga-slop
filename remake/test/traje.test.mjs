@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {Walls} from '../dist/walk.js'
-import {raio} from '../raio.mjs'
-import {traje} from '../traje.mjs'
-import {Finish} from '../finishes.mjs'
+import {raio} from '../sites/raio.mjs'
+import {traje} from '../sites/traje.mjs'
+import {Finish} from '../sites/finishes.mjs'
 import {landmarkRay} from './landmark-ray.mjs'
 
 const city=loadWorld(),host=city.byId.get(146342994),r=host.rings[0]

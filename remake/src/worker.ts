@@ -1,38 +1,33 @@
 import {cellStores} from './malls.js'
-import {cutGallery,cutRings,cutKerbs,ringOverlaps} from './mallGround.js'
-import {rampRing,walkRings,frontageRing,frontageHeight,deckOrigin} from '../minhoLot.mjs'
+import {cutGallery,cutRings,cutKerbs} from './mallGround.js'
+import {garageCuts} from './sites/garages.js'
 import {largeBlocksFor,largeLandmarks,type OutdoorBlocks} from './outdoors.js'
-import {sidewalkHeight,sidewalkMesh,type Sidewalk} from './sidewalk.js'
-import {facade,identity,type Edit} from './authoring.js'
+import {sidewalkHeight,sidewalkMesh} from './sidewalk.js'
+import {facade,identity} from './authoring.js'
 import {bakeHouse,houseEditFor} from './houseKit.js'
 import {stoneCoords} from './granite.js'
 import {tileCoords} from './azulejos.js'
-import type {Pond} from '../pond.mjs'
+import type {BakeRequest,WorkerRequest,WorkerReply,Source} from './streaming/protocol.js'
+export type {Tile} from './streaming/protocol.js'
 import {bounds} from './district.js'
 import {bridgeFloor,deckSurface} from './bridges.js'
-import {computeNormals,drape,grade,groundMesh,groundNormal,reconstructGrid,roadLayer,roadMesh,type HeightGrid,type Road,type Point as PlanPoint} from './terrain.js'
+import {computeNormals,drape,groundMesh,groundNormal,reconstructGrid,roadLayer,roadMesh,type HeightGrid} from './terrain.js'
 import {grassRoots} from './grass.js'
 import {sprigSites,treeSprigSites} from './sprigs.js'
-import {groundColours,resolution,furniture,type Prop,type Ground} from './scenery.js'
-import type {Building,Packet} from './buildings.js'
+import {groundColours,resolution,furniture} from './scenery.js'
+import type {Packet} from './buildings.js'
 import {cellBaker} from './cellBaker.js'
 import {boundsOverlap,openings} from './crossing.js'
 export type {Packet} from './buildings.js'
 
-interface Source {sidewalk?:Sidewalk;buildings:Building[];roads:Road[];props:Prop[];ground:Ground;paint:PlanPoint[][];bridgePaint?:Record<number,number>;yellow:PlanPoint[][];railway?:number[][];ponds?:Pond[]}
-export interface Tile {
-  reviewed:Record<string,Edit>
-  runs?:{paths:number[];streets:number[]}
-  roads:Road[];packets:Packet[];layers:Float32Array[];layerNormals?:Float32Array[];indices:Uint16Array
-  scenery:ReturnType<typeof furniture> & {normals?:Float32Array;glassNormals?:Float32Array;ceramic?:Float32Array;sprigs?:Float32Array;treeInstances?:Float32Array;propInstances?:Float32Array};pixels:Uint8Array;grass?:Float32Array;parked:Prop[]
-}
 let grid:HeightGrid|undefined
 let large:OutdoorBlocks|undefined
 const largeByKey=new Map<string,OutdoorBlocks|undefined>()
 let bakeBuilding:ReturnType<typeof cellBaker>
-const pending:any[]=[]
+const pending:BakeRequest[]=[]
 function finishInit(next:HeightGrid,buildLandmarks:boolean){
   grid=next
+  if(next instanceof Int32Array) self.postMessage({terrainBytes:next.byteLength})
   bakeBuilding=cellBaker(grid)
   if(buildLandmarks){
     const {meshes,blocks}=largeLandmarks(grid)
@@ -40,14 +35,14 @@ function finishInit(next:HeightGrid,buildLandmarks:boolean){
     self.postMessage({landmarks:meshes},{transfer:meshes.flatMap(m=>
       [m.positions.buffer,m.colors.buffer,m.indices.buffer,m.normals.buffer,m.masonry.buffer])})
   }
-  while(pending.length) handleTile(pending.shift())
+  while(pending.length) handleTile(pending.shift()!)
 }
-function handleTile(data:any){
+function handleTile(data:BakeRequest){
   const g=grid!
   const start=data.profile?performance.now():0
   const {buildings,roads,ground:cover,props,paint,bridgePaint,yellow,railway,sidewalk,ponds}:Source=JSON.parse(data.raw)
   const parsed=data.profile?performance.now():0
-  const reviewed=(data.reviewed??{}) as Record<string,Edit>
+  const reviewed=data.reviewed??{}
   function attachCeramic(pkt:Packet){
     if(!pkt.tiles?.length&&!pkt.masonry) return pkt
     const ceramic=new Float32Array(pkt.positions.length)
@@ -83,15 +78,15 @@ function handleTile(data:any){
     for(let k=0;k<top.length;k++) paving[2]!.push(top[k]!+(k%3===1?.042:0))
   }
   const raised=paving.map(p=>new Float32Array(p))
-  const frontage=ringOverlaps(frontageRing,area)
-  const deckLevel=frontage?grade(g,...deckOrigin):0
+  const {fronts,ramps,wells,surface}=garageCuts(g,area)
+  const frontage=fronts.length>0,ramp=ramps.length>0
   let tileLarge=large
   if(!tileLarge){
     if(largeByKey.has(data.key)) tileLarge=largeByKey.get(data.key)
     else{tileLarge=largeBlocksFor(g,data.key);largeByKey.set(data.key,tileLarge)}
   }
   const rawScenery=furniture(g,props,data.key,railway,(x,z)=>
-    (frontage?frontageHeight(x,z,deckLevel):undefined)??sidewalkHeight(raised,x,z),ponds,decks,tileLarge,true)
+    surface(x,z)??sidewalkHeight(raised,x,z),ponds,decks,tileLarge,true)
   const sceneryNormals=computeNormals(rawScenery.positions,rawScenery.indices)
   let sceneryCeramic:Float32Array|undefined
   if(rawScenery.masonry){
@@ -115,10 +110,9 @@ function handleTile(data:any){
   const paths=roads.filter(r=>r.kind>=6&&r.kind!==7), streets=roads.filter(r=>r.kind<6)
   // Slot 1 is retired. The continuous track lives in the raised layers.
   const cut=boundsOverlap(area)
-  const ramp=rampRing.some((x,i)=>i%2===0&&x>=area.left&&x<=area.right&&
-    rampRing[i+1]!>=area.top&&rampRing[i+1]!<=area.bottom)
-  const trim=(p:number[])=>cutGallery(g,p,Array.from({length:p.length/3},(_,i)=>i),rampRing)
-  const clipRoad=cut?(p:number[])=>openings(g,p):frontage?(p:number[])=>cutRings(ramp?trim(p):p,undefined,[frontageRing]):ramp?trim:undefined
+  const trim=(p:number[],indices?:number[])=>ramps.reduce((points,ring,i)=>
+    cutGallery(g,points,i===0&&indices?indices:Array.from({length:points.length/3},(_,j)=>j),ring),p)
+  const clipRoad=cut?(p:number[])=>openings(g,p):frontage?(p:number[])=>cutRings(ramp?trim(p):p,undefined,fronts):ramp?trim:undefined
   const foot=roadLayer(g,paths,area,clipRoad),drive=roadLayer(g,streets,area,clipRoad)
   const runs={paths:foot.ends,streets:drive.ends}
   const markings:number[]=[]
@@ -137,12 +131,11 @@ function handleTile(data:any){
   const mall=packets.find(p=>p.mall)?.mall
   if(mall) layers[0]=new Float32Array(cutGallery(g,ground.positions,ground.indices,mall.ring))
   if(ramp) layers[0]=mall?new Float32Array(trim(Array.from(layers[0]!))):
-    new Float32Array(cutGallery(g,ground.positions,ground.indices,rampRing))
-  const wells=walkRings.filter(ring=>ringOverlaps(ring,area))
-  if(frontage) wells.push(frontageRing)
+    new Float32Array(trim(ground.positions,ground.indices))
+  wells.push(...fronts)
   if(wells.length){
     for(let i=0;i<layers.length;i++){
-      if(frontage&&(i===2||i===4)&&wells.length===1) continue
+      if(frontage&&(i===2||i===4)&&wells.length===fronts.length) continue
       const p=layers[i]!
       if(!p.length) continue
       const source=i===0&&!cut&&!mall&&!ramp?ground.indices:undefined
@@ -157,7 +150,7 @@ function handleTile(data:any){
     return normals
   })
   const bakeMs=data.profile?performance.now()-parsed:0
-  self.postMessage({id:data.id,reviewed:data.reviewed,roads,packets,layers,runs,layerNormals,indices,scenery,pixels,grass,parked,bakeMs,parseMs:parsed-start},{transfer:[
+  self.postMessage({id:data.id,reviewed:data.reviewed,roads,packets,layers,runs,layerNormals,indices,scenery,pixels,grass,parked,bakeMs,parseMs:parsed-start} satisfies WorkerReply,{transfer:[
     pixels.buffer,grass.buffer,scenery.positions.buffer,scenery.normals.buffer,scenery.colors.buffer,scenery.indices.buffer,
     ...(scenery.masonry?[scenery.masonry.buffer]:[]),
     ...(scenery.ceramic?[scenery.ceramic.buffer]:[]),
@@ -172,14 +165,14 @@ function handleTile(data:any){
     ...packets.flatMap(p=>p.windowLights?[p.windowLights.buffer]:[]),
     ...layers.map(l=>l.buffer),...layerNormals.map(n=>n.buffer),indices.buffer]})
 }
-self.onmessage=({data})=>{
-  if(data.gridCompressed){
+self.onmessage=({data}:MessageEvent<WorkerRequest>)=>{
+  if('gridCompressed' in data){
     new Response(new Response(data.gridCompressed).body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-      .then(buf=>finishInit(reconstructGrid(buf,data.overflow,data.cols,data.rows),data.buildLandmarks!==false))
+      .then(buf=>finishInit(reconstructGrid(buf,data.overflow,data.cols,data.rows,true),data.buildLandmarks!==false))
       .catch(error=>{throw error})
     return
   }
-  if(data.grid){
+  if('grid' in data){
     finishInit(data.grid,data.buildLandmarks!==false)
     return
   }

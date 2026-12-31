@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {Color,ShapeUtils,Vector2} from 'three'
 import {loadWorld} from '../../tools/snapshot.mjs'
 import {bakeRoof,farRoof,ridge} from '../dist/roof.js'
-import {importCity} from '../import-city.mjs'
+import {importCity} from '../compiler/import-city.mjs'
 
 // Use the actual imported cells, including the outer scenery ring and
 // current exclusions. Count a source shared across a seam only once.

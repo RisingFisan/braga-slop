@@ -1,20 +1,20 @@
 import {siteKey,world} from './world.js'
 import {models} from './models.js'
-import {athleticsFloor,cavadoFloor} from '../landmarks.mjs'
+import {athleticsFloor,cavadoFloor} from '../sites/landmarks.mjs'
 import {cell,cellSize,windowAt} from './cells.js'
 import {grade,computeNormals,type HeightGrid} from './terrain.js'
-import {elevador,INCLINE,railCentres,stationFloor} from '../elevador.mjs'
-import {platformFloor} from '../station.mjs'
-import {escadaria,stairFloor} from '../escadaria.mjs'
-import {approach,approachFloor} from '../sanctuaryApproach.mjs'
-import {pelicano,pelicanoFloor} from '../pelicano.mjs'
+import {elevador,INCLINE,railCentres,stationFloor} from '../sites/elevador.mjs'
+import {platformFloor} from '../sites/station.mjs'
+import {escadaria,stairFloor} from '../sites/escadaria.mjs'
+import {approach,approachFloor} from '../sites/sanctuaryApproach.mjs'
+import {pelicano,pelicanoFloor} from '../sites/pelicano.mjs'
 import {courtOwner} from './sanctuaryView.js'
-import {ponteGarden} from '../ponteGarden.mjs'
-import {picoto,picotoFloor} from '../picoto.mjs'
-import {sameiroKeys,sameiroSteps} from '../sameiroSteps.mjs'
-import {ponteLake,lakeFloor} from '../ponteLake.mjs'
-import {rodovia} from '../rodovia.mjs'
-import {minhoLot,lotCentre,deckOrigin,frontageHeight} from '../minhoLot.mjs'
+import {ponteGarden} from '../sites/ponteGarden.mjs'
+import {picoto,picotoFloor} from '../sites/picoto.mjs'
+import {sameiroKeys,sameiroSteps} from '../sites/sameiroSteps.mjs'
+import {ponteLake,lakeFloor} from '../sites/ponteLake.mjs'
+import {rodovia} from '../sites/rodovia.mjs'
+import {garages,garageSurface} from './sites/garages.js'
 
 // Each structure and its solids have a single owner. The entire walkable
 // span fits inside the owner's one-cell neighbourhood, including the island.
@@ -41,7 +41,7 @@ register({x:steps.x-30*Math.sin(steps.angle),z:steps.z+30*Math.cos(steps.angle)}
 register(courtOwner,()=>pelicano(world.bom))
 register(garden,floor=>ponteGarden(garden,null,floor))
 register(lake,floor=>ponteLake(lake,lake,floor))
-register({x:lotCentre[0],z:lotCentre[1]},minhoLot)
+for(const {centre:[x,z],build} of garages) register({x,z},build)
 register(hill,floor=>picoto(hill,null,floor))
 for(const key of sameiroKeys){
   if(!sites.has(key)) sites.set(key,[])
@@ -93,7 +93,7 @@ export function outdoorMeshes(grid:HeightGrid,key:string,localOnly=false){
 // A bridge end can lie a cell away from its owner. The old window may
 // cover the terrain here while the deck, walls and handrails are pending.
 export function outdoorCoverage(resident:ReadonlyMap<string,unknown>,x:number,z:number){
-  if(frontageHeight(x,z,0)!==undefined&&!resident.has(cell(...lotCentre).join(','))) return false
+  if(garages.some(s=>!resident.has(s.owner)&&s.surface(x,z,0)!==undefined)) return false
   const keys=windowAt(x,z)
   const self=keys[0]!
   if(sites.has(self)&&!resident.has(self)) return false
@@ -109,10 +109,8 @@ export function outdoorCoverage(resident:ReadonlyMap<string,unknown>,x:number,z:
 const riverside=world.cavado.filter(s=>s.part==='bridge'||s.part==='shore')
 const oldStation=world.station.exteriors.find(site=>site.building===267328255)!
 export function outdoorFloor(x:number,z:number,floor:(x:number,z:number)=>number){
-  if(x>1850&&x<1975&&z>920&&z<966){
-    const front=frontageHeight(x,z,floor(...deckOrigin))
-    if(front!==undefined) return front
-  }
+  const front=garageSurface(x,z,floor)
+  if(front!==undefined) return front
   if(Math.abs(x-oldStation.x)<40&&Math.abs(z-oldStation.z)<40)
     return platformFloor(oldStation,x,z,floor)
   for(const site of riverside) if(Math.abs(x-site.x)<2*cellSize&&Math.abs(z-site.z)<2*cellSize){

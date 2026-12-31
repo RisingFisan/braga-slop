@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {identity} from '../dist/authoring.js'
 import {world} from '../dist/world.js'
 import {compatible,distribute,spatialIndex} from '../world-compiler.mjs'
-import {reconcile} from '../reconcile.mjs'
+import {reconcile} from '../compiler/reconcile.mjs'
 
 const ring=[0,0,10,0,10,8,0,8]
 const host={id:12345,rings:[ring,[2,2,2,5,5,5,5,2]]}

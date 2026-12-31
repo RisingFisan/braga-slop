@@ -7,8 +7,8 @@ import {Walls} from '../dist/walk.js'
 import {cell} from '../dist/cells.js'
 import {columns,rows} from '../dist/terrain.js'
 import {furniture} from '../dist/scenery.js'
-import {Finish} from '../finishes.mjs'
-import {rodovia} from '../rodovia.mjs'
+import {Finish} from '../sites/finishes.mjs'
+import {rodovia} from '../sites/rodovia.mjs'
 
 const sites=JSON.parse(readFileSync(new URL('../world/manifest.json',import.meta.url),'utf8')).rodovia
 

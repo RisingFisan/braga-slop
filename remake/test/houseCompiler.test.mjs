@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {decode,encode,identity,ownerKey} from '../dist/authoring.js'
 import {world} from '../dist/world.js'
 import {compatible,distribute,spatialIndex} from '../world-compiler.mjs'
-import {reconcile} from '../reconcile.mjs'
+import {reconcile} from '../compiler/reconcile.mjs'
 
 const ring=[0,0,10,0,10,8,0,8]
 const host={id:12345,rings:[ring,[2,2,2,5,5,5,5,2]],row:1,floors:2,base:0,low:0,roof:false,height:7}

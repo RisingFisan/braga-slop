@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {gunzipSync} from 'node:zlib'
 import {DataTexture} from 'three/webgpu'
 import {packGrid} from '../world-compiler.mjs'
-import {reconstructGrid,unpackGrid} from '../dist/terrain.js'
+import {reconstructGrid,unpackGrid,columns,west,north,step,grade,groundNormal,groundMesh} from '../dist/terrain.js'
 import {sidewalkHeight} from '../dist/sidewalk.js'
 import {Network,tracksAt} from '../dist/lanes.js'
 import {trackAt} from '../dist/movement.js'
@@ -53,6 +53,22 @@ test('packGrid and reconstructGrid round-trip bit-exactly including negative val
   assert.ok(packed.overflow.length>=6,'expected overflow entries for sentinel and large deltas')
   const raw=gunzipSync(Buffer.from(packed.data,'base64'))
   const ab=raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)
+  const compact=reconstructGrid(ab,packed.overflow,cols,rows,true)
+  assert.equal(compact.byteLength,source.length*4)
+  assert.deepEqual(Array.from(compact,x=>x/1000),Array.from(source))
+  // Check all three height consumers against the original floating grid
+  // on both sides of a cell boundary and on the shared vertices.
+  const mm=Int32Array.from({length:columns*8},(_,k)=>Math.round(3700*Math.sin(k*.023))-3200)
+  const metres=Float64Array.from(mm,h=>h/1000)
+  const seam=west+96
+  for(const left of [seam-96,seam]){
+    const area={left,right:left+96,top:north+step,bottom:north+5*step}
+    assert.deepEqual(groundMesh(mm,area),groundMesh(metres,area))
+  }
+  for(const x of [seam-.25,seam,seam+.25]) for(const z of [north+3*step,north+3.4*step]){
+    assert.equal(grade(mm,x,z),grade(metres,x,z))
+    assert.deepEqual(groundNormal(mm,x,z),groundNormal(metres,x,z))
+  }
   const syncOut=reconstructGrid(ab,packed.overflow,cols,rows)
   const asyncOut=(await unpackGrid(packed)).grid
   for(let i=0;i<source.length;i++){

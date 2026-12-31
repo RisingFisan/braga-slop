@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Color} from 'three'
-import {amarante,convent} from '../amarante.mjs'
-import {terceiros} from '../terceiros.mjs'
+import {amarante,convent} from '../sites/amarante.mjs'
+import {terceiros} from '../sites/terceiros.mjs'
 import world from '../world/manifest.json' with {type:'json'}
 
 test('church glazing and raised panels keep their colours and add no walk solids',()=>{
